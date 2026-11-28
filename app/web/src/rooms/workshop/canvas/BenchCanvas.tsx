@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { BenchDetail, WorkshopKinds } from '../../../api/types';
 import { redock } from '../../../shell/her/dock';
 import { apply, stamps } from '../model/bench';
+import { under } from '../model/dropPin';
 import { framing, onScreen, openingZoom, toBench, visibleBox, worldTransform, type Cam, type View } from '../model/camera';
 import { groupDerived } from '../model/derived';
 import { draftsOn } from '../model/drafts';
@@ -21,6 +22,7 @@ import { AddPiece, Orphan } from '../pieces/AddPiece';
 import { away, herAt, markStamps } from '../pieces/marks';
 import type { PieceActions } from '../pieces/PieceCard';
 import { CanvasCard } from './CanvasCard';
+import type { Locate } from './drop';
 import { Goal, Toolbar } from './Chrome';
 import { CANVAS_INSET, TALK_H, TOOLBAR_H } from './inset';
 import { useHerLines } from './HerLines';
@@ -68,9 +70,11 @@ interface Props {
   rules: WorkshopKinds | null;
   adding: boolean;
   doneAdding: () => void;
+  /** Filled with the way from a screen point to a bench point, for a drop onto the canvas to be pinned where it landed. */
+  locate: { current: Locate | null };
 }
 
-export function BenchCanvas({ bench, rules, adding, doneAdding }: Props) {
+export function BenchCanvas({ bench, rules, adding, doneAdding, locate }: Props) {
   const vp = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const latest = useRef(bench);
@@ -82,6 +86,10 @@ export function BenchCanvas({ bench, rules, adding, doneAdding }: Props) {
   const place = usePlacement(bench, kinds, measured);
   const camera = useCamera(vp, minZoom([...place.boxes.values()]), scrolls);
   const { cam, view } = camera;
+  locate.current = (at) => {
+    const r = vp.current?.getBoundingClientRect();
+    return r ? under(cam, view, { x: r.left, y: r.top }, at) : null;
+  };
   const ids = new Set(place.boxes.keys());
   const herLast = talkPieceLines.value.reduce<HerLine | null>((a, l) => (!a || l.at > a.at || (l.at === a.at && l.turn > a.turn) ? l : a), null);
   const kept = keptInView(place.links, herLast?.pieces ?? [], ids);
