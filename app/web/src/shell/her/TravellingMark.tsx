@@ -1,7 +1,9 @@
 // Her one body on screen. Rooms lay out empty docks; this element is drawn over whichever one she is in.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { AshleyMark } from '../../components/AshleyMark';
+import { waitingOn } from '../../session/work';
 import { redock, setBody } from './dock';
+import { elsewhere } from './moves';
 import { herState } from './state';
 
 export function TravellingMark() {
@@ -29,7 +31,7 @@ export function TravellingMark() {
   return (
     // No `class` here: dock.ts owns it (`snap`), so a re-render mid-spring cannot cut the spring short.
     <div id="her" ref={ref} data-state={state}>
-      <AshleyMark state={state} />
+      <AshleyMark state={state} away={elsewhere.value !== null} waiting={waitingOn.value} />
     </div>
   );
 }
