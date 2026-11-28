@@ -134,6 +134,13 @@ test('home hands the source\'s names to the list, which says unknown or nobody o
   assert.match(textOf(parts.HomeNames({ names: [] })), /Nobody home/);
 });
 
+test('an away person is listed with their zone, or plain away when they are in none', () => {
+  const away = [{ name: 'Iris', place: 'School' }, { name: 'Sam', place: null }];
+  assert.match(textOf(parts.HomeNames({ names: ['Ada'], away })), /Ada.*Iris.*School.*Sam.*away/);
+  assert.doesNotMatch(textOf(parts.HomeNames({ names: [], away })), /Nobody home/);
+  assert.doesNotMatch(textOf(parts.HomeNames({ names: ['Ada'] })), /away/);
+});
+
 function stubPrinter(printers: readonly HousePrinter[] | null | undefined): PrinterSource {
   return { printers: signal(printers), watch: () => () => undefined };
 }

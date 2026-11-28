@@ -5,6 +5,7 @@ import { todayView } from './todayView.ts';
 
 const glance = (over: Partial<HouseGlance>): HouseGlance => ({
   home: [],
+  away: [],
   needs_attention: { waiting_on_you: 0, printer_faults: 0, house_unreadable: false },
   calendar: [],
   calendar_connected: true,
