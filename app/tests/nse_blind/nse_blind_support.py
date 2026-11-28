@@ -30,7 +30,7 @@ from ashley.live.live import Live
 from ashley.people.model import Account, Household, Person
 from ashley.people.people import People
 from ashley.persona import persona
-from ashley.senses.presence import Presence
+from ashley.senses.presence import Place, Presence
 from ashley.signin.model import SignedIn
 from ashley.tools.tools import Catalogue, Tools
 from contract.conversations_support import POLICY, household, person, scalar
@@ -94,7 +94,7 @@ class OnePerson(People):
 
 
 class Nobody(Presence):
-    async def home(self, household_id: int) -> frozenset[int] | None:
+    async def where(self, household_id: int) -> dict[int, Place] | None:
         return None
 
 

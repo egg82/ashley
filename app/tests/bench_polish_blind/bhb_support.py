@@ -36,7 +36,7 @@ from ashley.persona import persona
 from ashley.runs.postgres import PostgresRuns
 from ashley.runs.runs import Runs
 from ashley.runs.sandbox import Sandbox
-from ashley.senses.presence import Presence
+from ashley.senses.presence import Place, Presence
 from ashley.signin.model import SignedIn
 from ashley.tools.tools import Catalogue, Tools
 from ashley.workshop import rules as workshop_rules
@@ -137,7 +137,7 @@ class OnePerson(People):
 
 
 class Nobody(Presence):
-    async def home(self, household_id: int) -> frozenset[int] | None:
+    async def where(self, household_id: int) -> dict[int, Place] | None:
         return None
 
 

@@ -9,7 +9,7 @@ from ashley.inference.inference import Inference
 from ashley.inference.model import Prompt, Task, ToolCall, ToolCalls, ToolResult, ToolSpec
 from ashley.inference.reply import Reply
 from ashley.inference.speech import Heard, Speech, SpeechTask, Transcript
-from ashley.senses.presence import Presence
+from ashley.senses.presence import Place, Presence
 from ashley.tools.tools import Catalogue, Tools
 
 LOOK = ToolSpec("look", "see something", {"type": "object"}, reads=True)
@@ -63,5 +63,5 @@ class Switchboard(Tools):
 
 
 class Nobody(Presence):
-    async def home(self, household_id: int) -> frozenset[int] | None:
+    async def where(self, household_id: int) -> dict[int, Place] | None:
         return None

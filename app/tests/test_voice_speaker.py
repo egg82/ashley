@@ -20,7 +20,7 @@ from ashley.channels.voice.voices import Enrolled, OwnPrint, PersonPrints, Voice
 from ashley.inference.inference import Inference, InferenceUnavailable
 from ashley.inference.speech import AudioFormat, Heard, SpeechTask, Transcript
 from ashley.inference.voiceprint import Voiceprint
-from ashley.senses.presence import Presence
+from ashley.senses.presence import Place, Presence
 from contract.conversations_support import events
 from respond_support import ALANA, SAM, Fakes, inbound, wired as wired
 from voice_support import FRAME, LOGS_ONLY, FakeLink, FakeSpeech, FakeTurnLoop, pipeline
@@ -91,8 +91,9 @@ class FakeVoices(Voices):
 class Home(Presence):
     people: frozenset[int] | None = None
 
-    async def home(self, household_id: int) -> frozenset[int] | None:
-        return self.people
+    async def where(self, household_id: int) -> dict[int, Place] | None:
+        ids = self.people
+        return None if ids is None else {i: Place("home") for i in ids}
 
 
 @pytest.fixture(autouse=True)

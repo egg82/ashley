@@ -16,13 +16,23 @@ class HouseAttention(BaseModel):
     house_unreadable: bool | None
 
 
+class HouseAway(BaseModel):
+    """A person who is not home. `place` is the name of the household's own Home Assistant zone they are in, as the
+    household named it, null when they are in none of them (plain away); never coordinates."""
+
+    name: str
+    place: str | None
+
+
 class HouseGlance(BaseModel):
     """The house at a glance for a signed-in person. `home` is the first names of the household's people who are home:
-    empty when everyone known is away, null when it cannot be known. `calendar` is today's and tomorrow's events as the
+    empty when everyone known is away, null when it cannot be known. `away` is the mapped people who are not home, each with
+    the zone they are in, null when `home` is. `calendar` is today's and tomorrow's events as the
     kiosk's glance gives them, null when they could not be read or `calendar_connected` is false (the household lists no
     calendar)."""
 
     home: list[str] | None
+    away: list[HouseAway] | None
     needs_attention: HouseAttention
     calendar: list[KioskEvent] | None
     calendar_connected: bool
