@@ -82,6 +82,8 @@ class FakeHistory(Conversations):
 
     async def on_thread(self, household_id: int, thread: str) -> Conversation | None:
         raise AssertionError("not used")
+    async def turns_by_id(self, *args: object, **kwargs: object) -> tuple[()]:
+        return ()
 
     async def spoken(self, *args: object, **kwargs: object) -> str | None:
         raise AssertionError("not used")

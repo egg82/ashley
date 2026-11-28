@@ -11,6 +11,7 @@ from ..workshop import rules as workshop_rules
 from ..workshop.commands import CommandType, Reason
 from ..workshop.rules import BodyFormat, Family
 from ..text import NoNul
+from .bench_ask_models import TurnAsk
 from .bench_embed_models import PieceVideo
 from .bench_file_models import PieceFile
 from .bench_reader_models import PiecePointer, PieceReader
@@ -203,11 +204,13 @@ class BenchDetail(BaseModel):
     `undo_next` is the `seq` an Undo should name now (one of `recent`'s), null when there is nothing to undo. `shelf`
     is its archived pieces, the most recently archived first: off the layout, not counted toward `max_pieces`, each
     kept whole with its last run, to restore. `links` is the links between pieces on the layout, by from, kind and to;
-    a link with an end removed or shelved is kept and listed again once that piece is back."""
+    a link with an end removed or shelved is kept and listed again once that piece is back. `asks` says what started each
+    turn of hers `recent` names in `by_turn` (`TurnAsk`), for the turns the owner may hear."""
 
     bench: BenchSummary
     pieces: list[BenchPiece]
     recent: list[LoggedCommand]
+    asks: list[TurnAsk]
     undo_next: int | None
     shelf: list[BenchPiece]
     links: list[BenchLink]

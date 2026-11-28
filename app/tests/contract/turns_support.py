@@ -173,6 +173,8 @@ class FakeConversations(Conversations):
 
     def turns_of(self, conversation_id: int) -> list[tuple[str, int | None, str]]:
         return [(t.author, t.speaker_id, t.text) for t in self.stored[conversation_id].turns]
+    async def turns_by_id(self, *args: object, **kwargs: object) -> tuple[()]:
+        return ()
 
     async def spoken(self, household_id: int, thread: str, turn_id: int, within_s: int) -> str | None:
         raise AssertionError("not used")

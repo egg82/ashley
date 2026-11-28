@@ -19,7 +19,8 @@ async def stored(inbound: Inbound, who: Person | None) -> tuple[Conversation, Tu
     conversations = services.get(Conversations)
     participants = [who.id] if who is not None else []
     turn = NewTurn(inbound.author, inbound.text, who.id if who is not None and inbound.author == "person" else None,
-                   *history.heard(inbound, who), source=inbound.source, attachment=inbound.attachment)
+                   *history.heard(inbound, who), source=inbound.source, attachment=inbound.attachment,
+                   cause=inbound.cause if inbound.author == "household" else None)
     conversation = await carrying(inbound, participants)
     try:
         said = await conversations.add_turn(conversation.id, turn)

@@ -5,7 +5,7 @@ Every conversation and every person in it belong to one household, enforced by t
 household can neither take part nor speak. Conversation content (turn text) is stored, and is never logged."""
 
 from abc import abstractmethod
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 
 from ..services import Service
 from .model import Carried, Channel, Conversation, Cursor, Hearer, Kind, Match, NewTurn, Page, Turn
@@ -146,6 +146,12 @@ class Conversations(Service):
         Raises ValueError (before touching the database) for a negative `recent` or `relevant`. Reads only."""
 
     @abstractmethod
+    async def turns_by_id(self, household_id: int, ids: Collection[int]) -> tuple[Turn, ...]:
+        """The turns of `household_id` with these ids, oldest first, whatever conversation they were said in: every
+        one of them, so a caller applies the hearing rule itself (`Turn.heard`, `Turn.owner_id`). An id that is none of
+        the household's is left out. Reads only."""
+
+    @abstractmethod
     async def spoken(self, household_id: int, thread: str, turn_id: int, within_s: int) -> str | None:
         """What she said aloud with turn `turn_id` (`Turn.spoken`), in real spellings, when that turn is in a
         conversation of `household_id` that `thread` last carried, has `spoken`, and was stored at most `within_s`
@@ -188,6 +194,9 @@ class NullConversations(Conversations):
 
     async def carried(self, hearer: Hearer, conversation_id: int, before: int, query: str, recent: int,
                       relevant: int) -> Carried:
+        raise ConversationsUnavailable("Conversations is not wired")
+
+    async def turns_by_id(self, household_id: int, ids: Collection[int]) -> tuple[Turn, ...]:
         raise ConversationsUnavailable("Conversations is not wired")
 
     async def spoken(self, household_id: int, thread: str, turn_id: int, within_s: int) -> str | None:

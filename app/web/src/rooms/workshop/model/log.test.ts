@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BenchDetail, LoggedCommand } from '../../../api/types';
-import { stampsOf, stepsOf, turnUndo, undoTarget } from './log.ts';
+import { askOf, stampsOf, stepsOf, turnUndo, undoTarget } from './log.ts';
 
 const cmd = (seq: number, type: LoggedCommand['type'], author: LoggedCommand['author'], piece: number | null,
              outcome: LoggedCommand['outcome'] = 'accepted'): LoggedCommand =>
   ({ seq, at: '2026-10-29T12:00:00Z', author, person_id: author === 'person' ? 1 : null, type, outcome, piece_id: piece, by_turn: null, undone_by: null });
 const bench = (id: number, recent: LoggedCommand[]): BenchDetail => ({
-  bench: { id, title: 'b', opened_at: '2026-10-29T12:00:00Z', closed_at: null, work: null, piece_count: 0, last_changed_at: null, thread: `bench:${id}` }, pieces: [], recent, undo_next: null, shelf: [], links: [],
+  bench: { id, title: 'b', opened_at: '2026-10-29T12:00:00Z', closed_at: null, work: null, piece_count: 0, last_changed_at: null, thread: `bench:${id}` }, pieces: [], recent, asks: [], undo_next: null, shelf: [], links: [],
 });
 
 test('a first read has no stamps', () => {
@@ -67,4 +67,17 @@ test('"Undo this turn" is on one of her turns, off when every change of it is al
   assert.deepEqual(turnUndo({ turn: 7, rows: [her(2, 8), her(3, 9)] }), { seq: 2, off: 'Already undone' });
   assert.equal(turnUndo({ turn: null, rows: [cmd(1, 'add', 'person', 1)] }), null);
   assert.equal(turnUndo({ turn: null, rows: [cmd(1, 'add', 'ashley', 1)] }), null);
+});
+
+test('a turn of hers is asked by the first words of a message, or by what woke her', () => {
+  const asks: BenchDetail['asks'] = [
+    { turn_id: 7, by: 'person', speaker: 'Alana', excerpt: 'add a tray', cause: null },
+    { turn_id: 8, by: 'household', speaker: null, excerpt: null, cause: { kind: 'reminder', id: 3 } },
+    { turn_id: 9, by: 'household', speaker: null, excerpt: null, cause: null },
+  ];
+  assert.deepEqual(askOf(7, asks), { who: 'Alana', said: 'add a tray', why: null });
+  assert.deepEqual(askOf(8, asks), { who: null, said: null, why: 'A reminder came due' });
+  assert.equal(askOf(9, asks)?.why, 'She acted on her own');
+  assert.equal(askOf(10, asks), null, 'a turn the server named no ask for shows none');
+  assert.equal(askOf(null, asks), null, 'a persons own change has no turn of hers');
 });

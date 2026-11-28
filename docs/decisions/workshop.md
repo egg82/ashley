@@ -86,6 +86,14 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
     a link). A command since undone still counts, since her line still talks about that piece. The bench's conversation
     serves them as `piece_ids` on her answer turn, the one `runs` and `looks` show under, so the mindmap shows her line
     beside those pieces. No index: the read is bounded by the bench's primary key prefix, as `undo_turn`'s is.
+  - **Each of her turns in the stage log says what started it, joined from the turn and never copied.** `BenchDetail.asks`
+    holds a `TurnAsk` per `By.turn` of `recent`, read from `Conversations.turns`: a person's message as its first words and
+    its speaker, any other turn as the `Turn.cause` the turn loop stored (`Inbound.cause`, a column of `turns` only a
+    turn of the household has), worded by the client; a turn kept before causes were shows as her own. A turn the owner
+    may not hear (`history.heard_by`, the rule the history route applies) has no row, so words said privately to
+    someone else never leave the database for this route. Rejected: reading the cause back from `DoneAction`, which a
+    turn that changed nothing outside has none of and which is pruned; parsing `Turn.source`, whose `wake:` prefix
+    names reminders, watches and house events alike.
 - **What is not on the layout now but may be wanted again goes on the bench's shelf** (a bench lasts as long as its
   project, so what it holds outgrows `max_pieces`). `Archive` takes a piece off the layout onto the shelf, the pieces
   after it moving up; it no longer counts toward `max_pieces`, keeps its text, version and runs, and takes no edit,

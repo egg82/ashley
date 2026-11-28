@@ -2906,7 +2906,8 @@ export interface components {
          *     `undo_next` is the `seq` an Undo should name now (one of `recent`'s), null when there is nothing to undo. `shelf`
          *     is its archived pieces, the most recently archived first: off the layout, not counted toward `max_pieces`, each
          *     kept whole with its last run, to restore. `links` is the links between pieces on the layout, by from, kind and to;
-         *     a link with an end removed or shelved is kept and listed again once that piece is back.
+         *     a link with an end removed or shelved is kept and listed again once that piece is back. `asks` says what started each
+         *     turn of hers `recent` names in `by_turn` (`TurnAsk`), for the turns the owner may hear.
          */
         BenchDetail: {
             bench: components["schemas"]["BenchSummary"];
@@ -2914,6 +2915,8 @@ export interface components {
             pieces: components["schemas"]["BenchPiece"][];
             /** Recent */
             recent: components["schemas"]["LoggedCommand"][];
+            /** Asks */
+            asks: components["schemas"]["TurnAsk"][];
             /** Undo Next */
             undo_next: number | null;
             /** Shelf */
@@ -7053,6 +7056,28 @@ export interface components {
             rows: components["schemas"]["TrustRow"][];
             /** Updated At */
             updated_at: string | null;
+        };
+        /**
+         * TurnAsk
+         * @description What started the turn `turn_id` of hers, one of the `by_turn` of `BenchDetail.recent`. `by` `person`: a message,
+         *     said by `speaker` (their name, null when unknown) and shown as `excerpt`, its first words; `household`: nobody's
+         *     message, and `cause` is the record that woke her (null for a turn kept before causes were, which the screen words
+         *     as her own). A turn the person may not hear (said privately to someone else) has no row, and a turn she took in a
+         *     turn of hers outside any conversation has none.
+         */
+        TurnAsk: {
+            /** Turn Id */
+            turn_id: number;
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "person" | "household";
+            /** Speaker */
+            speaker: string | null;
+            /** Excerpt */
+            excerpt: string | null;
+            cause: components["schemas"]["ActionCause"] | null;
         };
         /**
          * TurnRefusal

@@ -47,6 +47,8 @@ class Stored(Conversations):
 
     async def answer_to(self, household_id: int, source: str) -> Turn | None:
         raise AssertionError("not used")
+    async def turns_by_id(self, *args: object, **kwargs: object) -> tuple[()]:
+        return ()
 
     async def spoken(self, *args: object, **kwargs: object) -> str | None:
         raise AssertionError("not used")

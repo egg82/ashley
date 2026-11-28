@@ -3,7 +3,7 @@
 they commit)."""
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 
 from .. import logs
 from ..db.database import Database
@@ -96,6 +96,15 @@ class PostgresConversations(Conversations):
                     "AND source = %s) AND NOT follows ORDER BY id DESC LIMIT 1", (household_id, source))
                 row = await cur.fetchone()
                 return None if row is None else turn_from(row)
+
+    async def turns_by_id(self, household_id: int, ids: Collection[int]) -> tuple[Turn, ...]:
+        if not ids:
+            return ()
+        with translated():
+            async with self._database.connection() as conn:
+                cur = await conn.execute(f"SELECT {TURN_COLUMNS} FROM turns WHERE household_id = %s AND id = ANY(%s) "
+                                         "ORDER BY id", (household_id, list(ids)))
+                return tuple(turn_from(r) for r in await cur.fetchall())
 
     async def of_person(self, household_id: int, person_id: int, limit: int, after: Cursor | None = None,
                         thread: str | None = None) -> Page:
