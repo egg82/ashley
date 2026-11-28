@@ -1,0 +1,10 @@
+Wrong implementations planted one at a time in a scratch copy of the code after the tests were written, each run against
+tests/trust_connection_blind; every one turned at least one test red.
+M1  _may_loosen returns True (a member may take an approval off)      -> test_a_member_who_did_not_add_the_connection_cannot_take_an_approval_off, test_can_loosen_says_who_may_take_an_approval_off, test_the_person_who_shared_a_mailbox_can_still_take_an_approval_off_it_and_a_member_cannot
+M2  `act` accepted on a locked kind                                  -> test_a_locked_kind_cannot_be_set_to_just_do_it
+M3  Trusting reads the approval inverted (offer means act)           -> nine tests: every house, mail and reminder pair
+M4  the revision is never compared                                   -> the two stale-revision tests
+M5  _may_loosen drops added_by (the adder may not take one off)      -> test_an_admin_and_the_connections_adder_can_take_an_approval_off, the mailbox sharer test, can_loosen
+M6  a connection's call is decided by the person's own list          -> six tests: house, mail and the other household's
+Not planted: hand-over dropping a connection's approvals (test_a_mailbox_handed_to_the_household_keeps_the_approvals_it_had
+has no recorded red). Not covered: a turn that names no person, which is offered no house tool by the catalogue.
