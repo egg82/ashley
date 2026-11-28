@@ -11,6 +11,9 @@ interface Props {
   /** The ring filled. */
   onDone: () => void;
   disabled: boolean;
+  /** What the button says and which element describes how to use it; they default to forgetting. */
+  label?: string;
+  describedBy?: string;
 }
 
 function useHold({ onProgress, onDone }: Pick<Props, 'onProgress' | 'onDone'>) {
@@ -43,14 +46,14 @@ function useHold({ onProgress, onDone }: Pick<Props, 'onProgress' | 'onDone'>) {
 
 const isHoldKey = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter';
 
-export function HoldToForget({ onProgress, onDone, disabled }: Props) {
+export function HoldToForget({ onProgress, onDone, disabled, label = 'Hold to forget', describedBy = 'forget-how' }: Props) {
   const { start, stop } = useHold({ onProgress, onDone });
   return (
     <button
       class="btn sm forget"
       type="button"
       disabled={disabled}
-      aria-describedby="forget-how"
+      aria-describedby={describedBy}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -72,7 +75,7 @@ export function HoldToForget({ onProgress, onDone, disabled }: Props) {
         <circle cx="8" cy="8" r="6" pathLength="1" />
         <circle class="fill" cx="8" cy="8" r="6" pathLength="1" />
       </svg>
-      <span>Hold to forget</span>
+      <span>{label}</span>
     </button>
   );
 }

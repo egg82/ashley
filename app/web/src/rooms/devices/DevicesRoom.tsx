@@ -4,10 +4,11 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { herWord } from '../../shell/her/state';
 import { dockIn } from '../../shell/her/dock';
 import { DevicePanel } from './DevicePanel';
-import { devices, devicesState, leaveRoom, loadDevices, loadLinked, selected } from './devices';
+import { AddDevice, TokenShown } from './AddDevice';
+import { adding, devices, devicesState, isAdmin, leaveRoom, loadDevices, loadLinked, selected } from './devices';
 import { FloorPlan } from './FloorPlan';
 import { LinkedAccounts } from './LinkedAccounts';
-import { loadLights } from './controls';
+import { loadLights, loadSpeakers } from './controls';
 import { loadPush } from './notifications';
 import { placeCount, planOf } from './plan';
 import { PlaceRows } from './PlaceRows';
@@ -28,15 +29,22 @@ function Down({ failed }: { failed: boolean }) {
 
 function Empty() {
   return (
-    <div class="panel dv-empty">
-      <b>No devices yet.</b>
-      <p class="meta">A satellite, a screen or a Discord server she listens through shows up here once it is set up for this household.</p>
+    <div class="dv-solo">
+      <div class="panel dv-empty">
+        <b>No devices yet.</b>
+        <p class="meta">A satellite, a screen or a Discord server she listens through shows up here once it is set up for this household.</p>
+      </div>
+      {adding.value === 'form' ? <AddDevice /> : adding.value ? <TokenShown shown={adding.value} /> : <AddTile />}
     </div>
   );
 }
 
 function Count({ n, places }: { n: number; places: number }) {
   return <span class="meta dv-count">{n} {n === 1 ? 'device' : 'devices'} · {places} {places === 1 ? 'place' : 'places'}</span>;
+}
+
+function AddTile() {
+  return <button class="dv-add" type="button" onClick={() => (adding.value = 'form')}>+ Add a device</button>;
 }
 
 function Body() {
@@ -48,9 +56,10 @@ function Body() {
       <div class="set-col">
         <FloorPlan plan={plan} />
         <PlaceRows plan={plan} />
+        <AddTile />
       </div>
       <div class="set-col">
-        {chosen && <DevicePanel d={chosen} />}
+        {adding.value === 'form' ? <AddDevice /> : adding.value ? <TokenShown shown={adding.value} /> : chosen && <DevicePanel d={chosen} />}
         <Notifications />
         <LinkedAccounts />
       </div>
@@ -63,6 +72,7 @@ export function DevicesRoom() {
     void loadPush();
     void loadDevices();
     void loadLights();
+    if (isAdmin()) void loadSpeakers();
     void loadLinked();
     return leaveRoom;
   }, []);

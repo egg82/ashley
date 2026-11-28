@@ -14,6 +14,7 @@ import './components/parts/person.css';
 import './rooms/devices/devices.css';
 import './rooms/devices/plan.css';
 import './rooms/devices/controls.css';
+import './rooms/devices/write.css';
 import './rooms/household/household.css';
 import './rooms/household/household-side.css';
 import './rooms/connections/connections.css';

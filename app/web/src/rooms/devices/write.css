@@ -1,0 +1,27 @@
+/* Changing a device: the add form and its token, the satellite and lock-it-out sections. Fields copy controls.css's `.ce`;
+   the hatch is the unknown's (`--unk-hatch`), the red the memory room's forget ring (`.forget`), reused. */
+
+.dv-add { padding: 14px; border: 1.5px dashed var(--line-hi); border-radius: var(--r-2); background: none; color: var(--text-2); font-size: 14px; }
+.dv-add:hover { border-color: var(--blue); color: var(--text); }
+
+.dv-sec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.dv-sec > .label { display: flex; align-items: center; gap: 8px; }
+.dv-field { display: grid; gap: 4px; }
+.dv-field input:not([type="checkbox"]), .dv-field select { width: 100%; height: 34px; padding: 0 10px; border-radius: var(--r-1); border: 1px solid var(--line-hi); background: var(--ink-0); color: var(--text); }
+.dv-field input:focus-visible, .dv-field select:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 1px; }
+.dv-fields { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.dv-fields .btn { justify-self: start; }
+.dv-fields.hatched input, .dv-fields.hatched select { background: var(--unk-hatch), var(--ink-0); border-style: dashed; color: var(--text-3); cursor: not-allowed; }
+.dv-check { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; }
+.dv .seg { justify-self: start; max-width: 100%; flex-wrap: wrap; }
+
+.adm-tag { padding: 1px 6px; border: 1px dashed var(--line-hi); border-radius: 3px; font: 10px/1.4 var(--f-mono); letter-spacing: .08em; color: var(--text-3); text-transform: uppercase; }
+
+.rv { display: grid; gap: 8px; justify-items: start; }
+.rv .forget { border-color: rgba(255,93,108,.55); color: #ffd6da; }
+.rv p { margin: 0; }
+
+.dv-token { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--warn-dim); border-radius: var(--r-2); background: var(--ink-1); }
+.dv-token .label.warm { color: var(--warn); }
+.dv-token code { font: 500 15px/1.5 var(--f-mono); overflow-wrap: anywhere; user-select: all; }
+.dv-token-says { flex: 1 1 180px; }
