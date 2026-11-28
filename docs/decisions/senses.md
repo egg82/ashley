@@ -251,8 +251,8 @@ same `wakes` singleton under the lease and run through the same turn loop. There
 - **A person may set one for another person of the household**, which both of them see and either may cancel:
   household trust, as with the house. Rejected: reminders only for oneself, which would leave "remind my partner to
   bring the bins in" to a person.
-- **A person sees and cancels theirs in the Memory room** (a Reminders tab beside About you and Household), through
-  `GET /api/reminders` and `DELETE /api/reminders/{id}`, which also dismisses one listed undelivered or failed. Rejected: the Devices room, which is about what is connected
+- **A person sees and cancels theirs on the board**, an ordinary one as a `reminder` item of `GET /api/work` (a pending one
+  in "She's doing", an undelivered one in "Waiting on you"), through `DELETE /api/reminders/{id}`, which also dismisses one listed undelivered or failed. Rejected: the Devices room, which is about what is connected
   to the household.
 - **Settled reminders are kept a week** (`keep_s`), then pruned with the settled house wakes; one still to fire, or
   listed undelivered or failed and not dismissed, never is.
@@ -380,7 +380,7 @@ deposit into the household's Sure.
   to do; `anyOf` in the schema, which not every provider adapter accepts.
 - **The fired reminder's turn gets the transaction, not only her brief.** She gets the amount, day, payer,
   account, which predicates held and the payer's history (`ashley.channels.wake.reminder_turn`), so `what` need not carry them.
-- **An armed reminder is a `wakes` row, trigger `event`, unsettled and never due**, listed on the Reminders tab with its
+- **An armed reminder is a `wakes` row, trigger `event`, unsettled and never due**, listed by `GET /api/reminders` with its
   rule in words and cancelled like any reminder. Each match stores an ordinary once reminder beside it, so her turn and
   the push singleton's durable delivery are the existing reminder path, and the armed one stays armed: every match
   fires, every bonus, until someone cancels it. Rejected: settling it on the first match, which makes the person ask

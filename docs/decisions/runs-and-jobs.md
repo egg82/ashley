@@ -266,7 +266,7 @@ source; the same ask while it answers, a bare statement, and an ask that only ma
   a failover (below); this one-shot ask has no plan to continue from.
 - **Rejected: noticing the owed ask from her words** ("I can't reach the house"). Behaviour keys on fields.
 - **Rejected: the result as a fact of the asker's with a `told` field.** Memory holds what stays true, and "I put
-  milk on the list" is an event, not a truth; it would sit in the Memory room beside lasting facts. What lasts
+  milk on the list" is an event, not a truth; it would sit on the person card beside lasting facts. What lasts
   reaches Memory through the turn she tells it in.
 - **Rejected: letting the prompt pick the moment** ("mention it when convenient"). A stateless call keeps no rate, so
   code carries every untold result up to the cap, and the model only says it.
@@ -382,10 +382,10 @@ and has no `ends_at`, so it never finishes.
   extended by one column: the watch's check stores one `wakes` row per change, the wake's id is the turn's `source`, and a
   watch with an unsettled wake is not checked again, so a round runs once across both sites. A re-arm of a live watch
   replaces its method as it does its brief. Findings go where a watch's turn goes: the bench's talk, else the phone.
-- **A person sets one from the Reminders tab.** `POST /api/reminders` sets a reminder for the signed-in person and
+- **A person sets one through the API.** `POST /api/reminders` sets a reminder for the signed-in person and
   `PATCH /api/reminders/{id}` sets or clears the `method` of one of theirs still to fire (whoever may cancel it may change it).
   Both check the method through `skills.method.named`, as `remind` does, and refuse one on a reminder that does not
-  repeat (422 `refused`); the tab offers `WorkshopKinds.work_kinds`. A method decides neither taint nor judging, so
+  repeat (422 `refused`); a client offers `WorkshopKinds.work_kinds`. A method decides neither taint nor judging, so
   the route adds no tool and sets no taint.
 - **Rejected: a bot store** (Rakazo's agents, each with its own inbox and schedule). It would be a second scheduler and
   a second kind of method beside the `wakes` queue and Skills, which already hold both halves.

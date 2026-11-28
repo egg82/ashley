@@ -64,7 +64,7 @@ Where the channel is a page of the speaker's own (their web chat, a bench's talk
 to another room, as going to the workbench and back to chat, rather than asking the person to go.
 
 - **A tool, offered only there** (`ashley.tools.move_page.MovePageTools`, through `channels.turn_tools.for_turn`):
-  `move_page` with `to` one of `chat`, `workshop`, `bench`, `memory`, `devices`, and `bench_id` for a bench, which must
+  `move_page` with `to` one of `chat`, `workshop`, `bench`, `devices`, and `bench_id` for a bench, which must
   be one of the speaker's open benches, else a tool error and nothing moves.
 - **A Live event of ids only**, `PageMoved` (the room, and the bench when there is one), shown to that person's own
   screens alone: never another person's, never a device's. Every open tab of theirs hears it and decides for itself.

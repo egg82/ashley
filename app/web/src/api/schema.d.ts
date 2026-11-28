@@ -4778,7 +4778,7 @@ export interface components {
              * Room
              * @enum {string}
              */
-            room: "her" | "workshop" | "memory" | "devices" | "connections";
+            room: "her" | "workshop" | "devices" | "connections";
             /** Bench Id */
             bench_id: number | null;
         };

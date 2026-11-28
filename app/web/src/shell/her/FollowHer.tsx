@@ -1,9 +1,13 @@
 // The offer to follow her while the page stayed (`moves.ts`): below the bearing her mark waits at in the top bar; on a
 // phone, whose bearings are a bottom bar under the composer, at the top, clear of what the person is typing.
 import { useEffect, useState } from 'preact/hooks';
-import { bearingOf } from '../carry';
-import { NAV } from '../rooms';
+import { NAV, type NavRoomId } from '../rooms';
 import { followHer, stayHere, waiting, type Waiting } from './moves';
+
+/** The room's bearing link as laid out now (the top bar, or the bottom bar on a phone). */
+function bearingOf(id: NavRoomId): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`.bearing a[data-room="${id}"]`);
+}
 
 function said(to: Waiting): string {
   if (to.kind === 'working') return to.title ? `Ashley is working on “${to.title}”` : 'Ashley is working on a bench';
