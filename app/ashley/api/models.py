@@ -61,7 +61,7 @@ class ErrorResponse(BaseModel):
     code: Literal["database_unavailable", "unauthorized", "refused", "unavailable", "not_found", "rate_limited", "forbidden",
                   "too_large", "unsupported", "closed", "label_taken", "too_many", "held_by_household", "version_conflict",
                   "gone", "expired", "not_yours", "stale", "admin_only", "last_admin", "admins_from_provider",
-                  "bad_label", "no_undo", "already_undone"]
+                  "bad_label", "no_undo", "already_undone", "taken"]
     detail: str
 
 
@@ -75,6 +75,14 @@ class LinkedAccount(BaseModel):
     system: str
     handle: str | None
     unlinkable: bool
+
+
+class DiscordAccountRequest(BaseModel):
+    """The Discord user id (a snowflake, 17 to 20 digits) an admin maps to another person."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    discord_id: str = Field(pattern=r"^[0-9]{17,20}$")
 
 
 class AccountsResponse(BaseModel):

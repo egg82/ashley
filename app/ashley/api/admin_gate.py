@@ -9,8 +9,9 @@ from typing import Annotated, Any
 from fastapi import Depends, Request
 from fastapi.responses import JSONResponse
 
-from .. import logs
+from .. import logs, services
 from ..connections.kinds import FIRST_HOUSEHOLD, ConnectionKind
+from ..people.people import People
 from ..signin.model import SignedIn
 from .models import ErrorResponse
 from .person import person_signed_in
@@ -45,6 +46,13 @@ def refused(signed_in: SignedIn, what: str) -> JSONResponse:
     """`admin_only()`, logged with the person and what they asked to change."""
     logs.info(log, "admin.refused", person=signed_in.person.id, household=signed_in.person.household_id, what=what)
     return admin_only()
+
+
+async def in_household(signed_in: SignedIn, person_id: int) -> bool:
+    """Whether `person_id` is a person of the signed-in person's own household, the only others an admin acts on.
+    Raises PeopleUnavailable."""
+    found = await services.get(People).household(signed_in.person.household_id)
+    return found is not None and any(p.id == person_id for p in found.people)
 
 
 async def admin_signed_in(request: Request) -> SignedIn:
