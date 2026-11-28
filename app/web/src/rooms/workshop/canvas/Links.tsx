@@ -6,7 +6,7 @@ import type { Box, MapLink } from '../model/mindmap';
 import { lift } from '../model/fold';
 import { dragging } from './state';
 
-const LABEL: Record<MapLink['kind'], string> = { part_of: 'part of', depends_on: 'depends on', version_of: 'version of' };
+export const LABEL: Record<MapLink['kind'], string> = { part_of: 'part of', depends_on: 'depends on', version_of: 'version of' };
 
 const mid = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
