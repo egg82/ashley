@@ -10,7 +10,6 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import psycopg
-import pytest
 from ashley.db.pool import PoolDatabase
 from ashley.live.postgres_screens import PostgresScreens
 from ashley.live.screens import ScreenFeed, Screens
@@ -202,7 +201,6 @@ async def reconnected(screens: Screens, home: int, ann: int, token: str) -> tupl
     return old, await screens.opened(home, ann, token)
 
 
-@pytest.mark.xfail(strict=True, reason="feed_of takes any row of the token, so the closed row's older camera can be read")
 def test_a_later_feed_after_a_reconnect_is_the_one_read_in_either_row_order(db_url: str) -> None:
     home = household(db_url)
     ann = person(db_url, home, "Ann")
