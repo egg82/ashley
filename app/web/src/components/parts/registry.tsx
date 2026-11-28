@@ -11,6 +11,7 @@ import { Home } from './Home';
 import type { PartKind } from './kinds';
 import { Person } from './Person';
 import { Printer } from './Printer';
+import { Web, webOf } from './Web';
 import { printerView } from './printerView';
 import type { AttentionSource, ControlsSource, FactSource, FindSource, HomeSource, PersonSource, PrinterSource } from './sources';
 
@@ -59,6 +60,10 @@ export const PARTS: Record<PartKind, PartType> = {
     },
   },
   find: { draw: (s) => (s.find ? <Find source={s.find} card={(ref) => drawPart('person', s, ref)} /> : null) },
+  web: {
+    draw: (_s, ref) => <Web url={ref} />,
+    chip: (_s, ref) => `Web · ${webOf(ref)?.site ?? 'page'}`,
+  },
   conversation: { draw: (s) => s.conversation() },
 };
 

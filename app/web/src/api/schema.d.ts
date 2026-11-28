@@ -3469,14 +3469,14 @@ export interface components {
          * @description One thing her turn brought up beside her words, which a page draws as a card of that `kind`: `ref` is the id the
          *     kind's own read names it by (for `printer`, `HousePrinter.printer_id` in `GET /api/house/printers`; for `person`, the
          *     signed-in person's own id; for `fact`, a `MemoryFact.id` in `GET /api/memory/facts`, a fact her reply cited from what
-         *     `find` returned).
+         *     `find` returned; for `web`, the page's own address, as a search of this turn returned it).
          */
         BroughtUp: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "printer" | "person" | "fact";
+            kind: "printer" | "person" | "fact" | "web";
             /** Ref */
             ref: string;
         };

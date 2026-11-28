@@ -47,8 +47,8 @@ def run(found: tuple[str, ...], *numbers: int) -> dict[str, Any]:
 def test_a_reference_is_its_number_what_and_the_site() -> None:
     with bound(Results()):
         got = run(("https://www.example.org/a", "https://cdn.example.net/b.mp4"), 2, 1)
-    assert got["references"] == [{"result": 2, "what": "thing 2", "site": "cdn.example.net"},
-                                 {"result": 1, "what": "thing 1", "site": "www.example.org"}]
+    assert got["references"] == [{"n": 2, "what": "thing 2", "site": "cdn.example.net"},
+                                 {"n": 1, "what": "thing 1", "site": "www.example.org"}]
 
 
 def test_the_numbers_are_the_turns_so_the_bench_tools_can_use_them() -> None:
@@ -64,7 +64,7 @@ def test_numbers_continue_across_look_ups_of_one_turn() -> None:
         first = run(("https://one.example.org/a", "https://one.example.org/b"), 2)
         second = run(("https://two.example.org/a",), 3)
     assert first["references"][0]["site"] == "one.example.org"
-    assert second["references"] == [{"result": 3, "what": "thing 3", "site": "two.example.org"}]
+    assert second["references"] == [{"n": 3, "what": "thing 3", "site": "two.example.org"}]
     assert turn.url(3) == "https://two.example.org/a"
 
 
@@ -99,10 +99,10 @@ def test_the_reply_shows_references_only_in_that_field() -> None:
     with bound(Results()):
         got = run((URLS[0],), 1)
     assert {"found", "answer", "sources", "references"} <= set(got)
-    assert all(set(r) == {"result", "what", "site"} for r in got["references"])
+    assert all(set(r) == {"n", "what", "site"} for r in got["references"])
 
 
 def test_a_reference_to_a_number_this_turn_never_had_is_dropped_and_the_others_stay() -> None:
     with bound(Results()):
         got = run(("https://www.example.org/a",), 1, 9)
-    assert got["references"] == [{"result": 1, "what": "thing 1", "site": "www.example.org"}]
+    assert got["references"] == [{"n": 1, "what": "thing 1", "site": "www.example.org"}]

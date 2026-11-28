@@ -236,7 +236,8 @@ on words in `text`, and the recent-history window moves on.
 
 **What she brings up is a card, chosen by code.** `Turn.shown` (`turns.shown`, a list of `receipts.Shown` `{kind, ref}`,
 only hers) is what her reply cites and what `show_card` put up. A read tool only offers its records as numbered candidates
-(`ToolResult.citable`; `find`, a printers read), and only the numbers in `Reply.cites` that a call of the turn returned
+(`ToolResult.citable`; `find`, a printers read, and the `references` of `look_up`, whose `n` is the same count, a web
+page `shown` as its address as a search of the turn returned it), and only the numbers in `Reply.cites` that a call of the turn returned
 become `shown` (`channels.cites`); an uncited candidate puts nothing up. `show_card` is the one tool that sets
 `ToolResult.shown` itself: calling it is her explicit ask, and it checks the ref against that kind's read. `Landing`
 gathers both, each once, and a resumed turn reads them back from its checkpoint's results. Nothing reads her words to

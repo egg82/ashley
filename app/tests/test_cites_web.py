@@ -47,10 +47,11 @@ class Searching(Tools):
 class LookingUp(FakeTools):
     """The turn's tools: a real `look_up` over `Searching`."""
 
+    found: tuple[str, ...] = (PAGE, OTHER)
     gave: list[ToolResult] = field(default_factory=list[ToolResult])
 
     def __post_init__(self) -> None:
-        self.inner = LookUpTools(lambda: Searching(), CONFIG)
+        self.inner = LookUpTools(lambda: Searching(self.found), CONFIG)
 
     async def catalogue(self) -> Catalogue:
         return await self.inner.catalogue()
@@ -85,8 +86,8 @@ def hers(wired: Fakes) -> tuple[Shown, ...]:
     return turn.shown
 
 
-def run(wired: Fakes, inner: list[object], *cites: int) -> tuple[Shown, ...]:
-    tools = LookingUp()
+def run(wired: Fakes, inner: list[object], *cites: int, found: tuple[str, ...] = (PAGE, OTHER)) -> tuple[Shown, ...]:
+    tools = LookingUp(found=found)
     services.unregister(Tools)
     services.register(Tools, tools)
     wired.inference.script = [looks_up(), *inner, said(*cites)]
@@ -95,7 +96,6 @@ def run(wired: Fakes, inner: list[object], *cites: int) -> tuple[Shown, ...]:
     return hers(wired)
 
 
-@pytest.mark.xfail(strict=True, reason="a web reference is not yet a citable record")
 def test_a_web_result_she_cites_goes_up_as_its_card(wired: Fakes) -> None:
     assert run(wired, searched(2), 2) == (Shown("web", OTHER),)
 
@@ -115,7 +115,6 @@ class Memory(Source):
         return tuple(Found("memory", str(i), f"fact {i}", datetime(2026, 11, 1, tzinfo=UTC), True) for i in (7, 8))
 
 
-@pytest.mark.xfail(strict=True, reason="a web reference is not yet numbered as n")
 def test_numbers_stay_unique_across_a_find_call_and_a_look_up_call_of_one_turn(wired: Fakes) -> None:
     wired.inference.script = searched(3)
     store = Results()
@@ -124,3 +123,7 @@ def test_numbers_stay_unique_across_a_find_call_and_a_look_up_call_of_one_turn(w
         looked = asyncio.run(LookUpTools(lambda: Searching(), CONFIG).call(ToolCall("l0", "look_up", {"question": "q"})))
     numbers = [r["n"] for r in json.loads(found.content)["records"]] + [r["n"] for r in json.loads(looked.content)["references"]]
     assert numbers == [1, 2, 3]
+
+
+def test_a_result_that_is_no_web_address_is_cited_without_being_shown(wired: Fakes) -> None:
+    assert run(wired, searched(1), 1, found=("ftp://files.example.org/a", OTHER)) == ()
