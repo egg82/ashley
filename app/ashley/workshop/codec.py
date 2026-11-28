@@ -43,7 +43,7 @@ def _encode(command: Command) -> Json:
         return {**out, "rows": _rows(command.rows)}
     if isinstance(command, Move):
         return {**out, "place": _place(command.place), **_kept("pin", command.pin, _pin),
-                **_kept("box", command.box, _box)}
+                **_kept("box", command.box, _box), **({} if isinstance(command.held, Keep) else {"held": command.held})}
     if isinstance(command, Edit):
         return {**out, "base_version": command.base_version, **_text(command.text)}
     if isinstance(command, Run):
@@ -71,7 +71,8 @@ def _decode(raw: Json, by: By) -> Command:
     if kind == "move":
         pin = _pin_of(raw["pin"]) if "pin" in raw else KEEP
         box = _box_of(raw["box"]) if "box" in raw else KEEP
-        return Move(by, int(raw["piece_id"]), _place_of(raw["place"]), pin, box)
+        return Move(by, int(raw["piece_id"]), _place_of(raw["place"]), pin, box,
+                    bool(raw["held"]) if "held" in raw else KEEP)
     if kind == "edit":
         return Edit(by, int(raw["piece_id"]), int(raw["base_version"]), _text_of(raw))
     if kind == "run":
@@ -231,11 +232,12 @@ def _text_of(raw: Json) -> Text:
 
 def _place(place: Place) -> Json:
     return {"order": place.order, **_sized(place.size), **({} if place.pin is None else {"pin": _pin(place.pin)}),
-            **({} if place.box is None else {"box": _box(place.box)})}
+            **({} if place.box is None else {"box": _box(place.box)}), **({"held": True} if place.held else {})}
 
 
 def _place_of(raw: Json) -> Place:
-    return Place(int(raw["order"]), _size(raw.get("size")), _pin_of(raw.get("pin")), _box_of(raw.get("box")))
+    return Place(int(raw["order"]), _size(raw.get("size")), _pin_of(raw.get("pin")), _box_of(raw.get("box")),
+                 bool(raw.get("held")))
 
 
 def _kept[T](name: str, value: T | None | Keep, encode: Callable[[T], Json]) -> Json:

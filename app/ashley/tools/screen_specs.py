@@ -13,7 +13,8 @@ INSTRUCTIONS = (
     "size, and what can be added. What you change shows on the hall screen at once and can be undone with screen_undo, "
     "so when you are asked to put something up, take it down, make it bigger or move it, do it and say what you did; "
     "there is nothing to confirm first. Anyone in the hall sees that screen. Pieces whose last_changed_by is person stay "
-    "where they left them unless you are asked to move them. The conversation is never taken off the screen, so the hall "
+    "where they left them unless you are asked to move them; a piece with held true is pinned in place by a person, so you "
+    "cannot move or remove it (say it is pinned) and the others are arranged around it. The conversation is never taken off the screen, so the hall "
     "can always ask you to put things back. The buttons are a piece too: screen_buttons replaces the whole list, naming the "
     "version you read, and each light or scene must be one of the house's. With more than one screen, name the screen "
     "by device_id.")

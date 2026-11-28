@@ -224,7 +224,7 @@ def test_every_reason_the_contract_names_is_reachable_through_a_route() -> None:
     cues = {"not_video", "bad_cue"}   # a cue has no route: hers alone, test_workshop_cue_postgres.py
     points = {"bad_reader", "not_reader", "bad_passage"}   # bad_reader is test_workshop_reader_routes.py's; a point has no route
     files = {"bad_file"}   # test_bench_files_routes.py's
-    screens = {"bad_controls", "already_shown", "required"}   # a screen's, test_screen_decide.py
+    screens = {"bad_controls", "already_shown", "required", "held"}   # a screen's, test_screen_decide.py; held is test_screen_held.py's
     hers = {"confirmed_measurement", "bad_citation"}   # her edits only, never a person's route: test_facts.py, test_choice_rows.py
     recipes = {"bad_recipe"}   # test_workshop_recipe_routes.py's
     surfaced = {"bad_rows"}   # a Surfaced has no route of its own: test_workshop_surfaced.py

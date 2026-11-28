@@ -9,7 +9,7 @@ from types import MappingProxyType
 
 from . import (automation_config, embed, job_body, facts, pins, reader, recipe, screen_controls, session_piece, shadow,
                stored_file, surfacing, wake_rule)
-from .commands import (Add, Added, Archive, Archived, Command, Cue, Cued, Edit, Edited, Effect, Install, Installed, Link, Move,
+from .commands import (Add, Added, Archive, Archived, Command, Cue, Cued, Edit, Edited, Effect, Install, Installed, Link, Move, Moved,
                        Point, Pointed, Propose, Proposed, Ran, Reason, Remove, Removed, Rename, Renamed, Restore, Restored,
                        Run, Shown, Surfaced, Undo, Unlink)
 from . import links as link_rules
@@ -181,12 +181,14 @@ def _effect_of(state: BenchState, command: Command, rules: Rules, seq: int) -> E
     piece = state.piece(command.piece_id)
     if piece is None:
         return "no_such_piece"
+    if pins.held_against(piece, command, rules.layout):
+        return "held"
     if isinstance(command, Remove):
         return "required" if _last_required(state, piece, rules) else Removed(piece)
     if isinstance(command, Archive):
         return "required" if _last_required(state, piece, rules) else Archived(piece)
     if isinstance(command, Move):
-        return pins.moved(piece, len(state.pieces), command, rules.layout)
+        return pins.moved(piece, state.pieces, command, rules.layout)
     if isinstance(command, Run):
         return _run(piece, command, rules)
     if isinstance(command, Propose):
@@ -379,6 +381,10 @@ def _undo(state: BenchState, command: Undo, rules: Rules, seq: int) -> Effect | 
     undone = inverse(done, state.pieces, state.shelf, state.title, state.effects, state.undos, command.seq, seq,
                      state.links)
     if undone is None:
+        return "changed_since"
+    if rules.layout is None and pins.undoes_hold(state.pieces, undone, command.by):
+        return "held"
+    if isinstance(undone, Moved) and pins.collides(state.pieces, undone.piece_id, undone.after):
         return "changed_since"
     if isinstance(undone, (Removed, Archived)) and _last_required(state, undone.piece, rules):
         return "required"

@@ -7,7 +7,7 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
                  "not_installable", "incomplete", "no_proposal", "needs_person", "bad_wake", "not_video", "bad_cue",
                  "bad_reader", "not_reader", "bad_passage", "bad_file", "bad_facts", "bad_controls",
                  "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body", "bad_citation", "bad_rows",
-                 "bad_session", "bad_link", "already_linked", "not_linked"]
+                 "bad_session", "bad_link", "already_linked", "not_linked", "held"]
 """Why a command was refused:
 - `unknown_kind`: an Add of a kind `kinds.json` does not have.
 - `bad_title`: a title (a piece's, or a Rename's) empty, only whitespace, or longer than `title_max_chars`.
@@ -15,7 +15,10 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
 - `full`: an Add, a Restore, or an Undo that would bring a piece back, on a bench already holding `max_pieces`.
 - `no_such_piece`: a Remove, Move, Edit, Run or Archive of a piece not on the bench's layout (a shelved piece is not),
   or a Restore of one not on its shelf, or a Link or Unlink with an end not on the layout.
-- `bad_place`: a Move to an order past the last piece's, or setting a pin or box outside the rules' `layout`.
+- `bad_place`: a Move to an order past the last piece's, setting a pin or box outside the rules' `layout`, or a hold on
+  a bench (a screen's), or on the order of another held piece.
+- `held`: her Move, Remove or Archive of a held piece of a device's screen, or her Undo that would move, remove, hold or
+  release one: its order and size are a person's until they let go.
 - `stale_base`: an Edit, Run, Propose or Point whose `base_version` is not the piece's current version, or an Install whose
   proposal was of an earlier version.
 - `nothing_to_undo`: an Undo naming a command that was refused, is an Undo, a Run or a Propose, is not earlier than
@@ -72,4 +75,4 @@ REASONS: tuple[Reason, ...] = ("unknown_kind", "bad_title", "too_long", "full", 
                                "bad_site", "bad_video", "not_installable", "incomplete", "no_proposal", "needs_person",
                                "bad_wake", "not_video", "bad_cue", "bad_reader", "not_reader", "bad_passage", "bad_file", "bad_facts",
                                "bad_controls", "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body",
-                               "bad_citation", "bad_rows", "bad_session", "bad_link", "already_linked", "not_linked")
+                               "bad_citation", "bad_rows", "bad_session", "bad_link", "already_linked", "not_linked", "held")

@@ -21,6 +21,7 @@ HINTS: dict[Reason, str] = {
     "full": "the bench holds as many pieces as it can; archive or remove one first",
     "no_such_piece": "no piece with that id is on the bench (or, to restore, on its shelf); read it again",
     "bad_place": "that order is past the last piece",
+    "held": "a person is holding that piece in place on the screen: say it is held, and leave it where it is",
     "stale_base": "the piece changed since you read it: read it again and redo your edit on what is there now",
     "nothing_to_undo": ("that seq is not a recent change the bench accepted: an undo cannot be undone, nor a change among the bench's "
                        "older commands; undo_next in bench_read names one that can"),

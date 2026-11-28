@@ -1,23 +1,72 @@
-"""Judging a Move (`decide`): its order, and the pin and box it sets, clears or keeps. Only a person's moves set a pin
-or a box, since her tools offer neither (`tools.bench_specs`); `decide` does not judge whose layout it is."""
+"""Judging a Move (`decide`): its order, and the pin, box and hold it sets, clears or keeps. Only a person's moves set a
+pin, a box or a hold, since her tools offer none (`tools.bench_specs`, `tools.screen_specs`). A held screen piece keeps
+its order and size from her: `held_against` refuses her Move, Remove or Archive of it, and `arranged` renumbers only the
+free slots."""
 
-from .commands import Keep, Move, Moved, Reason
-from .model import Box, Piece, Pin, Place
+from dataclasses import replace
+
+from .commands import Archive, Command, Effect, Keep, Move, Moved, Reason, Remove, piece_of
+from .model import Box, By, Piece, Pin, Place
 from .rules import Layout
 
 
-def moved(piece: Piece, count: int, command: Move, layout: Layout | None) -> Moved | Reason:
-    """`piece`, one of the `count` pieces on the layout, moved by `command` under `layout` (None: a screen's rules,
-    which set no pin or box). `bad_place` for an order past the last piece's, or a pin or box `command` sets that
-    `layout` does not hold. A pin or box `command` leaves `KEEP` stays as the piece has it."""
-    if command.place.order >= count:
+def held_against(piece: Piece, command: Command, layout: Layout | None) -> bool:
+    """Whether `command` is her Move, Remove or Archive of `piece`, a held piece of a screen (`layout` None)."""
+    return (layout is None and piece.place.held and command.by.person_id is None
+            and isinstance(command, (Move, Remove, Archive)))
+
+
+def moved(piece: Piece, pieces: tuple[Piece, ...], command: Move, layout: Layout | None) -> Moved | Reason:
+    """`piece`, one of the layout's `pieces`, moved by `command` under `layout` (None: a screen's rules, which set no pin
+    or box). `bad_place` for an order past the last piece's, a pin, box or hold `command` sets that `layout` does not hold
+    (a hold is a screen's), or a hold on the order of another held piece. What `command` leaves `KEEP` stays as the piece
+    has it."""
+    if command.place.order >= len(pieces):
         return "bad_place"
     pin = piece.place.pin if isinstance(command.pin, Keep) else command.pin
     box = piece.place.box if isinstance(command.box, Keep) else command.box
+    held = piece.place.held if isinstance(command.held, Keep) else command.held
     if not _holds(layout, None if isinstance(command.pin, Keep) else command.pin,
-                  None if isinstance(command.box, Keep) else command.box):
+                  None if isinstance(command.box, Keep) else command.box) or (held and layout is not None):
         return "bad_place"
-    return Moved(piece.id, piece.place, Place(command.place.order, command.place.size, pin, box))
+    after = Place(command.place.order, command.place.size, pin, box, held)
+    return "bad_place" if collides(pieces, piece.id, after) else Moved(piece.id, piece.place, after)
+
+
+def collides(pieces: tuple[Piece, ...], piece_id: int, after: Place) -> bool:
+    """Whether `after`, held, is at the order of another held piece of `pieces`."""
+    return after.held and any(p.id != piece_id and p.place.held and p.place.order == after.order for p in pieces)
+
+
+def undoes_hold(pieces: tuple[Piece, ...], undone: Effect, by: By) -> bool:
+    """Whether her undo, which would do `undone`, would move, remove or archive a held piece of `pieces`, or set or clear
+    a hold: only a person lets go of a hold."""
+    found = next((p for p in pieces if p.id == piece_of(undone)), None)
+    if by.person_id is not None or found is None:
+        return False
+    return found.place.held or (isinstance(undone, Moved) and undone.after.held)
+
+
+def arranged(pieces: tuple[Piece, ...], effect: Moved, seq: int) -> tuple[Piece, ...]:
+    """`pieces` after `effect`, made by command `seq`: the held pieces keep their orders (and the mover its asked order,
+    when it is held), and the others fill the remaining orders in their old order, the mover among them at the place
+    its order asks for. With nothing held, this is the plain renumbering."""
+    others = [p for p in pieces if p.id != effect.piece_id]
+    mover = next(p for p in pieces if p.id == effect.piece_id)
+    after = effect.after
+    fixed = {p.place.order for p in others if p.place.held}
+    if after.held:
+        fixed.add(after.order)
+    slots = [i for i in range(len(pieces)) if i not in fixed]
+    free = [p for p in others if not p.place.held]
+    if not after.held:
+        free.insert(sum(s < after.order for s in slots), replace(mover, place=after, changed_by=seq))
+    every = {s: p if p.place.order == s else replace(p, place=replace(p.place, order=s))
+             for s, p in zip(slots, free, strict=True)}
+    every |= {p.place.order: p for p in others if p.place.held}
+    if after.held:
+        every[after.order] = replace(mover, place=after, changed_by=seq)
+    return tuple(every[i] for i in range(len(pieces)))
 
 
 def _holds(layout: Layout | None, pin: Pin | None, box: Box | None) -> bool:

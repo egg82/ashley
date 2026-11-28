@@ -148,7 +148,12 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   same Place but takes no pin or box: its rules have no `layout`, so a move that sets one is refused `bad_place`.
   Rejected: grid cells, which make every move a collision problem across screen widths that order-plus-size leaves to
   the client; a separate Pin command, which would need its own effect, codec and undo rule for what a Move's
-  whole-Place undo already gives. The place is its own small value so that Surfaces
+  whole-Place undo already gives. A screen piece's pin is `held` on its Place (a column on `bench_pieces`, so in
+  Postgres with the bench): it rides on `Move` the same way (set, clear or `KEEP`), so its undo restores it, and a bench
+  with a layout refuses it. `decide` refuses her Move, Remove or Archive of a held piece, and her Undo that would move,
+  remove, hold or release one, `held`; her Move of another piece renumbers only the free orders (`pins.arranged`), so a
+  held order never shifts, while an Add, Remove or Archive of a free piece still renumbers every piece after it. Her
+  tools offer no hold, and `screen_read` marks a held piece `held`. The place is its own small value so that Surfaces
   ([#154](https://github.com/egg82/ashley/issues/154)) can own layout later.
 - **One transaction per command.** It locks the bench's row, decides against the stored pieces (and, for an undo, the
   stored effect it names), writes the log row and the changed pieces, so commands racing on one bench from any pod of

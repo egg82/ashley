@@ -8,6 +8,7 @@ from .commands import (Added, Archived, Cued, Edited, Effect, Installed, Linked,
                        Renamed, Restored, Shown, Uninstalled, Unlinked, piece_of)
 from .links import Links
 from .model import Piece
+from .pins import arranged
 
 
 def apply(pieces: tuple[Piece, ...], effect: Effect, seq: int) -> tuple[Piece, ...]:
@@ -25,10 +26,7 @@ def apply(pieces: tuple[Piece, ...], effect: Effect, seq: int) -> tuple[Piece, .
     if isinstance(effect, Edited):
         return tuple(replace(p, text=effect.after, version=p.version + 1, changed_by=seq, outside=p.outside or effect.outside)
                      if p.id == effect.piece_id else p for p in pieces)
-    listed = [p for p in pieces if p.id != effect.piece_id]
-    moving = next(p for p in pieces if p.id == effect.piece_id)
-    listed.insert(effect.after.order, replace(moving, place=effect.after, changed_by=seq))
-    return _renumbered(listed)
+    return arranged(pieces, effect, seq)
 
 
 def titled(title: str, effect: Effect) -> str:
