@@ -31,8 +31,6 @@
 
 .topbar { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 18px;
   background: linear-gradient(var(--ink-0), rgba(4,7,12,0)); }
-.topbar .home { width: 34px; height: 34px; flex: none; }
-.topbar .home > span { display: block; width: 100%; height: 100%; }
 .bearing { display: flex; gap: 2px; padding: 3px; border-radius: 12px; border: 1px solid var(--line); background: rgba(8,16,26,.85); }
 .bearing a { position: relative; display: flex; align-items: baseline; gap: 7px; padding: 7px 12px; border-radius: 9px; color: var(--text-2); text-decoration: none;
   font: 600 12.5px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; }
@@ -43,14 +41,6 @@
 .minimap { flex: none; width: 46px; height: 46px; border-radius: 50%; background: rgba(4,7,12,.82); border: 1px solid var(--line-hi); }
 .minimap svg { width: 100%; height: 100%; display: block; }
 .minimap .cam { transition: transform var(--t-camera) var(--ease-camera); }
-.motion-toggle { flex: none; }
-
-.me { position: relative; flex: none; }
-.me > summary { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); cursor: pointer; list-style: none; padding: 4px; border-radius: var(--r-1); }
-.me > summary::-webkit-details-marker { display: none; }
-.me-menu.with-card { background: var(--ink-1); width: min(420px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; }
-.me-menu.with-card > * { flex: none; }
-.me-menu { position: absolute; right: 0; top: calc(100% + 6px); display: grid; gap: 8px; padding: 10px; min-width: 140px; justify-items: start; }
 
 /* rooms: one visible at a time; during a flight the old one leaves along the travel vector, the new one arrives from the far side */
 .room { position: fixed; inset: 56px 0 0 0; z-index: 10; }
@@ -68,10 +58,8 @@
   .topbar .bearing { position: fixed; left: 0; right: 0; bottom: 0; border-radius: 0; border: 0; border-top: 1px solid var(--line); padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
     justify-content: space-around; background: rgba(4,7,12,.95); }
   .bearing a { flex-direction: column; align-items: center; gap: 4px; padding: 7px 2px; flex: 1; min-width: 0; font-size: 8px; letter-spacing: 0; }
-  .me .name { display: none; }
   .minimap { width: 38px; height: 38px; }
   .minimap .labels { display: none; }
-  .motion-toggle { display: none; }
   .room { inset: 52px 0 62px 0; }
 }
 
