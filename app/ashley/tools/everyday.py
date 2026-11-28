@@ -88,6 +88,12 @@ class HouseholdTools(Tools):
         except ToolsUnavailable:
             return await super().tier(call)
 
+    async def connection(self, call: ToolCall) -> int | None:
+        try:
+            return await (await self._resolved()).connection(call)
+        except ToolsUnavailable:
+            return None
+
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         try:
             return await (await self._resolved()).vetted(call, words)

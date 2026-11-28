@@ -75,6 +75,13 @@ class Tools(Service):
         spec's `tier` stands. Reads nothing that can fail; a wrapper answers as the source that owns the call does."""
         return tiers.by_arguments(call)
 
+    async def connection(self, call: ToolCall) -> int | None:
+        """The id of the connection `call` goes through (the mailbox it names, the household's house), which decides whose
+        approvals apply (`decisions.md`, "What she may just do is a person's setting over the floor"); None when it goes
+        through none or this source cannot say. Raises ToolsUnavailable when connections cannot be read. A wrapper
+        answers as the source that owns the call does."""
+        return None
+
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         """What this source makes of a `judged` call before the action judge is asked, given the person's own `words`: a
         view built from the things the call resolves to, or a reason to ask without a judge (`action_judge.Vetting`).
