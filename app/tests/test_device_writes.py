@@ -1,6 +1,5 @@
-"""The Devices screen's writes: adding a device shows its token once and stores only its SHA-256, revoking and satellite
-settings are an admin's (a member is refused and nothing changes), touch controls are any member's, and a device of
-another household is never reachable. Every route calls the writer the `devices` command calls."""
+"""Smoke tests for the Devices screen's writes: what the logs keep out (the token, a satellite's host and speaker), no
+session, and an unwired service. The routes' contract is pinned by the blind suite, `test_dw_*.py`."""
 
 import hashlib
 import secrets
@@ -10,17 +9,16 @@ from typing import Any, NamedTuple
 import psycopg
 import pytest
 from ashley import services
-from ashley.api.models import ErrorResponse
 from ashley.api.person import SESSION_COOKIE
 from ashley.channels.devices import Devices, NullDevices
 from ashley.channels.postgres_devices import token_hash
 from ashley.main import create_app
 from ashley.people import admin
 from ashley.settings import Settings
-from contract.conversations_support import db_url as db_url, household, migrated_template as migrated_template
+from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from contract.conversations_support import scalar
 from fastapi.testclient import TestClient
-from test_devices_list import device, discord, satellite
+from test_devices_list import device
 
 PUBLIC = "https://ashley.test"
 ADD = {"name": "Living room tablet", "place": "living room", "audience": "household", "medium": "text",
@@ -61,7 +59,7 @@ def row(url: str, device_id: int, column: str) -> Any:
     return scalar(url, f"SELECT {column} FROM devices WHERE id = %s", (device_id,))
 
 
-def test_a_member_adds_a_device_and_gets_its_token_once(home: Home, caplog: pytest.LogCaptureFixture) -> None:
+def test_an_added_devices_token_reaches_no_log_and_no_list(home: Home, caplog: pytest.LogCaptureFixture) -> None:
     c = home.as_("member")
     with caplog.at_level("INFO", logger="ashley.api"):
         got = c.post("/api/devices", json={**ADD, "takes_controls": True, "remembered": False})
@@ -78,32 +76,7 @@ def test_a_member_adds_a_device_and_gets_its_token_once(home: Home, caplog: pyte
     assert any(r.getMessage() == "devices.add" for r in caplog.records)
 
 
-def test_a_spoken_device_cannot_take_controls_and_a_blank_name_is_refused(home: Home) -> None:
-    c = home.as_("member")
-    assert c.post("/api/devices", json={**ADD, "medium": "spoken", "takes_controls": True}).status_code == 422
-    assert c.post("/api/devices", json={**ADD, "name": "  "}).status_code == 422
-    assert c.get("/api/devices").json() == {"devices": []}
-
-
-def test_an_admin_revokes_a_device_and_its_token_signs_in_nothing(home: Home) -> None:
-    mine = device(home.url, home.household, "kitchen")
-    token = secrets.token_hex(4)
-    scalar(home.url, "UPDATE devices SET token_sha256 = %s WHERE id = %s RETURNING id", (token_hash(token), mine))
-    c = home.as_("admin")
-    assert c.delete(f"/api/devices/{mine}").status_code == 204
-    assert c.get("/api/devices").json() == {"devices": []}
-    assert row(home.url, mine, "revoked_at") is not None
-    assert c.delete(f"/api/devices/{mine}").status_code == 404
-
-
-def test_a_member_cannot_revoke_and_nothing_changes(home: Home) -> None:
-    mine = device(home.url, home.household, "kitchen")
-    got = home.as_("member").delete(f"/api/devices/{mine}")
-    assert got.status_code == 403 and ErrorResponse.model_validate(got.json()).code == "admin_only"
-    assert row(home.url, mine, "revoked_at") is None
-
-
-def test_an_admin_sets_a_satellite_and_reads_it_back(home: Home, caplog: pytest.LogCaptureFixture) -> None:
+def test_a_satellites_host_and_speaker_reach_no_log(home: Home, caplog: pytest.LogCaptureFixture) -> None:
     mine = device(home.url, home.household, "kitchen")
     c = home.as_("admin")
     assert c.get(f"/api/devices/{mine}/satellite").json() == {"host": None, "room_speaker": None}
@@ -115,58 +88,6 @@ def test_an_admin_sets_a_satellite_and_reads_it_back(home: Home, caplog: pytest.
     assert c.get("/api/devices").json()["devices"][0]["form"] == "satellite"
     assert "sat-kitchen" not in caplog.text and "media_player.kitchen" not in caplog.text
     assert c.put(f"/api/devices/{mine}/satellite", json={"host": "sat-kitchen.lan"}).json()["room_speaker"] is None
-
-
-@pytest.mark.parametrize("body", [{"host": ""}, {"host": "h", "room_speaker": "light.kitchen"}])
-def test_a_satellite_needs_a_host_and_a_media_player(home: Home, body: dict[str, str]) -> None:
-    mine = device(home.url, home.household, "kitchen")
-    assert home.as_("admin").put(f"/api/devices/{mine}/satellite", json=body).status_code == 422
-    assert row(home.url, mine, "esphome_host") is None
-
-
-def test_a_member_can_neither_read_nor_set_satellite_settings(home: Home) -> None:
-    sat = satellite(home.url, home.household, "kitchen")
-    c = home.as_("member")
-    for got in (c.get(f"/api/devices/{sat}/satellite"),
-                c.put(f"/api/devices/{sat}/satellite", json={"host": "evil.lan"})):
-        assert got.status_code == 403 and got.json()["code"] == "admin_only"
-        assert "sat.local" not in got.text
-    assert row(home.url, sat, "esphome_host") == "sat.local"
-
-
-def test_only_a_spoken_device_can_be_a_satellite(home: Home) -> None:
-    server = discord(home.url, home.household, "server", 11)
-    tablet = device(home.url, home.household, "hall")
-    scalar(home.url, "UPDATE devices SET medium = 'text' WHERE id = %s RETURNING id", (tablet,))
-    c = home.as_("admin")
-    for target in (server, tablet):
-        assert c.put(f"/api/devices/{target}/satellite", json={"host": "h"}).status_code == 409
-        assert row(home.url, target, "esphome_host") is None
-
-
-def test_a_member_turns_touch_controls_on_and_off(home: Home) -> None:
-    tablet = device(home.url, home.household, "hall")
-    scalar(home.url, "UPDATE devices SET medium = 'text' WHERE id = %s RETURNING id", (tablet,))
-    c = home.as_("member")
-    assert c.put(f"/api/devices/{tablet}/takes-controls", json={"takes": True}).json()["takes_controls"] is True
-    assert row(home.url, tablet, "capabilities") == ["controls"]
-    assert c.put(f"/api/devices/{tablet}/takes-controls", json={"takes": False}).json()["takes_controls"] is False
-    assert row(home.url, tablet, "capabilities") == []
-
-
-def test_a_spoken_device_takes_no_controls(home: Home) -> None:
-    spoken = device(home.url, home.household, "speaker")
-    assert home.as_("member").put(f"/api/devices/{spoken}/takes-controls", json={"takes": True}).status_code == 409
-
-
-def test_another_households_device_is_not_found_by_any_write(home: Home) -> None:
-    theirs = satellite(home.url, household(home.url, "other"), "theirs")
-    c = home.as_("admin")
-    assert c.delete(f"/api/devices/{theirs}").status_code == 404
-    assert c.get(f"/api/devices/{theirs}/satellite").status_code == 404
-    assert c.put(f"/api/devices/{theirs}/satellite", json={"host": "x"}).status_code == 404
-    assert c.put(f"/api/devices/{theirs}/takes-controls", json={"takes": True}).status_code == 404
-    assert row(home.url, theirs, "revoked_at") is None and row(home.url, theirs, "esphome_host") == "sat.local"
 
 
 def test_without_a_session_every_write_is_401(home: Home) -> None:
