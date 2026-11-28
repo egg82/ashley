@@ -8,9 +8,10 @@ import pytest
 from ashley import services
 from ashley.evals import bench_act
 from ashley.evals.bench_act import Options
-from ashley.evals.bench_act_fakes import Clocked
+from ashley.evals.bench_act_fakes import Clocked, Recorded
 from ashley.evals.bench_act_policy import Scripted
 from ashley.evals.house_guard import RecordingInference
+from ashley.inference.model import ToolCall
 from ashley.inference.inference import Inference
 from ashley.tools import bench_capture
 
@@ -61,3 +62,11 @@ def test_a_held_turn_that_moved_resumes_on_the_bench_it_moved_to() -> None:
     assert isinstance(scripted, Scripted)
     offered = [{t.name for t in p.tools} for p in scripted.seen]
     assert len(offered) == 3 and "bench_read" not in offered[0] and all("bench_read" in o for o in offered[1:])
+
+
+def test_a_bench_show_is_a_view_and_no_change() -> None:
+    capture = bench_capture.load(bench_act.CAPTURE)
+    bench_capture.install(capture)
+    source = Recorded(bench_act.bench_source(capture), capture)
+    got = asyncio.run(source.call(ToolCall("s", "bench_show", {"all": True})))
+    assert not got.is_error and source.changes == [] and source.calls_named("bench_show") == 1
