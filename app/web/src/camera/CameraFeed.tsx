@@ -1,8 +1,10 @@
 // A camera's live feed as a card over the screen (`card.ts`): it slides in, plays muted, says "The camera did not answer"
 // when the connection fails, and goes by a swipe, its close button, or on its own when its time is up. The card is never
 // blank: until the picture plays it says it is connecting.
+import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Card } from './card';
+import { useInterruptSlot } from './slot';
 import { swiped } from './swipe';
 
 export function CameraFeed({ card }: { card: Card }) {
@@ -10,16 +12,17 @@ export function CameraFeed({ card }: { card: Card }) {
   const video = useRef<HTMLVideoElement>(null);
   const from = useRef<number | null>(null);
   const [drag, setDrag] = useState(0);
+  const slot = useInterruptSlot();
   const title = shown?.feed.camera_title;
-  // one connection per feed shown: a phase change is not a new feed
-  useEffect(() => (title && video.current ? card.open(video.current).close : undefined), [title]);
+  // one connection per feed shown (a phase change is not a new feed); a card moved to another slot is a new video element
+  useEffect(() => (title && video.current ? card.open(video.current).close : undefined), [title, slot]);
   if (!shown) return null;
   const release = (): void => {
     from.current = null;
     if (swiped(drag)) card.dismiss();
     setDrag(0);
   };
-  return (
+  const view = (
     <aside class="cam-feed" role="region" aria-label={`Live camera: ${shown.feed.camera_title}`}
       style={drag ? { transform: `translateX(${drag}px)`, opacity: 1 - Math.min(Math.abs(drag) / 300, 0.6) } : undefined}
       onPointerDown={(e) => { from.current = e.clientX; }}
@@ -36,4 +39,5 @@ export function CameraFeed({ card }: { card: Card }) {
       </div>
     </aside>
   );
+  return slot ? createPortal(view, slot) : view;
 }
