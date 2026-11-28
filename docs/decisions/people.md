@@ -119,3 +119,8 @@ store's `ashley-discord`, beside the bot token, whose ExternalSecret extracts ev
 - **Discord's tokens are never stored.** The access token reads `GET /users/@me` once and is dropped.
 - **A person unlinks only their own Discord accounts.** The account they sign in with is not theirs to unlink here:
   removing it ends their sessions, and only the admin can map it again.
+- **An admin can do both for another person of their household, from the People panel's row for them.**
+  `DELETE /api/memory/voice/{person_id}` (the writer `voice-forget` runs) and `POST /api/accounts/discord/{person_id}`
+  (`Accounts.link`, as `add-account` maps one) are admin-only even for the admin's own id: a person proves their own
+  Discord account through Discord, and forgets their own voice on the routes without an id. A person of another household
+  is 404. Rejected: a card per other person, since the card is the signed-in person's own reading.
