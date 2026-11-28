@@ -26,7 +26,7 @@ const dir = mkdtempSync(join(tmpdir(), 'parts-'));
 const outfile = join(dir, 'parts.mjs');
 await build({
   stdin: {
-    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Enrol.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx';",
+    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx';",
     resolveDir: import.meta.dirname,
     loader: 'ts',
   },
@@ -272,4 +272,16 @@ test('a person card is headed by the signed-in name and says what the card is', 
   assert.match(text, /Maya.*What she knows about you/);
   const unnamed = { ...stubPerson([], []), name: signal<string | null>(null) };
   assert.match(textOf(parts.PersonCard({ source: unnamed })), /What she knows about you/);
+});
+
+test('the person card ends in links to where reminders, quiet hours and what she may just do live, on ids that exist', async () => {
+  const hrefs = parts.FOOT.map((l: { href: string }) => l.href);
+  assert.deepEqual(hrefs, ['/#desk-board', '/household#hh-quiet-h', '/household#hh-trust-h']);
+  assert.match(textOf(parts.PersonFoot()), /Reminders.*Quiet hours.*What she may just do/);
+  assert.equal(find(parts.PersonCard({ source: stubPerson([], []) }), (n) => n.type === parts.PersonFoot).length, 1);
+  const { readFileSync } = await import('node:fs');
+  const at = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+  assert.match(at('rooms/her/HerRoom.tsx'), /id="desk-board"/);
+  assert.match(at('rooms/household/QuietPanel.tsx'), /id="hh-quiet-h"/);
+  assert.match(at('rooms/household/TrustPanel.tsx'), /id="hh-trust-h"/);
 });
