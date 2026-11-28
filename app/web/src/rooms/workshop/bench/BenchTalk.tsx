@@ -8,6 +8,7 @@ import { TalkButton, TalkLine } from '../../../speech/TalkButton';
 import { Composer } from '../../her/Composer';
 import { unsentOn } from '../../her/unsent';
 import { rules } from '../model/benches';
+import { VOICE_BAR } from '../canvas/inset';
 import { focusAsk } from '../canvas/state';
 import { typing as pointing } from '../model/pointing';
 import { barLine } from '../model/ribbon';
@@ -103,7 +104,7 @@ export function BenchTalk({ bench }: { bench: BenchDetail }) {
   const touched = new Map(talkPieceLines.value.map((l) => [l.turn, l.pieces]));
   const heard: Heard = { touched, onBench, firstRead, titleOf: (id) => out.get(id) ?? '' };
   return (
-    <div class="talkband">
+    <div class="talkband" style={{ '--vbar-h': `${VOICE_BAR.h}px`, '--vbar-gap': `${VOICE_BAR.gap}px` }}>
       <Ribbon closed={closed} touched={touched} onBench={onBench} />
       {!closed && <VoiceBar thread={b.thread} heard={heard} />}
     </div>

@@ -368,7 +368,7 @@
    .voicebar and .ribbon copied (values verbatim); new here: the composer inside the bar, the talk in order above the
    ribbon, the stacked layout under 1200 px, and the menu. */
 .talkband { display: contents; }
-.vbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(620px, calc(100% - 340px)); min-width: 380px; display: flex; align-items: center; gap: 10px;
+.vbar { position: absolute; left: 50%; bottom: var(--vbar-gap); min-height: var(--vbar-h); box-sizing: border-box; transform: translateX(-50%); width: min(620px, calc(100% - 340px)); min-width: 380px; display: flex; align-items: center; gap: 10px;
   padding: 8px 12px; border: 1px solid var(--brass-dim); border-radius: 24px; background: rgba(9,17,29,.96); z-index: 35; }
 .vb-text { flex: 1; min-width: 0; margin: 0; font-size: 13px; color: var(--text-2); min-height: 20px; overflow-wrap: anywhere; }
 .vb-text.you { color: var(--blue-hi); }
@@ -404,7 +404,7 @@
 .bb-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--line); }
 @media (max-width: 1199px) {
   .vbar { left: 12px; right: 12px; transform: none; width: auto; min-width: 0; }
-  .ribbon { bottom: 72px; }
+  .ribbon { bottom: calc(var(--vbar-gap) + var(--vbar-h) + 6px); }
   .ws-away { bottom: 116px; }
 }
 .vb-on { padding: 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
