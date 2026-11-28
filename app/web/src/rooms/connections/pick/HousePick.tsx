@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { putHouseDevice } from '../../../api/connectionDevices';
 import { getDevices } from '../../../api/client';
 import type { ListedDevice } from '../../../api/types';
-import { AdminTag } from '../../devices/AdminTag';
+import { AdminTag } from '../../../components/AdminTag';
 import { houseCandidates, houseOf, said } from './pick';
 
 type Read = { state: 'loading' } | { state: 'unknown' } | { state: 'ready'; devices: ListedDevice[] };
