@@ -49,8 +49,7 @@ def test_a_person_who_set_nothing_sees_each_kind_in_force_and_the_locked_rows_wi
     body = read(client)
     assert body.revision == 0 and body.updated_at is None
     assert values(body) == {"house_removals": ("offer", "irreversible"), "house_setup": ("act", None),
-                            "reminder_cancels": ("offer", None), "reminders": ("act", None),
-                            "list_removals": ("offer", None), "lists": ("act", None), "messages": ("offer", None),
+                            "reminders": ("act", None), "lists": ("act", None), "messages": ("offer", None),
                             "money": ("offer", "asks"), "printing": ("act", None)}
     assert all(r.label for r in body.rows)
 
@@ -124,15 +123,15 @@ def test_choices_saved_before_the_defaults_changed_still_win_and_an_act_against_
                          (home.household, home.alana, kind))
     saved = values(read(client))
     assert (saved["lists"], saved["messages"], saved["reminders"]) == (("offer", None),) * 3
-    assert (saved["printing"], saved["list_removals"]) == (("act", None), ("offer", None)), "unsaved kinds take defaults"
-    wrote = put(client, 2, [{"kind": "messages", "value": "act"}, {"kind": "list_removals", "value": "act"},
+    assert (saved["printing"], saved["house_setup"]) == (("act", None), ("act", None)), "unsaved kinds take defaults"
+    wrote = put(client, 2, [{"kind": "messages", "value": "act"}, {"kind": "house_setup", "value": "offer"},
                             {"kind": "printing", "value": "offer"}])
     assert wrote.status_code == 200, wrote.text
-    assert stored(db_url) == [(home.household, home.alana, "list_removals", "act"),
+    assert stored(db_url) == [(home.household, home.alana, "house_setup", "offer"),
                               (home.household, home.alana, "messages", "act"),
                               (home.household, home.alana, "printing", "offer")]
     after = values(read(client))
-    assert (after["messages"], after["list_removals"], after["printing"]) == (("act", None), ("act", None),
+    assert (after["messages"], after["house_setup"], after["printing"]) == (("act", None), ("offer", None),
                                                                              ("offer", None))
 
 
