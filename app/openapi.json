@@ -1017,6 +1017,87 @@
         }
       }
     },
+    "/api/memory/voice/{person_id}": {
+      "delete": {
+        "summary": "Forget Voiceprints Of",
+        "description": "200 `VoiceForgotten`, how many of that person's prints went (0 when none); 401 `unauthorized`; 403 `admin_only` or\n`forbidden`; 404 `not_found`; 503 `unavailable`. An admin's, for a person of their own household.",
+        "operationId": "forget_voiceprints_of",
+        "parameters": [
+          {
+            "name": "person_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Person Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceForgotten"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: memory or the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`admin_only`: only an admin may change that; `forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no person of the admin's household has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a person id below 1 gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/memory/voice/enrolments": {
       "post": {
         "summary": "Arm Enrolment",
@@ -1594,6 +1675,100 @@
           },
           "422": {
             "description": "an account id below 1 gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/discord/{person_id}": {
+      "post": {
+        "summary": "Map Discord Account",
+        "description": "204, mapped (already theirs is the same); 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404 `not_found`;\n409 `taken`; 503 `unavailable`. An admin's, for a person of their own household.",
+        "operationId": "map_discord_account",
+        "parameters": [
+          {
+            "name": "person_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Person Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: linking is not configured, or Discord or the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`admin_only`: only an admin may change that; `forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no person of the admin's household has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`taken`: another person has that Discord account; nothing changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a person id below 1 or a Discord id that is not 17 to 20 digits gets FastAPI's own validation error, which is not this schema",
             "content": {
               "application/json": {
                 "schema": {
@@ -13445,6 +13620,22 @@
         "title": "DevicesResponse",
         "description": "The signed-in person's household's unrevoked devices, oldest first."
       },
+      "DiscordAccountRequest": {
+        "properties": {
+          "discord_id": {
+            "type": "string",
+            "pattern": "^[0-9]{17,20}$",
+            "title": "Discord Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "discord_id"
+        ],
+        "title": "DiscordAccountRequest",
+        "description": "The Discord user id (a snowflake, 17 to 20 digits) an admin maps to another person."
+      },
       "DiscordChoice": {
         "properties": {
           "server_id": {
@@ -13726,7 +13917,8 @@
               "admins_from_provider",
               "bad_label",
               "no_undo",
-              "already_undone"
+              "already_undone",
+              "taken"
             ],
             "title": "Code"
           },
