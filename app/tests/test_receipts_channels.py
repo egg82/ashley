@@ -50,7 +50,7 @@ def no_receipt_text(text: str) -> bool:
 
 
 def test_her_stored_turn_keeps_her_words_and_the_receipts_beside_them() -> None:
-    turn, queued = stored(REPLY, written(), ALANA, None, 31, 5, (), BOTH)
+    turn, queued = stored(REPLY, replace(written(), later_by="turn"), ALANA, None, 31, 5, (), BOTH)
     assert turn.text == WORDS and turn.receipts == BOTH and queued == ()
 
 
@@ -205,3 +205,23 @@ def test_receipts_round_trip_through_json_and_refuse_what_shows_nothing_or_names
         Receipts(held=(HELD,))
     with pytest.raises(ValueError):
         Receipts(done=(DONE,), proposal_id=3)
+
+
+def discord_dm() -> Inbound:
+    return Inbound(household_id=7, thread="discord:1001", text="do it", kind="chat", medium="text", audience="owner",
+                   speaker_id=1, shared=False, place=None, channel="discord", later=True, later_by="outbox")
+
+
+def test_a_held_change_on_a_channel_with_no_agree_goes_to_the_speakers_phone_with_its_id() -> None:
+    _, queued = stored(REPLY, discord_dm(), ALANA, None, 31, 5, (), BOTH)
+    assert queued == (Pushed(7, "push:1", Outbound(31, "text", "", receipts=BOTH)),)
+    assert notified(push_config.load(), queued[0].outbound).agree == 7
+
+
+def test_no_agree_push_where_the_channel_offers_agree_itself_or_nothing_waits() -> None:
+    page = replace(written(), later_by="turn")
+    assert stored(REPLY, page, ALANA, None, 31, 5, (), BOTH)[1] == ()
+    phone_thread = replace(discord_dm(), thread="push:1")
+    assert receipt_push(BOTH, phone_thread, None, 31, speaker_id=1) is None
+    assert receipt_push(DONE_ONLY, discord_dm(), None, 31, speaker_id=1) is None
+    assert receipt_push(BOTH, discord_dm(), None, 31) is None

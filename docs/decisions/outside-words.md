@@ -219,7 +219,8 @@ topic. The gate (`proposal_gate.gate`) is unchanged, because turn ids are one id
 Beside it code shows `Turn.receipts`, a snapshot stored with her turn: each judged change that ran and each held call,
 headed by the tool's plain label (`ToolSpec.label`), with code's summary as detail (the label and the arguments in plain words, never the tool's name); a held call's full summary is shown
 with the Agree card, because the person agrees to what code wrote, not to her description of it, which the outside text
-could have steered. The web and the kiosk show it as quiet UI; Discord as one separate small-text message; voice speaks
+could have steered. The web and the kiosk show it as quiet UI; Discord as one separate small-text message, and a held change there also sends
+its receipts alone to the speaker's phone with the Agree action (`storing.receipt_push`), since Discord offers none; voice speaks
 none of it and sends it to the speaker's phone when it can, as a notification of its own; her push notification stays
 one, her words with the Agree action, and a tap through shows the receipts on the page. Her history carries it as a line
 marked as the app's. A woken turn that held a call goes out even when `says` is none, because a held change
