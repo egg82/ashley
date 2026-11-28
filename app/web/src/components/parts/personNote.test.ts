@@ -13,7 +13,7 @@ const built = await build({
       import { h } from 'preact';
       import { PersonCard } from './Person.tsx';
       import { forget } from '../../rooms/memory/memory.ts';
-      export const source = { facts: signal([]), prints: signal([]), read: async () => {}, owns: () => true,
+      export const source = { facts: signal([]), prints: signal([]), name: signal('Maya'), read: async () => {}, owns: () => true,
         speakers: signal(undefined), enrolment: signal({ step: 'idle' }), pickSpeaker: async () => {},
         enrolOn: async () => {}, watchEnrolment: async () => {}, leaveEnrolment: () => {} };
       export const draw = () => renderToString(h(PersonCard, { source }));

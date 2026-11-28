@@ -29,6 +29,7 @@ export const personSource: PersonSource = {
   enrolOn: enrol.enrolOn,
   watchEnrolment: enrol.watchEnrolment,
   leaveEnrolment: enrol.leaveEnrolment,
+  name: computed(() => person.value?.name ?? null),
   owns: (ref) => person.value !== null && String(person.value.id) === ref,
   async read() {
     await Promise.all([readFacts(), loadPrints()]);

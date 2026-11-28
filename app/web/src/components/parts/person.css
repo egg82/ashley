@@ -1,7 +1,9 @@
 /* The person part: what she knows about the person, in a column. The fact cards and rows are the memory room's
    (`rooms/memory/memory.css`); only the card's own layout is here. */
 .person-card { display: grid; gap: 12px; align-content: start; min-width: 0; }
-.person-card h2 { margin: 0; }
+.person-card h2 { margin: 0; font-size: 15px; }
+.person-card-head { display: flex; align-items: center; gap: 10px; }
+.person-card-head .who { width: 36px; height: 36px; font-size: 15px; }
 .person-card .sec-title { margin: 6px 0 0; }
 /* kind filter: the design's .pchip row, a pressed one reads as text */
 .pchips { display: flex; flex-wrap: wrap; gap: 4px; }

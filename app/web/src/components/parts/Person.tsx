@@ -97,9 +97,16 @@ export function PersonPrints({ source }: { source: PersonSource }) {
 
 export function PersonCard({ source }: { source: PersonSource }) {
   const prints = source.prints.value;
+  const name = source.name.value;
   return (
     <section class="person-card" aria-label="What she knows about you">
-      <h2 class="label">What she knows about you</h2>
+      <header class="person-card-head">
+        {name && <span class="who you" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
+        <div>
+          {name && <h2>{name}</h2>}
+          <div class="meta">What she knows about you</div>
+        </div>
+      </header>
       <KindedFacts source={source} />
       <div class="sec-title">
         <b>Your voice</b>
