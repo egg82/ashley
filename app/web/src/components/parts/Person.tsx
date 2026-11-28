@@ -4,6 +4,7 @@
 import { useEffect } from 'preact/hooks';
 import type { MemoryFact, Voiceprint } from '../../api/types';
 import { FactCard } from '../../rooms/memory/FactCard';
+import { FactNote } from '../../rooms/memory/FactNote';
 import { FactRow } from '../../rooms/memory/FactRow';
 import { moment } from '../../rooms/memory/facts';
 import { corrected } from '../../rooms/memory/memory';
@@ -90,6 +91,7 @@ export function PersonCard({ source }: { source: PersonSource }) {
         {prints && prints.length > 0 && <span class="label">{prints.length} {prints.length === 1 ? 'print' : 'prints'}</span>}
       </div>
       <PersonPrints source={source} />
+      <FactNote />
     </section>
   );
 }
