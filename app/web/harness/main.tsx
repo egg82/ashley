@@ -2,12 +2,17 @@
 // (`fixtures.ts`) and applies a person's moves to it, so drags, pins and boxes go through the real client. Query:
 // `n` the bench's size (5, 11, 32), `log=1` the stage log open, `refuse=1` refuses every move, `add=<ms>` has her add a piece after that long.
 // `window.feed(event)` hands the live feed one event, as the server would: `{type: 'show', bench_id: 1, piece_ids: [3, 5], fold: false}`.
+// Her mark travels as in the app, docked in the first dock the bench lays out. `window.speak(true|false)` has a satellite start or stop speaking (her voice sounding). A file posted to the bench becomes a note
+// named for it, so a drop can be looked at.
 // Built by `node harness/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
 import type { BenchDetail, BenchPiece, CommandRequest } from '../src/api/types';
 import { refresh } from '../src/rooms/workshop/model/bench';
 import { openLive } from '../src/session/live';
+import { dockIn } from '../src/shell/her/dock';
+import { herLive } from '../src/shell/her/state';
+import { TravellingMark } from '../src/shell/her/TravellingMark';
 import { BenchView } from '../src/rooms/workshop/bench/BenchView';
 import { logOpen } from '../src/rooms/workshop/bench/StageLog';
 import '../src/shell/motion';
@@ -51,6 +56,13 @@ async function answer(url: string, init?: RequestInit): Promise<Response> {
     (window as unknown as { moves: unknown[] }).moves.push(c);
     return json({ piece_id: 'piece_id' in c ? c.piece_id : null, seq: ++seq });
   }
+  if (url === '/api/benches/1/files' && init?.method === 'POST') {
+    const id = Math.max(...bench.pieces.map((p) => p.id)) + 1;
+    const title = decodeURIComponent(String((init.headers as Record<string, string>)['x-file-name']));
+    const p = { ...bench.pieces[0]!, id, kind: 'note', title, body: 'Dropped file.', changed_by: id, changed_at: new Date().toISOString(), changed_author: 'person' as const, placement: { order: bench.pieces.length, pin: null, box: null } };
+    bench = { ...bench, pieces: [...bench.pieces, p] };
+    return json({ piece_id: id, seq: ++seq });
+  }
   if (url === '/api/benches/1/undo-turn' && init?.body) {
     const { seq: asked } = JSON.parse(String(init.body)) as { seq: number };
     const turn = bench.recent.find((r) => r.seq === asked)?.by_turn;
@@ -74,6 +86,7 @@ let feed: StubFeed | undefined;
 (window as unknown as { EventSource: unknown }).EventSource = class extends StubFeed { constructor() { super(); feed = this; } };
 (window as unknown as { feed: unknown }).feed = (event: unknown) => feed?.onmessage?.({ data: JSON.stringify(event) });
 openLive();
+(window as unknown as { speak: unknown }).speak = (on: boolean) => herLive('harness', on ? 'speaking' : 'idle', 600000);
 
 const addAfter = Number(q.get('add') ?? 0);
 if (addAfter) {
@@ -88,6 +101,8 @@ if (addAfter) {
 render(
   <LocationProvider>
     <div class="ws"><BenchView id={1} /></div>
+    <TravellingMark />
   </LocationProvider>,
   document.getElementById('app')!,
 );
+dockIn(document.getElementById('app'), true);
