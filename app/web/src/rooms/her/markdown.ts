@@ -1,4 +1,4 @@
-// Her short Markdown as a tree: paragraphs, bullet and numbered lists, tables, fenced code, and inline bold, italic, code and
+// Her short Markdown as a tree: paragraphs, bullet and numbered lists, tables, block quotes, fenced code, and inline bold, italic, code and
 // links. Raw HTML is plain text; a link keeps its target only for http, https and mailto, or for one of the rooms' own
 // paths (`app`, opened in place), else it is its label.
 import { isRoomPath } from '../../shell/rooms.ts';
@@ -14,7 +14,8 @@ export type Block =
   | { kind: 'p'; children: Inline[] }
   | { kind: 'list'; ordered: boolean; items: Inline[][] }
   | { kind: 'code'; value: string; language: string | null }
-  | { kind: 'table'; align: Align[]; head: Inline[][]; rows: Inline[][][] };
+  | { kind: 'table'; align: Align[]; head: Inline[][]; rows: Inline[][][] }
+  | { kind: 'quote'; blocks: Block[] };
 
 export type Align = 'left' | 'center' | 'right' | null;
 
@@ -23,6 +24,7 @@ const BULLET = /^\s*[-*+]\s+(.*)$/;
 const NUMBER = /^\s*\d+[.)]\s+(.*)$/;
 const HEADING = /^\s{0,3}#{1,6}\s+(.*)$/;
 const DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const QUOTE = /^\s{0,3}>\s?(.*)$/;
 const FENCE = /^\s{0,3}(```|~~~)\s*([^\s`]*)/;
 
 function safeHref(target: string): string | null {
@@ -133,6 +135,17 @@ function tableAt(lines: string[], from: number): { block: Block; end: number } |
   return { block: { kind: 'table', align: marks.map(alignment), head: names.map((c) => inline(c)), rows }, end: end - 1 };
 }
 
+/** The run of `>` lines at `from` as one quote; what follows each marker is parsed as blocks, so `>>` nests. */
+function quoteAt(lines: string[], from: number): { block: Block; end: number } | null {
+  const inner: string[] = [];
+  let end = from;
+  for (let m = QUOTE.exec(lines[end]!); m; m = QUOTE.exec(lines[end] ?? '')) {
+    inner.push(m[1]!);
+    end++;
+  }
+  return inner.length ? { block: { kind: 'quote', blocks: parse(inner.join('\n')) }, end: end - 1 } : null;
+}
+
 export function parse(source: string): Block[] {
   const blocks: Block[] = [];
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
@@ -150,7 +163,7 @@ export function parse(source: string): Block[] {
     const heading = HEADING.exec(line);
     const row = line.trimStart().startsWith('|');
     if (!item && !(list && /^\s+\S/.test(line))) list = null;
-    const tbl = !item && !list && !heading && !fence ? tableAt(lines, i) : null;
+    const tbl = !item && !list && !heading && !fence ? (quoteAt(lines, i) ?? tableAt(lines, i)) : null;
     if (tbl) {
       endPara();
       blocks.push(tbl.block);
