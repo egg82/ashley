@@ -7,6 +7,7 @@ import { Shell } from './shell/Shell';
 import './styles/fonts';
 import './styles/tokens.css';
 import './shell/shell.css';
+import './shell/topbar/menu.css';
 import './signin/signin.css';
 import './rooms/rooms.css';
 import './rooms/memory/memory.css';

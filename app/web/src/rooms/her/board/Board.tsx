@@ -35,7 +35,7 @@ export function Board({ open, only, extra }: { open: number | null; only?: reado
     <div class="board">
       {(state === 'unreachable' || state === 'failed') && <p class="meta b-stale" role="status">Couldn't read it again. This is how it last stood.</p>}
       {lanes(items, only).map((l) => (
-        <section key={l.lane} class="b-lane" data-lane={l.lane} aria-label={l.name}>
+        <section key={l.lane} class="b-lane" data-lane={l.lane} aria-label={l.name} tabIndex={-1}>
           <h2 class="label b-lh">{l.name} <span class="b-count">· {l.items.length}</span></h2>
           <ul class="b-rows">
             {l.items.map((i) => <BoardRow key={`${i.kind}:${i.id}`} item={i} cause={causeLine(i, items)} open={open} extra={extra?.(i)} />)}
