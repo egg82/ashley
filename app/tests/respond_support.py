@@ -2,7 +2,7 @@
 fake `persona.system` that records the context it was given."""
 
 import itertools
-from collections.abc import Generator, Iterable, Iterator, Mapping
+from collections.abc import Collection, Generator, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import TypeVar
@@ -125,6 +125,9 @@ class FakeConversations(Conversations):
     async def of_person(self, household_id: int, person_id: int, limit: int, after: Cursor | None = None,
                         thread: str | None = None) -> Page:
         raise AssertionError("not used")
+    async def turns_by_id(self, household_id: int, ids: Collection[int]) -> tuple[Turn, ...]:
+        held = (t for c in self.convs.values() if c.household_id == household_id for t in c.turns if t.id in ids)
+        return tuple(sorted(held, key=lambda t: t.id))
 
     async def spoken(self, household_id: int, thread: str, turn_id: int, within_s: int) -> str | None:
         raise AssertionError("not used")

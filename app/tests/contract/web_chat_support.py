@@ -112,6 +112,8 @@ class FakeConversations(Conversations):
     async def of_person(self, household_id: int, person_id: int, limit: int, after: Cursor | None = None,
                         thread: str | None = None) -> Page:
         raise AssertionError("not used")
+    async def turns_by_id(self, *args: object, **kwargs: object) -> tuple[()]:
+        return ()
 
     async def spoken(self, *args: Any, **kwargs: Any) -> str | None:
         raise AssertionError("not used")

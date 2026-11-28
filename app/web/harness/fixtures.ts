@@ -91,6 +91,10 @@ export function benchOf(n: number): BenchDetail {
     bench: { id: 1, title: 'Balcony watering', opened_at: new Date(Date.now() - 86_400_000).toISOString(), closed_at: null, work: null,
       piece_count: pieces.length, last_changed_at: new Date().toISOString(), thread: 'bench-1' },
     pieces, recent: recentOf(Math.min(n, 5)), undo_next: n >= 3 ? 7 : null, shelf: [], links: linksFor(n),
+    asks: [
+      { turn_id: 41, by: 'person', speaker: 'Alana', excerpt: 'put the overflow tray on the list and move the sensor next to it, then check what the soil probe needs', cause: null },
+      { turn_id: 44, by: 'household', speaker: null, excerpt: null, cause: { kind: 'bench', id: 1 } },
+    ],
   } as BenchDetail;
 }
 

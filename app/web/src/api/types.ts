@@ -133,6 +133,7 @@ export type BenchLink = components['schemas']['BenchLink'];
 export type BenchPiece = components['schemas']['BenchPiece'];
 export type BenchRequest = components['schemas']['BenchRequest'];
 export type LoggedCommand = components['schemas']['LoggedCommand'];
+export type TurnAsk = components['schemas']['TurnAsk'];
 export type CommandRequest = components['schemas']['CommandRequest'];
 export type CommandApplied = components['schemas']['CommandApplied'];
 export type CommandRefused = components['schemas']['CommandRefused'];

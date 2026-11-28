@@ -31,6 +31,7 @@ from ..workshop.wake_links import WakeLinks, links_of
 from ..workshop.rules import Kind
 from ..workshop.workshop import BenchClosed, BenchNotFound, BenchView, Logged, Workshop, WorkshopUnavailable
 from . import bench_opening
+from .bench_asks import asks_of
 from .bench_commands import command_of
 from .bench_frames import measure_in_background
 from .bench_embed_models import PieceVideo
@@ -228,7 +229,9 @@ async def detail_of(owner: Owner, bench_id: int, key: bytes, origin: str | None 
     links = await links_of(owner)
     undone = {r.command.seq: r.seq for r in view.recent if isinstance(r.command, Undo) and r.outcome == "accepted"}
     return BenchDetail(bench=summary(view.bench), pieces=[_piece(p, view, runs.get(p.id), installs, links, key, metric, shadows) for p in view.pieces],
-                       recent=[_logged(r, undone) for r in view.recent], undo_next=view.undo_next,
+                       recent=[_logged(r, undone) for r in view.recent],
+                       asks=await asks_of(owner, {r.by.turn for r in view.recent if r.by.turn is not None}),
+                       undo_next=view.undo_next,
                        shelf=[_piece(p, view, runs.get(p.id), installs, links, key, metric, shadows) for p in view.shelf],
                        links=[BenchLink(from_id=k.from_id, kind=k.kind, to_id=k.to_id) for k in view.links])
 

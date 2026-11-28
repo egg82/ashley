@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
+from ..cause import Cause
 from ..receipts import AgreedCall, AgreedOutcome, Fact, Receipt, Receipts, Shown
 
 __all__ = ["AgreedCall", "AgreedOutcome", "Fact", "Receipt", "Receipts", "Shown"]
@@ -62,7 +63,8 @@ class NewTurn:
     spellings (`Reply.aloud`), only on a turn of hers and never empty; the page that spoke to her plays it
     (`Conversations.spoken`). `receipts` is what code shows beside her answer (`Receipts`), only on a turn of hers;
     refused on another author. `shown` is what her calls brought up beside her words (`Shown`), each once, likewise only
-    hers."""
+    hers. `cause` is the record that started a turn of the household (`Inbound.cause`: its wake, reminder, watch or
+    bench), None on every other turn."""
 
     author: Author
     text: str
@@ -79,6 +81,7 @@ class NewTurn:
     spoken: str | None = None
     receipts: Receipts | None = None
     shown: tuple[Shown, ...] = ()
+    cause: Cause | None = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +108,7 @@ class Turn:
     heard: Heard = "shared"
     owner_id: int | None = None
     shown: tuple[Shown, ...] = ()
+    cause: Cause | None = None
 
 
 @dataclass(frozen=True)

@@ -1,6 +1,6 @@
 // What a bench's command log says, as a screen needs it: what changed between two reads (so
 // each change can be shown by piece id, with who made it), and which command "Undo" takes back. Pure.
-import type { BenchDetail, LoggedCommand } from '../../../api/types';
+import type { BenchDetail, LoggedCommand, TurnAsk } from '../../../api/types';
 
 export type Author = LoggedCommand['author'];
 /** What a command did to a piece; a rename changes the bench, not a piece, and a cue or a record of choices shown
@@ -63,4 +63,23 @@ export function turnUndo(step: Step): { seq: number; off: string | null } | null
   const first = step.rows[0];
   if (step.turn === null || !first || first.author !== 'ashley') return null;
   return { seq: first.seq, off: step.rows.every((c) => c.undone_by !== null) ? 'Already undone' : null };
+}
+
+const WHY: Record<NonNullable<TurnAsk['cause']>['kind'], string> = {
+  wake: 'Something happening at home',
+  reminder: 'A reminder came due',
+  open_errand: 'An errand came up for a check',
+  standing_errand: 'A standing errand came round',
+  watch: 'A watch fired',
+  bench: 'You stopped changing the bench',
+  turn: 'A message that read words from outside',
+};
+
+/** What started one of her turns, for the stage log: the message's first words and who said it, or what woke her. Null when
+ *  the server named no ask (the turn is not one the person may hear, or its conversation could not be read). */
+export function askOf(turn: number | null, asks: readonly TurnAsk[]): { who: string | null; said: string | null; why: string | null } | null {
+  const ask = turn === null ? undefined : asks.find((a) => a.turn_id === turn);
+  if (!ask) return null;
+  if (ask.by === 'person') return { who: ask.speaker, said: ask.excerpt, why: null };
+  return { who: null, said: null, why: ask.cause ? WHY[ask.cause.kind] : 'She acted on her own' };
 }

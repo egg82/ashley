@@ -123,13 +123,13 @@ async def past(signed_in: Person, conversation_id: Annotated[int, Path(ge=1)]) -
         return _unavailable()
     wired = _wire(found, household, who)
     logs.info(log, "chat.past", person=who.id, conversation=found.id, turns=wired.turn_count,
-              withheld=sum(not _heard_by(t, who) for t in found.turns))
+              withheld=sum(not heard_by(t, who.id) for t in found.turns))
     return wired
 
 
-def _heard_by(turn: Turn, who: PersonRecord) -> bool:
-    """Every turn of a conversation `who` took part in, except one said privately to another person (its owner)."""
-    return turn.heard != "private" or turn.owner_id is None or turn.owner_id == who.id
+def heard_by(turn: Turn, person_id: int) -> bool:
+    """Every turn of a conversation `person_id` took part in, except one said privately to another person (its owner)."""
+    return turn.heard != "private" or turn.owner_id is None or turn.owner_id == person_id
 
 
 def _wire(found: Conversation, household: Household | None, who: PersonRecord) -> PastConversation:
@@ -137,7 +137,7 @@ def _wire(found: Conversation, household: Household | None, who: PersonRecord) -
     turns = [PastTurn(id=t.id, author=t.author, text=t.text, at=t.at, follows=t.follows,
                       continued_on=t.continued_on, attachment=wire_attachment(t.attachment),
                       speaker=_speaker(t, names, household))
-             for t in unprompted.shown(tuple(t for t in found.turns if _heard_by(t, who)))]
+             for t in unprompted.shown(tuple(t for t in found.turns if heard_by(t, who.id)))]
     return PastConversation(id=found.id, kind=found.kind, state=found.state, started_at=found.started_at,
                             last_activity_at=found.last_activity_at, channel=found.channel, place=found.place,
                             turn_count=len(turns), lines=turns)

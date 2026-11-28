@@ -10031,6 +10031,13 @@
             "type": "array",
             "title": "Recent"
           },
+          "asks": {
+            "items": {
+              "$ref": "#/components/schemas/TurnAsk"
+            },
+            "type": "array",
+            "title": "Asks"
+          },
           "undo_next": {
             "anyOf": [
               {
@@ -10062,12 +10069,13 @@
           "bench",
           "pieces",
           "recent",
+          "asks",
           "undo_next",
           "shelf",
           "links"
         ],
         "title": "BenchDetail",
-        "description": "A bench as a screen shows it: the bench, its pieces in order, and its latest commands, oldest first.\n`undo_next` is the `seq` an Undo should name now (one of `recent`'s), null when there is nothing to undo. `shelf`\nis its archived pieces, the most recently archived first: off the layout, not counted toward `max_pieces`, each\nkept whole with its last run, to restore. `links` is the links between pieces on the layout, by from, kind and to;\na link with an end removed or shelved is kept and listed again once that piece is back."
+        "description": "A bench as a screen shows it: the bench, its pieces in order, and its latest commands, oldest first.\n`undo_next` is the `seq` an Undo should name now (one of `recent`'s), null when there is nothing to undo. `shelf`\nis its archived pieces, the most recently archived first: off the layout, not counted toward `max_pieces`, each\nkept whole with its last run, to restore. `links` is the links between pieces on the layout, by from, kind and to;\na link with an end removed or shelved is kept and listed again once that piece is back. `asks` says what started each\nturn of hers `recent` names in `by_turn` (`TurnAsk`), for the turns the owner may hear."
       },
       "BenchLink": {
         "properties": {
@@ -19815,6 +19823,64 @@
         ],
         "title": "TrustSettings",
         "description": "The signed-in person's rows, in the order the page shows them. `revision` counts their writes, 0 for a person\nwho set none, and is what the next write must carry; `updated_at` is their last write, null for none."
+      },
+      "TurnAsk": {
+        "properties": {
+          "turn_id": {
+            "type": "integer",
+            "title": "Turn Id"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "person",
+              "household"
+            ],
+            "title": "By"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "cause": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActionCause"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "turn_id",
+          "by",
+          "speaker",
+          "excerpt",
+          "cause"
+        ],
+        "title": "TurnAsk",
+        "description": "What started the turn `turn_id` of hers, one of the `by_turn` of `BenchDetail.recent`. `by` `person`: a message,\nsaid by `speaker` (their name, null when unknown) and shown as `excerpt`, its first words; `household`: nobody's\nmessage, and `cause` is the record that woke her (null for a turn kept before causes were, which the screen words\nas her own). A turn the person may not hear (said privately to someone else) has no row, and a turn she took in a\nturn of hers outside any conversation has none."
       },
       "TurnRefusal": {
         "properties": {
