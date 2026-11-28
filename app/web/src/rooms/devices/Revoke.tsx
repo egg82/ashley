@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { revokeDevice, type Refusal } from '../../api/deviceWrites';
 import type { ListedDevice } from '../../api/types';
 import { HoldToForget } from '../memory/HoldToForget';
-import { AdminTag } from './AdminTag';
+import { AdminTag } from '../../components/AdminTag';
 import { loadDevices, selected } from './devices';
 import { said } from './says';
 

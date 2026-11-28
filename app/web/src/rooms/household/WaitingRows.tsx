@@ -3,7 +3,7 @@
 import { useState } from 'preact/hooks';
 import type { WaitingSignin } from '../../api/types';
 import { person as me } from '../../session/session';
-import { AdminTag } from './AdminTag';
+import { AdminTag } from '../../components/AdminTag';
 import { people } from './people';
 import { triedAgo } from './tried';
 import { useNow } from './useNow';

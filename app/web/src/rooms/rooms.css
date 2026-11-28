@@ -3,3 +3,6 @@
 .her-room { position: absolute; top: 0; bottom: 0; left: 50%; width: min(720px, 100% - 32px); transform: translateX(-50%); display: flex; flex-direction: column; }
 .chat-her { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 6px; }
 .chat-dock { width: 72px; height: 72px; }
+
+/* the dashed "admin" mark (components/AdminTag.tsx) on what only an admin may change, in every room */
+.adm-tag { padding: 1px 6px; border: 1px dashed var(--line-hi); border-radius: 3px; font: 10px/1.4 var(--f-mono); letter-spacing: .08em; color: var(--text-3); text-transform: uppercase; white-space: nowrap; }
