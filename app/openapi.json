@@ -7057,6 +7057,80 @@
         }
       }
     },
+    "/api/benches/search": {
+      "get": {
+        "summary": "Search Benches",
+        "description": "200 `BenchMatches`: the person's own benches, by title, and pieces, by title and text, matching `q`, best match\nfirst, at most `limit`; open and closed benches alike. Never another person's. 401 `unauthorized`; 422 for a bad\n`q` or `limit`; 503 `unavailable`. Logs ids and counts, never the query.",
+        "operationId": "search_benches",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchMatches"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the workshop could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a missing or empty `q`, or a `limit` outside 1 to 50, gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workshop/kinds": {
       "get": {
         "summary": "Workshop Kinds",
@@ -10118,6 +10192,82 @@
         ],
         "title": "BenchList",
         "description": "Some of the signed-in person's benches: the open ones, the most recently opened first (`GET /api/benches`), or\nthe closed ones, the most recently closed first (`GET /api/benches/closed`)."
+      },
+      "BenchMatch": {
+        "properties": {
+          "bench_id": {
+            "type": "integer",
+            "title": "Bench Id"
+          },
+          "bench_title": {
+            "type": "string",
+            "title": "Bench Title"
+          },
+          "piece_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Id"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "snippet": {
+            "type": "string",
+            "title": "Snippet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bench_id",
+          "bench_title",
+          "piece_id",
+          "kind",
+          "title",
+          "at",
+          "snippet"
+        ],
+        "title": "BenchMatch",
+        "description": "A bench or a piece a search found: follow `bench_id` to `GET /api/benches/{id}`, and `piece_id` to the piece on\nit. `piece_id` and `kind` are null when the match is the bench's own title; `title` is that of what matched and\n`snippet` its text around the match. `at` is when the bench was opened, or the piece last changed."
+      },
+      "BenchMatches": {
+        "properties": {
+          "benches_found": {
+            "items": {
+              "$ref": "#/components/schemas/BenchMatch"
+            },
+            "type": "array",
+            "title": "Benches Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "benches_found"
+        ],
+        "title": "BenchMatches",
+        "description": "What a search found, best match first."
       },
       "BenchMessage": {
         "properties": {

@@ -21,7 +21,7 @@ from ashley.live.live import Live
 from ashley.tools.move_page import MovePageTools
 from ashley.tools.tools import Catalogue, Tools
 from ashley.workshop.commands import Command
-from ashley.workshop.model import Bench, Owner
+from ashley.workshop.model import Bench, Match, Owner
 from ashley.workshop.reactions import Unseen
 from ashley.workshop.workshop import Applied, BenchView, Logged, Placed, Workshop, WorkshopUnavailable
 from live_support import FakeLive
@@ -90,6 +90,9 @@ class Benches(Workshop):
         raise NotImplementedError
 
     async def unseen(self, pause_s: float, limit: int, listed: int) -> tuple[Unseen, ...]:
+        raise NotImplementedError
+
+    async def search(self, owner: Owner, query: str, limit: int) -> tuple[Match, ...]:
         raise NotImplementedError
 
     async def reaction_ages(self, bench_id: int, window_s: float) -> tuple[float, ...]:

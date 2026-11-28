@@ -2066,6 +2066,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/benches/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Benches
+         * @description 200 `BenchMatches`: the person's own benches, by title, and pieces, by title and text, matching `q`, best match
+         *     first, at most `limit`; open and closed benches alike. Never another person's. 401 `unauthorized`; 422 for a bad
+         *     `q` or `limit`; 503 `unavailable`. Logs ids and counts, never the query.
+         */
+        get: operations["search_benches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workshop/kinds": {
         parameters: {
             query?: never;
@@ -2945,6 +2967,39 @@ export interface components {
         BenchList: {
             /** Benches */
             benches: components["schemas"]["BenchSummary"][];
+        };
+        /**
+         * BenchMatch
+         * @description A bench or a piece a search found: follow `bench_id` to `GET /api/benches/{id}`, and `piece_id` to the piece on
+         *     it. `piece_id` and `kind` are null when the match is the bench's own title; `title` is that of what matched and
+         *     `snippet` its text around the match. `at` is when the bench was opened, or the piece last changed.
+         */
+        BenchMatch: {
+            /** Bench Id */
+            bench_id: number;
+            /** Bench Title */
+            bench_title: string;
+            /** Piece Id */
+            piece_id: number | null;
+            /** Kind */
+            kind: string | null;
+            /** Title */
+            title: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Snippet */
+            snippet: string;
+        };
+        /**
+         * BenchMatches
+         * @description What a search found, best match first.
+         */
+        BenchMatches: {
+            /** Benches Found */
+            benches_found: components["schemas"]["BenchMatch"][];
         };
         /**
          * BenchMessage
@@ -13548,6 +13603,56 @@ export interface operations {
                 };
             };
             /** @description `unavailable`: nothing could transcribe it */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_benches: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchMatches"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a missing or empty `q`, or a `limit` outside 1 to 50, gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the workshop could not be reached */
             503: {
                 headers: {
                     [name: string]: unknown;
