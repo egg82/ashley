@@ -754,6 +754,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connections/{connection_id}/discord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Discord
+         * @description 200 `DiscordChoice`, both null before one is chosen; 401 `unauthorized`; 403 `admin_only`; 404 `not_found`; 503
+         *     `unavailable`.
+         */
+        get: operations["read_discord"];
+        /**
+         * Put Discord
+         * @description 200 `DiscordChoice` as stored; 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404 `not_found`; 409 `refused`
+         *     for a server and channel the bot does not see, a server another device already is, or a device that cannot be one;
+         *     422 FastAPI's validation error; 503 `unavailable`, also when Discord could not be asked.
+         */
+        put: operations["put_discord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/{connection_id}/discord/servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Discord Servers
+         * @description 200 `DiscordNames`, the servers the bot is in, read now; 401 `unauthorized`; 403 `admin_only`; 404 `not_found`; 503
+         *     `unavailable`, also when Discord could not be asked.
+         */
+        get: operations["discord_servers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/{connection_id}/discord/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Discord Channels
+         * @description 200 `DiscordNames`, the server's text channels, read now; 401 `unauthorized`; 403 `admin_only`; 404 `not_found`, also
+         *     for a server the bot is not in; 422 FastAPI's validation error; 503 `unavailable`, also when Discord could not be
+         *     asked.
+         */
+        get: operations["discord_channels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/{connection_id}/house-device": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put House Device
+         * @description 200 `HouseDevicePick` as stored; 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404 `not_found`, also for a
+         *     device the household does not have; 409 `refused` for a satellite, a Discord server or a device that takes controls;
+         *     422 FastAPI's validation error; 503 `unavailable`.
+         */
+        put: operations["put_house_device"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mail-bridge/keeper/vault": {
         parameters: {
             query?: never;
@@ -3937,6 +4029,44 @@ export interface components {
             devices: components["schemas"]["ListedDevice"][];
         };
         /**
+         * DiscordChoice
+         * @description What the household's Discord server device is set to: null for each of the two not yet chosen.
+         */
+        DiscordChoice: {
+            /** Server Id */
+            server_id: string | null;
+            /** Home Channel Id */
+            home_channel_id: string | null;
+        };
+        /**
+         * DiscordName
+         * @description A server or a text channel the bot sees: Discord's id and the name its owner gave it.
+         */
+        DiscordName: {
+            /** Discord Id */
+            discord_id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * DiscordNames
+         * @description What the bot sees now, in Discord's order. Never stored.
+         */
+        DiscordNames: {
+            /** Names */
+            names: components["schemas"]["DiscordName"][];
+        };
+        /**
+         * DiscordPick
+         * @description `PUT /api/connections/{id}/discord`: the server and her home text channel in it.
+         */
+        DiscordPick: {
+            /** Server Id */
+            server_id: string;
+            /** Home Channel Id */
+            home_channel_id: string;
+        };
+        /**
          * DismissRequest
          * @description Whether the sign-in is to be dismissed as not the household's.
          */
@@ -4269,6 +4399,14 @@ export interface components {
             printer_faults: number | null;
             /** House Unreadable */
             house_unreadable: boolean | null;
+        };
+        /**
+         * HouseDevicePick
+         * @description `PUT /api/connections/{id}/house-device`: the household's device that is its Home Assistant.
+         */
+        HouseDevicePick: {
+            /** Device Id */
+            device_id: number;
         };
         /**
          * HouseGlance
@@ -10081,6 +10219,369 @@ export interface operations {
                 };
             };
             /** @description `unavailable`: the database could not be reached, or the service did not answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_discord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordChoice"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such connection, or none of the right kind the person can see; for the channels, a server the bot is not in */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a body or parameter outside its schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached, or Discord could not be asked (no bot token, the token turned away, no answer) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_discord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscordPick"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordChoice"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such connection, or none of the right kind the person can see; for the channels, a server the bot is not in */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refused`: not a server and channel the bot sees, a server another device already is, or a device that cannot be that */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a body or parameter outside its schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached, or Discord could not be asked (no bot token, the token turned away, no answer) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discord_servers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordNames"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such connection, or none of the right kind the person can see; for the channels, a server the bot is not in */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a body or parameter outside its schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached, or Discord could not be asked (no bot token, the token turned away, no answer) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discord_channels: {
+        parameters: {
+            query: {
+                server: string;
+            };
+            header?: never;
+            path: {
+                connection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordNames"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such connection, or none of the right kind the person can see; for the channels, a server the bot is not in */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a body or parameter outside its schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached, or Discord could not be asked (no bot token, the token turned away, no answer) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_house_device: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HouseDevicePick"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseDevicePick"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no such connection, or none of the right kind the person can see; for the channels, a server the bot is not in */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refused`: not a server and channel the bot sees, a server another device already is, or a device that cannot be that */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a body or parameter outside its schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached, or Discord could not be asked (no bot token, the token turned away, no answer) */
             503: {
                 headers: {
                     [name: string]: unknown;
