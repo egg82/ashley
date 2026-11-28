@@ -78,7 +78,7 @@ export function HerRoom() {
   const composer = { thread: `person:${person.value?.id ?? 0}:web`, disabled: sending.value || state !== 'ready', send, talking };
   return (
     <div class={`desk${wide ? ' wide' : ''}`}>
-      {wide && <aside class="desk-col desk-board" aria-label="Board"><Board open={open} /></aside>}
+      {wide && <aside id="desk-board" class="desk-col desk-board" aria-label="Board"><Board open={open} /></aside>}
       <div class="her-room">
         <div class="chat-her">
           <span class="chat-dock" data-dock />

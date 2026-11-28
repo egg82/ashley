@@ -12,6 +12,7 @@ import { Forget } from '../../rooms/memory/VoiceTab';
 import { Enrol } from './Enrol';
 import { KindChips } from './KindChips';
 import { kindsOf, personView, printsOldestFirst } from './personView';
+import { PersonFoot } from './PersonFoot';
 import type { PersonSource } from './sources';
 
 const rows = (list: readonly MemoryFact[]) =>
@@ -114,6 +115,7 @@ export function PersonCard({ source }: { source: PersonSource }) {
       </div>
       <PersonPrints source={source} />
       <FactNote />
+      <PersonFoot />
     </section>
   );
 }

@@ -58,6 +58,8 @@ export function HouseholdRoom() {
   useEffect(() => {
     void loadLexicon();
     void loadHousehold();
+    // a link into a panel (`/household#hh-quiet-h`) lands on it once the room has drawn
+    requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
     return () => {
       householdSaid.value = null;
       herRoomLeft();
