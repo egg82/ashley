@@ -1,8 +1,13 @@
 """How sign-in names an account it may log: the system it signs in through, and a short hash of the account's id."""
 
 import hashlib
+from typing import LiteralString
 
 SYSTEM = "oidc"
+NOT_MAPPED: LiteralString = (
+    "u.system = 'oidc' AND NOT EXISTS "
+    "(SELECT 1 FROM accounts a WHERE a.system = u.system AND a.external_id = u.external_id)")
+"""Which `signin_unmapped u` rows are still waiting for a person: shared by the command and the web route."""
 
 
 def sub_prefix(sub: str) -> str:

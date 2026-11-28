@@ -1,11 +1,12 @@
 """The wire models of a person: who is signed in (`ashley.api.signin`), the people routes (`ashley.api.people`), and the
 `Person` every other route serves."""
 
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from ..people import model
+from ..text import NoNul
 
 
 class Person(BaseModel):
@@ -47,3 +48,19 @@ class AdminRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     admin: bool
+
+
+def _trimmed(value: Any) -> Any:
+    return value.strip() if isinstance(value, str) else value
+
+
+PersonName = Annotated[NoNul, Field(min_length=1, max_length=80), BeforeValidator(_trimmed)]
+"""A new person's name, trimmed and then 1 to 80 characters."""
+
+
+class AddPersonRequest(BaseModel):
+    """A person to add to the signed-in admin's household. `name` is trimmed, then 1 to 80 characters."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: PersonName

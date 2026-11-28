@@ -119,7 +119,8 @@ class PostgresSessions(Sessions):
 
     async def refused(self, system: str, external_id: str, username: str) -> None:
         async with self._conn() as conn:
-            await conn.execute("DELETE FROM signin_unmapped WHERE last_seen_at < now() - make_interval(days => %s)",
+            await conn.execute("DELETE FROM signin_unmapped WHERE dismissed_at IS NULL "
+                               "AND last_seen_at < now() - make_interval(days => %s)",
                                (self._policy.unmapped_retention_days,))
             await conn.execute(
                 "INSERT INTO signin_unmapped (system, external_id, username) VALUES (%s, %s, %s) "

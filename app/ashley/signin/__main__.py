@@ -10,7 +10,7 @@ import sys
 import psycopg
 
 from ..settings import from_env
-from .identity import sub_prefix
+from .identity import NOT_MAPPED, sub_prefix
 
 
 def parser() -> argparse.ArgumentParser:
@@ -23,9 +23,7 @@ def parser() -> argparse.ArgumentParser:
 def unmapped(conn: psycopg.Connection) -> list[tuple[str, str, str]]:
     """(sub, username, last tried as ISO 8601) for each refused OIDC account no person has yet."""
     rows = conn.execute(
-        "SELECT u.external_id, u.username, u.last_seen_at FROM signin_unmapped u "
-        "WHERE u.system = 'oidc' AND NOT EXISTS "
-        "(SELECT 1 FROM accounts a WHERE a.system = u.system AND a.external_id = u.external_id) "
+        f"SELECT u.external_id, u.username, u.last_seen_at FROM signin_unmapped u WHERE {NOT_MAPPED} "
         "ORDER BY u.last_seen_at DESC").fetchall()
     return [(r[0], r[1], r[2].isoformat(timespec="seconds")) for r in rows]
 

@@ -53,8 +53,8 @@ class Sessions(Service):
     @abstractmethod
     async def refused(self, system: str, external_id: str, username: str) -> None:
         """Record an account refused because no person has it, for the admin to map, and sweep the ones past the
-        policy's `unmapped_retention_days`; `python -m ashley.signin unmapped` lists them. Raises
-        SessionsUnavailable."""
+        policy's `unmapped_retention_days`, but never one an admin dismissed (it stays hidden when it tries again);
+        `python -m ashley.signin unmapped` lists them. Raises SessionsUnavailable."""
 
     @abstractmethod
     async def begin_link(self, state: str, pending: LinkPending) -> bool:
