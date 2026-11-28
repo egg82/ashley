@@ -18,7 +18,7 @@ from ... import logs, services
 from ...people.model import Clock, Household
 from ...people.people import People, PeopleUnavailable
 from ...senses.calendar import Calendar, CalendarEvent
-from ...senses.presence import Presence
+from ...senses.presence import Place, Presence
 
 log = logging.getLogger("ashley.channels.kiosk")
 
@@ -39,17 +39,27 @@ Agenda = tuple[GlanceEvent, ...] | Literal["not_connected", "unknown"]
 
 
 @dataclass(frozen=True)
+class Away:
+    """A person known not to be home: `place` is the name of the household's zone they are in, None when they are in
+    none. Only a person's own screens carry it; the hallway tablet shows who is home alone."""
+
+    name: str
+    place: str | None
+
+
+@dataclass(frozen=True)
 class Glance:
     """`home` is the names of the household's people who are home, ordered by person id; empty when everyone known is
     away, None when it cannot be known (Presence answered unknown, or the household could not be read). `locale` and
     `clock` are the household's (`Household`), None when it could not be read. `calendar` is today's and tomorrow's
     events in order, at most `MAX_EVENTS`; `not_connected` when the household lists no calendar, `unknown` when they
-    could not be read."""
+    could not be read. `away` is the mapped people who are not home, ordered by person id, None when `home` is."""
 
     home: tuple[str, ...] | None
     locale: str | None
     clock: Clock | None
     calendar: Agenda = "unknown"
+    away: tuple[Away, ...] | None = None
 
 
 async def glance(household_id: int, now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> Glance:
@@ -60,14 +70,17 @@ async def glance(household_id: int, now: Callable[[], datetime] = lambda: dateti
         return Glance(None, None, None)
     if household is None:
         return Glance(None, None, None)
-    return Glance(await _home(household), household.locale, household.clock, await _agenda(household, now()))
+    home, away = await _presence(household)
+    return Glance(home, household.locale, household.clock, await _agenda(household, now()), away)
 
 
-async def _home(household: Household) -> tuple[str, ...] | None:
-    present = await services.get(Presence).home(household.id)
-    if present is None:
-        return None
-    return tuple(p.name for p in household.people if p.id in present)
+async def _presence(household: Household) -> tuple[tuple[str, ...] | None, tuple[Away, ...] | None]:
+    placed = await services.get(Presence).where(household.id)
+    if placed is None:
+        return None, None
+    home = tuple(p.name for p in household.people if placed.get(p.id, Place("away")).kind == "home")
+    away = tuple(Away(p.name, placed[p.id].zone) for p in household.people if p.id in placed and placed[p.id].kind != "home")
+    return home, away
 
 
 async def _agenda(household: Household, now: datetime) -> Agenda:

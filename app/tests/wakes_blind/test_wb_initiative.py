@@ -18,7 +18,7 @@ from ashley.initiative.initiative import Scored
 from ashley.initiative.moment import Moment, Outcome
 from ashley.initiative.score import roll
 from ashley.initiative.weights import parse
-from ashley.senses.presence import Presence
+from ashley.senses.presence import Place, Presence
 from ashley.workshop.wake_rule import WakeRule, rule_of
 from contract.conversations_support import events, run, scalar
 from contract.test_inflight_resume import World
@@ -122,8 +122,8 @@ class TwoHome(Presence):
     def __init__(self, ids: frozenset[int]) -> None:
         self.ids = ids
 
-    async def home(self, household_id: int) -> frozenset[int] | None:
-        return self.ids
+    async def where(self, household_id: int) -> dict[int, Place] | None:
+        return {i: Place("home") for i in self.ids}
 
 
 def test_the_moment_is_measured_from_the_event_in_the_households_zone(world: World) -> None:

@@ -22,7 +22,7 @@ from ashley.live.live import Live
 from ashley.main import create_app
 from ashley.people.model import Account, Household
 from ashley.people.people import People, PeopleUnavailable
-from ashley.senses.presence import Presence
+from ashley.senses.presence import Place, Presence
 from ashley.settings import Settings
 from ashley.signin.sessions import Sessions
 from ashley.tools.everyday import Everyday
@@ -97,18 +97,14 @@ class FakePresence(Presence):
     """Who is home, as person ids; None is unknown."""
 
     at_home: frozenset[int] | None = frozenset()
-    elsewhere: dict[int, tuple[str, str | None]] = field(default_factory=dict[int, tuple[str, str | None]])
+    elsewhere: dict[int, Place] = field(default_factory=dict[int, Place])
     asked: list[int] = field(default_factory=list[int])
 
-    async def where(self, household_id: int) -> dict[int, Any] | None:
-        from ashley.senses.presence import Place  # type: ignore[attr-defined]
+    async def where(self, household_id: int) -> dict[int, Place] | None:
+        self.asked.append(household_id)
         if self.at_home is None:
             return None
-        return {**{i: Place("home") for i in self.at_home}, **{i: Place(k, z) for i, (k, z) in self.elsewhere.items()}}
-
-    async def home(self, household_id: int) -> frozenset[int] | None:
-        self.asked.append(household_id)
-        return self.at_home
+        return {**{i: Place("home") for i in self.at_home}, **self.elsewhere}
 
 
 @dataclass

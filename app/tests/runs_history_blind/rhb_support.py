@@ -27,7 +27,7 @@ from ashley.persona import persona
 from ashley.runs.model import Artifact, BenchRun, NewRun, Outcome, Output, Run
 from ashley.runs.postgres import PostgresRuns
 from ashley.runs.runs import Runs, RunsUnavailable
-from ashley.senses.presence import Presence
+from ashley.senses.presence import Place, Presence
 from ashley.tools.tools import Catalogue, Tools
 from contract.conversations_support import POLICY, household, person, scalar
 
@@ -157,7 +157,7 @@ class OnePerson(People):
 
 
 class Nobody(Presence):
-    async def home(self, household_id: int) -> frozenset[int] | None:
+    async def where(self, household_id: int) -> dict[int, Place] | None:
         return None
 
 

@@ -27,7 +27,7 @@ from ..connections.kinds import CatalogueUnavailable
 from ..signin.sessions import Sessions, SessionsUnavailable
 from .benches import owner_of
 from .house_attention import attention
-from .house_models import HouseGlance, HousePrinters
+from .house_models import HouseAway, HouseGlance, HousePrinters
 from .house_printers import printers
 from .kiosk_glance_models import KioskEvent
 from .models import ErrorResponse, KioskControl, KioskControlDone, KioskControls
@@ -97,6 +97,7 @@ async def house_glance(signed_in: Person) -> HouseGlance:
     seen = await glance(me.household_id)
     agenda = seen.calendar
     return HouseGlance(home=None if seen.home is None else list(seen.home),
+                       away=None if seen.away is None else [HouseAway(name=a.name, place=a.place) for a in seen.away],
                        needs_attention=await attention(owner_of(signed_in)),
                        calendar=None if isinstance(agenda, str) else [KioskEvent(title=e.title, day=e.day, time=e.at) for e in agenda],
                        calendar_connected=agenda != "not_connected")

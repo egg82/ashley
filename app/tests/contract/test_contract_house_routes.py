@@ -10,6 +10,7 @@ from ashley.api.house_models import HouseGlance
 from ashley.api.models import KioskControls
 from ashley.channels.kiosk.controls import ACTIONS
 from ashley.home_assistant import irreversible
+from ashley.senses.presence import Place
 from ashley.printing.model import NotConnected, PrintingFailed, PrintingUnavailable
 from ashley.tools.house_act import Rules
 from house_routes_support import OTHER, OTHER_HOME, World, printer, work_item, world as world
@@ -197,16 +198,14 @@ def test_the_glance_names_who_is_home_as_the_kiosk_does(world: World) -> None:
     assert glance(world).home is None
 
 
-@pytest.mark.xfail(strict=True, reason="the glance names only who is home (#257)")
 def test_the_glance_says_where_each_away_person_is_by_the_zone_name_alone(world: World) -> None:
     world.kiosk.presence.at_home = frozenset({1})
-    world.kiosk.presence.elsewhere = {2: ("zone", "School"), 12: ("away", None)}
+    world.kiosk.presence.elsewhere = {2: Place("zone", "School"), 12: Place("away")}
     got = world.get("/api/house/glance").json()
     assert got["away"] == [{"name": "Ella", "place": "School"}, {"name": "Twelve", "place": None}]
     assert got["home"] == ["Alana"]
 
 
-@pytest.mark.xfail(strict=True, reason="the glance names only who is home (#257)")
 def test_the_glance_has_no_away_list_when_presence_cannot_tell(world: World) -> None:
     world.kiosk.presence.at_home = None
     assert world.get("/api/house/glance").json()["away"] is None

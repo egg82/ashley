@@ -9,7 +9,7 @@ from .. import logs, services
 from ..home_assistant.homes import Homes, HomesUnavailable
 from ..people.people import People
 from .home_assistant_presence import HomeAssistantPresence
-from .presence import Presence
+from .presence import Place, Presence
 
 log = logging.getLogger("ashley.senses")
 
@@ -19,7 +19,7 @@ class HomesPresence(Presence):
         self._people = people
         self._timeout_s = timeout_s
 
-    async def home(self, household_id: int) -> frozenset[int] | None:
+    async def where(self, household_id: int) -> dict[int, Place] | None:
         started = time.monotonic()
         try:
             house = await services.get(Homes).of(household_id)
@@ -27,7 +27,7 @@ class HomesPresence(Presence):
             return _unknown("house_unavailable", started)
         if house is None:
             return _unknown("no_house", started)
-        return await HomeAssistantPresence(house.home_assistant, self._people, self._timeout_s).home(household_id)
+        return await HomeAssistantPresence(house.home_assistant, self._people, self._timeout_s).where(household_id)
 
 
 def _unknown(reason: str, started: float) -> None:

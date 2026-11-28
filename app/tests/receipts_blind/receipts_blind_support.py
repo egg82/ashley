@@ -55,7 +55,7 @@ from ashley.persona import persona
 from ashley.senses.outside_record import OutsideRecord
 from ashley.senses.postgres_outside_record import PostgresOutsideRecord
 from ashley.senses.postgres_proposals import PostgresProposals
-from ashley.senses.presence import Presence
+from ashley.senses.presence import Place, Presence
 from ashley.senses.proposals import Proposals
 from ashley.signin.model import SignedIn
 from ashley.tools import outside_config
@@ -173,7 +173,7 @@ class OnePerson(People):
 
 
 class Nobody(Presence):
-    async def home(self, household_id: int) -> frozenset[int] | None:
+    async def where(self, household_id: int) -> dict[int, Place] | None:
         return None
 
 

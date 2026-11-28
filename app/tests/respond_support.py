@@ -20,7 +20,7 @@ from ashley.people.model import Account, Household, Person
 from ashley.people.people import People
 from ashley.runs.runs import Runs
 from ashley.persona import persona
-from ashley.senses.presence import Presence
+from ashley.senses.presence import Place, Presence
 from ashley.services import Service
 from ashley.tools.tools import Catalogue, Tools, ToolsUnavailable
 from pydantic import BaseModel
@@ -46,8 +46,9 @@ class FakePeople(People):
 class FakePresence(Presence):
     answer: frozenset[int] | None = None
 
-    async def home(self, household_id: int) -> frozenset[int] | None:
-        return self.answer
+    async def where(self, household_id: int) -> dict[int, Place] | None:
+        ids = self.answer
+        return None if ids is None else {i: Place("home") for i in ids}
 
 
 @dataclass
