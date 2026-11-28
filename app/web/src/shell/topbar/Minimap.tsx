@@ -1,6 +1,4 @@
-// The field at a glance: a dot per room, and a frame for where the camera points, which flies with it. A room
-// something is being carried to lights its dot (`shell/carry.ts`).
-import { carryOver, carryTo } from '../carry';
+// The field at a glance: a dot per room, and a frame for where the camera points, which flies with it.
 import { camera } from '../flight';
 import { FIELD, NAV, room } from '../rooms';
 
@@ -18,7 +16,7 @@ export function Minimap() {
           const [x, y] = r.at.map((v) => v * SCALE) as [number, number];
           return (
             <g key={r.id}>
-              <circle class={r.id === carryTo.value ? `dot target${carryOver.value ? ' catch' : ''}` : 'dot'} cx={x} cy={y}
+              <circle class="dot" cx={x} cy={y}
                 r="4.5" fill={r.id === at ? '#4da3ff' : '#5d7290'} />
               <text class="labels" x={x} y={y + (y > 50 ? 12 : -8)} fill="#5d7290" font-size="7"
                 font-family="JetBrains Mono" text-anchor="middle">{r.bearing}</text>

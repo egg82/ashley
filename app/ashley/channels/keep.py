@@ -1,11 +1,11 @@
 """Acting on memory now, when her reply sets `Reply.memory` (`docs/decisions.md`, "People see, correct and forget what
 she knows of them"). `act` reads the reply into an `Act`; after her turn is stored, `now` carries it out apart from the
 reply, which never waits on it. Only in a remembered conversation. What was done is logged, not stored on the turn:
-facts are shown in the Memory room.
+facts are shown on the person card.
 
 - `keep` and `correct` run `ashley.memory.remember` over the person's turn and hers; a `correct` also hands the writer
   the facts it names.
-- `forget` is done here, not by the writer: each named fact the speaker may see (`Memory.held`, the Memory room's rule)
+- `forget` is done here, not by the writer: each named fact the speaker may see (`Memory.held`, the person card's rule)
   is deleted, and only a known speaker forgets.
 
 It ends as `changed` when facts she held were corrected or ended (forgetting included), else `kept` when facts were

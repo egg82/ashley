@@ -1,10 +1,10 @@
-// What the memory room holds: the facts as last read, whether they could be read, and the two changes a person can
+// What she knows about the person: the facts as last read, whether they could be read, and the two changes a person can
 // make. Every change goes through here, so a card never edits the list itself.
 import { signal } from '@preact/signals';
 import { ApiError, correctFact, forgetFact, getFacts, moveFact } from '../../api/client';
 import type { MemoryFact } from '../../api/types';
 import { load as reloadSession } from '../../session/session';
-import { herRoomLeft, roomReached } from '../../shell/her/state';
+import { roomReached } from '../../shell/her/state';
 
 /** `unreachable`: a 503 or no answer at all; `failed`: any other error. */
 export type Load = 'loading' | 'ready' | 'unreachable' | 'failed';
@@ -49,11 +49,6 @@ export async function loadFacts(): Promise<void> {
     const outcome = outcomeOf(error);
     setLoad(outcome === 'unreachable' ? 'unreachable' : 'failed');
   }
-}
-
-/** The room is left: her state stops answering for it. */
-export function leaveRoom(): void {
-  herRoomLeft();
 }
 
 export function remove(id: number): void {

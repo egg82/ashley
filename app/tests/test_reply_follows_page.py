@@ -124,7 +124,7 @@ def test_a_bench_that_was_already_open_is_moved_to_without_the_lead(wired: Fakes
     assert turn_in(wired, "bench:9").turns[-1].text == REPLY.text
 
 
-@pytest.mark.parametrize("to", ["chat", "memory", "devices", "workshop"])
+@pytest.mark.parametrize("to", ["chat", "connections", "devices", "workshop"])
 def test_a_move_to_anything_but_a_bench_leaves_her_reply_in_chat(wired: Fakes, shop: Shop, to: str) -> None:
     wired.inference.script = [ToolCalls((ToolCall("m", "move_page", {"to": to}),)), REPLY]
     asyncio.run(respond(CHAT))

@@ -16,10 +16,10 @@ from .arrival import Arrival
 from .tools import Catalogue, Tools
 
 NAME = "move_page"
-ROOMS: dict[str, PageRoom] = {"chat": "her", "workshop": "workshop", "bench": "workshop", "memory": "memory",
-                              "devices": "devices", "connections": "connections"}
+ROOMS: dict[str, PageRoom] = {"chat": "her", "workshop": "workshop", "bench": "workshop", "devices": "devices",
+                              "connections": "connections"}
 SPEC = ToolSpec(NAME, "Move the page the person is looking at to one of its rooms: chat (your room), workshop (their "
-                "benches), bench (one of their open benches, by bench_id), memory (what you know of them), devices, or "
+                "benches), bench (one of their open benches, by bench_id), devices, or "
                 "connections (the services and accounts they and the household connect). "
                 "If they are in the middle of typing or editing, it waits for them to follow.",
                 {"type": "object", "properties": {
@@ -28,7 +28,7 @@ SPEC = ToolSpec(NAME, "Move the page the person is looking at to one of its room
                  "required": ["to"]}, outside=False, tier="runs")
 INSTRUCTIONS = ("The person is talking with you from their page, and you can move it with move_page when going "
                 "somewhere helps what you are doing together: to a bench you just opened or are about to work on, "
-                "back to chat when the work is done, to memory when they ask what you know. Say where you took them. Once you have "
+                "back to chat when the work is done. Say where you took them. Once you have "
                 "taken them to a bench, the rest of this turn is a turn on that bench: you have its tools, and what you "
                 "answer is said there, where they are now. When their message is about the work on one of these "
                 "benches, take them there with move_page and do the work in this turn. Never tell them to go "

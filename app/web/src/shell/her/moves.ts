@@ -4,7 +4,6 @@
 import { signal } from '@preact/signals';
 import { dragging } from '../../rooms/workshop/canvas/state';
 import { draftsOn } from '../../rooms/workshop/model/drafts';
-import { carryTo } from '../carry';
 import { benchOf, pathTo, type NavRoomId } from '../rooms';
 import { getBenches } from '../../api/client';
 import { follow, replaces, workingAway, type ChangedBy, type PageState } from './follow';
@@ -37,7 +36,7 @@ function pageNow(): PageState {
   const bench = benchOf(here());
   return {
     focusedText: textOf(document.activeElement),
-    dragging: dragging.value !== null || carryTo.value !== null,
+    dragging: dragging.value !== null,
     editing: bench !== null && draftsOn(bench).length > 0,
   };
 }

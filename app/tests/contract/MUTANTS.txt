@@ -404,7 +404,7 @@ before each plant (74 passed). Each plant applied exactly once-or-more by an ass
 #    mutant                                                 first red test(s)
 H1   move_page shows another person's screens               move_page: a_room_move_publishes_one_page_moved_to_the_speaker_alone
 H2   move_page skips the open-bench check                   move_page: a_bench_that_is_not_the_speakers_open_one_moves_nothing
-H3   chat maps to the memory room                           move_page: a_room_move_publishes_one_page_moved_*[chat]
+H3   chat maps to the workshop room                         move_page: a_room_move_publishes_one_page_moved_*[chat]
 H4   bench id dropped from the event                        move_page: an_open_bench_of_the_speaker_moves_the_page_to_it
 H5   benches read for another person                        move_page: an_open_bench_of_the_speaker_moves_the_page_to_it
 H6   a bool accepted as a bench id                          SURVIVED at first (bench 1 was never open); killed by

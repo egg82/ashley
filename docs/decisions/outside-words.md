@@ -187,7 +187,7 @@ recorded but not shown: they run by a fixed tier, so there is no sorting to get 
 it was made. What is shown is `Turn.receipts`, never her words ("What the person sees", below).
 
 Changes of turns no person's message started are recorded here too, each row with its cause and undo ("What she did
-on her own is one record", below). The Memory room's "On her own" tab lists the signed-in person's own rows, tier b and c alike, newest first
+on her own is one record", below). The board's "On her own" lane lists the signed-in person's own rows, tier b and c alike, newest first
 (`GET /api/outside-actions`, `ashley.api.outside_actions`). Only theirs: a summary is shown on the page only where the
 person was alone, so another member of the household is never served it. Rejected: a household-wide list, for that
 reason; a room of its own, since the page answers "what does she know and do for me" beside facts and reminders.

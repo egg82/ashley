@@ -78,7 +78,7 @@ is broken.
   of its output on `add` and `update`. Code keeps it only when it is one of the turns the writer was shown; otherwise
   the fact takes the last person turn of those turns (none, when there is none) and `memory.write` counts
   `turn_fallback`. The write job and "Remember" both go through that writer, so both name it; a correction made on
-  the page names its own typed turn. The Memory room shows each fact's source; nothing reads facts back onto a chat
+  the page names its own typed turn. The person card shows each fact; nothing reads facts back onto a chat
   line, and the conversation reads carry none. Rejected: showing memory under chat lines (a receipt of the facts a
   line taught, an outcome of acting on memory, a marker that a fact was replaced). Facts are learned from every
   channel, merged, superseded and forgotten, and a chat line is the wrong thing to hang them on: it couples Memory to
@@ -217,14 +217,14 @@ A signed-in person reaches the facts that concern them through `/api/memory/fact
   `forget` when they ask her to change or remove something she holds, with `facts`, the ids from `What you remember`
   of what they mean. Behaviour keys on the field, never on the words. The persona says she acts only on what is listed
   there and, when what they name is not, says she can't find it in what she remembers; never that memory changed,
-  since the Memory room shows what came of it. Code drops an id she was not shown this turn (standing or recalled) and logs it
+  since the person card shows what came of it. Code drops an id she was not shown this turn (standing or recalled) and logs it
   (`respond.memory_act_unknown_fact`, ids only), so an invented id changes nothing.
   In a remembered conversation, once her turn is stored, `ashley.channels.keep.now` carries the act out apart from the
-  reply. It records nothing on her turn and tells no screen: input to Memory, shown in the Memory room.
+  reply. It records nothing on her turn and tells no screen: input to Memory, shown on the person card.
   `keep` and `correct` run `remember` over the person's turn and hers (the writer sees what she said she would do), and a
   `correct` also gives the writer the facts it names among those it decides against; the earlier unwritten lines are
   decided with it. `forget` is done by code, not the writer: each named fact the speaker may see (`Memory.held`, the
-  Memory room's rule) is deleted with `Memory.forget`, one they may not is refused and logged, and only a known
+  person card's rule) is deleted with `Memory.forget`, one they may not is refused and logged, and only a known
   speaker forgets. `respond.memory_acted` logs how it ended, with ids and the action: `changed` when facts she held
   were corrected, ended or forgotten, else `kept` when facts were added, `known` when memory already held it, `missing`
   when a `correct` or `forget` named nothing she held or nothing the speaker may forget (nothing in memory changes),

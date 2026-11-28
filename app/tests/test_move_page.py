@@ -136,7 +136,7 @@ def test_it_is_not_offered_on_any_other_thread_or_without_a_known_speaker(live: 
     assert "move_page" not in offered(inbound)
 
 
-@pytest.mark.parametrize(("to", "room"), [("chat", "her"), ("workshop", "workshop"), ("memory", "memory"),
+@pytest.mark.parametrize(("to", "room"), [("chat", "her"), ("workshop", "workshop"),
                                           ("devices", "devices"), ("connections", "connections")])
 def test_a_move_to_a_room_publishes_it_to_the_speakers_screens(live: FakeLive, to: str, room: PageRoom) -> None:
     got = move(to=to)
@@ -176,7 +176,7 @@ def test_a_move_is_for_a_person_and_only_the_workshop_has_benches() -> None:
     with pytest.raises(ValueError):
         PageMoved(Shown(10, None), "her")
     with pytest.raises(ValueError):
-        PageMoved(Shown(10, 1), "memory", 4)
+        PageMoved(Shown(10, 1), "devices", 4)
 
 
 @pytest.mark.parametrize("moved", [PageMoved(Shown(10, 1), "her"), PageMoved(Shown(10, 1), "workshop", 4)])

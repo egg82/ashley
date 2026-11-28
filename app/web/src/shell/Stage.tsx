@@ -6,7 +6,6 @@ import { ConnectionsRoom } from '../rooms/connections/ConnectionsRoom';
 import { DevicesRoom } from '../rooms/devices/DevicesRoom';
 import { HerRoom } from '../rooms/her/HerRoom';
 import { HouseholdRoom } from '../rooms/household/HouseholdRoom';
-import { MemoryRoom } from '../rooms/memory/MemoryRoom';
 import { SpendRoom } from '../rooms/spend/SpendRoom';
 import { WorkshopRoom } from '../rooms/workshop/WorkshopRoom';
 import { SigninRoom } from '../signin/SigninRoom';
@@ -17,7 +16,6 @@ import type { RoomId } from './rooms';
 const VIEWS: Record<RoomId, { view: ComponentType; label: string }> = {
   signin: { view: SigninRoom, label: 'Sign in' },
   her: { view: HerRoom, label: 'Ashley' },
-  memory: { view: MemoryRoom, label: 'Memory' },
   workshop: { view: WorkshopRoom, label: 'Workshop' },
   household: { view: HouseholdRoom, label: 'Household' },
   devices: { view: DevicesRoom, label: 'Devices' },

@@ -3,7 +3,7 @@
 import { CENTRE as C, FIELD, polar } from '../rooms';
 
 const RINGS = [260, 560, 900, 1300, 1750];
-const SECTORS: readonly [number, string][] = [[315, 'MEMORY'], [180, 'WORKSHOP'], [70, 'DEVICES'], [250, 'CONNECTIONS']];
+const SECTORS: readonly [number, string][] = [[180, 'WORKSHOP'], [70, 'DEVICES'], [250, 'CONNECTIONS']];
 
 function Rings() {
   return (

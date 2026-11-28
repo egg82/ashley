@@ -15,8 +15,7 @@ from ashley import services
 from conversations_support import events
 from house_move_support import CLOSED, HOUSEHOLD, OPEN, OTHER_PERSON, OTHERS, PERSON, Benches, Page, page as page
 
-ROOMS: dict[str, PageRoom] = {"workshop": "workshop", "memory": "memory", "devices": "devices", "chat": "her",
-                              "connections": "connections"}
+ROOMS: dict[str, PageRoom] = {"workshop": "workshop", "devices": "devices", "chat": "her", "connections": "connections"}
 
 
 # MP-1: the catalogue ------------------------------------------------------------------------------------------------
@@ -25,7 +24,7 @@ def test_the_catalogue_offers_move_page_with_its_five_destinations() -> None:
     (spec,) = asyncio.run(MovePageTools(HOUSEHOLD, PERSON).catalogue()).specs
     props: Any = spec.parameters["properties"]
     assert spec.name == "move_page"
-    assert set(props["to"]["enum"]) == {"chat", "workshop", "bench", "memory", "devices", "connections"}
+    assert set(props["to"]["enum"]) == {"chat", "workshop", "bench", "devices", "connections"}
     assert props["bench_id"]["type"] == "integer"
     assert spec.parameters["required"] == ["to"]
 
@@ -47,9 +46,9 @@ def test_every_destination_room_is_a_room_the_event_type_knows(page: Page) -> No
 
 
 def test_each_call_publishes_its_own_event(page: Page) -> None:
-    page.move(to="memory")
+    page.move(to="connections")
     page.move(to="devices")
-    assert [e.room for e in page.moved()] == ["memory", "devices"]
+    assert [e.room for e in page.moved()] == ["connections", "devices"]
 
 
 # MP-6: nobody else's screen ----------------------------------------------------------------------------------------
@@ -97,14 +96,14 @@ def test_an_unreachable_workshop_is_an_error_result_not_a_raise(page: Page) -> N
 
 def test_a_room_move_does_not_need_the_workshop(page: Page) -> None:
     page.workshop.down = True
-    assert not page.move(to="memory").is_error
-    assert [e.room for e in page.moved()] == ["memory"]
+    assert not page.move(to="connections").is_error
+    assert [e.room for e in page.moved()] == ["connections"]
 
 
 def test_a_bench_id_beside_another_room_never_puts_a_bench_in_it(page: Page) -> None:
-    page.move(to="memory", bench_id=OPEN)
+    page.move(to="connections", bench_id=OPEN)
     assert all(e.bench_id is None for e in page.moved())
-    assert all(e.room == "memory" for e in page.moved())
+    assert all(e.room == "connections" for e in page.moved())
 
 
 # MP-4 / Tools-1: refusals are results, never raises ----------------------------------------------------------------
@@ -149,9 +148,9 @@ def test_an_error_result_says_something(page: Page) -> None:
 def test_a_move_logs_one_tools_call_with_its_room(page: Page, capsys: pytest.CaptureFixture[str]) -> None:
     logs.setup()
     capsys.readouterr()
-    page.move(to="memory")
+    page.move(to="connections")
     (line,) = events(capsys.readouterr().out, "tools.call")
-    assert "memory" in line.values() and "duration_ms" in line
+    assert "connections" in line.values() and "duration_ms" in line
 
 
 def test_a_bench_move_logs_its_bench_id(page: Page, capsys: pytest.CaptureFixture[str]) -> None:

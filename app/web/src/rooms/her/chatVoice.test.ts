@@ -17,7 +17,6 @@ const stubs: Record<string, string> = {
   '../../session/live': `export const liveUp = { value: true }; export const onResync = () => () => {};
     export const onThreadTurn = () => () => {}; export const onTurnFailed = () => () => {};`,
   '../../session/session': `export const load = async () => {};`,
-  '../../shell/carry': `export const acknowledge = () => {};`,
   '../../shell/her/state': `const none = () => {};
     export const herAsked = none, herHears = none, herNoReply = none, herRoomLeft = none, herWorking = none,
       roomReached = none, herRemembered = none, herRemembering = none;

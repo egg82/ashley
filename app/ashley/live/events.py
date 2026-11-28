@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, get_args
 
 HerStateName = Literal["listening", "thinking", "speaking", "idle"]
-PageRoom = Literal["her", "workshop", "memory", "devices", "connections"]
+PageRoom = Literal["her", "workshop", "devices", "connections"]
 """The rooms of a person's page, as the client names them."""
 ChangedBy = Literal["her", "person"]
 """Who made the command behind a `BenchChanged`."""
