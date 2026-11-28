@@ -4,15 +4,15 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
 
-Kind = Literal["memory", "conversation", "print", "transaction"]
+Kind = Literal["memory", "conversation", "print", "transaction", "workshop"]
 """Which system a record lives in: a fact she knows, a turn of a conversation, a file in the print library, a ledger
-transaction."""
+transaction, a bench or a piece on one."""
 
 
 @dataclass(frozen=True)
 class Found:
-    """One record a source returned. `ref` is its id within its kind (a fact, turn, print file or transaction id) and
-    `within` the ref of the record it sits in (a turn's conversation id), None when it sits in nothing. `title` is its
+    """One record a source returned. `ref` is its id within its kind (a fact, turn, print file or transaction id; a bench's id, or `bench/piece` for a piece) and
+    `within` the ref of the record it sits in (a turn's conversation id, a piece's bench id), None when it sits in nothing. `title` is its
     text as the source keeps it; `when` the moment it was said or learned, and `dated` the day a record kept by
     day alone is dated (a transaction), each None when the source keeps no such time. `confirmed` comes from the
     record's own fields, False for a guess."""

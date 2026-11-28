@@ -243,7 +243,8 @@ A signed-in person reaches the facts that concern them through `/api/memory/fact
   Memory's own visibility filter; conversations through `Conversations.search`, and only for a named speaker reading
   alone, since that search returns their own private turns; the print library for any named speaker, as her printing
   tools are offered; the ledger only for a named speaker reading alone, as her money tools are offered
-  (`ashley.channels.audience.owner_alone`). A person's own session reads alone. A source that does not serve the
+  (`ashley.channels.audience.owner_alone`); benches and pieces through `Workshop.search`, whose SQL returns only the
+  asker's own, so likewise only for a named speaker reading alone. A person's own session reads alone. A source that does not serve the
   hearer, or that the household has not connected, is not listed at all.
 - **`confirmed` comes from the record's own fields**, never from its words. None of today's sources holds a guess.
 - Rejected: one search index over everything, which would copy each system's records and its access rule into a

@@ -12,6 +12,8 @@ from ..memory.memory import Memory, MemoryUnavailable
 from ..memory.model import Asker
 from ..printing import model as printing
 from ..printing.printing import Printing
+from ..workshop.model import Match, Owner
+from ..workshop.workshop import Workshop, WorkshopUnavailable
 from .find import Source
 from .model import Found, SourceDown
 
@@ -89,6 +91,30 @@ class LedgerSource(Source):
                      for t in page.rows if t.id is not None)
 
 
+class WorkshopSource(Source):
+    """Benches and pieces by `Workshop.search`, which in SQL returns only the owner's own, so only for a named speaker
+    reading alone. A bench match is the bench (ref its id, `within` None); a piece match is `bench/piece` within its
+    bench. Each is a record the person made, so confirmed."""
+
+    kind = "workshop"
+
+    async def find(self, hearer: Hearer, query: str, limit: int) -> tuple[Found, ...] | None:
+        if hearer.speaker_id is None or not hearer.owner_only:
+            return None
+        try:
+            matches = await services.get(Workshop).search(Owner(hearer.household_id, hearer.speaker_id), query, limit)
+        except WorkshopUnavailable as e:
+            raise SourceDown("workshop") from e
+        return tuple(_placed(m) for m in matches)
+
+
+def _placed(match: Match) -> Found:
+    bench = str(match.bench_id)
+    if match.piece_id is None:
+        return Found("workshop", bench, match.title, match.at, True)
+    return Found("workshop", f"{bench}/{match.piece_id}", match.title, match.at, True, bench)
+
+
 def _titled(entry: ledger.Entry) -> str:
     return entry.name if entry.amount is None else f"{entry.name}, {entry.amount}"
 
@@ -102,4 +128,4 @@ def _day(text: str) -> date | None:
 
 def everyday() -> tuple[Source, ...]:
     """Every source Find asks today, in the order their records are listed."""
-    return (MemorySource(), ConversationSource(), PrintSource(), LedgerSource())
+    return (MemorySource(), ConversationSource(), PrintSource(), LedgerSource(), WorkshopSource())
