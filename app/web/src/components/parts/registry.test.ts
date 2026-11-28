@@ -168,7 +168,7 @@ test('a brought-up printer folds to a chip named for it, or for its kind when it
 
 function stubPerson(facts: readonly MemoryFact[] | null | undefined, prints: readonly Voiceprint[] | null | undefined): PersonSource {
   return {
-    facts: signal(facts), prints: signal(prints), read: async () => undefined, owns: (ref) => ref === '7',
+    facts: signal(facts), prints: signal(prints), name: signal<string | null>('Maya'), read: async () => undefined, owns: (ref) => ref === '7',
     speakers: signal(undefined), enrolment: signal({ step: 'idle' as const }), pickSpeaker: async () => undefined,
     enrolOn: async () => undefined, watchEnrolment: async () => undefined, leaveEnrolment: () => undefined,
   };
@@ -265,4 +265,11 @@ test('the speaker picker offers each speaker it is given as a button, and pickin
   assert.deepEqual(buttons.map((b) => textOf(b)), ['Kitchen speaker (kitchen)', 'Hall speaker']);
   (buttons[1]!.props as unknown as { onClick: () => void }).onClick();
   assert.deepEqual(picked, [4]);
+});
+
+test('a person card is headed by the signed-in name and says what the card is', () => {
+  const text = textOf(parts.PersonCard({ source: stubPerson([], []) }));
+  assert.match(text, /Maya.*What she knows about you/);
+  const unnamed = { ...stubPerson([], []), name: signal<string | null>(null) };
+  assert.match(textOf(parts.PersonCard({ source: unnamed })), /What she knows about you/);
 });

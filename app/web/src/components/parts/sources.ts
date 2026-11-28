@@ -52,6 +52,8 @@ export interface PersonSource {
   leaveEnrolment(): void;
   /** Reads both again. */
   read(): Promise<void>;
+  /** The signed-in person's name, null before the session is read. */
+  name: ReadonlySignal<string | null>;
   /** Whether `ref`, the person id a card was brought up with, is the one signed in: a card is never drawn from what
    * someone else's turn showed. */
   owns(ref: string): boolean;
