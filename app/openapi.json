@@ -14515,6 +14515,32 @@
         "title": "HouseAttention",
         "description": "What needs the person, each null when it cannot be read today and never false for that: `waiting_on_you` is how\nmany of their open works only they can move (`GET /api/work`); `printer_faults` how many printers report a fault, null\ntoo when the household has no printing manager; `house_unreadable` whether the house did not answer, null when the\nhousehold has no house."
       },
+      "HouseAway": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "place"
+        ],
+        "title": "HouseAway",
+        "description": "A person who is not home. `place` is the name of the household's own Home Assistant zone they are in, as the\nhousehold named it, null when they are in none of them (plain away); never coordinates."
+      },
       "HouseDevicePick": {
         "properties": {
           "device_id": {
@@ -14547,6 +14573,20 @@
             ],
             "title": "Home"
           },
+          "away": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HouseAway"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Away"
+          },
           "needs_attention": {
             "$ref": "#/components/schemas/HouseAttention"
           },
@@ -14572,12 +14612,13 @@
         "type": "object",
         "required": [
           "home",
+          "away",
           "needs_attention",
           "calendar",
           "calendar_connected"
         ],
         "title": "HouseGlance",
-        "description": "The house at a glance for a signed-in person. `home` is the first names of the household's people who are home:\nempty when everyone known is away, null when it cannot be known. `calendar` is today's and tomorrow's events as the\nkiosk's glance gives them, null when they could not be read or `calendar_connected` is false (the household lists no\ncalendar)."
+        "description": "The house at a glance for a signed-in person. `home` is the first names of the household's people who are home:\nempty when everyone known is away, null when it cannot be known. `away` is the mapped people who are not home, each with\nthe zone they are in, null when `home` is. `calendar` is today's and tomorrow's events as the\nkiosk's glance gives them, null when they could not be read or `calendar_connected` is false (the household lists no\ncalendar)."
       },
       "HousePrinter": {
         "properties": {

@@ -4451,6 +4451,17 @@ export interface components {
             house_unreadable: boolean | null;
         };
         /**
+         * HouseAway
+         * @description A person who is not home. `place` is the name of the household's own Home Assistant zone they are in, as the
+         *     household named it, null when they are in none of them (plain away); never coordinates.
+         */
+        HouseAway: {
+            /** Name */
+            name: string;
+            /** Place */
+            place: string | null;
+        };
+        /**
          * HouseDevicePick
          * @description `PUT /api/connections/{id}/house-device`: the household's device that is its Home Assistant.
          */
@@ -4461,13 +4472,16 @@ export interface components {
         /**
          * HouseGlance
          * @description The house at a glance for a signed-in person. `home` is the first names of the household's people who are home:
-         *     empty when everyone known is away, null when it cannot be known. `calendar` is today's and tomorrow's events as the
+         *     empty when everyone known is away, null when it cannot be known. `away` is the mapped people who are not home, each with
+         *     the zone they are in, null when `home` is. `calendar` is today's and tomorrow's events as the
          *     kiosk's glance gives them, null when they could not be read or `calendar_connected` is false (the household lists no
          *     calendar).
          */
         HouseGlance: {
             /** Home */
             home: string[] | null;
+            /** Away */
+            away: components["schemas"]["HouseAway"][] | null;
             needs_attention: components["schemas"]["HouseAttention"];
             /** Calendar */
             calendar: components["schemas"]["KioskEvent"][] | null;
