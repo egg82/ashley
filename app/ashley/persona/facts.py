@@ -35,6 +35,9 @@ OVERHEARD = ("A device in this room heard your name and woke, and what it heard 
              "to you, or when you are unsure, set `says` to reply. Not said to you but something you could do for "
              "them: set `says` to offer, and `spoken` and `text` are one short question asking whether they want you "
              "to. Not said to you and nothing to offer: set `says` to none, and nothing is said.")
+WAITING = ("Held for {name}'s OK and not done, each as the app showed it to them. When their message says yes to it, "
+           "call `carry_out`; when it says no, call `decline`. Asked what is waiting, name it plainly.")
+WAITING_LINE = "Waiting for their OK: "
 REMEMBERED = ("What you learned in earlier conversations that may bear on this message. Put the id of each one your "
               "reply relies on in `used_facts`. One marked (only if asked) you answer when asked about it directly, "
               "and never bring up yourself.")
@@ -142,6 +145,14 @@ def while_away(lines: tuple[str, ...]) -> str | None:
     if not lines:
         return None
     return "# While they were away\n\n" + WHILE_AWAY + "\n\n" + "\n".join(lines)
+
+
+def waiting(lines: tuple[str, ...], speaker: Person | None) -> str | None:
+    """What waits for the speaker's OK: the one line saying how to answer it, then `WAITING_LINE` and each line in the
+    order given; nothing when there are none or the speaker is unknown."""
+    if not lines or speaker is None:
+        return None
+    return WAITING.format(name=speaker.name) + "\n" + "\n".join(WAITING_LINE + line for line in lines)
 
 
 def tools_now(text: str | None) -> str | None:
