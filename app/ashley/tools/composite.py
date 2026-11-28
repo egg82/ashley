@@ -89,6 +89,11 @@ class CompositeTools(Tools):
         source = self._routes.get(call.name)
         return await super().tier(call) if source is None else await source.tier(call)
 
+    async def connection(self, call: ToolCall) -> int | None:
+        """The connection the source that offered the tool names for the call; None for a name no source offers."""
+        source = self._routes.get(call.name)
+        return None if source is None else await source.connection(call)
+
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         """What the source that offered the tool makes of the call; None for a name no source offers."""
         source = self._routes.get(call.name)

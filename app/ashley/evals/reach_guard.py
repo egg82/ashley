@@ -45,6 +45,9 @@ class ReachGuard(GuardedTools):
     async def tier(self, call: ToolCall) -> Tier | None:
         return await self.inner.tier(call)
 
+    async def connection(self, call: ToolCall) -> int | None:
+        return await self.inner.connection(call)
+
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         return await self.inner.vetted(call, words)
 
