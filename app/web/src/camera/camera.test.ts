@@ -22,7 +22,7 @@ const built = await build({
 const lib = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as
   typeof Card & typeof Connect & typeof Swipe;
 
-const FEED: ScreenFeed = { camera_title: 'Porch', remaining_s: 90, data_channel: null, ice_servers: [
+const FEED: ScreenFeed = { camera_title: 'Porch', remaining_s: 90, cause: 'ring', at: '2026-11-28T14:02:00Z', data_channel: null, ice_servers: [
   { urls: ['stun:stun.example.test:3478'], username: null, credential: null },
   { urls: ['turn:turn.example.test:3478'], username: 'zq-user', credential: 'zq-pass' }] };
 
