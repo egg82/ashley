@@ -29,6 +29,11 @@ from ashley.printing import model as printing
 from ashley.printing.printing import NullPrinting, Printing
 from ashley.settings import Settings
 from ashley.signin.model import SignedIn
+from ashley.workshop import rules as workshop_rules
+from ashley.workshop.commands import Add as PieceAdd
+from ashley.workshop.model import By, Owner, Text
+from ashley.workshop.postgres import PostgresWorkshop
+from ashley.workshop.workshop import NullWorkshop, Workshop
 from conversations_support import household, person, run, service
 from memory_contract_support import new_fact
 
@@ -75,6 +80,7 @@ class World:
     sam: Person
     ledger: PlantedLedger
     printing: PlantedPrinting
+    workshop: Workshop
 
     async def fact(self, conversation: int, owner: int | None, text: str, visibility: str = "shared",
                    household_id: int | None = None) -> int:
@@ -87,6 +93,14 @@ class World:
             "person", text, speaker.id, "shared" if private_to is None else "private",
             None if private_to is None else private_to.id))
         return turn.id
+
+    async def bench(self, person_id: int, title: str, piece: str | None = None) -> tuple[int, int | None]:
+        opened = (await self.workshop.open(Owner(self.home, person_id), title)).id
+        if piece is None:
+            return opened, None
+        applied = await self.workshop.apply(Owner(self.home, person_id), opened,
+                                            PieceAdd(By(person_id), "document", Text("plan", piece), "small"))
+        return opened, applied.piece_id
 
     async def found(self) -> FindResults:
         got = await self.client.get("/api/find", params={"q": WORD})
@@ -116,8 +130,10 @@ async def world(url: str) -> AsyncGenerator[World]:
             services.register(Memory, memory)
             services.register(Ledger, planted[0])
             services.register(Printing, planted[1])
+            workshop = PostgresWorkshop(db, workshop_rules.load())
+            services.register(Workshop, workshop)
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=PUBLIC) as client:
-                yield World(client, conversations, memory, home, alana, sam, *planted)
+                yield World(client, conversations, memory, home, alana, sam, *planted, workshop)
     finally:
         await db.close()
 
@@ -144,7 +160,8 @@ def test_a_person_reading_alone_finds_each_source_but_never_anothers_private_row
             assert {f.within for f in got.found if f.kind == "conversation"} == {str(kitchen.id)}
             assert refs(got, "print") == {"p1"} and refs(got, "transaction") == {"t1"}
             assert [f.dated for f in got.found if f.kind == "transaction"] == [date(2026, 11, 2)]
-            assert got.answered == ["memory", "conversation", "print", "transaction"] and got.unreachable == []
+            assert got.answered == ["memory", "conversation", "print", "transaction", "workshop"]
+            assert got.unreachable == []
 
     run(scenario())
 
@@ -180,7 +197,52 @@ def test_a_failing_source_is_unreachable_and_the_others_still_answer(db_url: str
             got = await w.found()
 
             assert got.unreachable == ["print", "transaction"]
-            assert got.answered == ["memory", "conversation"]
+            assert got.answered == ["memory", "conversation", "workshop"]
             assert refs(got, "memory") == {str(known)} and refs(got, "conversation") == {str(said)}
+
+    run(scenario())
+
+
+def test_a_person_finds_their_own_bench_and_piece_but_never_anothers(db_url: str) -> None:
+    async def scenario() -> None:
+        async with world(db_url) as w:
+            mine, piece = await w.bench(w.alana.id, f"the {WORD} build", f"gas bags for the {WORD}")
+            theirs, theirs_piece = await w.bench(w.sam.id, f"sam's {WORD}", f"sam alone has a {WORD}")
+            assert piece is not None
+
+            got = await w.found()
+            assert {(f.ref, f.within) for f in got.found if f.kind == "workshop"} == {
+                (str(mine), None), (f"{mine}/{piece}", str(mine))}
+            assert all(str(theirs) not in f.ref for f in got.found if f.kind == "workshop")
+            assert "workshop" in got.answered
+
+            control = await find(everyday(), Hearer(w.home, w.sam.id, owner_only=True), WORD, 20)
+            assert refs(control, "workshop") == {str(theirs), f"{theirs}/{theirs_piece}"}
+            assert str(mine) not in refs(control, "workshop")
+
+    run(scenario())
+
+
+def test_a_hearer_not_alone_is_not_asked_of_the_workshop(db_url: str) -> None:
+    async def scenario() -> None:
+        async with world(db_url) as w:
+            await w.bench(w.alana.id, f"the {WORD} build")
+            got = await find(everyday(), Hearer(w.home, w.alana.id, owner_only=False), WORD, 20)
+            assert "workshop" not in got.answered and "workshop" not in got.unreachable
+
+    run(scenario())
+
+
+def test_an_unavailable_workshop_is_unreachable_and_the_others_still_answer(db_url: str) -> None:
+    async def scenario() -> None:
+        async with world(db_url) as w:
+            chat = await w.conversations.start(w.home, "chat", [w.alana.id])
+            known = await w.fact(chat.id, None, f"The {WORD} lives in the garage.")
+            services.register(Workshop, NullWorkshop())
+
+            got = await w.found()
+
+            assert got.unreachable == ["workshop"] and "workshop" not in got.answered
+            assert refs(got, "memory") == {str(known)}
 
     run(scenario())

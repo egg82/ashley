@@ -32,7 +32,7 @@ ALLOWED: dict[str, set[str]] = {
     "inference": {"connections", "db", "logs", "receipts", "services", "text", "undo"},
     "errands": {"db", "hearing", "services"},
     "files": {"connections", "db", "logs", "services"},
-    "find": {"conversations", "ledger", "logs", "memory", "printing", "services"},
+    "find": {"conversations", "ledger", "logs", "memory", "printing", "services", "workshop"},
     "live": {"db", "logs", "services"},
     "db": {"logs", "services", "settings"},
     "hearing": set[str](),

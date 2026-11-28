@@ -3950,16 +3950,16 @@ export interface components {
         /**
          * FindResults
          * @description What one search found: `found`, each source's records best first, sources in the order memory, conversation,
-         *     print, transaction; `answered`, the sources that answered, with nothing too; `unreachable`, those that could not
+         *     print, transaction, workshop; `answered`, the sources that answered, with nothing too; `unreachable`, those that could not
          *     answer, whose records are missing, not absent. A source that is not connected is in neither list.
          */
         FindResults: {
             /** Found */
             found: components["schemas"]["FoundRecord"][];
             /** Answered */
-            answered: ("memory" | "conversation" | "print" | "transaction")[];
+            answered: ("memory" | "conversation" | "print" | "transaction" | "workshop")[];
             /** Unreachable */
-            unreachable: ("memory" | "conversation" | "print" | "transaction")[];
+            unreachable: ("memory" | "conversation" | "print" | "transaction" | "workshop")[];
         };
         /**
          * ForgetResponse
@@ -3973,7 +3973,8 @@ export interface components {
          * FoundRecord
          * @description One record a source found. `ref` is its id within its `kind`: a fact id (`memory`), a turn id (`conversation`,
          *     followed by `GET /api/chat/conversations/{within}`), a print library file id (`print`), a ledger transaction id
-         *     (`transaction`). `within` is the ref of the record it sits in, null for none. `when` is when it was said or
+         *     (`transaction`), a bench id (`workshop`, `within` null) or `bench/piece` ids for a piece on it (`within` the
+         *     bench id). `within` is the ref of the record it sits in, null for none. `when` is when it was said or
          *     learned and `dated` the day a transaction is dated, each null when the source keeps no such time. `confirmed` is
          *     false for a guess.
          */
@@ -3982,7 +3983,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "memory" | "conversation" | "print" | "transaction";
+            kind: "memory" | "conversation" | "print" | "transaction" | "workshop";
             /** Ref */
             ref: string;
             /** Title */

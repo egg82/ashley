@@ -12519,7 +12519,8 @@
                 "memory",
                 "conversation",
                 "print",
-                "transaction"
+                "transaction",
+                "workshop"
               ]
             },
             "type": "array",
@@ -12532,7 +12533,8 @@
                 "memory",
                 "conversation",
                 "print",
-                "transaction"
+                "transaction",
+                "workshop"
               ]
             },
             "type": "array",
@@ -12546,7 +12548,7 @@
           "unreachable"
         ],
         "title": "FindResults",
-        "description": "What one search found: `found`, each source's records best first, sources in the order memory, conversation,\nprint, transaction; `answered`, the sources that answered, with nothing too; `unreachable`, those that could not\nanswer, whose records are missing, not absent. A source that is not connected is in neither list."
+        "description": "What one search found: `found`, each source's records best first, sources in the order memory, conversation,\nprint, transaction, workshop; `answered`, the sources that answered, with nothing too; `unreachable`, those that could not\nanswer, whose records are missing, not absent. A source that is not connected is in neither list."
       },
       "ForgetResponse": {
         "properties": {
@@ -12570,7 +12572,8 @@
               "memory",
               "conversation",
               "print",
-              "transaction"
+              "transaction",
+              "workshop"
             ],
             "title": "Kind"
           },
@@ -12633,7 +12636,7 @@
           "within"
         ],
         "title": "FoundRecord",
-        "description": "One record a source found. `ref` is its id within its `kind`: a fact id (`memory`), a turn id (`conversation`,\nfollowed by `GET /api/chat/conversations/{within}`), a print library file id (`print`), a ledger transaction id\n(`transaction`). `within` is the ref of the record it sits in, null for none. `when` is when it was said or\nlearned and `dated` the day a transaction is dated, each null when the source keeps no such time. `confirmed` is\nfalse for a guess."
+        "description": "One record a source found. `ref` is its id within its `kind`: a fact id (`memory`), a turn id (`conversation`,\nfollowed by `GET /api/chat/conversations/{within}`), a print library file id (`print`), a ledger transaction id\n(`transaction`), a bench id (`workshop`, `within` null) or `bench/piece` ids for a piece on it (`within` the\nbench id). `within` is the ref of the record it sits in, null for none. `when` is when it was said or\nlearned and `dated` the day a transaction is dated, each null when the source keeps no such time. `confirmed` is\nfalse for a guess."
       },
       "HealthResponse": {
         "properties": {
