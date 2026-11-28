@@ -7,7 +7,6 @@ import { lookAt, openingZoom, type Cam, type Inset, type View } from '../model/c
 import { shotWants } from '../model/fold';
 import { foldDistance } from '../model/mindmap';
 import type { Camera } from './useCamera';
-import { CANVAS_INSET } from './inset';
 import { GOAL_BOX, type Placement } from './usePlacement';
 import { focusAsk } from './state';
 
@@ -34,9 +33,9 @@ export function shotOf(id: number, place: Placement, view: View, z: number, why:
 }
 
 /** The camera that shows piece `id` for the bench screen: at the zoom it already has when cards are readable there. */
-function shot(id: number, place: Placement, camera: Camera, why: 'open' | 'turn' | 'person', kept: ReadonlySet<number>): Cam | null {
+function shot(id: number, place: Placement, camera: Camera, why: 'open' | 'turn' | 'person', kept: ReadonlySet<number>, inset: Inset): Cam | null {
   const z = camera.cam.z >= 1 && why !== 'open' ? camera.cam.z : openingZoom(camera.view);
-  return shotOf(id, place, camera.view, z, why, CANVAS_INSET, kept);
+  return shotOf(id, place, camera.view, z, why, inset, kept);
 }
 
 export interface Focus {
@@ -45,7 +44,7 @@ export interface Focus {
   landing: ReadonlySet<number>;
 }
 
-export function useFocus(place: Placement, camera: Camera, kept: ReadonlySet<number>): Focus {
+export function useFocus(place: Placement, camera: Camera, kept: ReadonlySet<number>, inset: Inset): Focus {
   const [focus, setFocusState] = useState<number | null>(null);
   const [landing, setLanding] = useState<ReadonlySet<number>>(new Set());
   const known = useRef<Set<number> | null>(null);
@@ -55,7 +54,7 @@ export function useFocus(place: Placement, camera: Camera, kept: ReadonlySet<num
     if (!laid || known.current) return;
     known.current = new Set(place.boxes.keys());
     setFocusState(shown);
-    const s = shown === null ? null : shot(shown, place, camera, 'open', kept);
+    const s = shown === null ? null : shot(shown, place, camera, 'open', kept, inset);
     if (s) camera.jump(s);
   }, [laid]);
   useEffect(() => {
@@ -69,7 +68,7 @@ export function useFocus(place: Placement, camera: Camera, kept: ReadonlySet<num
   const setFocus = (id: number) => {
     if (id === shown && camera.cam.z >= 1) return;
     setFocusState(id);
-    const s = shot(id, place, camera, 'person', kept);
+    const s = shot(id, place, camera, 'person', kept, inset);
     if (s) camera.fly(s);
   };
   const keptKey = [...kept].sort().join();
@@ -77,7 +76,7 @@ export function useFocus(place: Placement, camera: Camera, kept: ReadonlySet<num
   useEffect(() => {
     if (keptKey === keptWas.current) return;
     keptWas.current = keptKey;
-    const s = known.current && kept.size && shown !== null ? shot(shown, place, camera, 'turn', kept) : null;
+    const s = known.current && kept.size && shown !== null ? shot(shown, place, camera, 'turn', kept, inset) : null;
     if (s) camera.fly(s);
   }, [keptKey]);
   const asked = focusAsk.value;

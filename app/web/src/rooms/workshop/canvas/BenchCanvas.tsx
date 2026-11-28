@@ -24,12 +24,13 @@ import type { PieceActions } from '../pieces/PieceCard';
 import { CanvasCard } from './CanvasCard';
 import type { Locate } from './drop';
 import { Goal, Legend, Toolbar } from './Chrome';
-import { CANVAS_INSET, TALK_H, TOOLBAR_H } from './inset';
+import { insetFor, TALK_H, TOOLBAR_H } from './inset';
 import { useHerLines } from './HerLines';
 import { Links } from './Links';
 import { dragging, pending } from './state';
 import { useCamera } from './useCamera';
 import { useFocus } from './useFocus';
+import { useSlotGlide } from './useSlotGlide';
 import { useShown } from './useShown';
 import { useMeasure } from './useMeasure';
 import { GOAL_BOX, usePlacement } from './usePlacement';
@@ -72,9 +73,11 @@ interface Props {
   doneAdding: () => void;
   /** Filled with the way from a screen point to a bench point, for a drop onto the canvas to be pinned where it landed. */
   locate: { current: Locate | null };
+  /** Whether the bench's interruption slot holds a card: the camera keeps its rect clear. */
+  interrupt: boolean;
 }
 
-export function BenchCanvas({ bench, rules, adding, doneAdding, locate }: Props) {
+export function BenchCanvas({ bench, rules, adding, doneAdding, locate, interrupt }: Props) {
   const vp = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -88,6 +91,7 @@ export function BenchCanvas({ bench, rules, adding, doneAdding, locate }: Props)
   const camera = useCamera(vp, layer, minZoom([...place.boxes.values()]), scrolls);
   const { cam, view } = camera;
   const still = camera.still || dragging.value;
+  const inset = insetFor(interrupt, view);
   locate.current = (at) => {
     const r = vp.current?.getBoundingClientRect();
     return r ? under(cam, view, { x: r.left, y: r.top }, at) : null;
@@ -95,7 +99,7 @@ export function BenchCanvas({ bench, rules, adding, doneAdding, locate }: Props)
   const ids = new Set(place.boxes.keys());
   const herLast = talkPieceLines.value.reduce<HerLine | null>((a, l) => (!a || l.at > a.at || (l.at === a.at && l.turn > a.turn) ? l : a), null);
   const kept = keptInView(place.links, herLast?.pieces ?? [], ids);
-  const { focus, setFocus, landing } = useFocus(place, camera, kept);
+  const { focus, setFocus, landing } = useFocus(place, camera, kept, inset);
   const held = useShown(id, place, camera, focus);
   const superseded = supersededBy(place.links, ids);
   const forms = formsOf({ ids: [...ids], focus, links: place.links, pinned: new Set([...place.pinned, ...held.full]), superseded, away: held.away, kept, z: cam.z });
@@ -103,7 +107,8 @@ export function BenchCanvas({ bench, rules, adding, doneAdding, locate }: Props)
   const lines = useHerLines(id, place.cardOf, ids);
   const asides = placeAsides([...lines.byPiece].filter(([p]) => rects.has(p)).map(([p, ls]) => ({
     id: p, anchor: rects.get(p)!, says: lines.fresh(p) ? ls[0]!.text : null, badge: badgeText(ls.length),
-  })), place.boxes, [GOAL_BOX, ...chromeBoxes(cam, view)], lift(cam.z), visibleBox(cam, view, CANVAS_INSET));
+  })), place.boxes, [GOAL_BOX, ...chromeBoxes(cam, view)], lift(cam.z), visibleBox(cam, view, inset));
+  useSlotGlide(camera, focus === null ? null : rects.get(focus) ?? null, interrupt);
   const act = useActions(latest);
   const order = inOrder(place.cards, null);
   const seen = (p: number) => !!rects.get(p) && onScreen(cam, view, rects.get(p)!);
@@ -111,7 +116,7 @@ export function BenchCanvas({ bench, rules, adding, doneAdding, locate }: Props)
   useEffect(() => { if (away.value && seen(away.value.piece)) away.value = null; }, [cam]);
   useLayoutEffect(() => redock(false), [herAt.value, cam]);
   const orphans = draftsOn(id).filter(([p]) => !bench.pieces.some((x) => x.id === p));
-  const whole = () => camera.fly(framing([GOAL_BOX, ...place.boxes.values()], view, 0, openingZoom(view), CANVAS_INSET));
+  const whole = () => camera.fly(framing([GOAL_BOX, ...place.boxes.values()], view, 0, openingZoom(view), inset));
   return (
     <div class="bcanvas">
       <div class={`bc-view${dragging.value ? ' dragging' : ''}`} ref={vp}
