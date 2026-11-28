@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { onBenchShown } from '../../../session/live';
 import { framing, openingZoom } from '../model/camera';
-import { CANVAS_INSET } from './Chrome';
+import { CANVAS_INSET } from './inset';
 import { show, NOTHING_HELD, type Held } from './shown';
 import type { Camera } from './useCamera';
 import { GOAL_BOX, type Placement } from './usePlacement';

@@ -7,7 +7,7 @@ import { lookAt, openingZoom, type Cam, type Inset, type View } from '../model/c
 import { shotWants } from '../model/fold';
 import { foldDistance } from '../model/mindmap';
 import type { Camera } from './useCamera';
-import { CANVAS_INSET } from './Chrome';
+import { CANVAS_INSET } from './inset';
 import { GOAL_BOX, type Placement } from './usePlacement';
 import { focusAsk } from './state';
 
