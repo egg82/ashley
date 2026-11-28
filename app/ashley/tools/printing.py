@@ -12,8 +12,8 @@ from .. import services
 from ..inference.model import ToolCall, ToolResult
 from ..printing.model import NotConnected, PrintingFailed, PrintingUnavailable, Reason
 from ..printing.printing import Printing
-from ..receipts import Shown
-from . import bench_results, printing_render
+from ..receipts import Citable, Shown
+from . import bench_results, printing_render, results
 from .printing_config import PrintingConfig
 from .printing_specs import AMS, FILES, INSTRUCTIONS, NAMES, NEEDS, PRINTERS, file_id, files_query, specs
 from .tools import Catalogue, Tools, ToolsUnavailable
@@ -55,16 +55,19 @@ class PrintingTools(Tools):
             return bench_results.failed(call, started, outcome, hint)
         if isinstance(got, str):
             return bench_results.failed(call, started, "bad_arguments", got)
-        body, shown = got
-        return replace(bench_results.ok(call, started, body, rows=_rows(body)), shown=shown)
+        body, citable = got
+        return replace(bench_results.ok(call, started, body, rows=_rows(body)), citable=citable)
 
-    async def _read(self, call: ToolCall) -> tuple[dict[str, object], tuple[Shown, ...]] | str:
-        """The result's body and what it brings up beside her words: each printer a printers read returned."""
+    async def _read(self, call: ToolCall) -> tuple[dict[str, object], tuple[Citable, ...]] | str:
+        """The result's body and what her reply may cite: each printer a printers read returned, numbered, shown as its
+        card once cited."""
         printing, household = services.get(Printing), self._household_id
         if call.name in (PRINTERS, AMS):
             page = await printing.printers(household, self._config.printers_max)
             render = printing_render.printers if call.name == PRINTERS else printing_render.ams
-            return render(page), tuple(Shown("printer", p.id) for p in page.rows)
+            store = results.current()
+            numbers = [store.number() for _ in page.rows]
+            return render(page, numbers), tuple(Citable(n, Shown("printer", p.id)) for n, p in zip(numbers, page.rows))
         if call.name == FILES:
             query = files_query(dict(call.arguments), self._config)
             if isinstance(query, str):

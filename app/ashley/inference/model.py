@@ -139,9 +139,10 @@ class ToolResult:
     a provider whose tool results are text alone sends them in a user message right after the results. `outside`
     narrows the tool's `ToolSpec.outside` for this result: None leaves the spec's say, a boolean replaces it. `undo` is
     how the change the call made is taken back, set by a tool whose change has an inverse; None for every other result.
-    It is code's alone: the model never reads it. `shown` is what the result brings up beside her words, set by a tool
-    that read or put up something a card draws; code's alone too. `citable` is each record the result numbered for her
-    reply to cite (`Reply.cites`), set by `find`; code's alone, though the numbers are in `content`."""
+    It is code's alone: the model never reads it. `shown` is what the result brings up beside her words, set only by a
+    tool whose whole purpose is to put a card up (`show_card`); code's alone too. `citable` is each record a read
+    numbered for her reply to cite (`Reply.cites`), whose card goes up only if she cites it, set by `find` and the
+    printers reads; code's alone, though the numbers are in `content`."""
 
     call_id: str
     content: str

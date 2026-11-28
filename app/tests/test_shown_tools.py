@@ -1,5 +1,5 @@
-"""What her tools bring up beside her words (`ToolResult.shown`): a printers read brings up each printer it returned and
-no other read does; `show_card` brings up a printer the household has, by its id, and refuses anything else with nothing
+"""What her tools bring up beside her words (`ToolResult.shown`): only `show_card` does; a printers read offers each
+printer as a numbered candidate to cite (`ToolResult.citable`) and brings up nothing itself; `show_card` brings up a printer the household has, by its id, and refuses anything else with nothing
 brought up; a person card is the speaker's own and no one else's; the printer is offered only while the household has a
 printing manager, and `show_card` to a known speaker beside printing."""
 
@@ -15,7 +15,7 @@ from ashley.connections.connections import Connections
 from ashley.inference.model import ToolCall, ToolResult
 from ashley.printing.model import NotConnected, Page, PrintFile, Printer, PrintingFailed
 from ashley.printing.printing import NullPrinting, Printing
-from ashley.receipts import Shown
+from ashley.receipts import Citable, Shown
 from ashley.tools import printing_config
 from ashley.tools.printing import PrintingTools
 from ashley.tools.printing_specs import AMS, FILES, PRINTERS
@@ -61,17 +61,19 @@ def run(tools: Any, name: str, arguments: dict[str, object] | None = None) -> To
     return got
 
 
-def test_a_printers_read_brings_up_each_printer_it_returned(fake: FakePrinting) -> None:
+def test_a_printers_read_offers_each_printer_it_returned_and_brings_up_none(fake: FakePrinting) -> None:
     for name in (PRINTERS, AMS):
         got = run(PrintingTools(HOME, CONFIG), name)
-        assert not got.is_error and got.shown == (Shown("printer", "01P"), Shown("printer", "02X")), name
+        assert not got.is_error and got.shown == (), name
+        assert got.citable == (Citable(1, Shown("printer", "01P")), Citable(2, Shown("printer", "02X"))), name
 
 
-def test_a_read_of_anything_else_or_a_failed_read_brings_up_nothing(fake: FakePrinting) -> None:
-    assert run(PrintingTools(HOME, CONFIG), FILES).shown == ()
+def test_a_read_of_anything_else_or_a_failed_read_offers_nothing(fake: FakePrinting) -> None:
+    got = run(PrintingTools(HOME, CONFIG), FILES)
+    assert got.shown == () and got.citable == ()
     fake.error = PrintingFailed("unreachable")
     got = run(PrintingTools(HOME, CONFIG), PRINTERS)
-    assert got.is_error and got.shown == ()
+    assert got.is_error and got.shown == () and got.citable == ()
 
 
 def test_show_card_brings_up_a_printer_the_household_has(fake: FakePrinting) -> None:

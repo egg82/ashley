@@ -76,7 +76,8 @@ class Reply(BaseModel):
                                 "empty when it relies on none.")
     cites: tuple[int, ...] = Field(
         default=(), description="The numbers n of the records your tool calls returned in this turn that this reply "
-                                "rests on; empty when it rests on none.")
+                                "is about or rests on, each of which is then shown beside it; empty when it rests "
+                                "on none.")
     escalate: Cleaned | None = Field(
         default=None, description="Set only when this needs a stronger, slower mind than yours and you cannot answer "
                                   "it well yourself with your tools: a short line to the person in your own voice "

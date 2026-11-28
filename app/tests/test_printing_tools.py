@@ -85,7 +85,7 @@ def test_the_printers_answer_is_compact(fake: FakeBambuddy) -> None:
     got = body(call(PRINTERS))
     assert got["cut"] is False
     [printer] = got["printers"]
-    assert printer == {"id": "1", "name": "Shed X1C", "model": "X1C", "online": True, "state": "RUNNING", "print": "Benchy",
+    assert printer == {"n": 1, "id": "1", "name": "Shed X1C", "model": "X1C", "online": True, "state": "RUNNING", "print": "Benchy",
                        "percent": 42.0, "minutes_left": 95, "layer": 80, "layers": 190,
                        "problems": [{"code": "0300_0100_0002_0001", "text": "Heatbed temperature abnormal"}]}
 
