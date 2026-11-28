@@ -8,6 +8,8 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import pytest
+
 from ashley.db.pool import PoolDatabase
 from ashley.live.postgres_screens import PostgresScreens
 from ashley.live.screens import ScreenFeed, Screens
@@ -127,5 +129,68 @@ def test_the_feed_goes_with_the_screen_when_it_closes(db_url: str) -> None:
             await screens.show_feed(home, CAMERA, NOW + timedelta(seconds=90), (ann,), (), 60)
             await screens.closed(screen)
             assert await screens.feed_of(token, NOW, person_id=ann) is None
+            assert scalar(db_url, "SELECT count(*) FROM live_screens WHERE feed_camera IS NOT NULL") == 0
+    run(go())
+
+
+LATER = "a stream that reopens under its token does not read the feed its closed stream held: nothing carries it over"
+
+
+def soon() -> datetime:
+    return datetime.now(UTC) + timedelta(seconds=90)
+
+
+@pytest.mark.xfail(strict=True, reason=LATER)
+def test_a_person_screen_reopening_under_its_token_still_reads_its_unexpired_feed(db_url: str) -> None:
+    home = household(db_url)
+    ann = person(db_url, home, "Ann")
+    token, until = str(uuid4()), soon()
+
+    async def go() -> None:
+        async with stores(db_url) as screens:
+            first = await screens.opened(home, ann, token)
+            await screens.person_visible(ann, token, True)
+            await screens.show_feed(home, CAMERA, until, (ann,), (), 60)
+            await screens.opened(home, ann, token)   # the new stream opens before the old one is seen to end
+            await screens.closed(first)
+            assert await screens.feed_of(token, datetime.now(UTC), person_id=ann) == ScreenFeed(CAMERA, until)
+            await screens.closed(await screens.opened(home, ann, token))
+            await screens.opened(home, ann, token)   # and again after a close
+            assert await screens.feed_of(token, datetime.now(UTC), person_id=ann) == ScreenFeed(CAMERA, until)
+    run(go())
+
+
+@pytest.mark.xfail(strict=True, reason=LATER)
+def test_a_device_screen_reopening_under_its_token_still_reads_its_unexpired_feed(db_url: str) -> None:
+    home = household(db_url)
+    kiosk = device(db_url, home)
+    token, until = str(uuid4()), soon()
+
+    async def go() -> None:
+        async with stores(db_url) as screens:
+            first = await screens.device_opened(home, kiosk, token)
+            await screens.device_visible(kiosk, token, True)
+            await screens.show_feed(home, CAMERA, until, (), (kiosk,), 60)
+            await screens.closed(first)
+            await screens.device_opened(home, kiosk, token)
+            assert await screens.feed_of(token, datetime.now(UTC), device_id=kiosk) == ScreenFeed(CAMERA, until)
+    run(go())
+
+
+def test_an_expired_feed_is_not_carried_over_a_reopening_and_nor_is_another_tokens(db_url: str) -> None:
+    home = household(db_url)
+    ann = person(db_url, home, "Ann")
+    token, other = str(uuid4()), str(uuid4())
+
+    async def go() -> None:
+        async with stores(db_url) as screens:
+            first = await screens.opened(home, ann, token)
+            await screens.person_visible(ann, token, True)
+            await screens.show_feed(home, CAMERA, datetime.now(UTC) - timedelta(seconds=5), (ann,), (), 60)
+            await screens.closed(first)
+            await screens.opened(home, ann, token)
+            await screens.opened(home, ann, other)
+            assert await screens.feed_of(token, datetime(2000, 1, 1, tzinfo=UTC), person_id=ann) is None
+            assert await screens.feed_of(other, datetime(2000, 1, 1, tzinfo=UTC), person_id=ann) is None
             assert scalar(db_url, "SELECT count(*) FROM live_screens WHERE feed_camera IS NOT NULL") == 0
     run(go())
