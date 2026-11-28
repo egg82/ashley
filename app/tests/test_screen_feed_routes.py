@@ -11,6 +11,7 @@ import time
 from collections.abc import Generator
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -302,3 +303,12 @@ def test_no_log_holds_an_offer_an_answer_a_candidate_or_a_camera(world: World, c
     assert "screen.feed" in out
     for secret in ("zqOFFERBODY", "zqANSWERBODY", "zqCANDIDATE", "192.0.2", "zq_porch", "Porch", "zqsession01", TOKEN):
         assert secret not in out
+
+
+@pytest.mark.xfail(strict=True, reason="a feed carries why it is up (#154 step 3)")
+def test_the_feed_route_returns_what_raised_the_feed_and_when(world: World) -> None:
+    raised = NOW - timedelta(seconds=5)
+    held: Any = ScreenFeed
+    world.screens.shown[TOKEN] = (("device", DEVICE.id), held(PORCH, NOW + timedelta(seconds=90), "ring", raised))
+    got: Any = ScreenFeedRead.model_validate(kiosk().get("/api/kiosk/feed", params={"screen": TOKEN}).json()).feed
+    assert got is not None and got.cause == "ring" and got.at == raised
