@@ -39,7 +39,7 @@ function shotFor(place: Placement): Shot {
   const whole = tallFraming([GOAL_BOX, ...place.boxes.values()], win.w, win.h, MAX_H, z, MARGIN);
   if (whole) return { ...whole, focus: null };
   const focus = latest(place.cards.filter((p) => place.boxes.has(p.id)));
-  const near = focus === null ? null : shotOf(focus, place, win, z, false, MARGIN);
+  const near = focus === null ? null : shotOf(focus, place, win, z, 'person', MARGIN);
   return { view: win, cam: near ?? framing([GOAL_BOX], win, 0, z, MARGIN), focus };
 }
 

@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BenchPiece } from '../../../api/types';
 import { lookAt, openingZoom, type Cam, type Inset, type View } from '../model/camera';
-import { keptWants } from '../model/fold';
+import { shotWants } from '../model/fold';
 import { foldDistance } from '../model/mindmap';
 import type { Camera } from './useCamera';
 import { CANVAS_INSET } from './Chrome';
@@ -19,23 +19,24 @@ export function latest(cards: readonly BenchPiece[]): number | null {
 }
 
 /** The camera at zoom `z` that shows piece `id` with its neighbours and the goal when they fit inside `inset`, else the
- *  neighbours alone, with the pieces her turn `kept` framed together first. When the bench `opening`, it prefers the goal
- *  to the neighbours: the piece and the goal, else the whole piece leaning toward the goal. */
-export function shotOf(id: number, place: Placement, view: View, z: number, opening: boolean, inset: Inset,
+ *  neighbours alone, with the pieces her turn `kept` framed together first unless a `person` chose it. When the bench is
+ *  opening (`open`), it prefers the goal to the neighbours: the piece and the goal, else the whole piece leaning toward
+ *  the goal. */
+export function shotOf(id: number, place: Placement, view: View, z: number, why: 'open' | 'turn' | 'person', inset: Inset,
                        kept: ReadonlySet<number> = new Set()): Cam | null {
   const box = place.boxes.get(id);
   if (!box) return null;
   const hops = foldDistance(id, place.links);
   const near = [...place.boxes].filter(([p]) => (hops.get(p) ?? Infinity) <= 1).map(([, b]) => b);
   const rank = (p: number) => place.cards.find((c) => c.id === p)?.changed_by ?? 0;
-  const together = keptWants(kept, place.links, place.boxes, rank);
-  return lookAt([...together, [GOAL_BOX, ...near], opening ? [GOAL_BOX, box] : near], box, view, z, inset);
+  const wants = shotWants(why, { kept, links: place.links, boxes: place.boxes, rank, goal: GOAL_BOX, focus: box, near });
+  return lookAt(wants, box, view, z, inset);
 }
 
 /** The camera that shows piece `id` for the bench screen: at the zoom it already has when cards are readable there. */
-function shot(id: number, place: Placement, camera: Camera, opening: boolean, kept: ReadonlySet<number>): Cam | null {
-  const z = camera.cam.z >= 1 && !opening ? camera.cam.z : openingZoom(camera.view);
-  return shotOf(id, place, camera.view, z, opening, CANVAS_INSET, kept);
+function shot(id: number, place: Placement, camera: Camera, why: 'open' | 'turn' | 'person', kept: ReadonlySet<number>): Cam | null {
+  const z = camera.cam.z >= 1 && why !== 'open' ? camera.cam.z : openingZoom(camera.view);
+  return shotOf(id, place, camera.view, z, why, CANVAS_INSET, kept);
 }
 
 export interface Focus {
@@ -54,7 +55,7 @@ export function useFocus(place: Placement, camera: Camera, kept: ReadonlySet<num
     if (!laid || known.current) return;
     known.current = new Set(place.boxes.keys());
     setFocusState(shown);
-    const s = shown === null ? null : shot(shown, place, camera, true, kept);
+    const s = shown === null ? null : shot(shown, place, camera, 'open', kept);
     if (s) camera.jump(s);
   }, [laid]);
   useEffect(() => {
@@ -68,7 +69,7 @@ export function useFocus(place: Placement, camera: Camera, kept: ReadonlySet<num
   const setFocus = (id: number) => {
     if (id === shown && camera.cam.z >= 1) return;
     setFocusState(id);
-    const s = shot(id, place, camera, false, kept);
+    const s = shot(id, place, camera, 'person', kept);
     if (s) camera.fly(s);
   };
   const keptKey = [...kept].sort().join();
@@ -76,7 +77,7 @@ export function useFocus(place: Placement, camera: Camera, kept: ReadonlySet<num
   useEffect(() => {
     if (keptKey === keptWas.current) return;
     keptWas.current = keptKey;
-    const s = known.current && kept.size && shown !== null ? shot(shown, place, camera, false, kept) : null;
+    const s = known.current && kept.size && shown !== null ? shot(shown, place, camera, 'turn', kept) : null;
     if (s) camera.fly(s);
   }, [keptKey]);
   const asked = focusAsk.value;
