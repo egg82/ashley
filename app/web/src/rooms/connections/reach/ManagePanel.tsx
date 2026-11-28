@@ -3,7 +3,10 @@
 import type { ComponentChildren } from 'preact';
 import type { ConnectionKindInfo, HouseholdConnection } from '../../../api/types';
 import { AsksFirst } from '../../household/AsksFirst';
+import { person } from '../../../session/session';
 import { move } from '../connections';
+import { DiscordPick } from '../pick/DiscordPick';
+import { HousePick } from '../pick/HousePick';
 import { openRename } from '../picking';
 import { accounts } from '../proton';
 import { stateOf } from '../protonSteps';
@@ -86,6 +89,11 @@ export function ManagePanel({ c, kind }: { c: HouseholdConnection; kind: Connect
           <h3 class="label">Settings</h3>
           <SettingsEditor id={c.id} />
           <SettingsHistory id={c.id} />
+        </section>
+      )}
+      {!c.personal && (c.kind === 'discord' || c.kind === 'home_assistant') && (
+        <section class="rr-settings" aria-label="Which device">
+          {c.kind === 'discord' ? <DiscordPick id={c.id} admin={person.value?.admin === true} /> : <HousePick id={c.id} admin={person.value?.admin === true} />}
         </section>
       )}
       {removing.value === c.id ? <RemoveConfirm c={c} kind={kind} /> : <Actions c={c} kind={kind} />}
