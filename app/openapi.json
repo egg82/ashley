@@ -4889,6 +4889,83 @@
             }
           }
         }
+      },
+      "post": {
+        "summary": "Add Person",
+        "description": "201 `Person`, added to the admin's household and not an admin; 401 `unauthorized`; 403 `admin_only` or\n`forbidden`; 422 FastAPI's validation error for a name that is blank or too long; 503 `unavailable`.",
+        "operationId": "add_person",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPersonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`admin_only`: only an admin may change that; `forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no person of the signed-in person's household has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a body or id outside the request's schema gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/people/{person_id}/admin": {
@@ -4980,6 +5057,252 @@
           },
           "422": {
             "description": "a body or id outside the request's schema gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signins/waiting": {
+      "get": {
+        "summary": "List Waiting",
+        "description": "200 `WaitingResponse`; 401 `unauthorized`; 403 `admin_only`; 503 `unavailable`.",
+        "operationId": "list_waiting",
+        "parameters": [
+          {
+            "name": "include_dismissed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Dismissed"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitingResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`admin_only`: only an admin may change that; `forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a body, query or id outside its schema gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signins/waiting/{signin_id}/map": {
+      "post": {
+        "summary": "Map Waiting",
+        "description": "200 `Person` the sign-in now signs in as; 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404 `not_found`;\n422 FastAPI's validation error, including a body naming both a person and a name or neither; 503 `unavailable`.",
+        "operationId": "map_waiting",
+        "parameters": [
+          {
+            "name": "signin_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{12}$",
+              "title": "Signin Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Person"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`admin_only`: only an admin may change that; `forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a body, query or id outside its schema gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no sign-in is waiting under that id, or the household has no such person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signins/waiting/{signin_id}/dismissed": {
+      "put": {
+        "summary": "Put Dismissed",
+        "description": "204, the sign-in is now as asked; 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404 `not_found`; 422\nFastAPI's validation error; 503 `unavailable`.",
+        "operationId": "put_dismissed",
+        "parameters": [
+          {
+            "name": "signin_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{12}$",
+              "title": "Signin Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`admin_only`: only an admin may change that; `forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a body, query or id outside its schema gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no sign-in is waiting under that id, or the household has no such person",
             "content": {
               "application/json": {
                 "schema": {
@@ -10587,6 +10910,23 @@
         "title": "AddDeviceRequest",
         "description": "A device to sign in, shared by the household or by whoever is there. `kind` is the conversation it opens;\n`takes_controls` is only for a text screen; `remembered` false keeps its conversations out of memory."
       },
+      "AddPersonRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "AddPersonRequest",
+        "description": "A person to add to the signed-in admin's household. `name` is trimmed, then 1 to 80 characters."
+      },
       "AddPieceRequest": {
         "properties": {
           "type": {
@@ -12656,6 +12996,21 @@
         ],
         "title": "DevicesResponse",
         "description": "The signed-in person's household's unrevoked devices, oldest first."
+      },
+      "DismissRequest": {
+        "properties": {
+          "dismissed": {
+            "type": "boolean",
+            "title": "Dismissed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dismissed"
+        ],
+        "title": "DismissRequest",
+        "description": "Whether the sign-in is to be dismissed as not the household's."
       },
       "EditPieceRequest": {
         "properties": {
@@ -15376,6 +15731,39 @@
         ],
         "title": "LookPage",
         "description": "What the page a browser pod photographs reads (`GET /api/look/{token}`): the bench as its owner sees it, or one\npiece of it, and the kinds the page needs to draw a piece, which the session-only kinds route would not give it."
+      },
+      "MapRequest": {
+        "properties": {
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MapRequest",
+        "description": "Who the sign-in is for: an existing `person_id` of the admin's household, or the `name` of a new person added to\nit. Exactly one."
       },
       "MeResponse": {
         "properties": {
@@ -21147,6 +21535,54 @@
         ],
         "title": "VoiceprintsResponse",
         "description": "The reader's own prints, oldest first; empty when none are enrolled. Nobody else's."
+      },
+      "WaitingResponse": {
+        "properties": {
+          "signins": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingSignin"
+            },
+            "type": "array",
+            "title": "Signins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "signins"
+        ],
+        "title": "WaitingResponse",
+        "description": "The sign-ins waiting, most recently tried first. The dismissed ones are included only when an admin asked for them."
+      },
+      "WaitingSignin": {
+        "properties": {
+          "signin_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{12}$",
+            "title": "Signin Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "last_tried_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Tried At"
+          },
+          "dismissed": {
+            "type": "boolean",
+            "title": "Dismissed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "signin_id",
+          "username",
+          "last_tried_at",
+          "dismissed"
+        ],
+        "title": "WaitingSignin",
+        "description": "An account the sign-in provider vouched for that no person has. `signin_id` is the first 12 hex of its sub's SHA-256, the\none name the log carries too; the sub itself is never served. `username` is the provider's name for it. `dismissed`\nis whether an admin said it is not the household's."
       },
       "WakeAccepted": {
         "properties": {
