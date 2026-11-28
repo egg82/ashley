@@ -149,3 +149,15 @@ def test_a_body_outside_its_schema_is_a_validation_error_and_stores_nothing(clie
     assert c.put(f"/api/connections/{w.discord}/discord", json=body, headers=ORIGIN).status_code == 422
     assert device_count(w.url, w.home) == 0
     assert _put(c, w, SERVER_A, ROOM_A1) == 200
+
+
+@pytest.mark.xfail(strict=True, reason="put_discord adds the household's server device before set_discord_server refuses a "
+                   "server another device holds, so a refused pick leaves a new unset 'Discord' device behind")
+def test_a_refused_server_another_device_is_leaves_a_household_with_no_server_device_without_one(
+        client: tuple[TestClient, World]) -> None:
+    c, w = client
+    device(w.url, w.other, "kims", ", discord_guild_id, discord_home_channel_id", f", {SERVER_B}, {ROOM_B1}")
+    before = snapshot(w.url)
+    refused = c.put(f"/api/connections/{w.discord}/discord", json=pick(SERVER_B, ROOM_B1), headers=ORIGIN)
+    assert refused.status_code == 409
+    assert snapshot(w.url) == before and device_count(w.url, w.home) == 0
