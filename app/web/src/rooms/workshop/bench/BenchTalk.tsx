@@ -4,6 +4,7 @@
 // swaps the line for her room's composer, which keeps what is typed per thread, so a draft reopens it.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { BenchDetail } from '../../../api/types';
+import { herVoiced } from '../../../shell/her/state';
 import { TalkButton, TalkLine } from '../../../speech/TalkButton';
 import { Composer } from '../../her/Composer';
 import { unsentOn } from '../../her/unsent';
@@ -11,7 +12,7 @@ import { rules } from '../model/benches';
 import { VOICE_BAR } from '../canvas/inset';
 import { focusAsk } from '../canvas/state';
 import { typing as pointing } from '../model/pointing';
-import { barLine } from '../model/ribbon';
+import { barLine, barShows } from '../model/ribbon';
 import { benchTalking, retryTalk, sendTalk, talkLines, talkPieceLines, talkSending, talkState, talkThinking } from '../model/talk';
 import { Ribbon } from './Ribbon';
 
@@ -52,7 +53,9 @@ function Said({ heard, held }: { heard: Heard; held: boolean }) {
   if (talkSending.value && last?.author === 'person') return say('You', last.text, ' you');
   if (talkThinking.value) return say('Thinking', '');
   if (last?.missed) return say("Didn't send", last.text, ' you');
-  if (hers?.piece != null) {
+  const shows = hers ? barShows(hers, herVoiced.value) : null;
+  if (hers && shows === 'caption') return say('Speaking', hers.line.text);
+  if (hers && shows === 'pointer' && hers.piece !== null) {
     const piece = hers.piece;
     return (
       <p class="vb-text" role="status">
