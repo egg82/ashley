@@ -94,7 +94,7 @@ def test_any_member_adds_an_approval_to_a_household_connection(client: TestClien
     assert kept(db_url, ha) and read(client, ha).revision == 1
 
 
-def test_a_member_not_yours_a_household_approval_but_can_keep_it_and_add_another(client: TestClient, home: Home,
+def test_a_member_cannot_remove_a_household_approval_but_can_keep_it_and_add_another(client: TestClient, home: Home,
                                                                                      db_url: str) -> None:
     only_admin(db_url, third(db_url, home))
     ha = house(db_url, home, home.alana)
