@@ -2,16 +2,18 @@
 // read. Read when her room is shown and again whenever something it lists may have moved: a turn on their thread (an
 // ask is made or answered there), a change to one of their benches (a job's piece included), or the feed (re)opening.
 // An errand's own checks and a one-shot errand's source answering publish no event, so those show on the next of these.
-import { signal } from '@preact/signals';
-import { ApiError, getWork } from '../../api/client';
-import type { WorkItem } from '../../api/types';
-import { onBenchChanged, onResync, onThreadTurn } from '../../session/live';
-import { load as reloadSession } from '../../session/session';
+import { computed, signal } from '@preact/signals';
+import { ApiError, getWork } from '../api/client';
+import type { WorkItem } from '../api/types';
+import { onBenchChanged, onResync, onThreadTurn } from './live';
+import { load as reloadSession } from './session';
 
 export type WorkState = 'loading' | 'ready' | 'unreachable' | 'failed';
 
 export const work = signal<WorkItem[]>([]);
 export const workState = signal<WorkState>('loading');
+/** How many of the person's own rows are in the Waiting on you lane, as the board last read them. */
+export const waitingOn = computed(() => work.value.filter((i) => i.lane === 'waiting').length);
 
 let reading = 0;
 

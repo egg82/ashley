@@ -1,9 +1,9 @@
 // The board: the person's work from `GET /api/work` in lanes, what waits on them first. It replaces the old work list;
-// the list is read by `work.ts`, on the same cues.
+// the list is read by `session/work.ts`, on the same cues.
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { WorkItem } from '../../../api/types';
-import { loadWork, work, workState } from '../work';
+import { loadWork, work, workState } from '../../../session/work';
 import { waiting } from '../workRows';
 import { BoardRow } from './BoardRow';
 import { causeLine } from './cause';

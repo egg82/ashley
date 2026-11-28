@@ -9,7 +9,7 @@ import { readGlance } from '../../../session/house';
 import { load as reloadSession } from '../../../session/session';
 import { moment } from '../../memory/facts';
 import { whyNotAgreed } from '../agreeWhy';
-import { loadWork } from '../work';
+import { loadWork } from '../../../session/work';
 import { KIND_WORD, where } from '../workRows';
 import type { WorkItem } from '../../../api/types';
 import { offers, undoneWord, undoResult, whyNot, type Offer } from './offers';
