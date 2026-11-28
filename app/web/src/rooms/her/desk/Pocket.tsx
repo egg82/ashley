@@ -2,13 +2,11 @@
 // her thread kept short, then what waits on the person and what she is doing, and the house's controls.
 import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { drawPart, type PartSources } from '../../../components/parts/registry';
-import { houseAttention, houseControls, houseHome } from '../../../session/house';
+import { drawPart } from '../../../components/parts/registry';
+import { PERSON_SOURCES } from '../../../session/parts';
 import { TalkButton, TalkLine } from '../../../speech/TalkButton';
 import { Board } from '../board/Board';
 import { Composer } from '../Composer';
-
-const SOURCES: PartSources = { controls: houseControls, home: houseHome, attention: houseAttention, conversation: () => null };
 
 /** The lanes the short list shows; the rest are one tap away on the full board. */
 const SHORT = ['waiting', 'doing'] as const;
@@ -32,7 +30,7 @@ export function Pocket({ open, thread, composer }: { open: number | null; thread
           {full ? 'Short list' : 'Full board'}
         </button>
       </section>
-      <section class="house pocket-house" aria-label="House">{drawPart('controls', SOURCES)}</section>
+      <section class="house pocket-house" aria-label="House">{drawPart('controls', PERSON_SOURCES)}</section>
     </div>
   );
 }
