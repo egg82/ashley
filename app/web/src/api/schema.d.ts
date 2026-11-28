@@ -4461,12 +4461,18 @@ export interface components {
         /**
          * HouseGlance
          * @description The house at a glance for a signed-in person. `home` is the first names of the household's people who are home:
-         *     empty when everyone known is away, null when it cannot be known.
+         *     empty when everyone known is away, null when it cannot be known. `calendar` is today's and tomorrow's events as the
+         *     kiosk's glance gives them, null when they could not be read or `calendar_connected` is false (the household lists no
+         *     calendar).
          */
         HouseGlance: {
             /** Home */
             home: string[] | null;
             needs_attention: components["schemas"]["HouseAttention"];
+            /** Calendar */
+            calendar: components["schemas"]["KioskEvent"][] | null;
+            /** Calendar Connected */
+            calendar_connected: boolean;
         };
         /**
          * HousePrinter
