@@ -14,3 +14,9 @@ other-person-refused               a second person's Undo refused               
 undos-not-recorded                 BenchState.undos left empty after an accepted Undo           RED
 Not planted (no reachable seam without reading the bodies): `undo_next` served wrong on the route; the Remove-after-touch
 rule inside `decide`.
+
+Held pieces (screen_blind/test_sb_held.py), each appended by hand to `decide.py`, then reverted (source diff clean):
+held-skips-remove                  her Remove of a held piece not refused `held`                    RED
+held-skips-archive                 her Archive of a held piece not refused `held`                   RED
+undo-held-check-off                her Undo that moves, holds or releases a held piece accepted      RED
+Not planted: Add or removal renumbering held pieces (the slot routine is in code the suite writer may not read); the row lock (a race cannot be forced red reliably).
