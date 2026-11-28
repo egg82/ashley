@@ -1272,7 +1272,12 @@ export interface paths {
          */
         get: operations["list_people"];
         put?: never;
-        post?: never;
+        /**
+         * Add Person
+         * @description 201 `Person`, added to the admin's household and not an admin; 401 `unauthorized`; 403 `admin_only` or
+         *     `forbidden`; 422 FastAPI's validation error for a name that is blank or too long; 503 `unavailable`.
+         */
+        post: operations["add_person"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1293,6 +1298,68 @@ export interface paths {
          *     `last_admin` or `admins_from_provider`; 503 `unavailable`.
          */
         put: operations["put_admin"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/signins/waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Waiting
+         * @description 200 `WaitingResponse`; 401 `unauthorized`; 403 `admin_only`; 503 `unavailable`.
+         */
+        get: operations["list_waiting"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/signins/waiting/{signin_id}/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Map Waiting
+         * @description 200 `Person` the sign-in now signs in as; 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404 `not_found`;
+         *     422 FastAPI's validation error, including a body naming both a person and a name or neither; 503 `unavailable`.
+         */
+        post: operations["map_waiting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/signins/waiting/{signin_id}/dismissed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Dismissed
+         * @description 204, the sign-in is now as asked; 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404 `not_found`; 422
+         *     FastAPI's validation error; 503 `unavailable`.
+         */
+        put: operations["put_dismissed"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2977,6 +3044,14 @@ export interface components {
             remembered: boolean;
         };
         /**
+         * AddPersonRequest
+         * @description A person to add to the signed-in admin's household. `name` is trimmed, then 1 to 80 characters.
+         */
+        AddPersonRequest: {
+            /** Name */
+            name: string;
+        };
+        /**
          * AddPieceRequest
          * @description Add a piece of `kind` last on the bench. Its id is the command's `seq`.
          */
@@ -3860,6 +3935,14 @@ export interface components {
         DevicesResponse: {
             /** Devices */
             devices: components["schemas"]["ListedDevice"][];
+        };
+        /**
+         * DismissRequest
+         * @description Whether the sign-in is to be dismissed as not the household's.
+         */
+        DismissRequest: {
+            /** Dismissed */
+            dismissed: boolean;
         };
         /**
          * EditPieceRequest
@@ -5062,6 +5145,17 @@ export interface components {
         LookPage: {
             view: components["schemas"]["BenchDetail"];
             rules: components["schemas"]["WorkshopKinds"];
+        };
+        /**
+         * MapRequest
+         * @description Who the sign-in is for: an existing `person_id` of the admin's household, or the `name` of a new person added to
+         *     it. Exactly one.
+         */
+        MapRequest: {
+            /** Person Id */
+            person_id?: number | null;
+            /** Name */
+            name?: string | null;
         };
         /**
          * MeResponse
@@ -7463,6 +7557,33 @@ export interface components {
         VoiceprintsResponse: {
             /** Prints */
             prints: components["schemas"]["Voiceprint"][];
+        };
+        /**
+         * WaitingResponse
+         * @description The sign-ins waiting, most recently tried first. The dismissed ones are included only when an admin asked for them.
+         */
+        WaitingResponse: {
+            /** Signins */
+            signins: components["schemas"]["WaitingSignin"][];
+        };
+        /**
+         * WaitingSignin
+         * @description An account the sign-in provider vouched for that no person has. `signin_id` is the first 12 hex of its sub's SHA-256, the
+         *     one name the log carries too; the sub itself is never served. `username` is the provider's name for it. `dismissed`
+         *     is whether an admin said it is not the household's.
+         */
+        WaitingSignin: {
+            /** Signin Id */
+            signin_id: string;
+            /** Username */
+            username: string;
+            /**
+             * Last Tried At
+             * Format: date-time
+             */
+            last_tried_at: string;
+            /** Dismissed */
+            dismissed: boolean;
         };
         /**
          * WakeAccepted
@@ -11908,6 +12029,75 @@ export interface operations {
             };
         };
     };
+    add_person: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPersonRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no person of the signed-in person's household has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a body or id outside the request's schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     put_admin: {
         parameters: {
             query?: never;
@@ -11969,6 +12159,204 @@ export interface operations {
                 };
             };
             /** @description a body or id outside the request's schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_waiting: {
+        parameters: {
+            query?: {
+                include_dismissed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingResponse"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a body, query or id outside its schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    map_waiting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                signin_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Person"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no sign-in is waiting under that id, or the household has no such person */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a body, query or id outside its schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_dismissed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                signin_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no sign-in is waiting under that id, or the household has no such person */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a body, query or id outside its schema gets FastAPI's own validation error, which is not this schema */
             422: {
                 headers: {
                     [name: string]: unknown;
