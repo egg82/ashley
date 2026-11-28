@@ -151,8 +151,9 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   whole-Place undo already gives. A screen piece's pin is `held` on its Place (a column on `bench_pieces`, so in
   Postgres with the bench): it rides on `Move` the same way (set, clear or `KEEP`), so its undo restores it, and a bench
   with a layout refuses it. `decide` refuses her Move, Remove or Archive of a held piece, and her Undo that would move,
-  remove, hold or release one, `held`; her Move of another piece renumbers only the free orders (`pins.arranged`), so a
-  held order never shifts, while an Add, Remove or Archive of a free piece still renumbers every piece after it. Her
+  remove, hold or release one, `held`. Her Move, Add, Remove or Archive of another piece renumbers only the free orders
+  (`pins.py`), so a held order never shifts, unless a removal leaves it past the last order (or on another held
+  piece's): then it takes the last free order, since orders stay 0 to n-1. Her
   tools offer no hold, and `screen_read` marks a held piece `held`. The place is its own small value so that Surfaces
   ([#154](https://github.com/egg82/ashley/issues/154)) can own layout later.
 - **One transaction per command.** It locks the bench's row, decides against the stored pieces (and, for an undo, the
