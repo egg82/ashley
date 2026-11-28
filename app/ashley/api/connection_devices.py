@@ -153,6 +153,13 @@ async def _sees(server: int, channel: int) -> bool:
     return channel in {c.id for c in await services.get(Guilds).channels(server)}
 
 
+async def _held_elsewhere(server: int, household_id: int) -> bool:
+    """Whether another household's device already is `server`, asked before a server device is added so a refused pick
+    leaves none behind. Raises DevicesUnavailable."""
+    return any(s.guild_id == server and s.device.household_id != household_id
+               for s in await services.get(Devices).discord_servers())
+
+
 async def _server_device(household_id: int) -> int | None:
     """The household's Discord server device, a new one when it has none. Raises DevicesUnavailable."""
     mine = await _mine(household_id)
@@ -174,6 +181,8 @@ async def put_discord(signed_in: Admin, connection_id: int, body: DiscordPick) -
             return _not_found()
         if not await _sees(server, channel):
             return _error(409, "refused", "that is not a server and text channel the bot sees")
+        if await _held_elsewhere(server, person.household_id):
+            return _error(409, "refused", "another household already has that server")
         device = await _server_device(person.household_id)
         assert device is not None
         if not await _set_server(device, server, channel):
