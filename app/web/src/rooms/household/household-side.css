@@ -54,8 +54,16 @@
 /* people */
 .hh-person { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 16px; border-top: 1px solid var(--line); }
 .hh-person:first-of-type { border-top: 0; }
-.hh-pname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hh-pname { flex: 1; min-width: 5em; overflow-wrap: anywhere; }
 .hh-last { flex-basis: 100%; padding-left: 38px; }
+.hh-pa { flex-basis: 100%; display: grid; gap: 8px; margin-left: 38px; padding: 10px 12px; border: 1px dashed var(--line-hi); border-radius: var(--r-2); }
+.hh-pa-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.hh-pa-row .label { flex: 0 0 56px; }
+.hh-pa-row .hh-in { flex: 1 1 180px; }
+.hh-pa .voice-sure { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.hh-pa .meta, .hh-pa .dc-note { margin: 0; white-space: normal; overflow-wrap: anywhere; }
+.hh-pa-hatched { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; background: var(--unk-hatch); border-radius: var(--r-1); }
+@media (max-width: 480px) { .hh-pa { margin-left: 0; } }
 .hh-people .ph, .hh-lex .ph { justify-content: space-between; }
 .hh-waiting { display: grid; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .hh-wait { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--warn-dim); border-radius: var(--r-2); }

@@ -71,3 +71,16 @@ export async function putDismissed(id: string, dismissed: boolean): Promise<null
   return refusedOr(await postJson(`/api/signins/waiting/${id}/dismissed`, 'PUT', { dismissed }), 204,
     'PUT /api/signins/waiting/{id}/dismissed');
 }
+
+/** Deletes every voiceprint of another person of the household, an admin's; how many went, or why not. */
+export async function forgetVoiceOf(id: number): Promise<{ deleted: number } | WaitingRefused> {
+  return refusedOr(await fetch(`/api/memory/voice/${id}`, { method: 'DELETE' }), 200, 'DELETE /api/memory/voice/{id}');
+}
+
+/** Maps a Discord user id to another person of the household, an admin's; null when done, or why not. */
+export async function mapDiscord(id: number, discordId: string): Promise<null | WaitingRefused | 'taken'> {
+  const route = 'POST /api/accounts/discord/{id}';
+  const response = await postJson(`/api/accounts/discord/${id}`, 'POST', { discord_id: discordId });
+  if (response.status === 409) return 'taken';
+  return refusedOr(response, 204, route);
+}
