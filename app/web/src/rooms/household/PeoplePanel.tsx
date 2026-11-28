@@ -3,7 +3,7 @@
 import { useEffect } from 'preact/hooks';
 import { person as me } from '../../session/session';
 import { AddPerson } from './AddPerson';
-import { AdminTag } from './AdminTag';
+import { AdminTag } from '../../components/AdminTag';
 import { adminsFrom, loadPeople, mayGrant, people, peopleSaid, peopleState, setAdmin } from './people';
 import { loadWaiting, setShowDismissed, showDismissed } from './waiting';
 import { WaitingRows } from './WaitingRows';

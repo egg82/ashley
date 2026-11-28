@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getSatellite, putSatellite, type Refusal } from '../../api/deviceWrites';
 import type { ListedDevice } from '../../api/types';
-import { AdminTag } from './AdminTag';
+import { AdminTag } from '../../components/AdminTag';
 import { speakers } from './controls';
 import { loadDevices } from './devices';
 import { said } from './says';

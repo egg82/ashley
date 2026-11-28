@@ -1,7 +1,7 @@
 // A dashed card to add someone to the household: an admin types a name; a member sees it hatched with who can.
 import { useState } from 'preact/hooks';
 import { person as me } from '../../session/session';
-import { AdminTag } from './AdminTag';
+import { AdminTag } from '../../components/AdminTag';
 import { busy, newPerson } from './waiting';
 
 export function AddPerson() {

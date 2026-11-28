@@ -15,7 +15,6 @@
 .dv-check { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; }
 .dv .seg { justify-self: start; max-width: 100%; flex-wrap: wrap; }
 
-.adm-tag { padding: 1px 6px; border: 1px dashed var(--line-hi); border-radius: 3px; font: 10px/1.4 var(--f-mono); letter-spacing: .08em; color: var(--text-3); text-transform: uppercase; }
 
 .rv { display: grid; gap: 8px; justify-items: start; }
 .rv .forget { border-color: rgba(255,93,108,.55); color: #ffd6da; }
