@@ -83,6 +83,8 @@ from .people.postgres_accounts import PostgresAccounts
 from .people.postgres_admins import PostgresAdmins
 from .people.postgres_household_write import PostgresHouseholdWriter
 from .people.postgres import PostgresPeople
+from .people.postgres_roster import PostgresRoster
+from .people.roster import Roster
 from .trust.postgres import PostgresTrust
 from .trust.postgres_trust_write import PostgresTrustWriter
 from .trust.trust import Trust
@@ -122,6 +124,8 @@ from .signin import policy as signin_policy
 from .signin.provider import OidcProvider, Client
 from .signin.oidc import Oidc
 from .signin.postgres import PostgresSessions
+from .signin.postgres_unmapped import PostgresUnmapped
+from .signin.unmapped import Unmapped
 from .signin.sessions import Sessions
 from .sure.register import register as register_sure
 from .sure.kind import SURE
@@ -250,6 +254,8 @@ def wire(settings: Settings, narrow: Callable[[Routes], Routes] = without_fallba
     services.register(InFlight, PostgresInFlight(services.get(Database), policy.load(), resume.CONFIG.claim_s))
     services.register(People, PostgresPeople(services.get(Database), bool(settings.admin_group)))
     services.register(Admins, PostgresAdmins(services.get(Database)))
+    services.register(Roster, PostgresRoster(services.get(Database)))
+    services.register(Unmapped, PostgresUnmapped(services.get(Database)))
     services.register(Accounts, PostgresAccounts(services.get(Database)))
     services.register(HouseholdWriter, PostgresHouseholdWriter(services.get(Database)))
     services.register(Trust, PostgresTrust(services.get(Database)))

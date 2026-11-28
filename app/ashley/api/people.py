@@ -2,13 +2,14 @@
 the deployment shares"). The household is always the session's, so no route names or reaches another's people.
 
 `GET /api/people` lists them, for any person of the household, and says who decides who is an admin (`admins_from`).
+`POST /api/people` adds a person to the admin's household (201 `Person`, never an admin), for an admin only.
 `PUT /api/people/{person_id}/admin` grants or revokes admin, for an admin only (403 `admin_only` for anyone else);
 revoking the last admin is 409 `last_admin`, and while the provider's group decides (`ADMIN_GROUP` set) every grant
 and revoke is 409 `admins_from_provider`; either way nothing changes. A person of another household is 404, as one that
 does not exist. Only these routes, sign-in and the wiring reach `Admins`.
 
-One log line per change (the writer's `people.admin_granted` or `people.admin_revoked`, with both person ids) and one
-per refusal."""
+One log line per change (the writer's `people.person_added`, `people.admin_granted` or `people.admin_revoked`, with
+person ids; never a name) and one per refusal."""
 
 import logging
 from typing import Any, Literal
@@ -19,9 +20,10 @@ from fastapi.responses import JSONResponse
 from .. import logs, services
 from ..people.admins import Admins
 from ..people.people import People, PeopleUnavailable
+from ..people.roster import Roster
 from .admin_gate import ADMIN_ONLY, Admin
 from .models import ErrorResponse
-from .people_models import AdminRequest, PeopleResponse, Person as WirePerson, wire_person
+from .people_models import AddPersonRequest, AdminRequest, PeopleResponse, Person as WirePerson, wire_person
 from .person import Person
 
 router = APIRouter()
@@ -86,3 +88,18 @@ async def put_admin(request: Request, signed_in: Admin, person_id: int,
         return _error(409, "last_admin", "the deployment needs at least one admin")
     changed = next((p for p in people or [] if p.id == person_id), None)
     return _error(404, "not_found", "there is no such person") if changed is None else changed
+
+
+@router.post("/api/people", status_code=201, response_model=WirePerson, responses={
+    **_READ, **ADMIN_ONLY, 404: _WRITE[404], 422: _WRITE[422]})
+async def add_person(signed_in: Admin, body: AddPersonRequest) -> WirePerson | JSONResponse:
+    """201 `Person`, added to the admin's household and not an admin; 401 `unauthorized`; 403 `admin_only` or
+    `forbidden`; 422 FastAPI's validation error for a name that is blank or too long; 503 `unavailable`."""
+    me = signed_in.person
+    try:
+        added = await services.get(Roster).add(me.household_id, body.name, me.id)
+    except PeopleUnavailable:
+        return _unavailable()
+    if added is None:
+        return _error(404, "not_found", "there is no such household")
+    return JSONResponse(status_code=201, content=wire_person(added).model_dump())

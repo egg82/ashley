@@ -28,21 +28,22 @@ def set_profile(conn: psycopg.Connection, household_id: int, profile: str) -> No
     _one(conn.execute("UPDATE households SET profile = %s WHERE id = %s RETURNING id", (profile, household_id)))
 
 
+ADD_PERSON = "INSERT INTO people (household_id, name) SELECT id, %s FROM households WHERE id = %s RETURNING id"
+ADD_ACCOUNT = ("INSERT INTO accounts (household_id, person_id, system, external_id) "
+               "SELECT household_id, id, %s, %s FROM people WHERE id = %s RETURNING id")
+"""The two inserts, shared with the web routes' writers (`Roster`, `Unmapped`) so the command and the screen run one statement."""
+
+
 def add_person(conn: psycopg.Connection, household_id: int, name: str) -> int:
     if not name.strip():
         raise ValueError("a person has a name")
-    return _one(conn.execute(
-        "INSERT INTO people (household_id, name) SELECT id, %s FROM households WHERE id = %s RETURNING id",
-        (name, household_id)))
+    return _one(conn.execute(ADD_PERSON, (name, household_id)))
 
 
 def add_account(conn: psycopg.Connection, person_id: int, system: str, external_id: str) -> int:
     """The account joins its person's household. Raises psycopg's IntegrityError for a malformed `system`, a blank
     `external_id` or one already mapped."""
-    return _one(conn.execute(
-        "INSERT INTO accounts (household_id, person_id, system, external_id) "
-        "SELECT household_id, id, %s, %s FROM people WHERE id = %s RETURNING id",
-        (system, external_id, person_id)))
+    return _one(conn.execute(ADD_ACCOUNT, (system, external_id, person_id)))
 
 
 def listing(conn: psycopg.Connection, household_id: int) -> list[tuple[int, str, str | None, str | None]]:

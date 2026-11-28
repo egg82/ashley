@@ -34,6 +34,10 @@ GUARDED: dict[str, tuple[set[str], set[str]]] = {
                    "ashley.inference.postgres_catalogue_override_write"}),
     "admins": ({"ashley.people.admins", "ashley.people.postgres_admins"},
                {"ashley.api.people", "ashley.api.signin", "ashley.wiring", "ashley.people.postgres_admins"}),
+    "roster": ({"ashley.people.roster", "ashley.people.postgres_roster"},
+               {"ashley.api.people", "ashley.wiring", "ashley.people.postgres_roster"}),
+    "unmapped": ({"ashley.signin.unmapped", "ashley.signin.postgres_unmapped"},
+                 {"ashley.api.signin_waiting", "ashley.wiring", "ashley.signin.postgres_unmapped"}),
     "trust": ({"ashley.trust.trust_write", "ashley.trust.postgres_trust_write"},
               {"ashley.api.trust", "ashley.wiring", "ashley.trust.postgres_trust_write"}),
 }
@@ -86,7 +90,9 @@ def test_the_gate_catches_a_tool_a_channel_or_a_model_call_importing_a_writer() 
         "ashley.tools.route_reads": "from ..inference.route_choices import RouteChoiceReads\n",
         "ashley.tools.trusting": "from ..trust.trust_write import TrustWriter\n",
         "ashley.channels.trusting": "from ..trust import postgres_trust_write\n",
-        "ashley.tools.trust_reads": "from ..trust.trust import Trust\n"}
+        "ashley.tools.trust_reads": "from ..trust.trust import Trust\n",
+        "ashley.tools.roster": "from ..people.roster import Roster\n",
+        "ashley.channels.waiting": "from ..signin import postgres_unmapped\n"}
     writers = {name for names, _ in GUARDED.values() for name in names}
     found = writers_imported_by({m: ast.parse(src) for m, src in planted.items()}, writers)
     assert set(found) == set(planted) - {"ashley.tools.clean", "ashley.tools.reads", "ashley.tools.persona_reads",
