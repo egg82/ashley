@@ -8,21 +8,19 @@ from .commands import (Added, Archived, Cued, Edited, Effect, Installed, Linked,
                        Renamed, Restored, Shown, Uninstalled, Unlinked, piece_of)
 from .links import Links
 from .model import Piece
-from .pins import arranged
+from .pins import arranged, inserted, withdrawn
 
 
 def apply(pieces: tuple[Piece, ...], effect: Effect, seq: int) -> tuple[Piece, ...]:
-    """`pieces` (in order) after `effect`, made by command `seq`, renumbered so their orders are 0 to n-1 again. A
+    """`pieces` (in order) after `effect`, made by command `seq`, laid out so their orders are 0 to n-1 again, a held piece's kept where it can be (`pins`). A
     `Ran`, `Cued`, `Pointed`, `Shown`, `Proposed`, `Installed`, `Uninstalled`, `Renamed`, `Linked` or `Unlinked` leaves them as they are (what an install changes is
     outside the bench); an archive takes the piece out as a removal does, a restore puts it in as an add."""
     if isinstance(effect, (Ran, Cued, Pointed, Shown, Proposed, Installed, Uninstalled, Renamed, Linked, Unlinked)):
         return pieces
     if isinstance(effect, (Added, Restored)):
-        listed = list(pieces)
-        listed.insert(effect.piece.place.order, effect.piece)
-        return _renumbered(listed)
+        return inserted(list(pieces), effect.piece)
     if isinstance(effect, (Removed, Archived)):
-        return _renumbered([p for p in pieces if p.id != effect.piece.id])
+        return withdrawn([p for p in pieces if p.id != effect.piece.id])
     if isinstance(effect, Edited):
         return tuple(replace(p, text=effect.after, version=p.version + 1, changed_by=seq, outside=p.outside or effect.outside)
                      if p.id == effect.piece_id else p for p in pieces)
@@ -112,7 +110,3 @@ def inverse(effect: Effect, pieces: tuple[Piece, ...], shelf: tuple[Piece, ...],
         return Edited(current.id, current.text, effect.before)
     last = len(pieces) - 1
     return Moved(current.id, current.place, replace(effect.before, order=min(effect.before.order, last)))
-
-
-def _renumbered(listed: list[Piece]) -> tuple[Piece, ...]:
-    return tuple(p if p.place.order == i else replace(p, place=replace(p.place, order=i)) for i, p in enumerate(listed))

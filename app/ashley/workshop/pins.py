@@ -53,20 +53,43 @@ def arranged(pieces: tuple[Piece, ...], effect: Moved, seq: int) -> tuple[Piece,
     its order asks for. With nothing held, this is the plain renumbering."""
     others = [p for p in pieces if p.id != effect.piece_id]
     mover = next(p for p in pieces if p.id == effect.piece_id)
-    after = effect.after
-    fixed = {p.place.order for p in others if p.place.held}
-    if after.held:
-        fixed.add(after.order)
-    slots = [i for i in range(len(pieces)) if i not in fixed]
+    return inserted(others, replace(mover, place=effect.after, changed_by=seq))
+
+
+def inserted(others: list[Piece], piece: Piece) -> tuple[Piece, ...]:
+    """`others` (in order) with `piece` come in at its order: as `arranged` lays out a move."""
+    held = [p for p in others if p.place.held]
     free = [p for p in others if not p.place.held]
-    if not after.held:
-        free.insert(sum(s < after.order for s in slots), replace(mover, place=after, changed_by=seq))
-    every = {s: p if p.place.order == s else replace(p, place=replace(p.place, order=s))
-             for s, p in zip(slots, free, strict=True)}
-    every |= {p.place.order: p for p in others if p.place.held}
-    if after.held:
-        every[after.order] = replace(mover, place=after, changed_by=seq)
-    return tuple(every[i] for i in range(len(pieces)))
+    if piece.place.held:
+        return _slotted(len(others) + 1, [*held, piece], free)
+    fixed = {p.place.order for p in held}
+    slots = [i for i in range(len(others) + 1) if i not in fixed]
+    free.insert(sum(s < piece.place.order for s in slots), piece)
+    return _slotted(len(others) + 1, held, free)
+
+
+def withdrawn(rest: list[Piece]) -> tuple[Piece, ...]:
+    """`rest` (in order), what is left of a bench when a piece goes off it: a held piece keeps its order unless the bench
+    is now too short for it, when it takes the last order left over (orders stay 0 to n-1)."""
+    return _slotted(len(rest), [p for p in rest if p.place.held], [p for p in rest if not p.place.held])
+
+
+def _slotted(n: int, held: list[Piece], free: list[Piece]) -> tuple[Piece, ...]:
+    """The `n` pieces by order: each of `held` at its order (the earlier of two at one order), one with no order of its
+    own left (past the last, or taken) at the last unclaimed order, and `free` in their order in the rest."""
+    at: dict[int, Piece] = {}
+    strays: list[Piece] = []
+    for p in sorted(held, key=lambda h: h.place.order):
+        if p.place.order < n and p.place.order not in at:
+            at[p.place.order] = p
+        else:
+            strays.append(p)
+    open_orders = [i for i in range(n) if i not in at]
+    for order, p in zip(open_orders[len(open_orders) - len(strays):], strays, strict=True):
+        at[order] = p
+    for order, p in zip([i for i in open_orders if i not in at], free, strict=True):
+        at[order] = p
+    return tuple(p if p.place.order == i else replace(p, place=replace(p.place, order=i)) for i, p in sorted(at.items()))
 
 
 def _holds(layout: Layout | None, pin: Pin | None, box: Box | None) -> bool:

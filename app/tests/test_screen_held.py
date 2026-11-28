@@ -109,7 +109,6 @@ def test_a_moves_place_carries_no_hold() -> None:
         Move(ALANA, HOME, Place(1, "small", held=True))
 
 
-@pytest.mark.xfail(strict=True, reason="her Add, Remove and Archive of a free piece renumber a held piece behind it")
 def test_her_add_remove_or_archive_of_a_free_piece_leaves_a_held_pieces_order() -> None:
     removed = laid_out(hold(HOME, 1), Remove(HER, CLOCK))
     assert orders(removed) == {HOME: 1, CONTROLS: 0, CONVERSATION: 2}
@@ -117,3 +116,9 @@ def test_her_add_remove_or_archive_of_a_free_piece_leaves_a_held_pieces_order() 
     assert orders(archived) == {HOME: 1, CONTROLS: 0, CONVERSATION: 2}
     added = laid_out(hold(HOME, 1), Remove(HER, CLOCK), Undo(ALANA, SEEDED + 2))
     assert orders(added) == {CLOCK: 0, HOME: 1, CONTROLS: 2, CONVERSATION: 3}
+
+
+def test_a_removal_that_leaves_no_room_for_a_held_piece_moves_it_to_the_last_order() -> None:
+    assert orders(laid_out(hold(CONVERSATION, 3), Remove(HER, CLOCK))) == {HOME: 0, CONTROLS: 1, CONVERSATION: 2}
+    two = laid_out(hold(CONTROLS, 2), hold(CONVERSATION, 3), Remove(HER, CLOCK))
+    assert orders(two) == {HOME: 0, CONVERSATION: 1, CONTROLS: 2}
