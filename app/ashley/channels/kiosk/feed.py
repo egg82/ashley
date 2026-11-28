@@ -41,13 +41,16 @@ class Owner:
 
 @dataclass(frozen=True)
 class Showing:
-    """What a screen shows: the camera's `camera_id` and `title`, the `remaining_s` it stays, and what its browser needs
-    to open it (`config`, as `ashley.tools.camera_feed.config`, empty when that could not be read)."""
+    """What a screen shows: the camera's `camera_id` and `title`, the `remaining_s` it stays, what its browser needs
+    to open it (`config`, as `ashley.tools.camera_feed.config`, empty when that could not be read), and what raised it
+    (`cause`, a detector class or `asked`) and when (`at`), None for a feed shown before they were kept."""
 
     camera_id: str
     title: str
     remaining_s: float
     config: dict[str, object]
+    cause: str | None
+    at: datetime | None
 
 
 async def screens_in_reach(household_id: int, person_id: int | None, device_id: int | None) -> tuple[int, ...]:
@@ -64,9 +67,11 @@ async def screens_of(household_id: int) -> tuple[int, ...]:
     return tuple(sorted({d.device.id for d in await services.get(Devices).of_household(household_id) if d.form == "other"}))
 
 
-async def show(household_id: int, camera_id: str, reach: tuple[int, ...], now: datetime, asker: int | None = None) -> int:
-    """Put the feed of `camera_id` on the screens `chosen` picks for each device in `reach`, and on the foreground web page of
-    `asker`, the person who asked on their own page, home or not; how many screens it went to.
+async def show(household_id: int, camera_id: str, reach: tuple[int, ...], now: datetime, cause: str, at: datetime,
+               asker: int | None = None) -> int:
+    """Put the feed of `camera_id`, raised by `cause` (the detector's class, or `asked`) at `at`, on the screens `chosen`
+    picks for each device in `reach`, and on the foreground web page of `asker`, the person who asked on their own page,
+    home or not; how many screens it went to.
     Announces the change on Live when any did. Raises ScreensUnavailable, DevicesUnavailable."""
     found = await services.get(Screens).open_screens(household_id, PRESENT_S)
     home = await services.get(Presence).home(household_id)
@@ -75,7 +80,7 @@ async def show(household_id: int, camera_id: str, reach: tuple[int, ...], now: d
     people = tuple(sorted({s.person_id for s in picked if s.person_id is not None}.union(asking)))
     devices = tuple(sorted({s.device_id for s in picked if s.device_id is not None}))
     count = await services.get(Screens).show_feed(household_id, camera_id, now + timedelta(seconds=FEED_S), people, devices,
-                                                  PRESENT_S)
+                                                  PRESENT_S, cause, at)
     if count:
         services.get(Live).publish(FeedChanged(Shown(household_id, None)))
     return count
@@ -105,7 +110,7 @@ async def current(owner: Owner, token: str, now: datetime) -> Showing:
         config = await camera_feed.config(owner.household_id, feed.camera_id)
     except camera_feed.FeedRefused:
         config = {}
-    return Showing(feed.camera_id, title, (feed.until - now).total_seconds(), config)
+    return Showing(feed.camera_id, title, (feed.until - now).total_seconds(), config, feed.cause, feed.at)
 
 
 async def check(owner: Owner, token: str, now: datetime) -> None:

@@ -155,7 +155,6 @@ async def test_a_ring_puts_the_doorbell_cameras_feed_on_the_visible_screen(db_ur
         assert await w.shown() == PORCH and w.live.published == [FeedChanged(Shown(w.home, None))]
 
 
-@pytest.mark.xfail(strict=True, reason="a feed carries why it is up (#154 step 3)")
 @sync
 async def test_a_detections_feed_carries_its_class_and_time(db_url: str, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
@@ -164,7 +163,7 @@ async def test_a_detections_feed_carries_its_class_and_time(db_url: str, caplog:
         await w.ring(BELL, SEEN)
         await settled(caplog, 1)
         found = await w.screens.feed_of(w.token, w.clock[0], device_id=w.kiosk)
-        assert found is not None and (getattr(found, "cause", None), getattr(found, "at", None)) == ("ring", SEEN)
+        assert found is not None and (found.cause, found.at) == ("ring", SEEN)
 
 
 @sync
