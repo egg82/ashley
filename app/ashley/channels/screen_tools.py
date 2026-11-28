@@ -162,7 +162,8 @@ def _chosen(wanted: int | None, reach: tuple[int, ...]) -> int:
 
 def _shown(piece: Piece, view: ScreenView) -> dict[str, object]:
     shown: dict[str, object] = {"id": piece.id, "kind": piece.kind, "order": piece.place.order, "size": piece.place.size,
-                                "last_changed_by": view.last_changed_by.get(piece.id, "ashley")}
+                                "last_changed_by": view.last_changed_by.get(piece.id, "ashley"),
+                                **({"held": True} if piece.place.held else {})}
     if piece.kind == "controls":
         shown |= {"version": piece.version, "buttons": [
             {"id": c.id, "label": c.label, "action": c.action, "entity_id": c.entity_id}

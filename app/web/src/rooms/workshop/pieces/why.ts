@@ -10,6 +10,7 @@ const WHY: Record<Why, string> = {
   full: 'No room. This bench holds as many pieces as it can; archive or remove one first.',
   no_such_piece: "That piece isn't there any more.",
   bad_place: "That place isn't on the bench. Nothing moved.",
+  held: 'That piece is held in place. Nothing moved.',
   stale_base: 'This changed while you were writing. Yours is kept beside it.',
   nothing_to_undo: 'Nothing to undo.',
   changed_since: "Can't undo that: the piece has changed since.",
