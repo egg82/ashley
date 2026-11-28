@@ -4,7 +4,7 @@
 import hashlib
 import logging
 import secrets
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any, get_args
 
@@ -41,7 +41,7 @@ class PostgresDevices(Devices):
         self._rate = device_rate.load() if rate is None else rate
 
     @asynccontextmanager
-    async def _reaching(self) -> AsyncIterator[AsyncConnection[tuple[Any, ...]]]:
+    async def _reaching(self) -> AsyncGenerator[AsyncConnection[tuple[Any, ...]]]:
         """A connection for a writer, which raises DevicesUnavailable, as the readers do, when the database fails."""
         try:
             async with self._database.connection() as conn:
