@@ -28,3 +28,8 @@ test('the existing ladder is kept', () => {
   assert.equal(markState({ ...none, liveListening: true, liveThinking: true }), 'thinking');
   assert.equal(markState({ ...none, checking: true }), 'thinking');
 });
+
+test('being away or having things waiting is not a rung: the ladder reads neither', () => {
+  assert.equal(markState({ ...none, speaking: true }), 'speaking');
+  assert.deepEqual(Object.keys(none).filter((k) => /away|elsewhere|waiting/.test(k)), []);
+});

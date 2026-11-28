@@ -17,6 +17,12 @@ export const ASHLEY_MARK_CSS = `
 .am-eye{transform-box:fill-box;transform-origin:50% 50%}
 .am-eyes{transform-box:fill-box;transform-origin:center;transition:transform .3s}
 [data-state="listening"] .am-eyes{transform:scale(1.15)}
+.am-away-core{fill:none;stroke:#F2B45A;stroke-width:2}
+[data-away] .am-lamp,[data-away] .am-eyes{visibility:hidden}
+.am-satellite{fill:#F2B45A;stroke:#08101A;stroke-width:1.2}
+.am-wait-ring{fill:none;stroke:#FF9447;stroke-width:2.2;stroke-dasharray:5 3.5;stroke-linecap:round}
+.am-badge circle{fill:#08101A;stroke:#FF9447;stroke-width:1.2}
+.am-badge text{fill:#FF9447;font:600 10px 'JetBrains Mono',ui-monospace,monospace}
 svg[data-state="unreachable"]{filter:grayscale(1) brightness(.5)}
 [data-state="unreachable"] *{animation:none!important}
 

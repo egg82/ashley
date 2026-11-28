@@ -7,6 +7,7 @@ import { closeLive, onResync, openLive } from '../session/live';
 import { loadHousehold } from '../household/household';
 import { load, person, status } from '../session/session';
 import { watchBuild } from '../session/watch';
+import { watchWork } from '../session/work';
 import { loadingLines } from '../signin/LoadingLines';
 import { reveal, revealed, unreveal } from '../signin/reveal';
 import { World } from './field/World';
@@ -33,6 +34,11 @@ effect(() => {
     unsubscribe();
     watcher.stop();
   };
+});
+
+effect(() => {
+  if (status.value !== 'signed-in') return;
+  return watchWork();
 });
 
 effect(() => {
