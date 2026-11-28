@@ -1,5 +1,5 @@
 """Devices in Postgres, table `devices`. `add`, `revoke`, `set_satellite` and `set_controls` are the writers the admin CLI
-(`python -m ashley.channels.devices`) and the Devices screen share; `set_discord_server` and `set_house` are the CLI's."""
+(`python -m ashley.channels.devices`) and the Devices screen share; `set_discord_server` and `set_house` too, for the Connections screen."""
 
 import hashlib
 import logging
@@ -144,8 +144,8 @@ class PostgresDevices(Devices):
     async def set_house(self, device_id: int) -> bool:
         """Make the unrevoked device `device_id` the household's Home Assistant, which may hand in wakes; False when no
         unrevoked device has that id. Raises psycopg.errors.CheckViolation for a satellite, a Discord server
-        or a device that takes controls; DatabaseUnavailable."""
-        async with self._database.connection() as conn:
+        or a device that takes controls; DevicesUnavailable."""
+        async with self._reaching() as conn:
             cur = await conn.execute("UPDATE devices SET house = true WHERE id = %s AND revoked_at IS NULL RETURNING id",
                                      (device_id,))
             found = await cur.fetchone() is not None
@@ -155,8 +155,8 @@ class PostgresDevices(Devices):
     async def set_discord_server(self, device_id: int, guild_id: int, home_channel_id: int) -> bool:
         """Make the unrevoked device a household's Discord server; False when no unrevoked device has that id. Raises
         psycopg.errors.UniqueViolation when another unrevoked device already has that server;
-        psycopg.errors.CheckViolation for a device that takes controls; DatabaseUnavailable."""
-        async with self._database.connection() as conn:
+        psycopg.errors.CheckViolation for a device that takes controls; DevicesUnavailable."""
+        async with self._reaching() as conn:
             cur = await conn.execute(
                 "UPDATE devices SET discord_guild_id = %s, discord_home_channel_id = %s "
                 "WHERE id = %s AND revoked_at IS NULL RETURNING id",
