@@ -39,3 +39,8 @@ test('tries belong to the build they were made for', () => {
   const tries = counted({}, 'bbb', quiet.now);
   assert.equal(decide({ ...quiet, served: 'ccc', tries }), 'reload');
 });
+
+// Strict xfail: passes while `decide` ignores an open feed card, fails (and must be removed) once it holds a reload.
+test('an open feed card holds a reload', () => {
+  assert.throws(() => assert.equal(decide({ ...quiet, feedOpen: true } as Facts), 'wait'));
+});
