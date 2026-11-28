@@ -14,6 +14,7 @@ import '../../src/styles/tokens.css';
 import '../../src/shell/shell.css';
 import '../../src/rooms/rooms.css';
 import '../../src/rooms/her/chat.css';
+import '../../src/kiosk/kiosk.css';
 import '../../src/rooms/her/desk.css';
 import '../../src/rooms/workshop/workshop.css';
 import '../../src/rooms/memory/memory.css';

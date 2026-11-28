@@ -31,7 +31,16 @@ const ATTENTION: Record<string, HouseAttention> = {
 };
 
 export function glanceOf(kind: string): HouseGlance {
-  return { home: kind === 'unknown' ? null : ['Maya', 'Theo', 'Jonah'], needs_attention: ATTENTION[kind] ?? ATTENTION.needs! };
+  return {
+    home: kind === 'unknown' ? null : ['Maya', 'Theo', 'Jonah'],
+    needs_attention: ATTENTION[kind] ?? ATTENTION.needs!,
+    calendar_connected: true,
+    calendar: [
+      { title: 'Iris, climbing', day: 'today', time: '18:30' },
+      { title: 'Bins out', day: 'today', time: null },
+      { title: 'Iris, dentist', day: 'tomorrow', time: '15:30' },
+    ],
+  };
 }
 
 export const CONTROLS: KioskControl[] = [
@@ -40,6 +49,9 @@ export const CONTROLS: KioskControl[] = [
   { name: 'kitchen-lights', label: 'Kitchen', on: null },
   { name: 'movie-night', label: 'Movie night', on: null },
   { name: 'all-off', label: 'Everything off', on: null },
+  { name: 'bedroom-lights', label: 'Bedroom', on: false },
+  { name: 'hall-lights', label: 'Hall', on: true },
+  { name: 'garden-lights', label: 'Garden', on: false },
 ];
 
 export const PRINTERS: HousePrinter[] = [
