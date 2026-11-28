@@ -3,6 +3,8 @@
 import { useEffect } from 'preact/hooks';
 import { person as me } from '../../session/session';
 import { AddPerson } from './AddPerson';
+import { PersonAdmin } from './PersonAdmin';
+import { opened, said } from './theirTools';
 import { AdminTag } from '../../components/AdminTag';
 import { adminsFrom, loadPeople, mayGrant, people, peopleSaid, peopleState, setAdmin } from './people';
 import { loadWaiting, setShowDismissed, showDismissed } from './waiting';
@@ -55,6 +57,7 @@ function List() {
                 </button>
               )}
               {grants && p.admin && onlyAdmin && <span class="meta hh-last">Someone has to stay an admin</span>}
+              <PersonAdmin p={p} />
             </div>
           ))}
         </>
@@ -69,6 +72,8 @@ export function PeoplePanel() {
     if (me.value?.admin) void loadWaiting();
     return () => {
       peopleSaid.value = null;
+      opened.value = null;
+      said.value = null;
       showDismissed.value = false;
     };
   }, []);

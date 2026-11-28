@@ -1,7 +1,7 @@
 // The household room's people panel with no server behind it, in the room's side column: `fetch` answers the people and
 // waiting-sign-in routes from a fixture and applies a change to it. Query: `as` admin (default) or member; `waiting` how
 // many sign-ins are waiting (default 1), `dismissed` how many were dismissed (default 1); `do` steps run once it has read,
-// `;`-separated, each `click:<selector>` or `pick:<selector>=<value>`; `w` the column's width in px. Built by
+// `;`-separated, each `click:<selector>`, `pick:<selector>=<value>` or `type:<selector>=<value>`; `w` the column's width in px. Built by
 // `node harness/people/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import type { Person, WaitingSignin } from '../../src/api/types';
@@ -16,6 +16,7 @@ import '../../src/rooms/devices/devices.css';
 import '../../src/rooms/connections/connections.css';
 import '../../src/rooms/household/household.css';
 import '../../src/rooms/household/household-side.css';
+import '../../src/rooms/memory/memory.css';
 
 const q = new URLSearchParams(location.search);
 const admin = q.get('as') !== 'member';
@@ -69,6 +70,10 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
     signins = signins.map((s) => (s.signin_id === dismiss[1] ? { ...s, dismissed: Boolean(body.dismissed) } : s));
     return new Response(null, { status: 204 });
   }
+  const forget = /^\/api\/memory\/voice\/(\d+)$/.exec(path);
+  if (forget && method === 'DELETE') return admin ? json({ deleted: 2 }) : denied();
+  const discord = /^\/api\/accounts\/discord\/(\d+)$/.exec(path);
+  if (discord && method === 'POST') return admin ? new Response(null, { status: 204 }) : denied();
   return json({ detail: 'not in the harness' }, 404);
 }
 
@@ -82,6 +87,14 @@ steps.forEach((step, i) => {
   setTimeout(() => {
     const [kind, rest = ''] = [step.slice(0, step.indexOf(':')), step.slice(step.indexOf(':') + 1)];
     if (kind === 'click') document.querySelector<HTMLElement>(rest)?.click();
+    if (kind === 'type') {
+      const [selector, value] = rest.split('=');
+      const el = document.querySelector<HTMLInputElement>(selector);
+      if (el) {
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
     if (kind === 'pick') {
       const [selector, value] = rest.split('=');
       const el = document.querySelector<HTMLSelectElement>(selector);
