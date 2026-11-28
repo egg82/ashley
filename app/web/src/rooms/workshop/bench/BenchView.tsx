@@ -7,6 +7,7 @@ import { loadRules, rules } from '../model/benches';
 import { enterTalk, leaveTalk } from '../model/talk';
 import { clearMarks } from '../pieces/marks';
 import { BenchCanvas } from '../canvas/BenchCanvas';
+import type { Locate } from '../canvas/drop';
 import { DropFiles } from './Upload';
 import { whyNot } from '../pieces/why';
 import { Away } from './Away';
@@ -55,6 +56,7 @@ function useBench(id: number): void {
 export function BenchView({ id }: { id: number }) {
   useBench(id);
   const [adding, setAdding] = useState(false);
+  const locate = useRef<Locate | null>(null);
   const plate = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => growFromCard(plate.current, id), [id]);
   const bench = detail.value?.bench.id === id ? detail.value : null;
@@ -66,8 +68,8 @@ export function BenchView({ id }: { id: number }) {
           <BenchBar bench={bench} rules={rules.value} add={() => setAdding(true)} />
           {said && !said.ok && said.why !== 'stale_base' && <p class="ws-notice" role="status">{whyNot(said.why)}</p>}
           <div class="floor">
-            <DropFiles bench={id} enabled={bench.bench.closed_at === null}>
-              <BenchCanvas bench={bench} rules={rules.value} adding={adding} doneAdding={() => setAdding(false)} />
+            <DropFiles bench={id} enabled={bench.bench.closed_at === null} locate={locate}>
+              <BenchCanvas bench={bench} rules={rules.value} adding={adding} doneAdding={() => setAdding(false)} locate={locate} />
               <Shelf bench={bench} rules={rules.value} />
             </DropFiles>
             <BenchTalk bench={bench} />

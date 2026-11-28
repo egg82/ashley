@@ -3,6 +3,7 @@
 // Only files count as a drop (`dragging`); a piece being dragged by its grip is the page's own pointer drag.
 import { useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
+import { pinDropped, type Locate } from '../canvas/drop';
 import { uploadAll, uploading } from '../model/upload';
 
 export function UploadPick({ bench, disabled }: { bench: number; disabled: boolean }) {
@@ -22,8 +23,9 @@ export function UploadPick({ bench, disabled }: { bench: number; disabled: boole
 
 const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false;
 
-/** The canvas that takes dropped files for `bench`; it shows a drop target while files are over it. */
-export function DropFiles({ bench, enabled, children }: { bench: number; enabled: boolean; children: ComponentChildren }) {
+/** The canvas that takes dropped files for `bench`, pinning each new piece where it landed (`locate` says what point of
+ *  the bench a screen point is); it shows a drop target while files are over it. */
+export function DropFiles({ bench, enabled, locate, children }: { bench: number; enabled: boolean; locate: { current: Locate | null }; children: ComponentChildren }) {
   const [over, setOver] = useState(0);
   const taking = (e: DragEvent) => enabled && hasFiles(e);
   return (
@@ -36,7 +38,8 @@ export function DropFiles({ bench, enabled, children }: { bench: number; enabled
         e.preventDefault();
         setOver(0);
         const files = Array.from(e.dataTransfer?.files ?? []);
-        if (files.length) void uploadAll(bench, files);
+        const at = locate.current?.({ x: e.clientX, y: e.clientY });
+        if (files.length) void uploadAll(bench, files).then((outcomes) => at && pinDropped(outcomes, at));
       }}>
       {children}
       {over > 0 && <div class="drop-hint" aria-hidden="true">Drop to add to the bench</div>}
