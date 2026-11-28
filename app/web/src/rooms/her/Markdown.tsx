@@ -42,6 +42,7 @@ function block(b: Block) {
     case 'p': return <p>{inlines(b.children)}</p>;
     case 'code': return <CodeBlock class="md-pre" code={b.value} language={b.language} />;
     case 'table': return <Table t={b} />;
+    case 'quote': return <blockquote class="md-quote">{b.blocks.map(block)}</blockquote>;
     case 'list': {
       const items = b.items.map((i) => <li>{inlines(i)}</li>);
       return b.ordered ? <ol class="md-list">{items}</ol> : <ul class="md-list">{items}</ul>;
