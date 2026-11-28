@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BACKOFF_MS, counted, decide, QUIET_MS, type Facts } from './update.ts';
 
-const quiet: Facts = { booted: 'aaa', served: 'bbb', tries: {}, now: 1e9, idleMs: QUIET_MS + 1, interacted: true, held: false };
+const quiet: Facts = { booted: 'aaa', served: 'bbb', tries: {}, now: 1e9, idleMs: QUIET_MS + 1, interacted: true, held: false, feedOpen: false };
 
 test('a new build on a quiet page reloads', () => {
   assert.equal(decide(quiet), 'reload');
@@ -40,7 +40,7 @@ test('tries belong to the build they were made for', () => {
   assert.equal(decide({ ...quiet, served: 'ccc', tries }), 'reload');
 });
 
-// Strict xfail: passes while `decide` ignores an open feed card, fails (and must be removed) once it holds a reload.
 test('an open feed card holds a reload', () => {
-  assert.throws(() => assert.equal(decide({ ...quiet, feedOpen: true } as Facts), 'wait'));
+  assert.equal(decide({ ...quiet, feedOpen: true }), 'wait');
+  assert.equal(decide({ ...quiet, feedOpen: true, interacted: false }), 'wait');
 });

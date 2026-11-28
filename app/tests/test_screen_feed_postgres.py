@@ -1,14 +1,13 @@
 """A camera's feed on open screens in Postgres (`ashley.live.postgres_screens.PostgresScreens`): it goes only to the
 screens of the people and devices named that are open and in the foreground, replaces what they showed, is read back by
 the screen's own token for its own owner only, is gone once its time is up (a clock moved by the caller), when the
-screen dismisses it, when the household's feeds are cleared, and with the screen when it closes."""
+screen dismisses it, when the household's feeds are cleared, and with the screen when it closes once its time is up. A
+feed still running outlives its stream: the next one under the same token carries it over."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
-
-import pytest
 
 from ashley.db.pool import PoolDatabase
 from ashley.live.postgres_screens import PostgresScreens
@@ -117,7 +116,7 @@ def test_clearing_takes_it_off_every_screen_of_the_household_and_no_other(db_url
     run(go())
 
 
-def test_the_feed_goes_with_the_screen_when_it_closes(db_url: str) -> None:
+def test_an_expired_feed_goes_with_the_screen_when_it_closes(db_url: str) -> None:
     home = household(db_url)
     ann = person(db_url, home, "Ann")
     token = str(uuid4())
@@ -133,14 +132,11 @@ def test_the_feed_goes_with_the_screen_when_it_closes(db_url: str) -> None:
     run(go())
 
 
-LATER = "a stream that reopens under its token does not read the feed its closed stream held: nothing carries it over"
-
 
 def soon() -> datetime:
     return datetime.now(UTC) + timedelta(seconds=90)
 
 
-@pytest.mark.xfail(strict=True, reason=LATER)
 def test_a_person_screen_reopening_under_its_token_still_reads_its_unexpired_feed(db_url: str) -> None:
     home = household(db_url)
     ann = person(db_url, home, "Ann")
@@ -160,7 +156,6 @@ def test_a_person_screen_reopening_under_its_token_still_reads_its_unexpired_fee
     run(go())
 
 
-@pytest.mark.xfail(strict=True, reason=LATER)
 def test_a_device_screen_reopening_under_its_token_still_reads_its_unexpired_feed(db_url: str) -> None:
     home = household(db_url)
     kiosk = device(db_url, home)

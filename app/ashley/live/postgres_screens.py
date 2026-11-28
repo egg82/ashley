@@ -1,15 +1,20 @@
 """Open screens in Postgres, table `live_screens`."""
 
+import logging
 from datetime import datetime
 from typing import Any, Literal, LiteralString
 
 import psycopg
 
+from .. import logs
 from ..db.database import Database, DatabaseUnavailable
 from .screens import OpenScreen, ScreenFeed, Screens, ScreensUnavailable
 
+log = logging.getLogger("ashley.live.screens")
+
 LEFT_BEHIND_S = 86400
-"""How long a row survives with no heartbeat before the next opening in its household removes it."""
+"""How long a row survives with no heartbeat before the next opening in its household removes it. A closed screen still showing a feed is kept, its last heartbeat moved back by half of that: no longer
+open to anything that asks who is looking, still there for the same token's next stream to carry the feed over."""
 
 
 class PostgresScreens(Screens):
@@ -65,7 +70,10 @@ class PostgresScreens(Screens):
         await self._run("UPDATE live_screens SET seen_at = now() WHERE id = %s", (screen_id,))
 
     async def closed(self, screen_id: int) -> None:
-        await self._run("DELETE FROM live_screens WHERE id = %s", (screen_id,))
+        await self._run("DELETE FROM live_screens WHERE id = %s AND (feed_until IS NULL OR feed_until <= now())",
+                        (screen_id,))
+        await self._run("UPDATE live_screens SET seen_at = now() - make_interval(secs => %s) WHERE id = %s",
+                        (LEFT_BEHIND_S // 2, screen_id))
 
     async def looking(self, person_id: int, within_s: float) -> bool:
         found = await self._run("SELECT EXISTS (SELECT 1 FROM live_screens WHERE person_id = %s "
@@ -83,11 +91,10 @@ class PostgresScreens(Screens):
 
     async def _insert(self, owner: Literal["person_id", "device_id"], household_id: int, owner_id: int,
                       token: str | None) -> int:
-        query: LiteralString = (
-            "INSERT INTO live_screens (household_id, person_id, token) VALUES (%s, %s, %s::uuid) RETURNING id"
-            if owner == "person_id" else
-            "INSERT INTO live_screens (household_id, device_id, token) VALUES (%s, %s, %s::uuid) RETURNING id")
-        made = await self._run(query, (household_id, owner_id, token))
+        query: LiteralString = (_INSERT_PERSON if owner == "person_id" else _INSERT_DEVICE)
+        made = await self._run(query, (household_id, owner_id, token, token, owner_id))
+        if made[0][1] is not None:
+            logs.info(log, "screen.feed_carried", screen_id=made[0][0], camera_id=made[0][1])
         return int(made[0][0])
 
     async def _run(self, query: LiteralString, params: tuple[Any, ...]) -> list[tuple[Any, ...]]:
@@ -97,3 +104,12 @@ class PostgresScreens(Screens):
                 return await cur.fetchall() if cur.description is not None else []
         except (DatabaseUnavailable, psycopg.Error) as e:
             raise ScreensUnavailable("database unavailable") from e
+
+
+_INSERT_PERSON: LiteralString = (
+    "INSERT INTO live_screens (household_id, person_id, token, feed_camera, feed_until) "
+    "SELECT %s, %s, %s::uuid, k.feed_camera, k.feed_until FROM (SELECT 1) AS one LEFT JOIN LATERAL ("
+    "SELECT feed_camera, feed_until FROM live_screens WHERE token = %s::uuid AND person_id = %s "
+    "AND feed_camera IS NOT NULL AND feed_until > now() ORDER BY id DESC LIMIT 1) k ON true "
+    "RETURNING id, feed_camera")
+_INSERT_DEVICE: LiteralString = _INSERT_PERSON.replace("person_id", "device_id")
