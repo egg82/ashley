@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getDiscordChannels, getDiscordChoice, getDiscordServers, putDiscord } from '../../../api/connectionDevices';
 import type { DiscordChoice } from '../../../api/types';
-import { AdminTag } from '../../devices/AdminTag';
+import { AdminTag } from '../../../components/AdminTag';
 import { canSave, said, type Seen } from './pick';
 
 async function seen(read: Promise<{ names: { discord_id: string; name: string }[] }>): Promise<Seen> {

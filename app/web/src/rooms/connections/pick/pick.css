@@ -1,5 +1,5 @@
 /* A connection's choices that live on a device (Discord's server and home channel, the house device). Fields copy the
-   devices screen's: the hatch is the unknown's (`--unk-hatch`) and `.adm-tag` is the admin mark. */
+   devices screen's: the hatch is the unknown's (`--unk-hatch`) and `.adm-tag` (rooms.css) is the admin mark. */
 
 .pk-sec { display: grid; gap: 8px; }
 .pk-sec > .label { display: flex; align-items: center; gap: 8px; }
@@ -10,4 +10,3 @@
 .pk-field select { width: 100%; height: 34px; padding: 0 10px; border-radius: var(--r-1); border: 1px solid var(--line-hi); background: var(--ink-0); color: var(--text); }
 .pk-field select:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 1px; }
 .pk-fields.hatched select { background: var(--unk-hatch), var(--ink-0); border-style: dashed; color: var(--text-3); cursor: not-allowed; }
-.adm-tag { padding: 1px 6px; border: 1px dashed var(--line-hi); border-radius: 3px; font: 10px/1.4 var(--f-mono); letter-spacing: .08em; color: var(--text-3); text-transform: uppercase; }
