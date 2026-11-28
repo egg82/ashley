@@ -1,6 +1,6 @@
 // She moved the person's page (the live feed's `page` event): this page flies there with the shell's own flight, or,
 // while the person is in the middle of something (`follow.ts`), her mark waits at the destination's bearing and the
-// page offers to follow. The one owner of `waiting`; each open tab decides by its own state.
+// page offers to follow. The one owner of `elsewhere`; each open tab decides by its own state.
 import { signal } from '@preact/signals';
 import { dragging } from '../../rooms/workshop/canvas/state';
 import { draftsOn } from '../../rooms/workshop/model/drafts';
@@ -8,7 +8,7 @@ import { benchOf, pathTo, type NavRoomId } from '../rooms';
 import { getBenches } from '../../api/client';
 import { follow, replaces, workingAway, type ChangedBy, type PageState } from './follow';
 
-export interface Waiting {
+export interface Elsewhere {
   room: NavRoomId;
   path: string;
   /** She moved the page and it stayed (`moved`), or she is working at a bench the page is not on (`working`). */
@@ -19,7 +19,7 @@ export interface Waiting {
 
 /** Where she went, or is working, while this page stayed, until the person follows, stays or goes somewhere themselves
  * (`pageMoved`). A newer change replaces it (`replaces`). */
-export const waiting = signal<Waiting | null>(null);
+export const elsewhere = signal<Elsewhere | null>(null);
 
 function here(): string {
   return location.pathname.replace(/\/+$/, '') || '/';
@@ -52,36 +52,36 @@ export function go(path: string): void {
 export function herMoved(room: NavRoomId, bench: number | null): void {
   const path = pathTo(room, bench);
   const now = follow(here(), path, pageNow());
-  if (now === 'wait') waiting.value = { room, path, kind: 'moved', title: null };
-  else if (replaces(waiting.value?.kind ?? null, 'moved')) waiting.value = null;
+  if (now === 'wait') elsewhere.value = { room, path, kind: 'moved', title: null };
+  else if (replaces(elsewhere.value?.kind ?? null, 'moved')) elsewhere.value = null;
   if (now === 'go') go(path);
 }
 
 /** The live feed says command `by` changed bench `bench`: when the page is not on it and she made it, her mark shows she
  * is working there, named by the bench's title. The page itself stays where it is. */
 export function benchChangedBy(bench: number, by: ChangedBy): void {
-  if (!workingAway(benchOf(here()), bench, by) || !replaces(waiting.value?.kind ?? null, 'working')) return;
-  const offer: Waiting = { room: 'workshop', path: pathTo('workshop', bench), kind: 'working', title: null };
-  waiting.value = offer;
+  if (!workingAway(benchOf(here()), bench, by) || !replaces(elsewhere.value?.kind ?? null, 'working')) return;
+  const offer: Elsewhere = { room: 'workshop', path: pathTo('workshop', bench), kind: 'working', title: null };
+  elsewhere.value = offer;
   void getBenches().then((open) => {
     const title = open.benches.find((b) => b.id === bench)?.title;
-    if (title && waiting.value === offer) waiting.value = { ...offer, title };
+    if (title && elsewhere.value === offer) elsewhere.value = { ...offer, title };
   }, () => undefined);
 }
 
 /** The person taps to follow her. */
 export function followHer(): void {
-  const to = waiting.value;
-  waiting.value = null;
+  const to = elsewhere.value;
+  elsewhere.value = null;
   if (to) go(to.path);
 }
 
 /** The person stays where they are; her mark comes back. */
 export function stayHere(): void {
-  waiting.value = null;
+  elsewhere.value = null;
 }
 
 /** The page's path changed: wherever the person went, they are no longer waiting to follow her. */
 export function pageMoved(): void {
-  waiting.value = null;
+  elsewhere.value = null;
 }
