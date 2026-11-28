@@ -80,12 +80,14 @@ class _Ran:
 class Outside(Tools):
     def __init__(self, source: Tools, standing: Standing | None, turn: tuple[int, int] | None,
                  steps: Tainting | None = None, tainted: str | None = None,
-                 config: OutsideConfig | None = None, words: Words | None = None) -> None:
-        """`turn` is the conversation and the person turn being answered; `tainted` what tainted the turn already (its
+                 config: OutsideConfig | None = None, words: Words | None = None, unasked: bool = False) -> None:
+        """`unasked` is that no person's message started the turn, which a turn that names no person (`standing` None) says
+        for itself: its source's `asks` tier is still held, and with no one to ask, refused. `turn` is the conversation and the person turn being answered; `tainted` what tainted the turn already (its
         origin, or the tool a resumed checkpoint names); `words` reads what the person said, which the action judge
         judges a call by (`channels.judge_words`): a turn with none holds every judged call. Without a `standing` and a
         `turn` nothing is held: a change after the taint is refused, as in a shared room."""
         self._source, self._standing, self._turn = source, standing, turn
+        self._unasked = unasked or (standing is not None and standing.unasked)
         self._steps: Tainting = steps or _Untracked()
         self._saved: Judged = _Untracked()
         self._tainted = tainted
@@ -159,7 +161,7 @@ class Outside(Tools):
         the source rates the call `asks` (the person's own setting, `trusting.Trusting`)."""
         if spec.tier == "asks":
             return True
-        return self._standing is not None and self._standing.unasked and await self._source.tier(call) == "asks"
+        return self._unasked and await self._source.tier(call) == "asks"
 
     def _unasked_change(self, spec: ToolSpec | None) -> bool:
         """Whether a call of an untainted turn is a change no one asked for: the turn was started by no person's message

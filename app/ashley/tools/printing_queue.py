@@ -15,7 +15,7 @@ from ..inference.model import ToolCall, ToolResult
 from ..printing.model import NotConnected, PrintingFailed, PrintingUnavailable, QueueRequest
 from ..printing.printing import Printing
 from ..undo import Undo
-from . import bench_results, printing_render
+from . import bench_results, connection_of, printing_render
 from .printing_config import PrintingConfig
 from .printing_queue_specs import CANCEL, QUEUE, QUEUE_INSTRUCTIONS, cancel_item, cancel_spec, queue_request, queue_spec
 from .tools import Catalogue, Tools, ToolsUnavailable, Unshown
@@ -85,6 +85,10 @@ class PrintQueueTools(Tools):
                              }.get(e.reason, ("not_bambuddy", _UNEXPECTED))
             return bench_results.failed(call, started, outcome, hint)
         return bench_results.failed(call, started, "not_connected", _NOT_CONNECTED)
+
+    async def connection(self, call: ToolCall) -> int | None:
+        """The household's connection serving `printing` for `printing_queue`; None for any other tool."""
+        return await connection_of.of_port("printing", self._household_id) if call.name == QUEUE else None
 
     async def shown(self, call: ToolCall) -> str | None:
         """For `printing_queue`, what would be queued as the manager holds it now (`printing_render.queuing`); None for

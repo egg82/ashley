@@ -116,8 +116,8 @@ that is not a read.
   `cancel_reminder`, and `default`: any tool or action not listed.
 - **`asks_if_tainted`**: held for the person's OK in a tainted turn with no judge asked, shown as an `asks` call is, and
   run like any other change in an untainted one, where a person's own message is their yes and a turn nobody asked for
-  goes by their setting ("What she may just do is a person's setting over the floor"). For a change a stranger's words
-  must never start but that has a way back once made: `printing_queue` (`connections.md`, "Queuing a print").
+  goes by the approvals of the connection it goes through ("What she may just do is a setting kept per connection, over
+  the floor"). For a change a stranger's words must never start but that has a way back once made: `printing_queue` (`connections.md`, "Queuing a print").
 - **`asks`**: held for the person's OK in every turn, tainted or not, with no judge asked, and shown by the line its
   source writes (`ashley.tools.tools.Tools.shown`; the generic argument summary when it writes none). For a change to
   records the household relies on that no reading of the person's words should make on its own: `money_categorise`
@@ -490,67 +490,95 @@ turns did; the board's "On her own" lane reads it.
 - **Not done: keeping a replaced config or a record's fields before an update** so they could be undone. Every such
   change would cost a read of the house; revisit if the board shows people wanting Undo on them.
 
-## What she may just do is a person's setting over the floor
+## What she may just do is a setting kept per connection, over the floor
 
-Per person and per kind of action, a person says whether she just does it or offers it first. It can only make her
-more careful than the code: the tiers (`ToolSpec.tier`, `app/ashley/tools/tiers.json`) and
-`app/ashley/home_assistant/irreversible.json` stay the floor, and a kind the floor always holds shows as locked.
+Per connection and kind of action, an **approval** says she offers it first. It can only make her more careful than the
+code: the tiers (`ToolSpec.tier`, `app/ashley/tools/tiers.json`) and `app/ashley/home_assistant/irreversible.json` stay
+the floor, and a kind the floor always holds shows as locked.
 
 **Most of what she does can be stopped or taken back, so she does it, says what she did, and keeps the way back: Cancel
 while it waits, Undo after, the record on the board's "On her own" lane. Asking first is for what cannot be taken back,
-and for what a person sets to "only when I say yes".** So a kind is `act` unset when what it does has a way back, and
+and for what someone sets to "only when I say yes".** So a kind is `act` unset when what it does has a way back, and
 `offer` unset when it sends something nothing brings back; the floor alone locks. Redoing counts as a way back: a
 cancelled reminder is set again and a removed list item added again, so neither asks first.
 
-| Kind | What it covers | Way back, in the code | Unset | Locked |
-|---|---|---|---|---|
-| `house_removals` | `house_change` `delete` | None: `irreversible.json` covers every delete | offer | yes, `irreversible` |
-| `house_setup` | any other `house_change` | What she creates: Undo (`house_delete`). A replaced config or updated record: none kept ("Not done", above), but the thing stays where the person can see it and change it | act | no |
-| `reminders` | `remind`, `change_reminder`, `cancel_reminder` | A new reminder: Undo (`reminder_cancel`). A changed one stays, and can be changed or cancelled. A cancelled one is set again by asking | act | no |
-| `lists` | `todo_change` | Undo (`todo_remove`, `todo_reopen`, `todo_done`). A removed item is added back by asking | act | no |
-| `messages` | `mail_send` | None: a sent email is out | offer | no |
-| `money` | `money_categorise`, `money_note` | None: a note replaces what was there, Sure locks a set category against its rules, and the household's budgets rest on both (`connections.md`, "Her money is read through a neutral ledger") | offer | yes, `asks` |
-| `printing` | `printing_queue` | Cancel (`print_cancel`) while nobody has started it; it waits staged until someone does | act | no |
+| Kind | What it covers | Way back, in the code | Unset | Locked | Kept on a connection serving |
+|---|---|---|---|---|---|
+| `house_removals` | `house_change` `delete` | None: `irreversible.json` covers every delete | offer | yes, `irreversible` | `automations` |
+| `house_setup` | any other `house_change` | What she creates: Undo (`house_delete`). A replaced config or updated record: none kept ("Not done", above), but the thing stays where the person can see it and change it | act | no | `automations` |
+| `reminders` | `remind`, `change_reminder`, `cancel_reminder` | A new reminder: Undo (`reminder_cancel`). A changed one stays, and can be changed or cancelled. A cancelled one is set again by asking | act | no | none: the person's own |
+| `lists` | `todo_change` | Undo (`todo_remove`, `todo_reopen`, `todo_done`). A removed item is added back by asking | act | no | `todo` |
+| `messages` | `mail_send` | None: a sent email is out | offer | no | `mail` |
+| `money` | `money_categorise`, `money_note` | None: a note replaces what was there, Sure locks a set category against its rules, and the household's budgets rest on both (`connections.md`, "Her money is read through a neutral ledger") | offer | yes, `asks` | `ledger` |
+| `printing` | `printing_queue` | Cancel (`print_cancel`) while nobody has started it; it waits staged until someone does | act | no | `printing` |
 
 `printing_upload` and `printing_cancel` are no kind: an upload starts nothing and is deleted in Bambuddy, so asking
 before it would double the OKs of one print whose queuing is the step the setting governs; a cancel is the way back.
 
-- Fits into: Proposals and `Outside`, with no new tier system. The setting is an in-app setting ("Env var, file,
-  connection or setting"): a person's own choice, written only by that person through the web route.
+- Fits into: Proposals and `Outside`, with no new tier system, and Connections, whose holder says who edits. The
+  setting is an in-app setting ("Env var, file, connection or setting"): written only by a person through the web route.
 - **The kinds are data**, `app/ashley/trust/kinds.json` (`ashley.trust.kinds`): each a label, the calls it covers (a
-  tool, narrowed by an argument's values where one tool spans two kinds, as `house_change` with `op` `delete`), and a
-  `default` of `offer` where the table says so. A call belongs to the first kind that covers it. Purchasing is not a
-  kind.
+  tool, narrowed by an argument's values where one tool spans two kinds, as `house_change` with `op` `delete`), the
+  `ports` its calls go through (none for reminders), and a `default` of `offer` where the table says so. A call belongs
+  to the first kind that covers it. Purchasing is not a kind.
 - **A kind's `floor`** says the code always offers it first whatever is set: `asks` (its tools are `asks` tier, as
   `money_categorise` and `money_note`) or `irreversible` (every change it names is one `irreversible.json` covers).
   `app/tests/test_trust_kinds.py` holds each `floor` to the specs and the patterns, both ways, so a row never shows open
   while the code holds it, or locked while it does not.
-- **Unset is the kind's `default`** (`act` unless it says `offer`); a locked kind is `offer`. A stored choice always wins
+- **Unset is the kind's `default`** (`act` unless it says `offer`); a locked kind is `offer`. A stored row always wins
   over the default, and is only what differs from it (`Kinds.checked`), so setting a kind back deletes its row ("An
-  override stores only what a person changed"). Changing a default migrates nothing: a stored row keeps its value. A
-  person who set `act` on a kind whose default later became `offer` stored no row then, so they set it again.
-- **The store** is `trust_revisions` (a version per person), `trust_settings` (household, person, kind, value) and
-  `trust_settings_log` (a row per changed kind, pruned past 400 days by the writer), read through `ashley.trust.trust.Trust`
-  and written only by `ashley.trust.trust_write.TrustWriter`, which `app/tests/test_settings_boundary.py` lets only
-  `ashley.api.trust` and the wiring import. `Trust`'s Null Object reads nothing, which every reader takes as offer first.
-- **The route**: `GET /api/trust` answers the signed-in person's rows (kind, label, the value in force, `locked` and
-  why); `PUT /api/trust` replaces their whole choice under the revision read (409 `version_conflict`), and refuses a kind
-  that is not one or `act` on a locked kind (422 `TrustRefused`), storing nothing. There is no person id in either: a
-  person reads and writes their own rows only. Logs `trust.changed` (kind names and a count) and `trust.refused`.
+  override stores only what a person changed"). Changing a default migrates nothing: a stored row keeps its value.
+- **Rows belong to a connection, or to a person for a call that goes through none.** `trust_settings` and
+  `trust_revisions` carry either `connection_id` or `person_id` (`ashley.trust.scope.Scope`), `trust_settings_log` the
+  scope and who wrote. A connection's rows are those of whoever holds it: handing it to the household or taking it back
+  (`connections.md`) moves the row of the connection and not its approvals, so a handed mailbox brings its own, and
+  removing the connection removes them. A kind is kept on a connection whose service serves one of its `ports`; a
+  connection's page lists only those, and a write naming another is refused `not_here`.
+- **Which rows decide is the call's connection, asked per call.** A source says which connection a call goes through
+  (`Tools.connection`, passed on by every wrapper as `tier` is): the mailbox `mail_send` names, the household's
+  `automations` connection for `house_change`, the one holding the list `todo_change` names (`Todos.holding`), the
+  `ledger` and `printing` connections for money and printing (`ashley.tools.connection_of`, the one
+  `connections.ports.opened` gives the service). A kind that goes through a connection which its source cannot name, or
+  whose rows cannot be read, is offered first. A kind with no connection (reminders) goes by the turn's person's own rows,
+  and a turn that names no person keeps the source's tier for it.
+- **A turn that names no person** (a house event's wake) is decided by the household connection's rows. With no one to
+  agree to a held call, `Outside` refuses it as a held call it cannot ask about (`needs_private`) instead of running it.
+- **Who edits a connection's approvals.** A person's own connection: that person alone (any other person is 404, as for
+  the connection). A household connection: any member adds an approval, which only makes her more careful; taking one
+  off (setting `act` where `offer` is in force) takes an admin or the person who added the connection (`added_by`), else
+  403 `not_yours` with nothing stored, checked in the write's own transaction against the rows it reads. A person who
+  shared their mailbox with the household stays `added_by`, so keeps control of its approvals.
+- **The store** is `trust_revisions` (a version per scope), `trust_settings` (household, person or connection, kind, value)
+  and `trust_settings_log` (a row per changed kind, with the person who wrote it, pruned past 400 days by the writer),
+  read through `ashley.trust.trust.Trust` and written only by `ashley.trust.trust_write.TrustWriter`, which
+  `app/tests/test_settings_boundary.py` lets only `ashley.api.trust` and the wiring import. `Trust`'s Null Object reads
+  nothing, which every reader takes as offer first.
+- **The routes**: `GET`/`PUT /api/trust` are the signed-in person's own (the kinds with no connection) and
+  `GET`/`PUT /api/connections/{id}/trust` a connection's, each answering the kinds it keeps (kind, label, the value in
+  force, `locked` and why, and `can_loosen` for the signed-in person); a PUT replaces the scope's whole choice under the
+  revision read (409 `version_conflict`), and refuses a kind that is not one or not kept there, or `act` on a locked kind
+  (422 `TrustRefused`), storing nothing. Logs `trust.changed` (kind names, a count, the scope and the writer) and
+  `trust.refused`. The screen is the Connections room's "Asks first" list on each connection's card, and the household
+  room's `TrustPanel` for a person's own: one list component for both.
 - **The seam is one Decorator**, `ashley.tools.trusting.Trusting`, between `Outside` and the turn's own tools
-  (`ashley.channels.standing.trusting`, used by `ashley.channels.landing.Landing`). For a call of an open kind its person
-  set to `offer`, or whose choices cannot be read, its `tier` is `asks`; for any other call it answers the source's
-  tier. `Outside` then holds the call by its one hold path, in the person's `OUTSIDE` proposal, agreed with `carry_out` or
+  (`ashley.channels.standing.trusting`, used by `ashley.channels.landing.Landing`). For a call of an open kind whose
+  rows say `offer`, or that cannot be read, its `tier` is `asks`; for any other call it answers the source's tier.
+  `Outside` then holds the call by its one hold path, in the person's `OUTSIDE` proposal, agreed with `carry_out` or
   Agree as any held call is. In a turn no person's message started, `Outside` also asks the source's tier of an
   untainted change, and reads back what the turn held for its receipts, so a runner that resumes it still shows them.
 - **It only ever raises a tier.** Whether a call is offered first is "any of these says so": its spec's or the source's
-  tier, `irreversible.json` (which `house_change` applies itself, behind the seam), the person's setting, or a setting
-  that cannot be read. A locked kind is left to its floor, so an irreversible change still proposes by `house_change`'s
-  own path and is not held twice; `act` returns the source's tier unchanged, so it never loosens a tainted turn.
+  tier, `irreversible.json` (which `house_change` applies itself, behind the seam), the approval, or an approval that
+  cannot be read. A locked kind is left to its floor, so an irreversible change still proposes by `house_change`'s own
+  path and is not held twice; `act` returns the source's tier unchanged, so it never loosens a tainted turn.
 - **It applies to turns no person's message started** (`Inbound.unprompted`): a reminder firing, an errand's check, a
-  watch's wake, a bench's reaction. A person's own message asking for the change is their yes, so it is never offered
-  back to them. A turn that names no person (a house event's wake) has no one whose setting decides, and keeps the floor.
+  watch's wake, a bench's reaction, a house event's wake. A person's own message asking for the change is their yes, so
+  it is never offered back to them.
+- **Migrated, not defaulted.** A person's stored choice on a kind that goes through a connection was copied to each
+  connection of its services they hold, and to each household connection as the stricter side of the household's people
+  (`offer`, unless the kind is `offer` unset and every person set `act`); their row was deleted. Reminders stay theirs.
 - **Rejected: a second hold path for the setting.** Two places that hold would drift in what they show and how a person
   agrees; the tier is already the seam `Outside` holds by.
 - **Rejected: applying it to a person's own turn.** "Remind me at six" offered back as "shall I?" asks twice for one yes.
 - **Rejected: storing `act` on a locked kind and ignoring it.** The page would show a choice the code never honours.
+- **Rejected: a person's own list also applying to the household's connections.** That gives "what she may not do" two
+  answers for one action, shown in two places that drift apart.

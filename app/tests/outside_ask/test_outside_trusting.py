@@ -28,6 +28,7 @@ from ashley.tools.outside_config import load as outside_config
 from ashley.tools.tools import Tools
 from ashley.tools.trusting import Trusting
 from ashley.trust.kinds import Value, load as load_kinds
+from ashley.trust.scope import Scope
 from ashley.trust.trust import StoredTrust, Trust, TrustUnavailable
 from house_double_support import MemoryHouse
 from outside_ask_support import CONVERSATION, HOUSEHOLD, SPEAKER, TURN, Fake, Memory, asked, run, said, spec
@@ -45,22 +46,35 @@ HELD = outside_config().held
 ALL_ACT: dict[str, Value] = {k.kind: "act" for k in load_kinds().kinds if k.floor is None}
 
 
+CONNECTION = 41
+THROUGH = {"todo_change", "house_change", "mail_send", "money_note", "money_categorise"}
+
+
 class Told(Trust):
-    """Answers `values` as the person's stored choices, or cannot be read."""
+    """Answers `values` as the stored choices of the connection a call goes through (`CONNECTION`) or of the turn's
+    person, or cannot be read."""
 
     def __init__(self, values: dict[str, Value] | None = None) -> None:
         self.values, self.reads = values, 0
 
-    async def stored(self, household_id: int, person_id: int) -> StoredTrust:
+    async def stored(self, scope: Scope) -> StoredTrust:
         self.reads += 1
         if self.values is None:
             raise TrustUnavailable("down")
-        assert (household_id, person_id) == (HOUSEHOLD, SPEAKER), "the person the turn is for"
+        assert scope in (Scope.of_connection(HOUSEHOLD, CONNECTION), Scope.of_person(HOUSEHOLD, SPEAKER)), scope
         return StoredTrust(1, self.values)
 
 
 @dataclass
-class Rated(Fake):
+class Through(Fake):
+    """A Fake whose calls that go through a connection say it is `CONNECTION`."""
+
+    async def connection(self, call: ToolCall) -> int | None:
+        return CONNECTION if call.name in THROUGH else None
+
+
+@dataclass
+class Rated(Through):
     """A Fake whose own tier for every call is `rated`."""
 
     rated: Tier | None = None
@@ -92,7 +106,7 @@ def call_through(tool: str, standing: Standing, told: Trust | None, tainted: str
             services.unregister(Trust)
         else:
             services.register(Trust, told)
-        fake = Fake(TOOLS)
+        fake = Through(TOOLS)
         source: Tools = Trusting(fake, HOUSEHOLD, SPEAKER) if trusted else fake
         outside = Outside(source, standing, (CONVERSATION, TURN), None, tainted, None, said)
         await outside.catalogue()
@@ -112,7 +126,7 @@ def test_offer_holds_an_unasked_change_as_one_proposal_through_outsides_own_path
         memory = Memory()
         services.register(Proposals, memory)
         services.register(Trust, Told({"lists": "offer"}))
-        fake = Fake(TOOLS)
+        fake = Through(TOOLS)
         outside = Outside(Trusting(fake, HOUSEHOLD, SPEAKER), UNASKED, (CONVERSATION, TURN), None, None, None, said)
         await outside.catalogue()
         got = await outside.call(asked("todo_change", "a", op="add", list="todo.shop", item="milk"))
@@ -173,14 +187,17 @@ def test_choices_that_cannot_be_read_are_offer_first(told: Trust | None, caplog:
     assert any("trust.unreadable" in r.getMessage() for r in caplog.records)
 
 
-def test_the_choices_are_read_once_a_turn() -> None:
+def test_each_scopes_choices_are_read_once_a_turn() -> None:
     async def go() -> None:
         told = Told({"lists": "offer"})
         services.register(Trust, told)
-        source = Trusting(Fake(TOOLS), HOUSEHOLD, SPEAKER)
-        for name in ("todo_change", "remind", "mail_send", "look"):
+        source = Trusting(Through(TOOLS), HOUSEHOLD, SPEAKER)
+        for name in ("todo_change", "mail_send", "house_change", "look"):
             await source.tier(asked(name))
-        assert told.reads == 1
+        assert told.reads == 1, "one connection's choices are read once"
+        for name in ("remind", "change_reminder", "todo_change"):
+            await source.tier(asked(name))
+        assert told.reads == 2, "and the person's own once more, for a call with no connection"
         services.unregister(Trust)
 
     run(go())
@@ -271,16 +288,16 @@ REMINDER = Inbound(household_id=HOUSEHOLD, thread="device:3", text="milk", kind=
                    taint=None, cause=Cause("reminder", 9))
 
 
-def test_only_a_turn_nobody_asked_for_that_names_its_person_is_behind_the_setting() -> None:
-    source = Fake(TOOLS)
+def test_only_a_turn_nobody_asked_for_is_behind_the_setting_and_one_that_names_no_person_is_too() -> None:
+    source = Through(TOOLS)
     assert isinstance(trusting(REMINDER, source), Trusting)
     assert trusting(replace(REMINDER, unprompted=False, author="person"), source) is source
-    assert trusting(replace(REMINDER, speaker_id=None), source) is source
+    assert isinstance(trusting(replace(REMINDER, speaker_id=None), source), Trusting)
 
 
 def test_a_turn_nobody_asked_for_holds_through_landing_and_shows_it_beside_her_reply(
         monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = Fake(TOOLS)
+    fake = Through(TOOLS)
     def for_turn(*_: object) -> Tools:
         return fake
 
@@ -313,10 +330,10 @@ def test_a_resumed_unasked_turn_shows_what_it_held_and_one_that_held_nothing_sho
         memory = Memory()
         services.register(Proposals, memory)
         services.register(Trust, Told({"lists": "offer"}))
-        first = Outside(Trusting(Fake(TOOLS), HOUSEHOLD, SPEAKER), UNASKED, (CONVERSATION, TURN), None, None, None, said)
+        first = Outside(Trusting(Through(TOOLS), HOUSEHOLD, SPEAKER), UNASKED, (CONVERSATION, TURN), None, None, None, said)
         await first.catalogue()
         await first.call(asked("todo_change"))
-        resumed = Outside(Trusting(Fake(TOOLS), HOUSEHOLD, SPEAKER), UNASKED, (CONVERSATION, TURN), None, None, None,
+        resumed = Outside(Trusting(Through(TOOLS), HOUSEHOLD, SPEAKER), UNASKED, (CONVERSATION, TURN), None, None, None,
                           said)
         receipts = await resumed.receipts()
         assert receipts is not None and len(receipts.held) == 1

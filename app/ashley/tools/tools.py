@@ -77,7 +77,7 @@ class Tools(Service):
 
     async def connection(self, call: ToolCall) -> int | None:
         """The id of the connection `call` goes through (the mailbox it names, the household's house), which decides whose
-        approvals apply (`decisions.md`, "What she may just do is a person's setting over the floor"); None when it goes
+        approvals apply (`decisions.md`, "What she may just do is a setting kept per connection, over the floor"); None when it goes
         through none or this source cannot say. Raises ToolsUnavailable when connections cannot be read. A wrapper
         answers as the source that owns the call does."""
         return None

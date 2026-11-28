@@ -32,6 +32,17 @@ class TodoTools(Tools):
             raise ToolsUnavailable("to-do lists unavailable") from e
         return Catalogue(specs(), INSTRUCTIONS) if served else Catalogue((), None)
 
+    async def connection(self, call: ToolCall) -> int | None:
+        """The connection that holds the list `todo_change` names; None for any other tool, and for a list no connection
+        holds. Raises ToolsUnavailable when connections cannot be read."""
+        made = edit(dict(call.arguments)) if call.name == CHANGE else None
+        if made is None or isinstance(made, str):
+            return None
+        try:
+            return await services.get(Todos).holding(self._household_id, made.list)
+        except TodosUnavailable as e:
+            raise ToolsUnavailable("to-do lists unavailable") from e
+
     async def call(self, call: ToolCall) -> ToolResult:
         """Never raises: an unknown tool, bad arguments, no source, or a source failing are each an error result."""
         started = time.monotonic()
