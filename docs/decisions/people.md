@@ -33,7 +33,7 @@ talking with nothing guessed. She keeps no passwords of her own.
   provider's `sub` can be a hash of its user id, so nobody knows it beforehand. A sign-in by an account no person has is refused
   (`/?signin=unmapped`) and recorded with its OIDC username in `signin_unmapped`; the admin reads
   `python -m ashley.signin unmapped` and maps it with `python -m ashley.people add-account <person> oidc <sub>`, or on
-  the Household room's People panel, which lists the waiting sign-ins and maps one to a person or a new one
+  the Household room's People panel, which lists the waiting sign-ins to an admin and maps one to a person or a new one
   (`Unmapped`, `ashley.signin.unmapped`, running the command's own inserts). **"Not ours" is a `dismissed_at` on the
   row:** a dismissed sub stays out of the waiting list when it tries again, is still logged by its hash prefix, and
   is kept past the retention that sweeps the rest; an admin's "Show dismissed" lists it again.

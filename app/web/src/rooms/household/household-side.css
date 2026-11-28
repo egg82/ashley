@@ -73,6 +73,7 @@
 .hh-add-person.hatched { justify-content: space-between; background: var(--unk-hatch); }
 .hh-dismissed { display: flex; align-items: center; gap: 8px; }
 .hh-dismissed.hatched { color: var(--text-3); }
+.hh-waiting.hatched { background: var(--unk-hatch); color: var(--text-3); }
 
 
 /* what she may just do: a kind, its two choices, and why a locked one cannot change */

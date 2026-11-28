@@ -66,7 +66,7 @@ function List() {
 export function PeoplePanel() {
   useEffect(() => {
     void loadPeople();
-    void loadWaiting();
+    if (me.value?.admin) void loadWaiting();
     return () => {
       peopleSaid.value = null;
       showDismissed.value = false;
