@@ -68,7 +68,9 @@ class WorkItem(BaseModel):
     the turn an `action` was made in and `undo` how it is taken back (None when it cannot be, and then no Undo is
     offered), both null for any other kind. `can_undo` is whether Undo is offered (`POST /api/work/actions/{id}/undo`):
     an `action` with an `undo` that was not taken. `undone` is that it was taken and how it stands, null for any other
-    kind and for an action never undone. `kept_quiet` is the `kept_quiet` item's count and latest entries, null for any
+    kind and for an action never undone. `repeats` is whether a `reminder` or `standing_errand` comes round again, which
+    a method needs (`PATCH /api/reminders/{id}`); `method` is the slug of a `standing_errand`'s kind of work, null for any other kind.
+    `kept_quiet` is the `kept_quiet` item's count and latest entries, null for any
     other kind."""
 
     kind: Literal["errand", "open_errand", "standing_errand", "reminder", "bench", "watch", "proposal", "action", "kept_quiet"]
@@ -85,6 +87,8 @@ class WorkItem(BaseModel):
     can_undo: bool = False
     undone: ActionUndone | None = None
     kept_quiet: KeptQuiet | None = None
+    repeats: bool = False
+    method: str | None = None
 
 
 class WorkResponse(BaseModel):

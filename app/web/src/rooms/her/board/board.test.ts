@@ -7,7 +7,7 @@ import { offers, undoneWord, undoResult, whyNot } from './offers.ts';
 
 let next = 1;
 function item(over: Partial<WorkItem> = {}): WorkItem {
-  return { kind: 'errand', id: next++, title: 'thing', state: 'running', lane: 'doing', at: '2026-11-27T09:00:00Z', can_tap: false, can_undo: false, ...over };
+  return { kind: 'errand', id: next++, title: 'thing', state: 'running', lane: 'doing', at: '2026-11-27T09:00:00Z', can_tap: false, can_undo: false, repeats: false, ...over };
 }
 
 test('lanes come in reading order, what waits on the person first, and empty lanes are left out', () => {
@@ -90,6 +90,13 @@ test('a reminder offers Cancel while it is still to fire and Dismiss once it fir
   assert.deepEqual(offers(item({ kind: 'reminder', id: 4, state: 'running' }), null), [{ kind: 'cancel_reminder', reminder: 4, fired: false }]);
   assert.deepEqual(offers(item({ kind: 'reminder', id: 4, state: 'waiting_on_you', lane: 'waiting' }), null), [{ kind: 'cancel_reminder', reminder: 4, fired: true }]);
   assert.deepEqual(offers(item({ kind: 'reminder', id: 4, state: 'stopped' }), null), [{ kind: 'cancel_reminder', reminder: 4, fired: true }]);
+});
+
+test('a repeating reminder or standing errand also offers its method (Make errand, or change it); a once-only reminder does not', () => {
+  const cancel = { kind: 'cancel_reminder', reminder: 4, fired: false };
+  assert.deepEqual(offers(item({ kind: 'reminder', id: 4, repeats: true }), null), [{ kind: 'method', reminder: 4, current: null }, cancel]);
+  assert.deepEqual(offers(item({ kind: 'standing_errand', id: 4, repeats: true, method: 'research' }), null), [{ kind: 'method', reminder: 4, current: 'research' }, cancel]);
+  assert.deepEqual(offers(item({ kind: 'reminder', id: 4 }), null), [cancel]);
 });
 
 test('reminders sit in the lanes by state: a pending one under what she is doing, a fired one that did not arrive under what waits on the person', () => {

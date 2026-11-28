@@ -1,8 +1,9 @@
 // What a board row offers, by the item's kind and state: pure, so it is tested without a page. A proposal is agreed by a
 // tap when it holds calls (`can_tap`), else by answering her in the conversation it was made in; a live watch can be
 // paused or cancelled and an on-hold one resumed or cancelled; a reminder still to fire can be cancelled, and one that fired
-// and did not reach the person dismissed; something she did on her own can be undone only while the server offers it
-// (`can_undo`), and a print she queued is offered as Cancel (`stop`), which takes it back the same way while nobody has started it.
+// and did not reach the person dismissed; a repeating one can be given a method (or lose it); something she did on her own can
+// be undone only while the server offers it (`can_undo`), and a print she queued is offered as Cancel (`stop`), which takes
+// it back the same way while nobody has started it.
 import type { ActionUndone, UndoDone, WorkItem } from '../../../api/types';
 
 type UndoHow = ActionUndone['how'];
@@ -15,7 +16,8 @@ export type Offer =
   | { kind: 'cancel'; watch: number }
   | { kind: 'undo'; action: number }
   | { kind: 'stop'; action: number }
-  | { kind: 'cancel_reminder'; reminder: number; fired: boolean };
+  | { kind: 'cancel_reminder'; reminder: number; fired: boolean }
+  | { kind: 'method'; reminder: number; current: string | null };
 
 /** Whether the item's Undo stops something still waiting to happen, which the board words as Cancel. */
 function stops(item: WorkItem): boolean {
@@ -33,7 +35,10 @@ export function offers(item: WorkItem, open: number | null): Offer[] {
     return [{ kind: 'pause', watch: item.id }, { kind: 'cancel', watch: item.id }];
   }
   if (item.kind === 'watch' && item.state === 'on_hold') return [{ kind: 'resume', watch: item.id }, { kind: 'cancel', watch: item.id }];
-  if (item.kind === 'reminder') return [{ kind: 'cancel_reminder', reminder: item.id, fired: item.state !== 'running' }];
+  if (item.kind === 'reminder' || item.kind === 'standing_errand') {
+    const cancel: Offer = { kind: 'cancel_reminder', reminder: item.id, fired: item.state !== 'running' };
+    return item.repeats ? [{ kind: 'method', reminder: item.id, current: item.method ?? null }, cancel] : [cancel];
+  }
   if (item.kind === 'action' && item.can_undo === true && !item.undone) return [{ kind: stops(item) ? 'stop' : 'undo', action: item.id }];
   return [];
 }
