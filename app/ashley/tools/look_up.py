@@ -3,8 +3,9 @@ on the `look_up` task with only the search sources' tools, and hands back a shor
 strangers wrote never enters her context, and nothing that reads it has a tool that acts on the house. Its sources are
 made afresh for each call (`pages.Pages` among them), so what one look-up searched and read never reaches another.
 What crosses back is bounded here, in code: the answer's length and the number and length of its sources and
-references. A reference names a search result by its number (`results.Results`, the turn's store) with its site, never
-its URL: it is how she puts a page or video on a bench (`bench_reference`).
+references. A reference names a search result by its number `n` (`results.Results`, the turn's one count, which `find`
+and the printers reads number from too) with its site, never its URL: it is how she puts a page or video on a bench
+(`bench_reference`), and each is a record her reply may cite (`Reply.cites`), shown as a web card only if she does.
 
 The `tools.call` line carries the outcome, the rounds and calls the loop took, whether it found an answer, and the
 duration; never the question, the answer, the sources or a query."""
@@ -19,6 +20,7 @@ from importlib import resources
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import logs
+from ..receipts import Citable, Shown
 from ..inference.model import DEFAULT_VARIANT, SystemPrompt, Task, ToolCall, ToolResult, ToolSpec
 from . import reader, results
 from .look_up_config import LookUpConfig
@@ -31,7 +33,8 @@ TASK: Task = "look_up"
 DESCRIPTION = ("Look something up on the web, find existing 3D models on Printables, or find places near the house. Returns a short answer and where it came "
                "from. Write the question in full, with any date, place or name it depends on: the look-up sees nothing "
                "else of the conversation. To put a page or video on a bench, ask for it in the question: the answer's `references` "
-               "name results by number. To read a page's text on a bench, ask the look-up to read that page too.")
+               "name results by number n. Put the numbers of the references your reply rests on in `cites`, and each is shown "
+               "beside it. To read a page's text on a bench, ask the look-up to read that page too.")
 PARAMETERS = {"type": "object", "properties": {
     "question": {"type": "string"},
     "now": {"type": "string", "description": "The household's local date, weekday and time now, as your prompt gives it."}},
@@ -93,25 +96,30 @@ class LookUpTools(Tools):
         except (ToolsUnavailable, reader.NoAnswer):
             return loop.done(call, "unavailable", started, ToolResult(call.id, "the look-up did not answer", True))
         loop.found = got.found
-        return loop.done(call, "ok", started, ToolResult(call.id, self._bounded(got)))
+        content, citable = self._bounded(got)
+        return loop.done(call, "ok", started, ToolResult(call.id, content, citable=citable))
 
-    def _bounded(self, got: LookedUp) -> str:
+    def _bounded(self, got: LookedUp) -> tuple[str, tuple[Citable, ...]]:
+        """The answer's text with its fields bounded, and the references in it as records her reply may cite."""
         sources = [s[:SOURCE_CHARS] for s in got.sources[:self._config.max_sources]]
         body: dict[str, object] = {"found": got.found, "answer": got.answer[:self._config.answer_chars],
                                    "sources": sources}
         named = self._named(got.references)
         if named:
-            body["references"] = named
-        return json.dumps(body, ensure_ascii=False)
+            body["references"] = [entry for entry, _ in named]
+        return json.dumps(body, ensure_ascii=False), tuple(c for _, c in named)
 
-    def _named(self, references: list[Reference]) -> list[dict[str, object]]:
-        """The references that name a result of this turn, in order, each with its site; the others are dropped."""
+    def _named(self, references: list[Reference]) -> list[tuple[dict[str, object], Citable]]:
+        """The references that name a result of this turn, in order, each with its site and as the record she may cite;
+        the others are dropped."""
         store = results.current()
-        found: list[dict[str, object]] = []
+        found: list[tuple[dict[str, object], Citable]] = []
         for ref in references:
             url = store.url(ref.result)
             if url is not None and len(found) < self._config.max_sources:
-                found.append({"result": ref.result, "what": ref.what[:SOURCE_CHARS], "site": urlsplit(url).hostname or ""})
+                parts = urlsplit(url)
+                entry: dict[str, object] = {"n": ref.result, "what": ref.what[:SOURCE_CHARS], "site": parts.hostname or ""}
+                found.append((entry, Citable(ref.result, Shown("web", url) if parts.scheme in ("http", "https") else None)))
         return found
 
 

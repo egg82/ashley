@@ -26,7 +26,7 @@ const dir = mkdtempSync(join(tmpdir(), 'parts-'));
 const outfile = join(dir, 'parts.mjs');
 await build({
   stdin: {
-    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx';",
+    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Web.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx';",
     resolveDir: import.meta.dirname,
     loader: 'ts',
   },
@@ -284,4 +284,16 @@ test('the person card ends in links to where reminders, quiet hours and what she
   assert.match(at('rooms/her/HerRoom.tsx'), /id="desk-board"/);
   assert.match(at('rooms/household/QuietPanel.tsx'), /id="hh-quiet-h"/);
   assert.match(at('rooms/household/TrustPanel.tsx'), /id="hh-trust-h"/);
+});
+
+test('a cited web page draws its site as a link, and an address that is not http(s) draws nothing', () => {
+  const sources = { controls: stubControls(), home: stubHome([]), attention: stubAttention(null), printer: stubPrinter(null), conversation: () => null };
+  const card = parts.Web({ url: 'https://example.org/lecture/tsp' });
+  const [link] = find(card, (n) => n.type === 'a');
+  assert.equal(link?.props?.href, 'https://example.org/lecture/tsp');
+  assert.match(textOf(card), /example\.org/);
+  for (const ref of ['javascript:alert(1)', 'ftp://example.org/a', 'not an address', undefined]) {
+    assert.equal(parts.Web({ url: ref }), null);
+  }
+  assert.equal(parts.chipOf('web', sources, 'https://example.org/lecture/tsp'), 'Web · example.org');
 });

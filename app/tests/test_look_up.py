@@ -192,8 +192,8 @@ def test_it_hands_back_the_results_it_names_by_number_with_their_site_and_never_
     model.script = [named]
     with bound(store):
         got = body(ask(LookUpTools(lambda: Sources(), CONFIG), question="q"))
-    assert got["references"] == [{"result": 2, "what": "a lecture " + "w" * 70, "site": "www.youtube.com"},
-                                 {"result": 1, "what": "the encyclopedia article", "site": "en.wikipedia.org"}]
+    assert got["references"] == [{"n": 2, "what": "a lecture " + "w" * 70, "site": "www.youtube.com"},
+                                 {"n": 1, "what": "the encyclopedia article", "site": "en.wikipedia.org"}]
     assert "https://" not in json.dumps(got)
 
 
