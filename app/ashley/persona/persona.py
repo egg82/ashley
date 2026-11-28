@@ -30,7 +30,8 @@ the tool sources that did not answer when others did (`Catalogue.unreachable`), 
     reply's `text` may go to the speaker's phone (`Reply.to_phone`), which only a known speaker can have; `page_open`, on a turn she was woken for, whether the speaker has a page open
     (None: not a fact this turn is given). `aloud` is whether this message was said aloud on a page that can play her voice, which offers `Reply.aloud` (`channels.aloud.offered`). `overhears` is whether what she heard may not have been said to her (`Inbound.overhears`), which offers `Reply.says` `offer` and `none`. `said_before` is
     older turns that may bear on this message, one line each, already filtered to what this reply may hear. `while_away` is
-    what she did since for asks she could not carry out, one line each, to tell. `tools_now` is the tool sources' state
+    what she did since for asks she could not carry out, one line each, to tell. `waiting` is what is held for the
+    speaker's OK that this turn may answer, one line each as code wrote it (`channels.waiting`). `tools_now` is the tool sources' state
     at this moment (`Catalogue.now`), in the `moment` layer. `overrides` is the household's text for the persona's
     overridable sections by section id (`ashley.skills.persona.bodies`), applied by `sections.render`, which ignores
     any id that is not an `allowed` section; empty, the persona is the shipped text. Every reply carries
@@ -54,6 +55,7 @@ the tool sources that did not answer when others did (`Catalogue.unreachable`), 
     overhears: bool = False
     said_before: tuple[str, ...] = ()
     while_away: tuple[str, ...] = ()
+    waiting: tuple[str, ...] = ()
     tools_now: str | None = None
     overrides: Mapping[str, str] = NO_OVERRIDES
     left_out: frozenset[str] = frozenset()
@@ -67,7 +69,7 @@ def system(kind: Kind, context: Context) -> Mapping[str, SystemPrompt]:
     now, then the household's units, its language when that is not English, and its profile when non-empty, then her standing facts (`facts.standing`; nothing when there are
     none), then what she remembers (`facts.remembered`; nothing when memory recalled nothing), then what was said before
     (`facts.said_before`; nothing when there is none), then what was done while they were away (`facts.while_away`; nothing
-    when there is none), then the tools' state (`facts.tools_now`; nothing when there is none), then the facts of the
+    when there is none), then what waits for the speaker's OK (`facts.waiting`; nothing when there is none), then the tools' state (`facts.tools_now`; nothing when there is none), then the facts of the
     moment last (the local date and time with weekday; the speaker's name or that the speaker is unknown; with `phone`,
     that `text` may go to their phone; who is home by name, or that it is unknown; the place, when known). Each is a
     `SystemPrompt`: the text up to the tool instructions, profile and standing facts is `stable`, and what she remembers,
@@ -79,6 +81,7 @@ def system(kind: Kind, context: Context) -> Mapping[str, SystemPrompt]:
         facts.remembered(context.remembered, context.now),
         facts.said_before(context.said_before),
         facts.while_away(context.while_away),
+        facts.waiting(context.waiting, context.speaker),
         facts.tools_now(context.tools_now),
         facts.facts(context.now, context.household, context.speaker, context.home, context.place, context.phone,
                       context.page_open, context.aloud, context.overhears),

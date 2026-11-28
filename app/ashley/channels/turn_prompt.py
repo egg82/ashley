@@ -1,5 +1,5 @@
 """What a turn reads before its first model step: the tools on offer, what she remembers, whether the reply may go to
-a phone, the carried turns, what she did while away and the system prompt built from them (`respond` step 3)."""
+a phone, the carried turns, what she did while away, what waits for the speaker's OK and the system prompt built from them (`respond` step 3)."""
 
 import asyncio
 from collections.abc import Awaitable, Mapping
@@ -10,7 +10,7 @@ from ..errands.model import Done
 from ..inference.model import SystemPrompt
 from ..persona import persona
 from ..tools.tools import Catalogue, Tools
-from . import aloud, cut, owed, prompt, recall, taste, to_phone, tool_loop
+from . import aloud, cut, owed, prompt, recall, taste, to_phone, tool_loop, waiting
 from .model import Inbound
 from .speaker import Who
 
@@ -46,6 +46,7 @@ async def build(inbound: Inbound, who: Who, source: Tools, carried: Awaitable[Ca
                              phone=phone is not None, page_open=page_open if phone is not None else None,
                              aloud=aloud.offered(inbound), overhears=inbound.overhears,
                              said_before=prompt.said_before(got.relevant, who.household),
-                             while_away=owed.lines(away, who.household), overrides=await taste_read)
+                             while_away=owed.lines(away, who.household),
+                             waiting=await waiting.lines(inbound, who, catalogue), overrides=await taste_read)
     context = replace(context, left_out=cut.active().sections, examples_out=cut.active().examples)
     return Prompted(catalogue, remembered, phone, got, away, context, persona.system(inbound.kind, context))
