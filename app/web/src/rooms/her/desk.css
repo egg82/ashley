@@ -99,3 +99,17 @@ a.b-title:hover { color: var(--blue-hi); text-decoration: underline; }
 .b-form input:focus, .b-form select:focus { outline: none; border-color: var(--blue); }
 .b-form-acts { display: flex; gap: 6px; }
 .b-form .b-note { margin: 0; }
+/* one piece on its own: the piece read only, then talk about it */
+.pocket-list { display: contents; }
+.pocket-list[hidden] { display: none; }
+.one-piece { display: flex; flex-direction: column; gap: 8px; }
+.one-piece > * { flex: none; }
+.one-back { min-height: 44px; justify-self: start; align-self: flex-start; }
+.one-piece .piece { border-color: var(--brass); }
+.one-piece .piece header { touch-action: auto; }
+.one-about { margin: 0 4px; }
+.b-pieces { margin-top: 6px; display: grid; gap: 6px; justify-items: start; }
+.b-piece-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; justify-self: stretch; }
+.b-piece { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; text-align: left; }
+.b-piece-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pocket .b-pieces .btn.sm { min-height: 44px; }

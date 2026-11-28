@@ -1,6 +1,6 @@
 // Her room as the Desk with no server behind it, for looking at the columns: `fetch` answers the routes it reads from
 // `fixtures.ts`, and the board's and the house's actions go through the real client. Query: `att` needs (default), zero
-// or unknown for the glance; `controls=fail`, `work=fail` and `printers=fail` fail those reads; `undo` undone (default), waiting_on_you or
+// or unknown for the glance; bench 5 (`Balcony watering`) opens on its pieces, and what is sent on it lands in `window.sent`; `controls=fail`, `work=fail` and `printers=fail` fail those reads; `undo` undone (default), waiting_on_you or
 // gone for what an Undo answers; `click` selectors, `|`-separated, to click in turn once it has read. Built by
 // `node harness/desk/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
@@ -15,11 +15,11 @@ import '../../src/shell/shell.css';
 import '../../src/rooms/rooms.css';
 import '../../src/rooms/her/chat.css';
 import '../../src/rooms/her/desk.css';
-import '../../src/kiosk/kiosk.css';
 import '../../src/rooms/workshop/workshop.css';
 import '../../src/rooms/memory/memory.css';
 import '../../src/components/parts/person.css';
 import { FACTS, PRINTS } from '../person/fixtures';
+import { benchOf, KINDS, talkOf } from '../fixtures';
 import { CONTROLS, CONVERSATION, CONVERSATION_ID, glanceOf, PRINTERS, WORK } from './fixtures';
 
 const q = new URLSearchParams(location.search);
@@ -50,6 +50,19 @@ function act(path: string, method: string): Response | null {
   return null;
 }
 
+/** Bench 5 as the bench fixtures have it, with the pieces and the talk of the workshop harness. */
+function benchAnswer(path: string, method: string, init?: RequestInit): Response | null {
+  if (path === '/api/workshop/kinds') return json(KINDS);
+  const bench = { ...benchOf(6).bench, id: 5, thread: 'bench-5' };
+  if (path === '/api/benches/5') return json({ ...benchOf(6), bench });
+  if (path === '/api/benches/5/conversation') return json({ ...talkOf(6), thread: 'bench-5' });
+  if (path === '/api/benches/5/messages' && method === 'POST') {
+    (window as unknown as { sent: unknown[] }).sent.push(JSON.parse(String(init?.body)));
+    return json({ body: 'Shorter, then: I took out the second paragraph.', follows: false });
+  }
+  return null;
+}
+
 async function answer(path: string, init?: RequestInit): Promise<Response> {
   await later(150);
   const method = init?.method ?? 'GET';
@@ -59,6 +72,8 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   if (path === '/api/benches/7/files') return q.get('drop') === 'refuse' ? json({}, 415) : json({ applied: { piece_id: 3 } });
   if (path === '/api/benches/7/close' && method === 'POST') return json({ id: 7, title: 'cat.jpg' });
   if (path === '/api/benches/7/messages') { await later(q.get('drop') === 'slow' ? 4000 : 0); return json({ body: 'Got it.', follows: false }); }
+  const onBench = benchAnswer(path, method, init);
+  if (onBench) return onBench;
   if (path === '/api/chat/conversation') return json(CONVERSATION);
   if (path.startsWith('/api/chat/conversations')) return json({ conversations: [], next: null });
   if (path === '/api/work') return q.get('work') === 'fail' ? json({ code: 'unavailable' }, 503) : json({ entries: work });
@@ -76,6 +91,7 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) =>
 
 person.value = { id: 1, name: 'Maya', household_id: 1, admin: false };
 status.value = 'signed-in';
+(window as unknown as { sent: unknown[] }).sent = [];
 
 (q.get('click')?.split('|') ?? []).forEach((selector, i) => setTimeout(() => document.querySelector<HTMLElement>(selector)?.click(), 900 + i * 400));
 

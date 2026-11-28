@@ -1,5 +1,6 @@
 // One board row: what it is, what started it when she did it on her own (↳), when it last moved, and what the person
 // can do with it from here. What a pressed action did, or why it did not, shows under the row.
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { agreeTo } from '../../../api/agree';
 import { cancelWatch, pauseWatch, resumeWatch, undoAction } from '../../../api/board';
@@ -90,7 +91,7 @@ function Sub({ item }: { item: WorkItem }) {
   );
 }
 
-export function BoardRow({ item, cause, open }: { item: WorkItem; cause: string | null; open: number | null }) {
+export function BoardRow({ item, cause, open, extra }: { item: WorkItem; cause: string | null; open: number | null; extra?: ComponentChildren }) {
   const act = useAct();
   const [methoding, setMethoding] = useState(false);
   const href = where(item);
@@ -107,6 +108,7 @@ export function BoardRow({ item, cause, open }: { item: WorkItem; cause: string 
         {shown.some((o) => o.kind !== 'reply' || o.here) && <div class="b-acts">{shown.map((o) => <Action key={o.kind} offer={o} act={act} onMethod={() => setMethoding(!methoding)} />)}</div>}
       </div>
       {methoding && <MethodForm id={item.id} current={item.method ?? null} onDone={() => setMethoding(false)} />}
+      {extra}
       {act.note && <p class={`b-note${act.alert ? ' alert' : ''}`} role={act.alert ? 'alert' : 'status'}>{act.note}</p>}
     </li>
   );

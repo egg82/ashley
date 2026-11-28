@@ -1,6 +1,8 @@
 // The board: the person's work from `GET /api/work` in lanes, what waits on them first. It replaces the old work list;
 // the list is read by `work.ts`, on the same cues.
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import type { WorkItem } from '../../../api/types';
 import { loadWork, work, workState } from '../work';
 import { waiting } from '../workRows';
 import { BoardRow } from './BoardRow';
@@ -15,8 +17,8 @@ function AddReminder() {
   );
 }
 
-/** `only` limits the board to those lanes; without it every lane shows. */
-export function Board({ open, only }: { open: number | null; only?: readonly string[] }) {
+/** `only` limits the board to those lanes; without it every lane shows. `extra` draws more under a row. */
+export function Board({ open, only, extra }: { open: number | null; only?: readonly string[]; extra?: (item: WorkItem) => ComponentChildren }) {
   const state = workState.value;
   const items = work.value;
   if (state === 'loading' && !items.length) return <p class="meta b-quiet">Reading…</p>;
@@ -36,7 +38,7 @@ export function Board({ open, only }: { open: number | null; only?: readonly str
         <section key={l.lane} class="b-lane" data-lane={l.lane} aria-label={l.name}>
           <h2 class="label b-lh">{l.name} <span class="b-count">· {l.items.length}</span></h2>
           <ul class="b-rows">
-            {l.items.map((i) => <BoardRow key={`${i.kind}:${i.id}`} item={i} cause={causeLine(i, items)} open={open} />)}
+            {l.items.map((i) => <BoardRow key={`${i.kind}:${i.id}`} item={i} cause={causeLine(i, items)} open={open} extra={extra?.(i)} />)}
           </ul>
         </section>
       ))}

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { clearPointing, hovered, marked, takePointing, tapped, typing } from './pointing.ts';
+import { clearPointing, hovered, looking, marked, takePointing, tapped, typing } from './pointing.ts';
 
 const bench = new Set([1, 2, 3]);
-beforeEach(() => { clearPointing(); typing.value = false; });
+beforeEach(() => { clearPointing(); looking.value = null; typing.value = false; });
 
 test('the piece under the cursor wins over the last one tapped', () => {
   tapped.value = 1;
@@ -34,4 +34,14 @@ test('the mark shows only while typing, on the piece a send would point at', () 
   assert.equal(marked.value, 1);
   hovered.value = 2;
   assert.equal(marked.value, 2);
+});
+
+test('a piece held open wins over the cursor and a tap, and nothing is pointed at once it is closed', () => {
+  tapped.value = 1;
+  hovered.value = 2;
+  looking.value = 3;
+  assert.equal(takePointing(bench), 3);
+  assert.equal(takePointing(bench), 3);
+  looking.value = null;
+  assert.equal(takePointing(bench), 2);
 });
