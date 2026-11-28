@@ -7,9 +7,11 @@ feed still running outlives its stream: the next one under the same token carrie
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import uuid4
 
 import psycopg
+import pytest
 from ashley.db.pool import PoolDatabase
 from ashley.live.postgres_screens import PostgresScreens
 from ashley.live.screens import ScreenFeed, Screens
@@ -237,4 +239,26 @@ def test_dismissing_and_clearing_take_the_feed_off_both_rows_of_a_reconnected_sc
             await reconnected(screens, home, ann, str(uuid4()))
             await screens.clear_feed(home)
             assert scalar(db_url, "SELECT count(*) FROM live_screens WHERE feed_camera IS NOT NULL") == 0
+    run(go())
+
+
+@pytest.mark.xfail(strict=True, reason="a feed carries why it is up (#154 step 3)")
+def test_what_raised_a_feed_and_when_survives_a_reconnect(db_url: str) -> None:
+    home = household(db_url)
+    ann = person(db_url, home, "Ann")
+    token, until = str(uuid4()), soon()
+    raised = NOW - timedelta(seconds=3)
+
+    async def go() -> None:
+        async with stores(db_url) as screens:
+            old = await screens.opened(home, ann, token)
+            await screens.person_visible(ann, token, True)
+            loose: Any = screens
+            made: Any = ScreenFeed
+            wanted = made(CAMERA, until, "ring", raised)
+            await loose.show_feed(home, CAMERA, until, (ann,), (), 60, cause="ring", at=raised)
+            assert await screens.feed_of(token, datetime.now(UTC), person_id=ann) == wanted
+            await screens.closed(old)
+            await screens.opened(home, ann, token)
+            assert await screens.feed_of(token, datetime.now(UTC), person_id=ann) == wanted
     run(go())

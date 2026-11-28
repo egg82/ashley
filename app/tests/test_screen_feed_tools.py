@@ -185,6 +185,15 @@ async def test_the_feed_leaves_by_itself_when_the_seconds_held_in_data_are_up(db
         assert feed is not None and feed.until == START + timedelta(seconds=FEED_S)
 
 
+@pytest.mark.xfail(strict=True, reason="a feed carries why it is up (#154 step 3)")
+@sync
+async def test_a_feed_her_tool_raised_says_it_was_asked_for(db_url: str) -> None:
+    async with world(db_url) as w:
+        await call(tools(w), screen_feed_specs.SHOW, camera=PORCH)
+        feed = await w.screens.feed_of(w.tokens["kiosk"], START, device_id=w.kiosk)
+        assert feed is not None and (getattr(feed, "cause", None), getattr(feed, "at", None)) == ("asked", START)
+
+
 @sync
 async def test_what_a_screen_shows_is_the_records_so_another_instance_clears_it(db_url: str) -> None:
     async with world(db_url) as w:
