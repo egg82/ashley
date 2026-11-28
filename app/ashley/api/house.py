@@ -3,7 +3,8 @@
 allow); `POST /api/house/controls/{name}` presses one by that name alone, carried out by code as a kiosk's press is
 (`channels.kiosk.controls.run`, through `house_do`), so `irreversible.json` and the tool's other checks apply unchanged.
 A press is the person's own act, not hers: it is not an outside action, and the log line names the person. Each press
-counts against the person's rate (`Sessions.allow`). `GET /api/house/glance` is who is home (`channels.kiosk.glance`) and
+counts against the person's rate (`Sessions.allow`). `GET /api/house/glance` is who is home (`channels.kiosk.glance`, with its
+calendar) and
 what needs the person (`house_attention`). `GET /api/house/printers` is the household's printers as their cards show them
 (`house_printers`).
 
@@ -28,6 +29,7 @@ from .benches import owner_of
 from .house_attention import attention
 from .house_models import HouseGlance, HousePrinters
 from .house_printers import printers
+from .kiosk_glance_models import KioskEvent
 from .models import ErrorResponse, KioskControl, KioskControlDone, KioskControls
 from .person import Person
 
@@ -93,8 +95,11 @@ async def house_glance(signed_in: Person) -> HouseGlance:
     """200 `HouseGlance`; 401 `unauthorized`. A part that cannot be read is null in it."""
     me = signed_in.person
     seen = await glance(me.household_id)
+    agenda = seen.calendar
     return HouseGlance(home=None if seen.home is None else list(seen.home),
-                       needs_attention=await attention(owner_of(signed_in)))
+                       needs_attention=await attention(owner_of(signed_in)),
+                       calendar=None if isinstance(agenda, str) else [KioskEvent(title=e.title, day=e.day, time=e.at) for e in agenda],
+                       calendar_connected=agenda != "not_connected")
 
 
 @router.get("/api/house/printers", response_model=HousePrinters, responses={401: _READ[401]})

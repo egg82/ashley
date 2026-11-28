@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel
 
+from .kiosk_glance_models import KioskEvent
+
 
 class HouseAttention(BaseModel):
     """What needs the person, each null when it cannot be read today and never false for that: `waiting_on_you` is how
@@ -16,10 +18,14 @@ class HouseAttention(BaseModel):
 
 class HouseGlance(BaseModel):
     """The house at a glance for a signed-in person. `home` is the first names of the household's people who are home:
-    empty when everyone known is away, null when it cannot be known."""
+    empty when everyone known is away, null when it cannot be known. `calendar` is today's and tomorrow's events as the
+    kiosk's glance gives them, null when they could not be read or `calendar_connected` is false (the household lists no
+    calendar)."""
 
     home: list[str] | None
     needs_attention: HouseAttention
+    calendar: list[KioskEvent] | None
+    calendar_connected: bool
 
 
 class HousePrinter(BaseModel):
