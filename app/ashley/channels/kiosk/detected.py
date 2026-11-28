@@ -103,7 +103,8 @@ async def _decide(household_id: int, detection: Detection, settings: DetectionSe
         claimed = await services.get(Detections).claim(household_id, detection, settings.min_gap_s)
         if claimed != "new":
             return claimed
-        shown = feeds and await feed.show(household_id, detection.camera_id, await feed.screens_of(household_id), now) > 0
+        shown = feeds and await feed.show(household_id, detection.camera_id, await feed.screens_of(household_id), now,
+                                    detection.kind, detection.at) > 0
         if shown:
             await services.get(Detections).shown(household_id, detection)
         if speaks:

@@ -66,7 +66,8 @@ class ScreenFeedTools(Tools):
             await camera_feed.config(self._household, chosen)
         except camera_feed.FeedRefused as e:
             return bench_results.failed(call, started, e.reason, _REFUSED[e.reason])
-        count = await feed.show(self._household, chosen, reach, self._clock(),
+        now = self._clock()
+        count = await feed.show(self._household, chosen, reach, now, "asked", now,
                                 self._person if self._device is None else None)
         if not count:
             return bench_results.failed(call, started, "no_one_looking", "no screen in reach is open and in the foreground, so "
