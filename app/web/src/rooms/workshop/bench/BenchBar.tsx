@@ -9,6 +9,7 @@ import { apply, refresh } from '../model/bench';
 import { reopen } from '../model/benches';
 import { DID, undoTarget } from '../model/log';
 import { herAt } from '../pieces/marks';
+import { BenchFind } from './BenchFind';
 import { BenchMenu } from './BenchMenu';
 import { logOpen } from './StageLog';
 
@@ -71,6 +72,7 @@ export function BenchBar({ bench, rules, add }: Props) {
             {full ? 'Bench full' : '＋ Add'}
           </button>
         )}
+        <BenchFind />
         <BenchMenu bench={bench} rules={rules} full={full} />
       </span>
     </div>

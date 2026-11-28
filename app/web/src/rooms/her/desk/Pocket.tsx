@@ -1,6 +1,6 @@
 // Her room at phone width: a list, voice and quick capture first. A big hold-to-talk, the composer for a line or a link,
-// attach, her thread kept short, then what waits on the person and what she is doing, and the house's controls. A bench on
-// that list opens its pieces, and a piece opens on its own (`OnePiece.tsx`) over the list, which Back brings back.
+// attach, Find, her thread kept short, then what waits on the person and what she is doing, and the house's controls. A
+// bench on that list opens its pieces, and a piece opens on its own (`OnePiece.tsx`) over the list, which Back brings back.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { WorkItem } from '../../../api/types';
@@ -38,6 +38,7 @@ export function Pocket({ open, thread, composer }: { open: number | null; thread
         </div>
         <Composer {...composer} voice={false} />
         <Attach disabled={composer.disabled} onFiles={(files) => void drops.files(files)} />
+        <div class="pocket-find">{drawPart('find', PERSON_SOURCES)}</div>
         <div class="pocket-thread">{thread}</div>
         <section class="pocket-board" aria-label="Board">
           <Board open={open} only={full ? undefined : SHORT} extra={extra} />
