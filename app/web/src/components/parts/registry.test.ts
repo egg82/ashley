@@ -11,7 +11,7 @@ import { build, type Plugin } from 'esbuild';
 import { KINDS } from '../../kiosk/layout.ts';
 import { LAYOUT_KINDS, PART_KINDS } from './kinds.ts';
 import type { HousePrinter, MemoryFact, Voiceprint } from '../../api/types';
-import type { AttentionSource, ControlsSource, HomeSource, PersonSource, PrinterSource } from './sources.ts';
+import type { AttentionSource, ControlsSource, FactSource, HomeSource, PersonSource, PrinterSource } from './sources.ts';
 
 // The fact cards the person part draws import the page's motion module, which reads the browser as it loads.
 const motionStub: Plugin = {
@@ -26,7 +26,7 @@ const dir = mkdtempSync(join(tmpdir(), 'parts-'));
 const outfile = join(dir, 'parts.mjs');
 await build({
   stdin: {
-    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Person.tsx';",
+    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Person.tsx'; export * from './Fact.tsx';",
     resolveDir: import.meta.dirname,
     loader: 'ts',
   },
@@ -196,6 +196,32 @@ test('a person card counts the voiceprints and names the device each was taken o
 test('the kiosk has no person source, so a person part draws nothing there', () => {
   const sources = { controls: stubControls(), home: stubHome([]), attention: stubAttention(null), printer: stubPrinter([]), conversation: () => 'talk' };
   assert.equal(parts.drawPart('person', sources), null);
+  assert.equal(parts.drawPart('fact', sources, '7'), null);
+});
+
+function stubFacts(facts: readonly MemoryFact[] | null | undefined): FactSource {
+  return { facts: signal(facts), watch: () => () => undefined };
+}
+
+const FACT = { id: 7, text: 'The spare key is under the blue pot', valid_from: '2026-11-02T10:00:00Z' } as MemoryFact;
+
+test('a fact card shows the words of the fact its ref names', () => {
+  assert.match(textOf(parts.FactCard({ source: stubFacts([FACT]), factId: '7' })), /Remembered.*spare key is under the blue pot/);
+});
+
+test('a fact that cannot be read, or is not among the person\'s facts, is unknown', () => {
+  for (const source of [stubFacts(null), stubFacts([FACT])]) {
+    const text = textOf(parts.FactCard({ source, factId: '8' }));
+    assert.match(text, /unknown/);
+    assert.doesNotMatch(text, /spare key/);
+  }
+  assert.match(textOf(parts.FactCard({ source: stubFacts(undefined), factId: '7' })), /Reading/);
+});
+
+test('a cited fact folds to a chip of its words, or of its kind when they are unknown', () => {
+  const sources = { controls: stubControls(), home: stubHome([]), attention: stubAttention(null), printer: stubPrinter(null), conversation: () => null };
+  assert.equal(parts.chipOf('fact', { ...sources, fact: stubFacts([FACT]) }, '7'), 'Remembered · The spare key is under the blue pot');
+  assert.equal(parts.chipOf('fact', { ...sources, fact: stubFacts(null) }, '7'), 'Remembered');
 });
 
 test('a person card brought up by a turn draws only for the person it names, and folds to a chip of its own', () => {
