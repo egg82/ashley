@@ -17,7 +17,7 @@ import { Board } from './board/Board';
 import { Folds } from './desk/Folds';
 import { House } from './desk/House';
 import { Pocket } from './desk/Pocket';
-import { watchWork } from './work';
+import { watchWork } from '../../session/work';
 import { Divider, Earlier } from './Earlier';
 import { chatEarlier, earlierReset } from './past';
 import { Thread } from './Thread';
