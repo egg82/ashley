@@ -1,7 +1,7 @@
 """The signed-in person's open work as `WorkItem`s, each read from the system that owns the record (pending proposals,
 live watches and what she did on her own: `work_pending`, from `ashley.channels.board`): one-shot errands
 (`ashley.errands.errands.Errands.held`), open-ended errands and standing errands (`ashley.senses.wakes.Wakes.reminders`, those with an
-`ends_at` and those with a `method`) and open benches with their jobs (`ashley.workshop.workshop.Workshop`, `ashley.errands.bench_jobs.BenchJobs`).
+`ends_at` and those with a `method`), the rest of those as reminders and open benches with their jobs (`ashley.workshop.workshop.Workshop`, `ashley.errands.bench_jobs.BenchJobs`).
 A state is derived from those records' own fields, never from text."""
 
 import asyncio
@@ -51,6 +51,14 @@ def standing_errand_item(s: Scheduled) -> WorkItem | None:
                     lane=_LANE[_CHECK_STATE[s.state]], at=r.due_at)
 
 
+def reminder_item(s: Scheduled) -> WorkItem | None:
+    r = s.reminder
+    if r.ends_at is not None or r.method is not None:
+        return None
+    return WorkItem(kind="reminder", id=s.id, title=r.brief, state=_CHECK_STATE[s.state],
+                    lane=_LANE[_CHECK_STATE[s.state]], at=r.due_at)
+
+
 def bench_item(bench: Bench, jobs: list[JobState], approving: bool) -> WorkItem:
     """`waiting_on_you` when an install awaits approval or a job (by its state) is blocked on the person or `waiting` on their machine;
     else `running` while any job is going, else `open`."""
@@ -94,6 +102,7 @@ async def open_work(owner: Owner) -> list[WorkItem]:
     items = [errand_item(h) for h in held]
     items += [i for i in (open_errand_item(s, zone) for s in scheduled) if i is not None]
     items += [i for i in (standing_errand_item(s) for s in scheduled) if i is not None]
+    items += [i for i in (reminder_item(s) for s in scheduled) if i is not None]
     items += [bench_item(b, on_bench[b.id], a) for b, a in zip(benches, approving)]
     items += await pending_and_kept(owner.household_id, owner.person_id)
     return order(items)

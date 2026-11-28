@@ -7427,7 +7427,8 @@ export interface components {
          * WorkItem
          * @description One thing the signed-in person asked her to do or make that has not ended, or that waits on them: a `kind` of
          *     `errand` (asked once, held until its source answers), `open_errand` (carried out over checks), `standing_errand`
-         *     (done each time its rule comes round, never finished), `bench` (an open bench), `watch` (a live watch she keeps),
+         *     (done each time its rule comes round, never finished), `reminder` (an ordinary reminder still to fire or fired and
+         *     not delivered; `id` is the one `DELETE /api/reminders/{id}` cancels or dismisses, `at` when it fires next), `bench` (an open bench), `watch` (a live watch she keeps),
          *     `proposal` (something she proposed that nobody has agreed to), `action` (a change she made for them with no one's
          *     OK in that turn, kept 90 days) or `kept_quiet` (one item for all she decided not to say on her own for them in the
          *     last 7 days, in `kept_quiet`). `id` is that record's own id (a bench's id is the workshop's `/workshop/{id}`, a
@@ -7458,7 +7459,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "errand" | "open_errand" | "standing_errand" | "bench" | "watch" | "proposal" | "action" | "kept_quiet";
+            kind: "errand" | "open_errand" | "standing_errand" | "reminder" | "bench" | "watch" | "proposal" | "action" | "kept_quiet";
             /** Id */
             id: number;
             /** Title */
