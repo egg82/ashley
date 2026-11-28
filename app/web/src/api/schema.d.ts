@@ -384,6 +384,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/memory/voice/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget Voiceprints Of
+         * @description 200 `VoiceForgotten`, how many of that person's prints went (0 when none); 401 `unauthorized`; 403 `admin_only` or
+         *     `forbidden`; 404 `not_found`; 503 `unavailable`. An admin's, for a person of their own household.
+         */
+        delete: operations["forget_voiceprints_of"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/memory/voice/enrolments": {
         parameters: {
             query?: never;
@@ -554,6 +575,27 @@ export interface paths {
          * @description 204, unlinked; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 503 `unavailable`.
          */
         delete: operations["unlink_account"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/discord/{person_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Map Discord Account
+         * @description 204, mapped (already theirs is the same); 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404 `not_found`;
+         *     409 `taken`; 503 `unavailable`. An admin's, for a person of their own household.
+         */
+        post: operations["map_discord_account"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4029,6 +4071,14 @@ export interface components {
             devices: components["schemas"]["ListedDevice"][];
         };
         /**
+         * DiscordAccountRequest
+         * @description The Discord user id (a snowflake, 17 to 20 digits) an admin maps to another person.
+         */
+        DiscordAccountRequest: {
+            /** Discord Id */
+            discord_id: string;
+        };
+        /**
          * DiscordChoice
          * @description What the household's Discord server device is set to: null for each of the two not yet chosen.
          */
@@ -4158,7 +4208,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "database_unavailable" | "unauthorized" | "refused" | "unavailable" | "not_found" | "rate_limited" | "forbidden" | "too_large" | "unsupported" | "closed" | "label_taken" | "too_many" | "held_by_household" | "version_conflict" | "gone" | "expired" | "not_yours" | "stale" | "admin_only" | "last_admin" | "admins_from_provider" | "bad_label" | "no_undo" | "already_undone";
+            code: "database_unavailable" | "unauthorized" | "refused" | "unavailable" | "not_found" | "rate_limited" | "forbidden" | "too_large" | "unsupported" | "closed" | "label_taken" | "too_many" | "held_by_household" | "version_conflict" | "gone" | "expired" | "not_yours" | "stale" | "admin_only" | "last_admin" | "admins_from_provider" | "bad_label" | "no_undo" | "already_undone" | "taken";
             /** Detail */
             detail: string;
         };
@@ -8923,6 +8973,73 @@ export interface operations {
             };
         };
     };
+    forget_voiceprints_of: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceForgotten"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no person of the admin's household has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a person id below 1 gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: memory or the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     arm_enrolment: {
         parameters: {
             query?: never;
@@ -9431,6 +9548,84 @@ export interface operations {
                 };
             };
             /** @description an account id below 1 gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: linking is not configured, or Discord or the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    map_discord_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscordAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no person of the admin's household has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `taken`: another person has that Discord account; nothing changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a person id below 1 or a Discord id that is not 17 to 20 digits gets FastAPI's own validation error, which is not this schema */
             422: {
                 headers: {
                     [name: string]: unknown;
