@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CANVAS_INSET } from '../canvas/inset.ts';
 import { framing, lookAt, onScreen, openingZoom, panBy, tallFraming, toBench, visibleBox, worldTransform, Z_MAX, zoomAt, type Cam } from './camera.ts';
 
 const V = { w: 1200, h: 700 };
@@ -91,4 +92,17 @@ test('a tall framing grows the page to the bench, and gives up where the cards w
   assert.equal(tallFraming([{ x: 0, y: 0, w: 300, h: 200 }], 1280, 800, 2400, 1, { top: 0, right: 0, bottom: 0, left: 0 })!.view.h, 800, 'a small bench keeps the least height');
   assert.equal(tallFraming([{ x: 0, y: 0, w: 5000, h: 100 }], 1280, 800, 2400, 1.2), null, 'too wide to read');
   assert.equal(tallFraming([{ x: 0, y: 0, w: 100, h: 9000 }], 1280, 800, 2400, 1.2), null, 'too tall to read');
+});
+
+test('when no set of neighbours fits, a piece below the goal is still kept whole above the voice bar', () => {
+  const goal = { x: -190, y: -56, w: 380, h: 112 };
+  const piece = { x: -150, y: 75, w: 300, h: 138 };
+  const far = [{ x: -900, y: -700, w: 440, h: 300 }, { x: 600, y: 900, w: 440, h: 300 }];
+  for (const v of [{ w: 1440, h: 826 }, { w: 520, h: 826 }]) {
+    const z = 1.18;
+    const cam = lookAt([[goal, piece, ...far], [piece, ...far]], piece, v, z, CANVAS_INSET);
+    const top = (piece.y - cam.y) * z + v.h / 2;
+    assert.ok(top >= CANVAS_INSET.top, `top ${top} in ${v.w} wide`);
+    assert.ok(top + piece.h * z <= v.h - CANVAS_INSET.bottom, `bottom ${top + piece.h * z} in ${v.w} wide`);
+  }
 });
