@@ -23,13 +23,14 @@ from .house_guard import RecordingInference
 
 T = TypeVar("T", bound=BaseModel)
 ADD = "bench_add"
-READS = ("bench_read", "bench_read_piece", "bench_shelf", LAST)
+READS = ("bench_read", "bench_read_piece", "bench_shelf", "bench_show", LAST)
 
 
 @dataclass
 class Recorded(Tools):
-    """`inner` for reads. A change is noted in `changes` and answered done; `bench_add` answers as the real tool does
-    and the piece it made is on the bench from then on, at version 1; `bench_run` answers with the captured run;
+    """`inner` for reads, `bench_show` (a view, no change) among them. A change is noted in `changes` and answered
+    done; `bench_add` answers as the real tool does and the piece it made is on the bench from then on, at version 1;
+    `bench_run` answers with the captured run;
     `move_page` notes where the page went. An outside-kind piece read whole is answered from the capture, outside."""
 
     inner: Tools
