@@ -107,3 +107,13 @@ def test_a_hold_is_stored_in_the_log_and_the_effect_and_a_row_without_one_decode
 def test_a_moves_place_carries_no_hold() -> None:
     with pytest.raises(ValueError):
         Move(ALANA, HOME, Place(1, "small", held=True))
+
+
+@pytest.mark.xfail(strict=True, reason="her Add, Remove and Archive of a free piece renumber a held piece behind it")
+def test_her_add_remove_or_archive_of_a_free_piece_leaves_a_held_pieces_order() -> None:
+    removed = laid_out(hold(HOME, 1), Remove(HER, CLOCK))
+    assert orders(removed) == {HOME: 1, CONTROLS: 0, CONVERSATION: 2}
+    archived = laid_out(hold(HOME, 1), Archive(HER, CLOCK))
+    assert orders(archived) == {HOME: 1, CONTROLS: 0, CONVERSATION: 2}
+    added = laid_out(hold(HOME, 1), Remove(HER, CLOCK), Undo(ALANA, SEEDED + 2))
+    assert orders(added) == {CLOCK: 0, HOME: 1, CONTROLS: 2, CONVERSATION: 3}
