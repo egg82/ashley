@@ -17,7 +17,7 @@ export function LinkedAccounts() {
   const got = linked.value;
   return (
     <div class="panel">
-      <div class="ph"><h3>Linked accounts</h3></div>
+      <div class="ph"><h3 id="dv-linked-h">Linked accounts</h3></div>
       <div class="dc-body">
         {got === null && <p class="meta">Reading your accounts…</p>}
         {got === 'unknown' && <span class="unk">Couldn't check</span>}
