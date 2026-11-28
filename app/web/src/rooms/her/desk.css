@@ -90,3 +90,12 @@ a.b-title:hover { color: var(--blue-hi); text-decoration: underline; }
 .pocket.dropping { outline: 2px dashed var(--blue-hi); outline-offset: -4px; }
 .pocket-attach { display: grid; gap: 4px; }
 .pocket-attach .btn { min-height: 44px; }
+
+/* the board's reminder forms: a reminder to set, and a repeating one's method */
+.b-add { margin: 0; }
+.b-form { display: grid; gap: 8px; margin: 6px 0 4px; padding-left: 12px; }
+.b-form label { display: grid; gap: 3px; }
+.b-form input, .b-form select { min-width: 0; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-hi); background: rgba(4,7,12,.9); color: var(--text); font: inherit; }
+.b-form input:focus, .b-form select:focus { outline: none; border-color: var(--blue); }
+.b-form-acts { display: flex; gap: 6px; }
+.b-form .b-note { margin: 0; }

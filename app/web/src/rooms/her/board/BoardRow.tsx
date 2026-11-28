@@ -12,6 +12,7 @@ import { loadWork } from '../work';
 import { KIND_WORD, where } from '../workRows';
 import type { WorkItem } from '../../../api/types';
 import { offers, undoneWord, undoResult, whyNot, type Offer } from './offers';
+import { MethodForm } from './ReminderForms';
 
 type Done = { note: string | null; alert: boolean };
 
@@ -37,7 +38,7 @@ function focusComposer(): void {
   document.querySelector<HTMLTextAreaElement>('.her-room .compose textarea')?.focus();
 }
 
-function Action({ offer, act }: { offer: Offer; act: ReturnType<typeof useAct> }) {
+function Action({ offer, act, onMethod }: { offer: Offer; act: ReturnType<typeof useAct>; onMethod: () => void }) {
   const busy = act.working;
   switch (offer.kind) {
     case 'agree':
@@ -62,6 +63,8 @@ function Action({ offer, act }: { offer: Offer; act: ReturnType<typeof useAct> }
         await cancelWatch(offer.watch);
         return null;
       })}>{busy ? 'Cancelling…' : 'Cancel'}</button>;
+    case 'method':
+      return <button class="btn sm ghost" type="button" onClick={onMethod}>{offer.current ? 'Method' : 'Make errand'}</button>;
     case 'cancel_reminder':
       return <button class="btn sm ghost" type="button" disabled={busy} onClick={() => void act.run(async () => {
         await cancelReminder(offer.reminder);
@@ -89,6 +92,7 @@ function Sub({ item }: { item: WorkItem }) {
 
 export function BoardRow({ item, cause, open }: { item: WorkItem; cause: string | null; open: number | null }) {
   const act = useAct();
+  const [methoding, setMethoding] = useState(false);
   const href = where(item);
   const shown = offers(item, open);
   return (
@@ -100,8 +104,9 @@ export function BoardRow({ item, cause, open }: { item: WorkItem; cause: string 
           <Sub item={item} />
           {shown.some((o) => o.kind === 'reply' && !o.here) && <div class="meta b-elsewhere">Reply to her where she asked</div>}
         </div>
-        {shown.some((o) => o.kind !== 'reply' || o.here) && <div class="b-acts">{shown.map((o) => <Action key={o.kind} offer={o} act={act} />)}</div>}
+        {shown.some((o) => o.kind !== 'reply' || o.here) && <div class="b-acts">{shown.map((o) => <Action key={o.kind} offer={o} act={act} onMethod={() => setMethoding(!methoding)} />)}</div>}
       </div>
+      {methoding && <MethodForm id={item.id} current={item.method ?? null} onDone={() => setMethoding(false)} />}
       {act.note && <p class={`b-note${act.alert ? ' alert' : ''}`} role={act.alert ? 'alert' : 'status'}>{act.note}</p>}
     </li>
   );

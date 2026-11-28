@@ -1,10 +1,19 @@
 // The board: the person's work from `GET /api/work` in lanes, what waits on them first. It replaces the old work list;
 // the list is read by `work.ts`, on the same cues.
+import { useState } from 'preact/hooks';
 import { loadWork, work, workState } from '../work';
 import { waiting } from '../workRows';
 import { BoardRow } from './BoardRow';
 import { causeLine } from './cause';
 import { lanes } from './lanes';
+import { NewReminder } from './ReminderForms';
+
+function AddReminder() {
+  const [open, setOpen] = useState(false);
+  return open ? <NewReminder onDone={() => setOpen(false)} /> : (
+    <p class="b-add"><button class="btn sm" type="button" onClick={() => setOpen(true)}>Add a reminder</button></p>
+  );
+}
 
 /** `only` limits the board to those lanes; without it every lane shows. */
 export function Board({ open, only }: { open: number | null; only?: readonly string[] }) {
@@ -19,7 +28,7 @@ export function Board({ open, only }: { open: number | null; only?: readonly str
       </p>
     );
   }
-  if (!items.length) return <p class="meta b-quiet">Nothing open.</p>;
+  if (!items.length) return <div class="board"><p class="meta b-quiet">Nothing open.</p><AddReminder /></div>;
   return (
     <div class="board">
       {(state === 'unreachable' || state === 'failed') && <p class="meta b-stale" role="status">Couldn't read it again. This is how it last stood.</p>}
@@ -31,6 +40,7 @@ export function Board({ open, only }: { open: number | null; only?: readonly str
           </ul>
         </section>
       ))}
+      <AddReminder />
     </div>
   );
 }

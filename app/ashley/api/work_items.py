@@ -48,7 +48,7 @@ def standing_errand_item(s: Scheduled) -> WorkItem | None:
     if r.method is None:
         return None
     return WorkItem(kind="standing_errand", id=s.id, title=r.brief, state=_CHECK_STATE[s.state],
-                    lane=_LANE[_CHECK_STATE[s.state]], at=r.due_at)
+                    lane=_LANE[_CHECK_STATE[s.state]], at=r.due_at, repeats=True, method=r.method)
 
 
 def reminder_item(s: Scheduled) -> WorkItem | None:
@@ -56,7 +56,7 @@ def reminder_item(s: Scheduled) -> WorkItem | None:
     if r.ends_at is not None or r.method is not None:
         return None
     return WorkItem(kind="reminder", id=s.id, title=r.brief, state=_CHECK_STATE[s.state],
-                    lane=_LANE[_CHECK_STATE[s.state]], at=r.due_at)
+                    lane=_LANE[_CHECK_STATE[s.state]], at=r.due_at, repeats=r.repeat is not None)
 
 
 def bench_item(bench: Bench, jobs: list[JobState], approving: bool) -> WorkItem:

@@ -152,6 +152,7 @@ def test_a_standing_errand_is_listed_as_its_own_kind_and_a_cancelled_one_is_not(
     standing_errand(world, world.sam)
     entries = got(client).entries
     assert [(i.kind, i.id, i.state, i.title, i.until_local) for i in entries] == [("standing_errand", standing, "running", BRIEF, None)]
+    assert [(i.repeats, i.method) for i in entries] == [(True, "research")]
 
 
 def plain_reminder(w: World, who: int, made_by: int | None = None) -> int:
@@ -165,7 +166,7 @@ def test_an_ordinary_reminder_is_a_board_item_of_its_own_and_anothers_is_not(wor
     mine = plain_reminder(world, world.alana)
     plain_reminder(world, world.sam)
     entries = got(client).entries
-    assert [(i.kind, i.id, i.state, i.lane, i.title) for i in entries] == [("reminder", mine, "running", "doing", BRIEF)]
+    assert [(i.kind, i.id, i.state, i.lane, i.title, i.repeats, i.method) for i in entries] == [("reminder", mine, "running", "doing", BRIEF, False, None)]
 
 
 def test_an_undelivered_check_waits_on_the_person_and_a_failed_one_has_stopped(world: World, client: TestClient) -> None:
