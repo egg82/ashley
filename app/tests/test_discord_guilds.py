@@ -5,7 +5,8 @@ caller never mistakes "could not ask" for "none"."""
 import asyncio
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
+from typing import Any
 
 import httpx2
 import pytest
@@ -46,9 +47,9 @@ def guilds(rest: Callable[[httpx2.Request], httpx2.Response], token: str = TOKEN
     return HttpGuilds(given, httpx2.AsyncClient(transport=httpx2.MockTransport(rest)))
 
 
-def failure(call: Callable[[], object]) -> str:
+def failure(call: Callable[[], Coroutine[Any, Any, object]]) -> str:
     with pytest.raises(GuildsFailed) as e:
-        asyncio.run(call())      # type: ignore[arg-type]
+        asyncio.run(call())
     return e.value.reason
 
 

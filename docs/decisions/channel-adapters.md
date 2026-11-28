@@ -134,7 +134,7 @@ the hallway may see, and does what anyone there may do.
 ## Discord is a bot, its Gateway a singleton
 
 She is one Discord bot. A DM is its account's own channel; a household's Discord server is a device, as a satellite
-is, mapped by the admin CLI (`python -m ashley.channels.devices discord`) with a home channel, `#ashley`, where she
+is, mapped by the admin CLI (`python -m ashley.channels.devices discord`) or an admin's picks in the Connections room, with a home channel, `#ashley`, where she
 will post on her own initiative. She moves between the server's channels, and each channel is its own thread, so its
 own conversation. One unrevoked device holds a server, so revoking it frees the server for another. The adapter is
 `app/ashley/channels/discord/`.

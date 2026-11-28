@@ -6,9 +6,9 @@ import type { DiscordChoice } from '../../../api/types';
 import { AdminTag } from '../../devices/AdminTag';
 import { canSave, said, type Seen } from './pick';
 
-async function seen(read: Promise<{ items: { id: string; name: string }[] }>): Promise<Seen> {
+async function seen(read: Promise<{ names: { discord_id: string; name: string }[] }>): Promise<Seen> {
   try {
-    return { state: 'ready', items: (await read).items };
+    return { state: 'ready', names: (await read).names };
   } catch {
     return { state: 'unknown' };
   }
@@ -17,13 +17,13 @@ async function seen(read: Promise<{ items: { id: string; name: string }[] }>): P
 function Select({ value, onChange, seenNames, blank, stored, disabled }: {
   value: string; onChange: (v: string) => void; seenNames: Seen; blank: string; stored: string | null; disabled: boolean;
 }) {
-  const items = seenNames.state === 'ready' ? seenNames.items : [];
-  const listed = items.some((i) => i.id === value);
+  const names = seenNames.state === 'ready' ? seenNames.names : [];
+  const listed = names.some((i) => i.discord_id === value);
   return (
     <select value={value} disabled={disabled || seenNames.state !== 'ready'} onChange={(e) => onChange(e.currentTarget.value)}>
       <option value="">{disabled || seenNames.state === 'unknown' ? '—' : seenNames.state === 'loading' ? 'Reading…' : blank}</option>
       {value && !listed && value === stored && seenNames.state === 'ready' && <option value={value}>Not one the bot sees</option>}
-      {items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+      {names.map((i) => <option key={i.discord_id} value={i.discord_id}>{i.name}</option>)}
     </select>
   );
 }
@@ -31,7 +31,7 @@ function Select({ value, onChange, seenNames, blank, stored, disabled }: {
 export function DiscordPick({ id, admin }: { id: number; admin: boolean }) {
   const [stored, setStored] = useState<DiscordChoice | null>(null);
   const [servers, setServers] = useState<Seen>({ state: 'loading' });
-  const [channels, setChannels] = useState<Seen>({ state: 'ready', items: [] });
+  const [channels, setChannels] = useState<Seen>({ state: 'ready', names: [] });
   const [server, setServer] = useState('');
   const [channel, setChannel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -70,10 +70,10 @@ export function DiscordPick({ id, admin }: { id: number; admin: boolean }) {
       <fieldset class={`pk-fields${admin ? '' : ' hatched'}`} disabled={!admin || busy}>
         <label class="pk-field"><span class="meta">Server</span>
           <Select value={server} seenNames={servers} blank="Pick a server" stored={stored?.server_id ?? null} disabled={!admin}
-            onChange={(v) => { setServer(v); setNote(null); if (v) void lookIn(v, ''); else { setChannel(''); setChannels({ state: 'ready', items: [] }); } }} />
+            onChange={(v) => { setServer(v); setNote(null); if (v) void lookIn(v, ''); else { setChannel(''); setChannels({ state: 'ready', names: [] }); } }} />
         </label>
         <label class="pk-field"><span class="meta">Her home channel</span>
-          <Select value={channel} seenNames={server ? channels : { state: 'ready', items: [] }} blank={server ? 'Pick a channel' : 'Pick a server first'}
+          <Select value={channel} seenNames={server ? channels : { state: 'ready', names: [] }} blank={server ? 'Pick a channel' : 'Pick a server first'}
             stored={stored?.home_channel_id ?? null} disabled={!admin || !server} onChange={(v) => { setChannel(v); setNote(null); }} />
         </label>
         {admin && <button class="btn sm" type="button" disabled={busy || !canSave(server, channel, channels, stored)} onClick={() => void save()}>Save</button>}
