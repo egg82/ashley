@@ -377,6 +377,7 @@
 .vbar > .talk-line { flex: 1; min-width: 0; margin: 0; font-size: 13px; }
 .vbar .talk-btn { border-radius: 50%; }
 .vb-type { flex: none; align-self: center; }
+.vb-dock { flex: none; width: 30px; height: 30px; align-self: center; }
 .vbar.typing { flex-wrap: wrap; align-items: flex-end; border-radius: 18px; border-color: var(--line-hi); }
 .vbar.typing:focus-within { border-color: var(--blue); }
 .vbar.typing .talk-line, .vbar.typing .compose-note, .vbar.typing .paste-chip { flex-basis: 100%; margin: 0 4px; }
