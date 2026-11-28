@@ -35,13 +35,14 @@ _READ: dict[int | str, dict[str, Any]] = {
 def inbound_for(signed_in: Person, bench_id: int, body: ChatRequest, pasted: Piece | None = None,
                 pointed: Piece | None = None) -> Inbound:
     """The message as the turn loop takes it: on the bench's thread, the owner the speaker and its only audience. A
-    `pasted` piece and the `pointed` one are told to her with the message, in its `note`, which is never stored."""
+    `pasted` piece, the one the person just put on the bench, and the `pointed` one are told to her with the message,
+    in its `note`, which is never stored."""
     who = signed_in.person
     got = on_bench(who.household_id, who.id, bench_id, body.text)
     notes: list[str] = []
     if pasted is not None:
-        notes.append(f'[They pasted a long text with this message. It is on the bench now as piece {pasted.id}, '
-                     f'"{pasted.text.title}"; read it with bench_read_piece.]')
+        notes.append(f'[They just put this on the bench with this message: piece {pasted.id}, "{pasted.text.title}", '
+                     f'kind {pasted.kind}; read it with bench_read_piece or look at it.]')
     if pointed is not None:
         notes.append(f'[They are pointing at piece {pointed.id}, "{pointed.text.title}", as they send this: '
                      f'"this one" means it.]')
