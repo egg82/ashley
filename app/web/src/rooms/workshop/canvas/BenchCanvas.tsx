@@ -23,7 +23,7 @@ import { away, herAt, markStamps } from '../pieces/marks';
 import type { PieceActions } from '../pieces/PieceCard';
 import { CanvasCard } from './CanvasCard';
 import type { Locate } from './drop';
-import { Goal, Toolbar } from './Chrome';
+import { Goal, Legend, Toolbar } from './Chrome';
 import { CANVAS_INSET, TALK_H, TOOLBAR_H } from './inset';
 import { useHerLines } from './HerLines';
 import { Links } from './Links';
@@ -128,6 +128,7 @@ export function BenchCanvas({ bench, rules, adding, doneAdding, locate }: Props)
         </div>
       </div>
       <div class="bc-ui bc-side">
+        <Legend />
         {orphans.map(([p, d]) => <Orphan key={`o${p}`} bench={id} piece={p} draft={d} />)}
         {adding && rules && <AddPiece bench={id} rules={rules} done={doneAdding} />}
       </div>
