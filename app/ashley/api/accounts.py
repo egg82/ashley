@@ -8,7 +8,10 @@ takes that link once, within sign-in's `pending_minutes`, and only for the perso
 (another person has that Discord account), `wrong_person` (the link was started by someone other than who is signed in
 now), `unavailable`, or `failed`. The callback is the one cookie-carrying GET that writes: Discord can only return with
 a GET, and its state was made by a same-origin POST for this person alone. `DELETE /api/accounts/{account_id}` unlinks
-one of the person's Discord accounts.
+one of the person's Discord accounts. `POST /api/accounts/discord/{person_id}` is an admin mapping a Discord user id to
+another person of their household, as `people add-account` does (204; 409 `taken` when another person has it; 403
+`admin_only` for a member, whatever the id: a person proves their own account through Discord, nobody else's id is
+proof; a person of another household is 404).
 
 One log line per start, link, refusal and unlink, with person ids and a 12-hex hash of the Discord user id; never a
 token, code, state or handle."""
@@ -29,13 +32,15 @@ from ..signin.identity import sub_prefix
 from ..signin.model import LinkPending
 from ..signin.oidc import pkce
 from ..signin.sessions import Sessions, SessionsUnavailable
-from .models import AccountsResponse, ErrorResponse, LinkedAccount, LinkStartResponse
+from .admin_gate import ADMIN_ONLY, in_household, refused
+from .models import AccountsResponse, DiscordAccountRequest, ErrorResponse, LinkedAccount, LinkStartResponse
 from .person import Person, callback_person
 
 router = APIRouter()
 log = logging.getLogger("ashley.api")
 Outcome = Literal["linked", "cancelled", "taken", "wrong_person", "unavailable", "failed"]
 _AccountId = Annotated[int, Path(ge=1)]
+_PersonId = Annotated[int, Path(ge=1)]
 _DOWN = (PeopleUnavailable, SessionsUnavailable, LinkUnavailable)
 _SIGNED_IN: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "`unauthorized`: no live session"},
@@ -45,7 +50,7 @@ _WRITE: dict[int | str, dict[str, Any]] = {
     **_SIGNED_IN, 403: {"model": ErrorResponse, "description": "`forbidden`: the request came from another site"}}
 
 
-def _error(status: int, code: Literal["not_found", "unavailable"], detail: str) -> JSONResponse:
+def _error(status: int, code: Literal["not_found", "unavailable", "taken"], detail: str) -> JSONResponse:
     return JSONResponse(status_code=status, content=ErrorResponse(code=code, detail=detail).model_dump())
 
 
@@ -134,4 +139,29 @@ async def unlink_account(signed_in: Person, account_id: _AccountId) -> Response:
     if not gone:
         return _error(404, "not_found", "no such account of yours")
     logs.info(log, "link.unlinked", person=person.id, account=account_id, system=SYSTEM)
+    return Response(status_code=204)
+
+
+@router.post("/api/accounts/discord/{person_id}", status_code=204, response_class=Response, responses={
+    **_WRITE, **ADMIN_ONLY,
+    404: {"model": ErrorResponse, "description": "`not_found`: no person of the admin's household has that id"},
+    409: {"model": ErrorResponse, "description": "`taken`: another person has that Discord account; nothing changed"},
+    422: {"model": ErrorResponse, "description": "a person id below 1 or a Discord id that is not 17 to 20 digits gets "
+          "FastAPI's own validation error, which is not this schema"}})
+async def map_discord_account(signed_in: Person, person_id: _PersonId, body: DiscordAccountRequest) -> Response:
+    """204, mapped (already theirs is the same); 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404 `not_found`;
+    409 `taken`; 503 `unavailable`. An admin's, for a person of their own household."""
+    me = signed_in.person
+    if not me.admin:
+        return refused(signed_in, "map_discord")
+    try:
+        if not await in_household(signed_in, person_id):
+            return _error(404, "not_found", "there is no such person")
+        linked = await services.get(Accounts).link(person_id, SYSTEM, body.discord_id, "")
+    except PeopleUnavailable:
+        return _unavailable()
+    if linked == "taken":
+        logs.info(log, "link.refused", reason="taken", person=person_id, by=me.id, discord=sub_prefix(body.discord_id))
+        return _error(409, "taken", "another person has that Discord account")
+    logs.info(log, "link.mapped", person=person_id, by=me.id, system=SYSTEM, discord=sub_prefix(body.discord_id))
     return Response(status_code=204)

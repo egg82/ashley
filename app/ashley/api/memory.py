@@ -12,8 +12,10 @@ that does not exist. Fact text is never logged.
 
 The person's own voiceprints are here too (`decisions.md`, "A voice names the speaker as a hint"): `GET
 /api/memory/voice` lists the signed-in person's prints, and `DELETE /api/memory/voice` forgets all of them, as the
-admin CLI's `voice-forget` does. Only the signed-in person's own: the route takes no id, so nobody's prints but the
-session's are reachable, admin or not. The vector is never sent; a forget logs the household, person and count."""
+admin CLI's `voice-forget` does. `DELETE /api/memory/voice/{person_id}` is the same writer for another person of the
+household: an admin's alone (403 `admin_only` for a member, even for their own id: that is the form above), and a person of
+another household is 404. Prints are only listed for the session's own person. The vector is never sent; a forget logs the
+household, person and count."""
 
 import logging
 from typing import Annotated, Any, Literal
@@ -30,6 +32,7 @@ from ..memory.remember import RememberRefused, RememberUnavailable, remember
 from ..memory.model import Fact, Held, NewFact, Update, Visibility
 from ..people.model import Person as PersonValue
 from ..people.people import People, PeopleUnavailable
+from .admin_gate import ADMIN_ONLY, in_household, refused
 from .models import (CorrectionRequest, ErrorResponse, FactSource, ForgetResponse, MemoryFact, MemoryFactsResponse,
                      MoveRequest, Person as PersonModel, RememberRequest, RememberResponse, ReplacedFact,
                      wire_person)
@@ -39,6 +42,7 @@ from .voice_models import Voiceprint, VoiceForgotten, VoiceprintsResponse
 router = APIRouter()
 log = logging.getLogger("ashley.api")
 _FactId = Annotated[int, Path(ge=1)]
+_PersonId = Annotated[int, Path(ge=1)]
 _NOT_FOUND = "no such fact"
 _DOWN = (MemoryUnavailable, PeopleUnavailable, ConversationsUnavailable)
 _SIGNED_IN: dict[int | str, dict[str, Any]] = {
@@ -228,4 +232,25 @@ async def forget_voiceprints(signed_in: Person) -> VoiceForgotten | JSONResponse
     except VoicesUnavailable:
         return _unavailable()
     logs.info(log, "voice.forgotten", household=person.household_id, person=person.id, deleted=deleted)
+    return VoiceForgotten(deleted=deleted)
+
+
+@router.delete("/api/memory/voice/{person_id}", response_model=VoiceForgotten, responses={
+    **_SIGNED_IN, **ADMIN_ONLY,
+    404: {"model": ErrorResponse, "description": "`not_found`: no person of the admin's household has that id"},
+    422: {"model": ErrorResponse, "description": "a person id below 1 gets FastAPI's own validation error, which is not "
+          "this schema"}})
+async def forget_voiceprints_of(signed_in: Person, person_id: _PersonId) -> VoiceForgotten | JSONResponse:
+    """200 `VoiceForgotten`, how many of that person's prints went (0 when none); 401 `unauthorized`; 403 `admin_only` or
+    `forbidden`; 404 `not_found`; 503 `unavailable`. An admin's, for a person of their own household."""
+    me = signed_in.person
+    if not me.admin:
+        return refused(signed_in, "voice_forget")
+    try:
+        if not await in_household(signed_in, person_id):
+            return _error(404, "not_found", "there is no such person")
+        deleted = await services.get(Voices).forget(person_id)
+    except (VoicesUnavailable, PeopleUnavailable):
+        return _unavailable()
+    logs.info(log, "voice.forgotten", household=me.household_id, person=person_id, by=me.id, deleted=deleted)
     return VoiceForgotten(deleted=deleted)
