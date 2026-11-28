@@ -215,13 +215,13 @@ def test_needs_attention_counts_what_waits_on_the_person_the_printers_that_fault
     world.waiting = [work_item("waiting_on_you"), work_item("running"), work_item("waiting_on_you")]
     world.printing.error = None
     world.printing.rows = (printer("a", "hms"), printer("b"), printer("c", "x", "y"))
-    assert glance(world).needs_attention.model_dump() == {"waiting_on_you": 2, "printer_faults": 2, "house_unreadable": False}
+    assert glance(world).needs_attention.model_dump() == {"waiting_on_you": 2, "printer_faults": 2, "house_unreadable": False, "fixes": []}
 
 
 def test_nothing_waiting_and_no_faults_is_zero_not_unknown(world: World) -> None:
     world.printing.error = None
     world.printing.rows = (printer("a"),)
-    assert glance(world).needs_attention.model_dump() == {"waiting_on_you": 0, "printer_faults": 0, "house_unreadable": False}
+    assert glance(world).needs_attention.model_dump() == {"waiting_on_you": 0, "printer_faults": 0, "house_unreadable": False, "fixes": []}
 
 
 def test_what_cannot_be_read_is_unknown_never_zero_or_false(world: World) -> None:
@@ -229,7 +229,7 @@ def test_what_cannot_be_read_is_unknown_never_zero_or_false(world: World) -> Non
     world.waiting = ErrandsUnavailable("down")
     world.homes.houses.pop(HOME)
     got = glance(world).needs_attention
-    assert got.model_dump() == {"waiting_on_you": None, "printer_faults": None, "house_unreadable": None}
+    assert got.model_dump() == {"waiting_on_you": None, "printer_faults": None, "house_unreadable": None, "fixes": None}
 
 
 @pytest.mark.parametrize("error", [PrintingFailed("unreachable"), PrintingUnavailable("down"), NotConnected()])
@@ -296,7 +296,6 @@ def acts(world: World) -> list[tuple[str, tuple[str, ...]]]:
     return [(a, ids) for _, _, a, ids, _ in world.homes.houses[HOME].done]
 
 
-@pytest.mark.xfail(strict=True, reason="an attention row carries no entity and no fix (#257)")
 def test_an_unlocked_lock_and_an_open_door_cover_come_with_the_one_safe_action_that_clears_them(world: World) -> None:
     with_fixables(world)
     got = world.get("/api/house/glance").json()["needs_attention"]["fixes"]
@@ -304,14 +303,12 @@ def test_an_unlocked_lock_and_an_open_door_cover_come_with_the_one_safe_action_t
                    {"entity_id": "lock.zq_front", "name": "Front door", "problem": "unlocked", "action": "lock.lock"}]
 
 
-@pytest.mark.xfail(strict=True, reason="an attention row carries no entity and no fix (#257)")
 def test_fixes_are_unknown_not_none_when_the_house_cannot_be_read(world: World) -> None:
     world.homes.down = True
     got = world.get("/api/house/glance").json()["needs_attention"]
     assert got["house_unreadable"] is True and got["fixes"] is None
 
 
-@pytest.mark.xfail(strict=True, reason="a person's route presses only lights and scenes (#257)")
 def test_a_tap_on_a_fix_runs_it_as_the_persons_own_press(world: World) -> None:
     with_fixables(world)
     got = world.post(FIX, 2, body={"entity_id": "lock.zq_front", "action": "lock.lock"})
@@ -320,7 +317,6 @@ def test_a_tap_on_a_fix_runs_it_as_the_persons_own_press(world: World) -> None:
     assert world.kiosk.sessions.counted == [2]
 
 
-@pytest.mark.xfail(strict=True, reason="a person's route presses only lights and scenes (#257)")
 @pytest.mark.parametrize("action", ["lock.unlock", "lock.open", "cover.open_cover", "cover.toggle", "light.turn_on", "light.turn_off",
                                     "homeassistant.restart", "lock.lock ", ""])
 def test_unlock_and_open_and_anything_else_are_refused_whatever_the_client_sends_and_nothing_is_done(world: World,
@@ -332,7 +328,6 @@ def test_unlock_and_open_and_anything_else_are_refused_whatever_the_client_sends
     assert got.status_code == 422 and acts(world) == before
 
 
-@pytest.mark.xfail(strict=True, reason="a person's route presses only lights and scenes (#257)")
 def test_a_fix_names_a_thing_of_the_actions_own_domain_in_this_household(world: World) -> None:
     with_fixables(world)
     for body, person in (({"entity_id": "light.zq_hall", "action": "lock.lock"}, 1),
@@ -341,3 +336,30 @@ def test_a_fix_names_a_thing_of_the_actions_own_domain_in_this_household(world: 
         got = world.post(FIX, person, body=body)
         assert got.status_code == 404 and error_of(got).code == "not_found"
     assert acts(world) == []
+
+
+def test_a_fix_needs_a_session_the_same_site_and_the_persons_rate(world: World) -> None:
+    from web_chat_support import JSON
+    with_fixables(world)
+    body = {"entity_id": "lock.zq_front", "action": "lock.lock"}
+    got = world.kiosk.app.post(FIX, json=body, headers=JSON)
+    assert got.status_code == 401 and error_of(got).code == "unauthorized"
+    assert world.post(FIX, headers={"origin": "https://evil.test"}, body=body).status_code == 403
+    world.kiosk.sessions.over = True
+    got = world.post(FIX, body=body)
+    assert got.status_code == 429 and error_of(got).code == "rate_limited"
+    assert acts(world) == []
+
+
+def test_a_fix_on_a_house_that_cannot_be_read_is_503_and_does_nothing(world: World, capsys: pytest.CaptureFixture[str]) -> None:
+    with_fixables(world)
+    body = {"entity_id": "lock.zq_front", "action": "lock.lock"}
+    logs.setup()
+    capsys.readouterr()
+    assert world.post(FIX, 2, body=body).status_code == 200
+    seen = capsys.readouterr()
+    line = next(l for l in (seen.out + seen.err).splitlines() if "event=house.fix" in l)
+    assert "person=2" in line and "action=lock.lock" in line and "outcome=ok" in line and "zq_front" not in line
+    world.homes.down = True
+    assert world.post(FIX, body=body).status_code == 503
+    assert len(acts(world)) == 1

@@ -3,10 +3,11 @@
 allow); `POST /api/house/controls/{name}` presses one by that name alone, carried out by code as a kiosk's press is
 (`channels.kiosk.controls.run`, through `house_do`), so `irreversible.json` and the tool's other checks apply unchanged.
 A press is the person's own act, not hers: it is not an outside action, and the log line names the person. Each press
-counts against the person's rate (`Sessions.allow`). `GET /api/house/glance` is who is home (`channels.kiosk.glance`, with its
-calendar) and
-what needs the person (`house_attention`). `GET /api/house/printers` is the household's printers as their cards show them
-(`house_printers`).
+counts against the person's rate (`Sessions.allow`). `GET /api/house/glance` is who is home and where the others are
+(`channels.kiosk.glance`, with its calendar) and what needs the person (`house_attention`), each lock left unlocked or door
+left open with the one safe action that clears it. `POST /api/house/attention/fix` runs that action on the person's tap,
+locking or closing only (`tools.attention_fix`). `GET /api/house/printers` is the household's printers as their cards show
+them (`house_printers`).
 
 The wire shapes are the kiosk's controls' (`KioskControls`, `KioskControlDone`), so one client part reads either.
 
@@ -23,11 +24,15 @@ from ..channels.kiosk import controls, house_controls
 from ..channels.kiosk.glance import glance
 from ..channels.kiosk.controls import lights_on
 from ..connections.connections import ConnectionsUnavailable
+from ..home_assistant.homes import HomesUnavailable
+from ..home_assistant.house import HouseUnavailable
 from ..connections.kinds import CatalogueUnavailable
 from ..signin.sessions import Sessions, SessionsUnavailable
+from ..tools import attention_fix
+from ..tools.tools import ToolsUnavailable
 from .benches import owner_of
 from .house_attention import attention
-from .house_models import HouseAway, HouseGlance, HousePrinters
+from .house_models import AttentionFixRequest, HouseAway, HouseGlance, HousePrinters
 from .house_printers import printers
 from .kiosk_glance_models import KioskEvent
 from .models import ErrorResponse, KioskControl, KioskControlDone, KioskControls
@@ -101,6 +106,29 @@ async def house_glance(signed_in: Person) -> HouseGlance:
                        needs_attention=await attention(owner_of(signed_in)),
                        calendar=None if isinstance(agenda, str) else [KioskEvent(title=e.title, day=e.day, time=e.at) for e in agenda],
                        calendar_connected=agenda != "not_connected")
+
+
+@router.post("/api/house/attention/fix", response_model=KioskControlDone, responses=_PRESS)
+async def house_attention_fixed(signed_in: Person, body: AttentionFixRequest) -> KioskControlDone | JSONResponse:
+    """200 `KioskControlDone`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`: the household's house has no such thing of
+    the action's domain; 422 FastAPI's validation error, which is how any action but the two safe ones is refused; 429
+    `rate_limited`; 503 `unavailable`."""
+    me = signed_in.person
+    try:
+        allowed = await services.get(Sessions).allow(me.household_id, me.id)
+    except SessionsUnavailable:
+        return _unavailable()
+    if not allowed:
+        logs.info(log, "house.refused", person=me.id, reason="rate")
+        return JSONResponse(status_code=429, content=ErrorResponse(
+            code="rate_limited", detail="too many requests; slow down").model_dump())
+    try:
+        done = await attention_fix.run(me.household_id, me.id, body.entity_id, body.action)
+    except (HomesUnavailable, HouseUnavailable, ToolsUnavailable):
+        return _unavailable()
+    if done is None:
+        return JSONResponse(status_code=404, content=ErrorResponse(code="not_found", detail="no such thing").model_dump())
+    return KioskControlDone(done=done)
 
 
 @router.get("/api/house/printers", response_model=HousePrinters, responses={401: _READ[401]})

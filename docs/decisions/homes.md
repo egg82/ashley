@@ -63,9 +63,14 @@ the entity's own name, and plain strings drop it from Assist.
   the kiosk's `controls.run`, `house_do` and `house_act.run`, so `irreversible.json`, the exclusions and the unknown-thing
   checks apply inside the tool and a body can change nothing. It is the person's own act, so it is not an outside action and the
   `kiosk.control` line names the person; each press counts against the person's rate (`people.md`). Anything beyond lights and
-  scenes still goes through her. `GET /api/house/glance` is who is home (the kiosk's glance) and what needs the person (their
-  waiting-on-you count from `/api/work`, printers reporting a fault, whether the house answers); a part that cannot be read today is
-  null, never zero or false. `GET /api/house/printers` is the household's printers as a printer card reads them, null when they
+  scenes still goes through her. `GET /api/house/glance` is who is home (the kiosk's glance) and where the others are, each by the
+  name the household's own Home Assistant zone has or plain away, never coordinates and with no zone named in the code
+  (`Presence.where`, which `home` derives from; the hallway tablet still shows who is home alone), and what needs the person
+  (their waiting-on-you count from `/api/work`, printers reporting a fault, whether the house answers, and each lock left
+  unlocked or door, garage or gate cover left open with the one action that clears it); a part that cannot be read today is
+  null, never zero or false. `POST /api/house/attention/fix` runs such a fix on the person's tap through `house_do` with no
+  approval step, since it is their own act and the approvals cover what she does; its schema holds only `lock.lock` and
+  `cover.close_cover`, so unlocking and opening are never offered and cannot be asked. `GET /api/house/printers` is the household's printers as a printer card reads them, null when they
   cannot all be read, so a printer missing from them is unknown rather than gone or idle.
 - **She reads the house's state through `house_state`, answered in code** (`house_query` narrows like a map, `house_render` caps it): one
   `GET /api/states` plus the registries per call, nothing cached on a pod. Every list holds every child; an answer over
