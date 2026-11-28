@@ -8,6 +8,7 @@ import { FactRow } from '../../rooms/memory/FactRow';
 import { moment } from '../../rooms/memory/facts';
 import { corrected } from '../../rooms/memory/memory';
 import { Forget } from '../../rooms/memory/VoiceTab';
+import { Enrol } from './Enrol';
 import { personView, printsOldestFirst } from './personView';
 import type { PersonSource } from './sources';
 
@@ -58,18 +59,22 @@ export function PersonPrints({ source }: { source: PersonSource }) {
   const prints: readonly Voiceprint[] | null | undefined = source.prints.value;
   if (prints === undefined) return <p class="meta">Reading her voiceprints…</p>;
   if (prints === null) return <Unknown what="your voiceprints" source={source} />;
-  if (!prints.length) return <p class="meta">She doesn't know your voice.</p>;
   return (
     <>
-      <div class="rows">
-        {printsOldestFirst(prints).map((p, i) => (
-          <div class="fact rem" data-kind="plan" key={i}>
-            <span class="rem-when">{moment(p.enrolled_at)}</span>
-            <span class="rem-what">Taken on {p.device}</span>
-          </div>
-        ))}
+      {prints.length === 0 ? <p class="meta">She doesn't know your voice.</p> : (
+        <div class="rows">
+          {printsOldestFirst(prints).map((p, i) => (
+            <div class="fact rem" data-kind="plan" key={i}>
+              <span class="rem-when">{moment(p.enrolled_at)}</span>
+              <span class="rem-what">Taken on {p.device}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <div class="voice-acts">
+        <Enrol source={source} />
       </div>
-      <Forget />
+      {prints.length > 0 && <Forget onForgot={source.leaveEnrolment} />}
     </>
   );
 }

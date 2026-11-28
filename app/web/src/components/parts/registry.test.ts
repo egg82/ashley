@@ -26,7 +26,7 @@ const dir = mkdtempSync(join(tmpdir(), 'parts-'));
 const outfile = join(dir, 'parts.mjs');
 await build({
   stdin: {
-    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Person.tsx'; export * from './Fact.tsx';",
+    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Enrol.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx';",
     resolveDir: import.meta.dirname,
     loader: 'ts',
   },
@@ -40,7 +40,7 @@ await build({
 });
 const parts = await import(pathToFileURL(outfile).href);
 
-interface Node { props?: { children?: unknown; [k: string]: unknown } }
+interface Node { type?: unknown; props?: { children?: unknown; [k: string]: unknown } }
 
 function textOf(node: unknown): string {
   if (node == null || typeof node === 'boolean') return '';
@@ -167,7 +167,11 @@ test('a brought-up printer folds to a chip named for it, or for its kind when it
 });
 
 function stubPerson(facts: readonly MemoryFact[] | null | undefined, prints: readonly Voiceprint[] | null | undefined): PersonSource {
-  return { facts: signal(facts), prints: signal(prints), read: async () => undefined, owns: (ref) => ref === '7' };
+  return {
+    facts: signal(facts), prints: signal(prints), read: async () => undefined, owns: (ref) => ref === '7',
+    speakers: signal(undefined), enrolment: signal({ step: 'idle' as const }), pickSpeaker: async () => undefined,
+    enrolOn: async () => undefined, watchEnrolment: async () => undefined, leaveEnrolment: () => undefined,
+  };
 }
 
 const both = (source: PersonSource) => [parts.PersonFacts({ source }), parts.PersonPrints({ source })];
@@ -235,4 +239,30 @@ test('a person card brought up by a turn draws only for the person it names, and
 test('a fact card says the day she learned it the way the rest of the app writes a date', () => {
   assert.match(textOf(parts.FactCard({ source: stubFacts([FACT]), factId: '7' })), /Nov 2(?!\d)/);
   assert.equal(parts.learnedOn('2025-03-09T12:00:00Z', new Date('2026-11-27T12:00:00Z')), 'Mar 9, 2025');
+});
+
+test('after forgetting, the voice section has no prints, no forget control, and offers to enrol again', () => {
+  const source = stubPerson([], [{ device: 'Kitchen', enrolled_at: '2026-11-27T10:00:00Z' }]);
+  const before = parts.PersonPrints({ source });
+  assert.match(textOf(before), /Taken on\s+Kitchen/);
+  assert.equal(find(before, (n) => n.type === parts.Forget).length, 1);
+  (source.prints as ReturnType<typeof signal<readonly Voiceprint[]>>).value = [];
+  const after = parts.PersonPrints({ source });
+  assert.match(textOf(after), /doesn't know your voice/);
+  assert.doesNotMatch(textOf(after), /Taken on/);
+  assert.equal(find(after, (n) => n.type === parts.Forget).length, 0);
+  assert.equal(find(after, (n) => n.type === parts.Enrol).length, 1);
+});
+
+test('the speaker picker offers each speaker it is given as a button, and picking one enrols on that speaker', () => {
+  const picked: number[] = [];
+  const source = { ...stubPerson([], []), enrolOn: async (d: { id: number }) => void picked.push(d.id) } as unknown as PersonSource;
+  (source.speakers as ReturnType<typeof signal<unknown>>).value = [
+    { id: 1, name: 'Kitchen speaker', place: 'kitchen', form: 'satellite' },
+    { id: 4, name: 'Hall speaker', place: '', form: 'satellite' },
+  ];
+  const buttons = find(parts.Picker({ source }), (n) => String(n.props?.class).includes('enrol-speaker'));
+  assert.deepEqual(buttons.map((b) => textOf(b)), ['Kitchen speaker (kitchen)', 'Hall speaker']);
+  (buttons[1]!.props as unknown as { onClick: () => void }).onClick();
+  assert.deepEqual(picked, [4]);
 });

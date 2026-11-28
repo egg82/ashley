@@ -8,3 +8,9 @@
 .person-card .fact.row { grid-template-columns: 22px minmax(0, 1fr) auto; }
 .person-card .fact.row > .meta { grid-column: 2 / -1; white-space: normal; }
 .person-card .fact.rem { grid-template-columns: auto minmax(0, 1fr); }
+/* enrolling on a speaker: the picker's buttons wrap, what to do and the result sit in the card's own voice */
+.person-card .voice-acts { flex-wrap: wrap; margin-top: 0; }
+.enrol-pick, .enrol-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.enrol-speaker { white-space: normal; height: auto; min-height: 26px; padding-block: 4px; text-align: left; }
+.enrol-say { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; }
+.enrol-say.err b { color: var(--text); }
