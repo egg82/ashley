@@ -9,7 +9,8 @@ and the text she and the person read: the headline of a change whose tool has no
 carries receipts into her history (`history_*`), what a tap on Agree stores as the person's turn (`agreed_turn`), and
 the words her history gives each agreed call's outcome (`agreed_ran`, `agreed_failed`, `not_run`) in the line for an
 agreeing turn (`history_agreed`, `history_agreed_interrupted`), and the words for the choice rows shown beside her reply
-on a bench (`history_facts`)."""
+on a bench (`history_facts`), and the person's no to what was held (`decline_description`, and `declined`, what she reads
+once it is dropped)."""
 
 import json
 from collections.abc import Mapping
@@ -26,7 +27,7 @@ _TEXTS = ("held", "needs_private", "too_long", "too_many", "agreeing_tainted", "
           "unavailable",
           "carry_out_description", "unlabelled", "done_label", "held_label", "history_line", "history_done", "history_held", "unknown_recipient",
           "no_words", "not_junk", "why_held", "why_ran", "agreed_turn", "agreed_ran", "agreed_failed", "history_agreed",
-          "history_agreed_interrupted", "history_facts")
+          "history_agreed_interrupted", "history_facts", "decline_description", "declined")
 
 
 @dataclass(frozen=True)
@@ -66,6 +67,8 @@ class OutsideConfig:
     history_agreed: str
     history_agreed_interrupted: str
     history_facts: str
+    decline_description: str
+    declined: str
 
 
 def load() -> OutsideConfig:

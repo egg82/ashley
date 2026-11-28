@@ -15,6 +15,14 @@ from .tools import Tools
 log = logging.getLogger("ashley.tools")
 
 
+def specs(config: OutsideConfig) -> tuple[ToolSpec, ...]:
+    """`carry_out` and `decline`: the person's yes and no to what was held. Neither takes arguments, so neither can
+    reach anything but the proposal the person was shown."""
+    empty: dict[str, object] = {"type": "object", "properties": {}}
+    return (ToolSpec("carry_out", config.carry_out_description, empty, outside=False, agrees=True),
+            ToolSpec("decline", config.decline_description, empty, outside=False, agrees=True))
+
+
 @dataclass(frozen=True)
 class Ran:
     held: HeldCall

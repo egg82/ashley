@@ -33,5 +33,7 @@
   "agreed_ran": "done",
   "agreed_failed": "did not work",
   "history_agreed": "[Shown beside their message by the app, not said by you] Carried out, as they agreed: {items}",
+  "decline_description": "Drop the changes that were held for the person's OK, so none of them is ever made. Call it only when the person's latest message says no to what was waiting. It takes no arguments and runs nothing.",
+  "declined": "Dropped: nothing that was waiting for their OK was done, and none of it can be agreed to now.",
   "history_agreed_interrupted": "[Shown beside their message by the app, not said by you] Carrying out what they agreed to was interrupted, so it may or may not have been done."
 }
