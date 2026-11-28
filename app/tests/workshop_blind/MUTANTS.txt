@@ -19,4 +19,6 @@ Held pieces (screen_blind/test_sb_held.py), each appended by hand to `decide.py`
 held-skips-remove                  her Remove of a held piece not refused `held`                    RED
 held-skips-archive                 her Archive of a held piece not refused `held`                   RED
 undo-held-check-off                her Undo that moves, holds or releases a held piece accepted      RED
-Not planted: Add or removal renumbering held pieces (the slot routine is in code the suite writer may not read); the row lock (a race cannot be forced red reliably).
+withdrawn-renumbers-all            a removal renumbers every piece, held ones too (`pins.withdrawn`)   RED
+inserted-renumbers-all             an insert renumbers every piece, held ones too (`pins.inserted`)    RED
+The two above were planted by the orchestrator, who may read `pins.py`. Not planted: the row lock (a race cannot be forced red reliably).
