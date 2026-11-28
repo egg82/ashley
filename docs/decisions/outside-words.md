@@ -278,6 +278,14 @@ and the summaries code wrote. So a "yes, do it" or a "what's waiting?" in anothe
 something to name. A person keeps one held proposal at a time (`OUTSIDE` is person-scoped), so neither tool takes an id:
 there is never a choice for the model to get wrong.
 
+**On a shared device, the voice that was asked may answer.** Where the reply does not reach one person alone (a
+satellite, the tablet), `carry_out` and `decline` are offered when the voice match names the proposal's person
+(`Inbound.heard_as`, read by `ashley.channels.standing.heard` on a person's own untainted message), and never when it
+names no one or someone else. Nothing is held there: a change still needs a private conversation to be asked for. What
+she says on that device names nothing private: her prompt's waiting lines are the held calls' labels, and what
+`carry_out` returns to her is each call's label and whether it ran, never its summary or result, as a done receipt shows
+on a shared device. Inert until voice identification sets `heard_as`.
+
 **Saying no is `decline`**, offered with `carry_out` under the same conditions and with no arguments. It `take`s the
 proposal as `carry_out` does and runs nothing, so a later yes finds nothing to carry out, and logs `outside.declined`
 (conversation, turn, proposal, calls). It writes no other record: a tap has no refusal of its own to share one with, and

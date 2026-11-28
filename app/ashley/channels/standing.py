@@ -19,6 +19,15 @@ def of(inbound: Inbound) -> Standing | None:
                     inbound.cause if inbound.unprompted else None)
 
 
+def heard(inbound: Inbound) -> int | None:
+    """The person a voice match names on a person's own, untainted message whose reply does not reach one person alone
+    (a satellite, the tablet): they may agree to or decline what was held for them. None otherwise, and whenever the
+    match decided no one."""
+    if inbound.author != "person" or inbound.taint is not None or owner_alone(inbound):
+        return None
+    return inbound.heard_as
+
+
 def trusting(inbound: Inbound, source: Tools) -> Tools:
     """`source` behind the setting of the person the turn is for (`tools.trusting.Trusting`) on a turn no person's message
     started (`Inbound.unprompted`) that names them; as it is on any other. A person's own message is their yes, so what

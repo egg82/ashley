@@ -74,16 +74,18 @@ class _Cleared:
 class Outside(Tools):
     def __init__(self, source: Tools, standing: Standing | None, turn: tuple[int, int] | None,
                  steps: Tainting | None = None, tainted: str | None = None,
-                 config: OutsideConfig | None = None, words: Words | None = None) -> None:
+                 config: OutsideConfig | None = None, words: Words | None = None, heard: int | None = None) -> None:
         """`turn` is the conversation and the person turn being answered; `tainted` what tainted the turn already (its
         origin, or the tool a resumed checkpoint names); `words` reads what the person said, which the action judge
-        judges a call by (`channels.judge_words`): a turn with none holds every judged call. Without a `standing` and a
+        judges a call by (`channels.judge_words`): a turn with none holds every judged call. `heard` is the person a voice match
+        named on a shared device (`channels.standing.heard`), who may agree to or decline what was held for them. Without a `standing` and a
         `turn` nothing is held: a change after the taint is refused, as in a shared room."""
         self._source, self._standing, self._turn = source, standing, turn
         self._steps: Tainting = steps or _Untracked()
         self._saved: Judged = _Untracked()
         self._tainted = tainted
         self._words = words
+        self._heard = heard
         self._config = config or outside_config.load()
         self._specs: dict[str, ToolSpec] | None = None
         self._held = 0
@@ -277,12 +279,21 @@ class Outside(Tools):
         if unrecorded is not None:
             self._unrecorded.append(unrecorded)
 
-    async def _can_carry(self) -> bool:
+    def _private(self) -> bool:
         st = self._standing
-        if st is None or self._turn is None or not (st.agreeing and st.private):
+        return st is not None and st.agreeing and st.private
+
+    def _agreer(self) -> int | None:
+        """Who this turn may agree for: the speaker the channel names when the reply reaches them alone, else the person
+        a voice match heard on a shared device; None for neither."""
+        return self._standing.speaker_id if self._standing is not None and self._private() else self._heard
+
+    async def _can_carry(self) -> bool:
+        who = self._agreer()
+        if who is None or self._turn is None:
             return False
         try:
-            found = await services.get(Proposals).pending(st.speaker_id, self._turn[0], OUTSIDE)
+            found = await services.get(Proposals).pending(who, self._turn[0], OUTSIDE)
         except ProposalsUnavailable:
             return False
         return found is not None and refusal(found, self._turn[1], datetime.now(UTC), self._config.proposal_ttl_s) is None
@@ -321,7 +332,8 @@ class Outside(Tools):
         taken = await self._taken(call)
         if isinstance(taken, ToolResult):
             return taken
-        got = outside_carry.result(call.id, await self._run_each(call.id, taken.payload.calls), self._config)
+        ran = await self._run_each(call.id, taken.payload.calls)
+        got = outside_carry.result(call.id, ran, self._config, self._private())
         return await self._recorded(call.name, got, got.outside is True)
 
     async def _decline(self, call: ToolCall) -> ToolResult:
@@ -335,15 +347,16 @@ class Outside(Tools):
 
     async def _taken(self, call: ToolCall) -> Proposal[HeldCalls] | ToolResult:
         """The pending held proposal, consumed by this untainted turn that may agree; else the result saying why not."""
-        st, turn = self._standing, self._turn
-        if st is None or turn is None:
+        turn = self._turn
+        if turn is None or (self._standing is None and self._heard is None):
             return ToolResult(call.id, f"no tool named {call.name}", True)
         if self._tainted is not None:
             return self._refused(call, "agreeing_tainted", self._config.agreeing_tainted)
-        if not (st.agreeing and st.private):
+        who = self._agreer()
+        if who is None:
             return ToolResult(call.id, f"no tool named {call.name}", True)
         try:
-            return await services.get(Proposals).take(st.speaker_id, turn[0], OUTSIDE, turn[1], self._config.proposal_ttl_s)
+            return await services.get(Proposals).take(who, turn[0], OUTSIDE, turn[1], self._config.proposal_ttl_s)
         except ProposalRefused:
             return ToolResult(call.id, self._config.nothing_to_carry_out, True)
         except ProposalsUnavailable:

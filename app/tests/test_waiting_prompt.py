@@ -2,6 +2,7 @@
 theirs, as code wrote it, read only when `carry_out` is offered; nothing otherwise."""
 
 import asyncio
+from collections.abc import Generator
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
@@ -63,7 +64,7 @@ OFFERED = Catalogue((ToolSpec(CARRY_OUT, "d", {}, outside=False, agrees=True),),
 
 
 @pytest.fixture
-def listed() -> Listed:
+def listed() -> Generator[Listed]:
     store = Listed(HELD, HOUSE, OTHER_HOUSEHOLD)
     services.register(Proposals, store)
     yield store
@@ -90,3 +91,17 @@ def test_the_prompt_carries_each_line_in_the_moment_layer_and_none_when_empty() 
     assert facts.WAITING.format(name="Alana") in text
     assert facts.WAITING_LINE not in moment(CONTEXT)
     assert "porch" not in system("chat", replace(CONTEXT, waiting=("Turn on the porch light",)))["default"].stable
+
+
+def test_on_a_shared_device_the_lines_name_each_call_by_its_label_and_never_its_summary() -> None:
+    labelled = Proposal(1, ALANA.id, 3, 10, NOW, HeldCalls((HeldCall("lamp", {}, "Turn on the porch light", "", "Switch a light"),
+                                                           HeldCall("mail_send", {}, "Send the reply to Sam"))), 24)
+    services.register(Proposals, Listed(labelled))
+    try:
+        satellite = Inbound(1, "device:3", "what's waiting", "command", "spoken", "household", None, True, "kitchen",
+                            "voice", heard_as=ALANA.id, taint=None)
+        got = asyncio.run(waiting.lines(satellite, WHO, OFFERED))
+    finally:
+        services.unregister(Proposals)
+    assert got == ("Switch a light; Made a change",)
+    assert "porch" not in got[0] and "Sam" not in got[0]

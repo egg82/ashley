@@ -44,15 +44,20 @@ async def run_each(source: Tools, offered: Mapping[str, ToolSpec], call_id: str,
     return done
 
 
-def result(call_id: str, ran: list[Ran], config: OutsideConfig) -> ToolResult:
+def result(call_id: str, ran: list[Ran], config: OutsideConfig, private: bool = True) -> ToolResult:
     """What she reads of the calls that ran: one line each, its summary and what it returned; `outside` true when any
-    result taints."""
+    result taints. Where the reply is not the person's alone (a shared device), each is its label and how it went, as
+    a done receipt shows there, since she may say it aloud."""
     lines: list[str] = []
     tainting = False
     for i, r in enumerate(ran, 1):
+        named = r.held.summary if private else r.held.label or config.unlabelled
         if r.got is None or r.spec is None:
-            lines.append(f"{i}. {r.held.summary}: {config.not_run}")
+            lines.append(f"{i}. {named}: {config.not_run}")
             continue
         tainting = tainting or (r.spec.outside if r.got.outside is None else r.got.outside)
-        lines.append(f"{i}. {r.held.summary}: {'error: ' if r.got.is_error else ''}{r.got.content}")
+        if not private:
+            lines.append(f"{i}. {named}: {config.agreed_failed if r.got.is_error else config.agreed_ran}")
+            continue
+        lines.append(f"{i}. {named}: {'error: ' if r.got.is_error else ''}{r.got.content}")
     return ToolResult(call_id, "\n".join(lines), outside=tainting)
