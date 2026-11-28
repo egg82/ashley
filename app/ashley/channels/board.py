@@ -29,13 +29,15 @@ class BoardUnavailable(Exception):
 @dataclass(frozen=True)
 class Pending:
     """A proposal still waiting for the person's OK: `summary` is written by code from its payload, `tap` whether
-    Agree can be a tap (held calls), `conversation_id` where it was made."""
+    Agree can be a tap (held calls), `conversation_id` where it was made, and `headlines` the held calls' labels, which name
+    nothing private (`Receipt.headline`)."""
 
     id: int
     summary: str
     proposed_at: datetime
     conversation_id: int
     tap: bool
+    headlines: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -90,6 +92,14 @@ def summary(payload: Payload) -> str:
             return payload.reminder.brief
 
 
+def headlines(payload: Payload) -> tuple[str, ...]:
+    """Each held call's label, as its receipt is headed; nothing for any other kind."""
+    if not isinstance(payload, HeldCalls):
+        return ()
+    unlabelled = outside_config.load().unlabelled
+    return tuple(c.label or unlabelled for c in payload.calls)
+
+
 def ttl_s(payload: Payload) -> float:
     """How long a proposal of this kind can still be agreed to: the limit of the tool that proposed it."""
     if isinstance(payload, HeldCalls):
@@ -106,7 +116,8 @@ async def pending(household_id: int, person_id: int) -> tuple[Pending, ...]:
         found = await services.get(Proposals).of(person_id)
     except ProposalsUnavailable as e:
         raise BoardUnavailable("proposals unavailable") from e
-    return tuple(Pending(p.id, summary(p.payload), p.proposed_at, p.conversation_id, isinstance(p.payload, HeldCalls))
+    return tuple(Pending(p.id, summary(p.payload), p.proposed_at, p.conversation_id, isinstance(p.payload, HeldCalls),
+                         headlines(p.payload))
                  for p in found
                  if p.id is not None and p.household_id == household_id
                  and refusal(p, p.turn_id + 1, now, ttl_s(p.payload)) is None)
