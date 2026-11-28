@@ -50,7 +50,7 @@ ALLOWED: dict[str, set[str]] = {
     "text": {"logs"},
     "web": {"logs"},
     "evals": {"channels", "connections", "criteria", "db", "herdr", "home_assistant", "inference", "logs", "memory",
-              "people", "persona", "services", "settings", "tools", "watches", "wiring"},
+              "people", "persona", "services", "settings", "tools", "watches", "wiring", "workshop"},
     "memory": {"conversations", "db", "hearing", "inference", "logs", "people", "services", "text"},
     "main": {"api", "db", "logs", "services", "settings", "web", "wiring", "wiring_singletons"},
     "people": {"db", "logs", "services", "settings"},
