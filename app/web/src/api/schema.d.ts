@@ -6981,13 +6981,18 @@ export interface components {
          * ScreenFeed
          * @description The feed this screen shows: the camera's `camera_title`, the seconds it stays (`remaining_s`, after which the page
          *     takes it down), and what the page's connection needs (`ice_servers`, and `data_channel`, the channel its offer
-         *     carries when it is not null). An empty `ice_servers` means the service gave none.
+         *     carries when it is not null). An empty `ice_servers` means the service gave none. `cause` is what raised it, the
+         *     detector's class or `asked` when she put it up, and `at` when; both are null for a feed shown before they were kept.
          */
         ScreenFeed: {
             /** Camera Title */
             camera_title: string;
             /** Remaining S */
             remaining_s: number;
+            /** Cause */
+            cause: string | null;
+            /** At */
+            at: string | null;
             /** Ice Servers */
             ice_servers: components["schemas"]["FeedIceServer"][];
             /** Data Channel */
