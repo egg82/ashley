@@ -43,7 +43,7 @@ test('an accepted drop opens its bench with the file on it and sends the words t
   assert.equal(dropped.value.said, null);
 });
 
-test('a refused drop puts its new bench away and says why', { todo: 'the bench is left behind' }, async () => {
+test('a refused drop puts its new bench away and says why', async () => {
   g.upload = [{ ok: false, why: 'too_large' }];
   assert.equal(await dropOnBench('web', [cat]), null);
   assert.deepEqual(g.calls.closed, [7]);
@@ -52,9 +52,16 @@ test('a refused drop puts its new bench away and says why', { todo: 'the bench i
   assert.equal(dropped.value.bench, null);
 });
 
-test('when the new bench cannot be put away, she says it is still there', { todo: 'the bench is left behind' }, async () => {
+test('when the new bench cannot be put away, she says it is still there', async () => {
   g.upload = [{ ok: false, why: 'unsupported' }];
   g.calls.closeFails = true;
   assert.equal(await dropOnBench('web', [cat]), null);
   assert.match(dropped.value.said ?? '', /still there/);
+});
+
+test('a bench that took anything is not put away', async () => {
+  g.upload = [{ ok: true, piece: null }, { ok: false, why: 'too_large' }];
+  assert.equal(await dropOnBench('web', [cat, cat]), null);
+  assert.deepEqual(g.calls.closed, []);
+  assert.equal(dropped.value.bench, 7);
 });
