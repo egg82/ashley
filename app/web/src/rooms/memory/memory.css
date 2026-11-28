@@ -71,3 +71,5 @@
 .voice-sure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .voice-sure > .meta { flex: 1 1 100%; color: #ffd6da; }
 .btn.danger { border-color: var(--red); background: rgba(255,93,108,.2); color: #ffd6da; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 95; padding: 10px 16px; border-radius: 10px; background: var(--ink-1); border: 1px solid var(--line-hi); font-size: 13.5px; max-width: calc(100% - 32px); }
+.toast.forgot { border-color: rgba(255,93,108,.5); }
