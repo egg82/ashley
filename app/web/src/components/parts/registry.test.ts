@@ -231,3 +231,8 @@ test('a person card brought up by a turn draws only for the person it names, and
   assert.equal(parts.drawPart('person', sources, '8'), null);
   assert.equal(parts.chipOf('person', sources, '7'), 'What she knows about you');
 });
+
+test('a fact card says the day she learned it the way the rest of the app writes a date', () => {
+  assert.match(textOf(parts.FactCard({ source: stubFacts([FACT]), factId: '7' })), /Nov 2(?!\d)/);
+  assert.equal(parts.learnedOn('2025-03-09T12:00:00Z', new Date('2026-11-27T12:00:00Z')), 'Mar 9, 2025');
+});
