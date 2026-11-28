@@ -1,6 +1,6 @@
 """`show_card`: she puts a card up beside her words when a person asks to see something, by its kind and the id the
-kind's own read names it by (`receipts.Shown`). Her read tools already bring up what they return (`ToolResult.shown`);
-this is for a thing she knows without reading it again. A `person` card is the speaker's own, always offered, and
+kind's own read names it by (`receipts.Shown`). Her read tools only offer records to cite (`ToolResult.citable`); this is
+the one tool that puts a card up itself, for a thing she knows without reading it again, because her call is the ask. A `person` card is the speaker's own, always offered, and
 refused for anyone else's id; a `printer` is offered only while the household has a printing manager, and its ref is
 checked against that kind's read, so a card never names a thing the household does not have."""
 
@@ -18,8 +18,8 @@ from .tools import Catalogue, Tools
 
 SHOW = "show_card"
 _INSTRUCTIONS = ("When a person asks to see something you can show as a card (what you know about them, a printer), "
-                 "show_card puts it beside your reply. Reading a printer with the printing tools already shows its "
-                 "card, so call show_card only when you have not read it this turn. A person card is the one you are "
+                 "show_card puts it beside your reply. Reading a printer shows its card only when you cite "
+                 "it, so call show_card only when you have not read it this turn. A person card is the one you are "
                  "talking to: its ref is their own person id, and you cannot show anyone else's.")
 
 

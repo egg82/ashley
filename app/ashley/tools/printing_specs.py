@@ -25,7 +25,8 @@ INSTRUCTIONS = ("The printing tools read the household's 3D printing in Bambuddy
                 "Colours are hex. Slots count from 1. A slot's spool_id is the spool the household recorded in it, as "
                 "stock_spools gives it. Humidity is the AMS's own reading; say it as given. You can suggest which spool "
                 "to swap into which slot for a file's needs, but you cannot change a slot or start a print: a person "
-                "does that at the printer.")
+                "does that at the printer. Each printer has a number n; cite the printers your reply is about in `cites` to put "
+                "their cards beside it, and cite none to put none.")
 
 
 def specs(config: PrintingConfig) -> tuple[ToolSpec, ...]:

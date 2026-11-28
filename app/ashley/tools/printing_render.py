@@ -11,10 +11,11 @@ def _set(fields: dict[str, object | None]) -> dict[str, object]:
     return {k: v for k, v in fields.items() if v is not None}
 
 
-def printers(found: Page[Printer]) -> dict[str, object]:
-    rows = [_set({"id": p.id, "name": p.name, "model": p.model, "online": p.online, "state": p.state, "print": p.job,
+def printers(found: Page[Printer], numbers: Sequence[int]) -> dict[str, object]:
+    """`numbers` is each printer's number, which her reply cites to put its card up."""
+    rows = [_set({"n": n, "id": p.id, "name": p.name, "model": p.model, "online": p.online, "state": p.state, "print": p.job,
                   "percent": p.percent, "minutes_left": p.minutes_left, "layer": p.layer, "layers": p.layers,
-                  "problems": [_set({"code": f.code, "text": f.text}) for f in p.faults] or None}) for p in found.rows]
+                  "problems": [_set({"code": f.code, "text": f.text}) for f in p.faults] or None}) for n, p in zip(numbers, found.rows)]
     return {"printers": rows, "cut": found.total > len(rows)}
 
 
@@ -27,8 +28,9 @@ def _unit(u: AmsUnit) -> dict[str, object]:
     return _set({"unit": u.unit, "humidity": u.humidity, "slots": [_slot(s) for s in u.slots]})
 
 
-def ams(found: Page[Printer]) -> dict[str, object]:
-    rows = [{"printer": p.name, "id": p.id, "units": [_unit(u) for u in p.ams]} for p in found.rows]
+def ams(found: Page[Printer], numbers: Sequence[int]) -> dict[str, object]:
+    rows = [{"n": n, "printer": p.name, "id": p.id, "units": [_unit(u) for u in p.ams]}
+            for n, p in zip(numbers, found.rows)]
     return {"printers": rows, "cut": found.total > len(rows)}
 
 
