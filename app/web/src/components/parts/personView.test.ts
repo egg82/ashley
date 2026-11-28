@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { MemoryFact } from '../../api/types';
-import { personView, printsOldestFirst } from './personView.ts';
+import { kindsOf, ofKind, personView, printsOldestFirst } from './personView.ts';
 
 const NOW = Date.parse('2026-11-27T12:00:00Z');
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
@@ -43,4 +43,19 @@ test('voiceprints list oldest first without disturbing the read', () => {
   const read = [{ device: 'Kitchen', enrolled_at: daysAgo(1) }, { device: 'Den', enrolled_at: daysAgo(9) }];
   assert.deepEqual(printsOldestFirst(read).map((p) => p.device), ['Den', 'Kitchen']);
   assert.equal(read[0]?.device, 'Kitchen');
+});
+
+test('a kind keeps only the facts whose kind field is it, in every group; no kind keeps all', () => {
+  const facts = [fact(1, 'plan', 1), fact(2, 'routine', 30), fact(3, 'plan', 30), fact(4, 'plan', 2, true), fact(5, 'home', 2, true)];
+  const view = personView(facts, NOW, 'plan');
+  assert.deepEqual([ids(view.fresh), ids(view.yours), ids(view.household)], [[1], [3], [4]]);
+  const all = personView(facts, NOW, null);
+  assert.equal(all.fresh.length + all.yours.length + all.household.length, facts.length);
+  assert.equal(ofKind(facts, null).length, facts.length);
+});
+
+test('the chips offer only the kinds present, in the room order, each with its count', () => {
+  const facts = [fact(1, 'routine', 1), fact(2, 'preference', 1), fact(3, 'routine', 2)];
+  assert.deepEqual(kindsOf(facts), [{ kind: 'preference', count: 1 }, { kind: 'routine', count: 2 }]);
+  assert.deepEqual(kindsOf([]), []);
 });
