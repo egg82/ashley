@@ -241,3 +241,26 @@ def test_a_house_that_does_not_answer_is_unreadable_and_one_that_is_down_in_the_
 
 def test_the_glance_carries_nothing_but_what_the_model_names(world: World) -> None:
     assert set(world.get("/api/house/glance").json()) == set(HouseGlance.model_fields)
+
+
+# ---- the glance's calendar ------------------------------------------------------------------------------------------
+
+@pytest.mark.xfail(strict=True, reason="the person's glance does not carry the calendar yet")
+def test_the_glance_carries_the_calendar_as_the_kiosk_does(world: World) -> None:
+    from datetime import UTC, datetime
+    from ashley import services
+    from ashley.senses.calendar import Calendar, CalendarEvent
+
+    class Today(Calendar):
+        async def events(self, household_id, start, end):  # type: ignore[no-untyped-def]
+            return (CalendarEvent("Dentist", datetime.now(UTC).astimezone(start.tzinfo).replace(hour=9, minute=30)),)
+
+    seen = glance(world)
+    assert seen.calendar is None and seen.calendar_connected is False
+    services.register(Calendar, Today())
+    try:
+        seen = glance(world)
+    finally:
+        services.unregister(Calendar)
+    assert seen.calendar_connected is True
+    assert [(e.title, e.day, e.time) for e in seen.calendar or []] == [("Dentist", "today", "09:30")]
