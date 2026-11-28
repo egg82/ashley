@@ -7,6 +7,8 @@ import { loadRules, rules } from '../model/benches';
 import { enterTalk, leaveTalk } from '../model/talk';
 import { clearMarks } from '../pieces/marks';
 import { BenchCanvas } from '../canvas/BenchCanvas';
+import { INTERRUPT } from '../canvas/inset';
+import { useOccupied } from '../canvas/useOccupied';
 import type { Locate } from '../canvas/drop';
 import { DropFiles } from './Upload';
 import { whyNot } from '../pieces/why';
@@ -58,6 +60,8 @@ export function BenchView({ id }: { id: number }) {
   const [adding, setAdding] = useState(false);
   const locate = useRef<Locate | null>(null);
   const plate = useRef<HTMLDivElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const interrupt = useOccupied(slot);
   useLayoutEffect(() => growFromCard(plate.current, id), [id]);
   const bench = detail.value?.bench.id === id ? detail.value : null;
   const said = notice.value;
@@ -69,12 +73,14 @@ export function BenchView({ id }: { id: number }) {
           {said && !said.ok && said.why !== 'stale_base' && <p class="ws-notice" role="status">{whyNot(said.why)}</p>}
           <div class="floor">
             <DropFiles bench={id} enabled={bench.bench.closed_at === null} locate={locate}>
-              <BenchCanvas bench={bench} rules={rules.value} adding={adding} doneAdding={() => setAdding(false)} locate={locate} />
+              <BenchCanvas bench={bench} rules={rules.value} adding={adding} doneAdding={() => setAdding(false)} locate={locate} interrupt={interrupt} />
               <Shelf bench={bench} rules={rules.value} />
             </DropFiles>
             <BenchTalk bench={bench} />
             <StageLog bench={bench} />
             <Away bench={bench} />
+            <div class="wb-interrupt" data-interrupt ref={setSlot}
+              style={{ right: `${INTERRUPT.right}px`, bottom: `${INTERRUPT.bottom}px`, width: `min(${INTERRUPT.w}px, calc(100% - ${2 * INTERRUPT.right}px))` }} />
           </div>
         </>
       )}
