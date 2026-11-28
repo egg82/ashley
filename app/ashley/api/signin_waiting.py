@@ -1,9 +1,10 @@
 """The sign-ins waiting to be let in: accounts the provider vouched for that no person has (`ashley.api.signin` refuses
-them and records them). `GET /api/signins/waiting` lists them for any person of the household, most recently tried
-first; `?include_dismissed=true` adds the ones an admin dismissed, for an admin only. Each is named by `signin_id`, the 12-hex
-hash prefix its refusal's log line carries; its sub is never served.
+them and records them). Everything here is an admin's: a refused account's username is shown to an admin only
+(`docs/decisions/people.md`). `GET /api/signins/waiting` lists them, most recently tried first; `?include_dismissed=true`
+adds the ones an admin dismissed. Each is named by `signin_id`, the 12-hex hash prefix its refusal's log line carries; its
+sub is never served.
 
-For an admin only: `POST /api/signins/waiting/{signin_id}/map` maps one to a person of the admin's household, or to a new
+`POST /api/signins/waiting/{signin_id}/map` maps one to a person of the admin's household, or to a new
 person, and answers that `Person`; `PUT /api/signins/waiting/{signin_id}/dismissed` says it is not the household's, or brings
 it back (204). Both call the writers `python -m ashley.people add-account` and `add-person` and `python -m ashley.signin`
 use. An account nobody has waiting under that id, a mapped one or another household's person is 404.
@@ -20,10 +21,9 @@ from fastapi.responses import JSONResponse, Response
 from .. import services
 from ..signin.sessions import SessionsUnavailable
 from ..signin.unmapped import Unmapped
-from .admin_gate import ADMIN_ONLY, Admin, refused
+from .admin_gate import ADMIN_ONLY, Admin
 from .models import ErrorResponse
 from .people_models import Person as WirePerson, wire_person
-from .person import Person
 from .signin_waiting_models import DismissRequest, MapRequest, WaitingResponse, WaitingSignin
 
 router = APIRouter()
@@ -55,11 +55,8 @@ def _gone() -> JSONResponse:
 
 @router.get("/api/signins/waiting", response_model=WaitingResponse, responses={
     **_READ, **ADMIN_ONLY, **_INVALID})
-async def list_waiting(signed_in: Person, include_dismissed: bool = False) -> WaitingResponse | JSONResponse:
-    """200 `WaitingResponse`; 401 `unauthorized`; 403 `admin_only` for `include_dismissed` by a person who is not an
-    admin; 503 `unavailable`."""
-    if include_dismissed and not signed_in.person.admin:
-        return refused(signed_in, "dismissed sign-ins")
+async def list_waiting(signed_in: Admin, include_dismissed: bool = False) -> WaitingResponse | JSONResponse:
+    """200 `WaitingResponse`; 401 `unauthorized`; 403 `admin_only`; 503 `unavailable`."""
     try:
         found = await services.get(Unmapped).waiting(include_dismissed)
     except SessionsUnavailable:

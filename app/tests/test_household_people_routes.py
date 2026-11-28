@@ -49,17 +49,18 @@ def test_post_people_adds_a_person_for_an_admin_and_is_refused_for_a_member(home
     assert people_of(home.url, home.first) == ["Ana", "Ben", "Cy", "Dee"]
 
 
-def test_get_waiting_lists_a_refused_sign_in_by_its_hash_and_hides_the_dismissed_from_members(home: Deployment) -> None:
+def test_get_waiting_lists_a_refused_sign_in_by_its_hash_for_an_admin_only(home: Deployment) -> None:
     waiting = refuse(home.url, "sub-kestrel")
     dismissed = refuse(home.url, "sub-ghost", "ghost")
     scalar(home.url, "UPDATE signin_unmapped SET dismissed_at = now() WHERE external_id = 'sub-ghost' RETURNING 1")
     for client in app_client(home.url, FakeIdp()):
         as_person(client, home.url, home.ben)
+        member = client.get("/api/signins/waiting")
+        assert (member.status_code, member.json()["code"]) == (403, "admin_only") and "kestrel" not in member.text
+        as_person(client, home.url, home.ana)
         listed = client.get("/api/signins/waiting").json()["signins"]
         assert [(w["signin_id"], w["username"], w["dismissed"]) for w in listed] == [(waiting, "kestrel", False)]
         assert "sub-kestrel" not in client.get("/api/signins/waiting").text
-        assert client.get("/api/signins/waiting", params={"include_dismissed": "true"}).status_code == 403
-        as_person(client, home.url, home.ana)
         both = client.get("/api/signins/waiting", params={"include_dismissed": "true"}).json()["signins"]
         assert {(w["signin_id"], w["dismissed"]) for w in both} == {(waiting, False), (dismissed, True)}
 
