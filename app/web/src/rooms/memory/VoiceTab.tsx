@@ -1,32 +1,30 @@
 // The Your voice tab: the voiceprints she holds of the person signed in, each with the device it was enrolled on and
-// when, oldest first, and one control that forgets them all, which asks once more before it acts. Only theirs: no one
+// when, oldest first, and one control that forgets them all, which asks once more, in red, before it acts. Only theirs: no one
 // sees another's. A print is how a voice sounds to her, never a recording.
-import { useState } from 'preact/hooks';
+import { useMemo } from 'preact/hooks';
 import { moment } from './facts';
+import { forgetFlow } from './forgetFlow';
 import { forgetPrints, loadPrints, prints, printsState } from './voice';
 
-export function Forget() {
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const go = async () => {
-    setBusy(true);
+export function Forget({ onForgot }: { onForgot?: () => void }) {
+  const flow = useMemo(() => forgetFlow(async () => {
     const outcome = await forgetPrints();
-    setBusy(false);
-    setFailed(outcome !== 'ok');
-    setAsking(false);
-  };
+    if (outcome === 'ok') onForgot?.();
+    return outcome;
+  }), []);
+  const busy = flow.step.value === 'busy';
   return (
     <div class="voice-acts">
-      {asking ? (
-        <>
-          <button class="btn sm" type="button" disabled={busy} onClick={() => void go()}>Forget it all</button>
-          <button class="btn sm ghost" type="button" disabled={busy} onClick={() => setAsking(false)}>Keep</button>
-        </>
+      {flow.step.value === 'idle' ? (
+        <button class="btn sm ghost" type="button" onClick={flow.ask}>Forget all</button>
       ) : (
-        <button class="btn sm ghost" type="button" onClick={() => setAsking(true)}>Forget my voice</button>
+        <div class="voice-sure" role="group" aria-label="Forget all your voiceprints">
+          <span class="meta">Deletes every print of your voice, on every speaker. This can't be taken back.</span>
+          <button class="btn sm danger" type="button" disabled={busy} onClick={() => void flow.confirm()}>Forget them all</button>
+          <button class="btn sm ghost" type="button" disabled={busy} onClick={flow.keep}>Keep</button>
+        </div>
       )}
-      {failed && <span class="err" role="alert">Couldn't forget it just now. Try again.</span>}
+      {flow.failed.value && <span class="err" role="alert">Couldn't forget it just now. Try again.</span>}
     </div>
   );
 }

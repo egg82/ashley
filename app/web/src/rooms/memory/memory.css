@@ -112,3 +112,7 @@
   .fact.did { grid-template-columns: minmax(0, 1fr) auto; }
   .did-what { grid-area: 2 / 1 / 3 / 3; } .did-summary { grid-area: 3 / 1 / 4 / 3; } .did-why { grid-area: 4 / 1 / 5 / 3; }
 }
+/* forgetting every print: the second step is red, the only colour forgetting has */
+.voice-sure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.voice-sure > .meta { flex: 1 1 100%; color: #ffd6da; }
+.btn.danger { border-color: var(--red); background: rgba(255,93,108,.2); color: #ffd6da; }

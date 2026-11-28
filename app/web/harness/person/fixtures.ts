@@ -1,6 +1,6 @@
 // Made-up facts and voiceprints for the person card harness: a fixture household's, nobody's real ones. Dates are
 // relative to the harness's clock, so what is "new this week" stays so.
-import type { MemoryFact, Voiceprint } from '../../src/api/types';
+import type { ListedDevice, MemoryFact, Voiceprint } from '../../src/api/types';
 
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
@@ -32,4 +32,14 @@ export const FACTS: MemoryFact[] = [
 export const PRINTS: Voiceprint[] = [
   { device: 'Kitchen speaker', enrolled_at: ago(30) },
   { device: 'Hallway tablet with a long device name that wraps', enrolled_at: ago(4) },
+];
+
+const device = (id: number, name: string, place: string, form: ListedDevice['form']): ListedDevice =>
+  ({ id, name, place, form, audience: 'household', medium: 'spoken', takes_controls: false }) as ListedDevice;
+
+export const DEVICES: ListedDevice[] = [
+  device(1, 'Kitchen speaker', 'kitchen', 'satellite'),
+  device(2, 'Living room speaker', 'living room', 'satellite'),
+  device(3, 'Hallway tablet', 'hallway', 'other'),
+  device(4, 'Home Assistant', '', 'house'),
 ];

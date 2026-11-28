@@ -1,7 +1,9 @@
 // What a part reads and does, handed in by the shell that draws it: a shell backs these with its own signals and routes,
 // so the same part serves the kiosk's cookie routes and a person's session alike.
 import type { ReadonlySignal } from '@preact/signals';
-import type { HouseAttention, HousePrinter, KioskControl, MemoryFact, Voiceprint } from '../../api/types';
+import type { HouseAttention, HousePrinter, KioskControl, ListedDevice, MemoryFact, Voiceprint } from '../../api/types';
+
+import type { EnrolState } from './enrolView';
 
 export type ControlState = 'running' | 'done' | 'failed' | 'busy';
 
@@ -36,6 +38,18 @@ export interface PersonSource {
   facts: ReadonlySignal<readonly MemoryFact[] | null | undefined>;
   /** The person's voiceprints, null when they cannot be read, undefined before they are. */
   prints: ReadonlySignal<readonly Voiceprint[] | null | undefined>;
+  /** The speakers the voice can be enrolled on: null when they cannot be read, undefined before they are. */
+  speakers: ReadonlySignal<readonly ListedDevice[] | null | undefined>;
+  /** Where enrolling the person's voice stands, as the server and her prints say. */
+  enrolment: ReadonlySignal<EnrolState>;
+  /** Opens the speaker picker and reads the speakers. */
+  pickSpeaker(): Promise<void>;
+  /** Arms `device` to learn the person's voice from its next wakes. */
+  enrolOn(device: ListedDevice): Promise<void>;
+  /** One look at her prints while a speaker is armed. */
+  watchEnrolment(): Promise<void>;
+  /** Closes the picker or the enrolment's result. */
+  leaveEnrolment(): void;
   /** Reads both again. */
   read(): Promise<void>;
   /** Whether `ref`, the person id a card was brought up with, is the one signed in: a card is never drawn from what

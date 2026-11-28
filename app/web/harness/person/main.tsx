@@ -1,6 +1,7 @@
 // The person card with no server behind it, in a column: `fetch` answers the memory routes from `fixtures.ts` and a
 // correction or a forget changes what the next read says. Query: `facts` ok (default), empty or fail; `voice` ok
-// (default), empty or fail; `w` the column's width in px. Built by `node harness/person/build.mjs <outdir>`, never into
+// (default), empty or fail; `w` the column's width in px; `click` button labels pressed in turn, `;`-separated (`Enrol on a speaker;Kitchen speaker (kitchen)`),
+// so a state can be shot; `devices` ok (default) or fail. Built by `node harness/person/build.mjs <outdir>`, never into
 // the app's bundle.
 import { render } from 'preact';
 import { Person } from '../../src/components/parts/Person';
@@ -12,7 +13,7 @@ import '../../src/shell/shell.css';
 import '../../src/rooms/rooms.css';
 import '../../src/rooms/memory/memory.css';
 import '../../src/components/parts/person.css';
-import { FACTS, PRINTS } from './fixtures';
+import { DEVICES, FACTS, PRINTS } from './fixtures';
 
 const q = new URLSearchParams(location.search);
 let facts = [...FACTS];
@@ -32,6 +33,12 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   if (path === '/api/memory/facts') {
     const how = q.get('facts') ?? 'ok';
     return how === 'fail' ? json({ code: 'unavailable' }, 503) : json({ items: how === 'empty' ? [] : facts });
+  }
+  if (path === '/api/devices') {
+    return q.get('devices') === 'fail' ? json({ code: 'unavailable' }, 503) : json({ devices: DEVICES });
+  }
+  if (path === '/api/memory/voice/enrolments' && method === 'POST') {
+    return json({ device_id: 1, wakes: 3, until: new Date(Date.now() + 180_000).toISOString() }, 201);
   }
   if (path === '/api/memory/voice' && method === 'DELETE') {
     prints = [];
@@ -53,3 +60,9 @@ render(
   </div>,
   document.getElementById('app')!,
 );
+
+// Presses the buttons `click` names, one a beat apart, as a person would.
+const labels = (q.get('click') ?? '').split(';').filter(Boolean);
+labels.forEach((label, i) => setTimeout(() => {
+  [...document.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(label))?.click();
+}, 600 + i * 700));
