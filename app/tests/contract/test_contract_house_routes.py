@@ -277,3 +277,67 @@ def test_the_glance_carries_the_calendar_as_the_kiosk_does(world: World) -> None
         services.unregister(Calendar)
     assert seen.calendar_connected is True
     assert [(e.title, e.day, e.time) for e in seen.calendar or []] == [("Dentist", "today", "09:30")]
+
+
+# ---- an attention row's fix -----------------------------------------------------------------------------------------
+
+FIX = "/api/house/attention/fix"
+
+
+def with_fixables(world: World) -> None:
+    from house_double_support import state
+    world.homes.houses[HOME].things += [
+        state("lock.zq_front", "Front door", "unlocked"), state("lock.zq_back", "Back door", "locked"),
+        state("cover.zq_garage", "Garage", "open", device_class="garage"), state("cover.zq_blind", "Blind", "open", device_class="blind"),
+        state("cover.zq_gate", "Gate", "closed", device_class="gate")]
+
+
+def acts(world: World) -> list[tuple[str, tuple[str, ...]]]:
+    return [(a, ids) for _, _, a, ids, _ in world.homes.houses[HOME].done]
+
+
+@pytest.mark.xfail(strict=True, reason="an attention row carries no entity and no fix (#257)")
+def test_an_unlocked_lock_and_an_open_door_cover_come_with_the_one_safe_action_that_clears_them(world: World) -> None:
+    with_fixables(world)
+    got = world.get("/api/house/glance").json()["needs_attention"]["fixes"]
+    assert got == [{"entity_id": "cover.zq_garage", "name": "Garage", "problem": "open", "action": "cover.close_cover"},
+                   {"entity_id": "lock.zq_front", "name": "Front door", "problem": "unlocked", "action": "lock.lock"}]
+
+
+@pytest.mark.xfail(strict=True, reason="an attention row carries no entity and no fix (#257)")
+def test_fixes_are_unknown_not_none_when_the_house_cannot_be_read(world: World) -> None:
+    world.homes.down = True
+    got = world.get("/api/house/glance").json()["needs_attention"]
+    assert got["house_unreadable"] is True and got["fixes"] is None
+
+
+@pytest.mark.xfail(strict=True, reason="a person's route presses only lights and scenes (#257)")
+def test_a_tap_on_a_fix_runs_it_as_the_persons_own_press(world: World) -> None:
+    with_fixables(world)
+    got = world.post(FIX, 2, body={"entity_id": "lock.zq_front", "action": "lock.lock"})
+    assert got.status_code == 200 and got.json() == {"done": True}
+    assert acts(world) == [("lock.lock", ("lock.zq_front",))]
+    assert world.kiosk.sessions.counted == [2]
+
+
+@pytest.mark.xfail(strict=True, reason="a person's route presses only lights and scenes (#257)")
+@pytest.mark.parametrize("action", ["lock.unlock", "lock.open", "cover.open_cover", "cover.toggle", "light.turn_on", "light.turn_off",
+                                    "homeassistant.restart", "lock.lock ", ""])
+def test_unlock_and_open_and_anything_else_are_refused_whatever_the_client_sends_and_nothing_is_done(world: World,
+                                                                                                    action: str) -> None:
+    with_fixables(world)
+    assert world.post(FIX, body={"entity_id": "lock.zq_back", "action": "lock.lock"}).status_code == 200   # the route is there
+    before = acts(world)
+    got = world.post(FIX, body={"entity_id": "lock.zq_front", "action": action})
+    assert got.status_code == 422 and acts(world) == before
+
+
+@pytest.mark.xfail(strict=True, reason="a person's route presses only lights and scenes (#257)")
+def test_a_fix_names_a_thing_of_the_actions_own_domain_in_this_household(world: World) -> None:
+    with_fixables(world)
+    for body, person in (({"entity_id": "light.zq_hall", "action": "lock.lock"}, 1),
+                         ({"entity_id": "lock.zq_front", "action": "cover.close_cover"}, 1),
+                         ({"entity_id": "lock.zq_front", "action": "lock.lock"}, OTHER.id)):
+        got = world.post(FIX, person, body=body)
+        assert got.status_code == 404 and error_of(got).code == "not_found"
+    assert acts(world) == []
