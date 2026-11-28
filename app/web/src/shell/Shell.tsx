@@ -21,6 +21,7 @@ import { screenCard } from '../camera/card';
 import { Announcement } from '../speech/Announcement';
 import { scrollToAnchor } from './anchor';
 import { Stage } from './Stage';
+import { PocketBar } from './topbar/PocketBar';
 import { Topbar } from './topbar/Topbar';
 
 effect(() => {
@@ -80,6 +81,7 @@ export function Shell() {
       <World />
       {who && target !== 'signin' && <Topbar person={who} />}
       <Stage />
+      {who && target === 'her' && <PocketBar />}
       {who && target !== 'signin' && <FollowHer />}
       {who && target !== 'signin' && <Announcement />}
       {who && target !== 'signin' && <CameraFeed card={screenCard} />}

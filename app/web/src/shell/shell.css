@@ -47,7 +47,15 @@
 @media (max-width: 760px) {
   .topbar { height: 52px; padding: 0 12px; gap: 10px; }
   .room { inset: 52px 0 0 0; }
+  .chat-dock { display: none; } /* on a phone her body docks in the top bar's mark instead (`her/dock.ts` falls back to it) */
 }
+
+/* The Pocket's foot bar (`topbar/PocketBar.tsx`, drawn on a phone only): Find and House under the list, which ends above it. */
+:root { --pocket-bar-h: calc(52px + env(safe-area-inset-bottom, 0px)); }
+.pocket-bar { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; height: var(--pocket-bar-h); box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr;
+  gap: 8px; padding: 4px 12px env(safe-area-inset-bottom, 0px); background: var(--ink-1); border-top: 1px solid var(--line); }
+.pocket-bar .btn { height: 44px; justify-content: center; font-size: 14px; }
+:root:has(.pocket-bar) .room[data-room="her"] { bottom: var(--pocket-bar-h); }
 
 /* new here: she moved the page while the person was busy, so the offer to follow hangs under her mark (`her/moves.ts`) */
 .follow-her { position: fixed; z-index: 95; display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); padding: 6px 6px 6px 12px;
