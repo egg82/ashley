@@ -2,9 +2,11 @@
 // the same ones.
 import type { PartSources } from '../components/parts/registry';
 import { houseAttention, houseControls, houseHome } from './house';
+import { householdFacts } from './facts';
 import { personSource } from './person';
 import { housePrinters } from './printers';
 
 export const PERSON_SOURCES: PartSources = {
-  controls: houseControls, home: houseHome, attention: houseAttention, printer: housePrinters, person: personSource, conversation: () => null,
+  controls: houseControls, home: houseHome, attention: houseAttention, printer: housePrinters, person: personSource, fact: householdFacts,
+  conversation: () => null,
 };

@@ -42,3 +42,10 @@ export interface PersonSource {
    * someone else's turn showed. */
   owns(ref: string): boolean;
 }
+
+export interface FactSource {
+  /** The facts the person may read: null when they cannot be read, undefined before they are. */
+  facts: ReadonlySignal<readonly MemoryFact[] | null | undefined>;
+  /** Keeps the facts read while a card shows one; returns the stop. */
+  watch(): () => void;
+}

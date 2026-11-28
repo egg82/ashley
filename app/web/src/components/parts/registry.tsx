@@ -5,12 +5,13 @@ import type { ComponentChildren } from 'preact';
 import { Attention } from './Attention';
 import { Clock } from './Clock';
 import { Controls } from './Controls';
+import { Fact, factOf } from './Fact';
 import { Home } from './Home';
 import type { PartKind } from './kinds';
 import { Person } from './Person';
 import { Printer } from './Printer';
 import { printerView } from './printerView';
-import type { AttentionSource, ControlsSource, HomeSource, PersonSource, PrinterSource } from './sources';
+import type { AttentionSource, ControlsSource, FactSource, HomeSource, PersonSource, PrinterSource } from './sources';
 
 /** What a shell hands the parts it draws. The conversation is each shell's own surface, so it supplies it. */
 export interface PartSources {
@@ -20,6 +21,8 @@ export interface PartSources {
   printer: PrinterSource;
   /** Only a signed-in person's screens have one; the kiosk draws no person part. */
   person?: PersonSource;
+  /** Only a signed-in person's screens have one; the kiosk draws no fact part. */
+  fact?: FactSource;
   conversation: () => ComponentChildren;
 }
 
@@ -44,6 +47,13 @@ export const PARTS: Record<PartKind, PartType> = {
   person: {
     draw: (s, ref) => (s.person && (ref === undefined || s.person.owns(ref)) ? <Person source={s.person} /> : null),
     chip: () => 'What she knows about you',
+  },
+  fact: {
+    draw: (s, ref) => (s.fact ? <Fact source={s.fact} factId={ref ?? ''} /> : null),
+    chip: (s, ref) => {
+      const text = s.fact ? factOf(s.fact.facts.value, ref)?.text : undefined;
+      return text ? `Remembered · ${text.length > 40 ? `${text.slice(0, 39)}…` : text}` : 'Remembered';
+    },
   },
   conversation: { draw: (s) => s.conversation() },
 };
