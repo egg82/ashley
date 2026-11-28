@@ -197,6 +197,21 @@ def test_the_glance_names_who_is_home_as_the_kiosk_does(world: World) -> None:
     assert glance(world).home is None
 
 
+@pytest.mark.xfail(strict=True, reason="the glance names only who is home (#257)")
+def test_the_glance_says_where_each_away_person_is_by_the_zone_name_alone(world: World) -> None:
+    world.kiosk.presence.at_home = frozenset({1})
+    world.kiosk.presence.elsewhere = {2: ("zone", "School"), 12: ("away", None)}
+    got = world.get("/api/house/glance").json()
+    assert got["away"] == [{"name": "Ella", "place": "School"}, {"name": "Twelve", "place": None}]
+    assert got["home"] == ["Alana"]
+
+
+@pytest.mark.xfail(strict=True, reason="the glance names only who is home (#257)")
+def test_the_glance_has_no_away_list_when_presence_cannot_tell(world: World) -> None:
+    world.kiosk.presence.at_home = None
+    assert world.get("/api/house/glance").json()["away"] is None
+
+
 def test_needs_attention_counts_what_waits_on_the_person_the_printers_that_fault_and_a_readable_house(world: World) -> None:
     world.waiting = [work_item("waiting_on_you"), work_item("running"), work_item("waiting_on_you")]
     world.printing.error = None
