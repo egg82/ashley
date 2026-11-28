@@ -6,6 +6,7 @@
 import { render } from 'preact';
 import { Person } from '../../src/components/parts/Person';
 import { personSource } from '../../src/session/person';
+import { person } from '../../src/session/session';
 import '../../src/shell/motion';
 import '../../src/styles/fonts';
 import '../../src/styles/tokens.css';
@@ -16,6 +17,7 @@ import '../../src/components/parts/person.css';
 import { DEVICES, FACTS, PRINTS } from './fixtures';
 
 const q = new URLSearchParams(location.search);
+person.value = { id: 1, name: 'Maya', is_admin: false } as never;
 let facts = [...FACTS];
 let prints = [...PRINTS];
 
