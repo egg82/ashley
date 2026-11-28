@@ -1,14 +1,16 @@
 """The kinds of action a person may let her just do or have her offer first, as data in `kinds.json` beside this module
-(`decisions.md`, "What she may just do is a person's setting over the floor"). Each kind has a `label` to show and the
+(`decisions.md`, "What she may just do is a setting kept per connection, over the floor"). Each kind has a `label` to show and the
 `calls` it covers: a tool, and when `argument` is given, only a call that gives it (one of `values`, compared in lower
-case, when they are listed). A call belongs to the first kind that covers it. A kind's `default` is what it is for a person
+case, when they are listed). A call belongs to the first kind that covers it. A kind's `ports` are the connection ports
+its calls go through (`connections.model.Port`): its approvals are kept per connection, on one that serves a port of
+it; a kind with none (reminders) goes through no connection, and is kept per person. A kind's `default` is what it is for a person
 who has stored nothing for it: `act` unless the kind says `offer`, which a kind whose changes cannot be taken back says.
 A kind with a `floor` is one the code always offers first whatever is set: `asks`, its tools' tier holds them in every turn
 (`tools/tiers.json`, `ToolSpec.tier`); `irreversible`, `home_assistant/irreversible.json` covers every change it names. A
 test holds each `floor` to the code."""
 
 import json
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -48,16 +50,18 @@ class Kind:
     calls: tuple[Covered, ...]
     floor: Floor | None = None
     default: Value = DEFAULT
+    ports: tuple[str, ...] = ()
 
 
 class TrustRefused(Exception):
     """A choice that is not one a person may store: `unknown_kind`, no such kind; `locked`, `act` for a kind the code
-    always offers first. `kind` is the one it concerns."""
+    always offers first; `not_here`, a kind that is not kept where it was set (a connection's ports do not serve it).
+    `kind` is the one it concerns."""
 
-    def __init__(self, kind: str, reason: Literal["unknown_kind", "locked"]) -> None:
+    def __init__(self, kind: str, reason: Literal["unknown_kind", "locked", "not_here"]) -> None:
         super().__init__(reason)
         self.kind = kind
-        self.reason: Literal["unknown_kind", "locked"] = reason
+        self.reason: Literal["unknown_kind", "locked", "not_here"] = reason
 
 
 @dataclass(frozen=True)
@@ -68,21 +72,30 @@ class Kinds:
         """The first kind that covers a call to `tool` with `arguments`; None when none does."""
         return next((k for k in self.kinds if any(c.covers(tool, arguments) for c in k.calls)), None)
 
+    def kept_by(self, ports: Collection[str] | None) -> tuple[Kind, ...]:
+        """The kinds whose approvals are kept on a connection serving `ports`; with None, the kinds kept per person."""
+        if ports is None:
+            return tuple(k for k in self.kinds if not k.ports)
+        return tuple(k for k in self.kinds if set(k.ports) & set(ports))
+
     def effective(self, stored: Mapping[str, Value]) -> dict[str, Value]:
         """Each kind's value for a person who stored `stored`: `offer` for a kind with a floor whatever they stored,
         else theirs, else the kind's `default`."""
         return {k.kind: "offer" if k.floor is not None else stored.get(k.kind, k.default) for k in self.kinds}
 
-    def checked(self, chosen: Mapping[str, Value]) -> dict[str, Value]:
-        """What to store for a person's whole choice `chosen`: only what differs from what the kind is unset, so a
-        choice set back to it deletes the row. Raises TrustRefused for a kind that is not one, or `act` on a kind with
-        a floor."""
+    def checked(self, chosen: Mapping[str, Value], ports: Collection[str] | None = None) -> dict[str, Value]:
+        """What to store for a whole choice `chosen` kept on a connection serving `ports` (None: a person's own): only
+        what differs from what the kind is unset, so a choice set back to it deletes the row. Raises TrustRefused for a
+        kind that is not one or is not kept there, or `act` on a kind with a floor."""
         by_name = {k.kind: k for k in self.kinds}
+        here = {k.kind for k in self.kept_by(ports)}
         kept: dict[str, Value] = {}
         for name, value in chosen.items():
             kind = by_name.get(name)
             if kind is None:
                 raise TrustRefused(name, "unknown_kind")
+            if name not in here:
+                raise TrustRefused(name, "not_here")
             if kind.floor is not None:
                 if value != "offer":
                     raise TrustRefused(name, "locked")
@@ -125,7 +138,7 @@ def _listed(value: object) -> list[object]:
 
 def _kind(raw: object) -> Kind:
     got = _obj(raw)
-    allowed = {"kind", "label", "calls", "floor", "default"}
+    allowed = {"kind", "label", "calls", "floor", "default", "ports"}
     if got is None or set(got) - allowed or not {"kind", "label", "calls"} <= set(got):
         raise ValueError("a kind has kind, label, calls and optionally floor or default")
     kind, label, floor, default = got["kind"], got["label"], got.get("floor"), got.get("default", DEFAULT)
@@ -140,7 +153,10 @@ def _kind(raw: object) -> Kind:
     unset: Value | None = next((v for v in _VALUES if v == default), None)
     if unset is None or (floor is not None and "default" in got):
         raise ValueError(f"{kind}'s default is act or offer, on a kind with no floor")
-    return Kind(kind, label, calls, named, unset)
+    ports = tuple(_listed(got.get("ports", [])))
+    if not all(isinstance(p, str) and p for p in ports):
+        raise ValueError(f"{kind}'s ports are names of ports")
+    return Kind(kind, label, calls, named, unset, tuple(str(p) for p in ports))
 
 
 def _covered(raw: object) -> Covered:

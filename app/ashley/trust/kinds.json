@@ -1,14 +1,14 @@
 {
   "kinds": [
     {"kind": "house_removals", "label": "Delete or remove things from the house's setup",
-     "calls": [{"tool": "house_change", "argument": "op", "values": ["delete"]}], "floor": "irreversible"},
-    {"kind": "house_setup", "label": "Change how the house is set up", "calls": [{"tool": "house_change"}]},
+     "calls": [{"tool": "house_change", "argument": "op", "values": ["delete"]}], "ports": ["automations"], "floor": "irreversible"},
+    {"kind": "house_setup", "label": "Change how the house is set up", "calls": [{"tool": "house_change"}], "ports": ["automations"]},
     {"kind": "reminders", "label": "Set, change or cancel reminders",
      "calls": [{"tool": "remind"}, {"tool": "change_reminder"}, {"tool": "cancel_reminder"}]},
-    {"kind": "lists", "label": "Edit to-do lists", "calls": [{"tool": "todo_change"}]},
-    {"kind": "messages", "label": "Send email", "calls": [{"tool": "mail_send"}], "default": "offer"},
+    {"kind": "lists", "label": "Edit to-do lists", "calls": [{"tool": "todo_change"}], "ports": ["todo"]},
+    {"kind": "messages", "label": "Send email", "calls": [{"tool": "mail_send"}], "ports": ["mail"], "default": "offer"},
     {"kind": "money", "label": "Categorise or note transactions",
-     "calls": [{"tool": "money_categorise"}, {"tool": "money_note"}], "floor": "asks"},
-    {"kind": "printing", "label": "Queue prints", "calls": [{"tool": "printing_queue"}]}
+     "calls": [{"tool": "money_categorise"}, {"tool": "money_note"}], "ports": ["ledger"], "floor": "asks"},
+    {"kind": "printing", "label": "Queue prints", "calls": [{"tool": "printing_queue"}], "ports": ["printing"]}
   ]
 }

@@ -29,6 +29,10 @@ class Todos(Service):
         """Apply `change` to the list `list_id` of the connection that holds it. Raises NoSuchList, NotConnected,
         TodosUnavailable, TodosFailed. Logs `todo.change` with the op, source and duration_ms, never an item."""
 
+    async def holding(self, household_id: int, list_id: str) -> int | None:
+        """The id of the connection that holds the list `list_id`; None when none does. Raises TodosUnavailable."""
+        return None
+
 
 class NullTodos(Todos):
     """No household has a to-do source."""

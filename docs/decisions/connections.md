@@ -393,9 +393,9 @@ Ledger's shape (above). Reads came first; the two writes are below.
   (`ashley.tools.printing_queue.PrintQueueTools`) over `Printing.queue` is not a read and is offered where the reply
   reaches a named person alone. A person asking for it is their yes, and it queues. A turn that has read outside words
   holds it as the person's proposal without asking the action judge, sent to Bambuddy only through `carry_out` in their
-  later turn or the Agree tap. A turn nobody asked for goes by the person's `printing` kind ("What she may just do is a
-  person's setting over the floor"), `act` unset. Fits into: Proposals, Outside and the trust seam, with no store or
-  confirm tool of its own.
+  later turn or the Agree tap. A turn nobody asked for goes by the `printing` approvals of the connection it queues through ("What she may just do is a
+  setting kept per connection, over the floor"), `act` unset. Fits into: Proposals, Outside and the trust seam, with no
+  store or confirm tool of its own.
   - **Cancel is `printing_cancel`** (`Printing.cancel`, Bambuddy's `POST /api/v1/queue/:id/cancel`), a `judged` change:
     Bambuddy cancels only an entry still `pending` and answers 400 otherwise, 404 for one it does not have; both are
     `gone`. A queued print's result carries `print_cancel` of its entry, so one queued on her own shows Cancel on the

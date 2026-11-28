@@ -123,6 +123,16 @@ class MailTools(Tools):
         except MailFailed as e:
             return bench_results.failed(call, started, e.reason, _HINTS[e.reason])
 
+    async def connection(self, call: ToolCall) -> int | None:
+        """The connection of the mailbox a change names; None for a read, and for a mailbox the turn may not change, which
+        fails when it runs. Raises ToolsUnavailable when connections cannot be read."""
+        if call.name not in _CHANGES:
+            return None
+        try:
+            return (await self._chosen(call.arguments, True)).connection.id
+        except BadArguments:
+            return None
+
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         """A send's recipients checked (`mail_vet`), and its view as the judge sees it; None for any other call, and for
         a send that cannot be read or has no mailbox it may use, which fails when it runs. A move to spam or trash is

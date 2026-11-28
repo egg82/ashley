@@ -2,6 +2,7 @@
 // and the actions on it. Removing opens its own confirmation in place of the actions.
 import type { ComponentChildren } from 'preact';
 import type { ConnectionKindInfo, HouseholdConnection } from '../../../api/types';
+import { AsksFirst } from '../../household/AsksFirst';
 import { move } from '../connections';
 import { openRename } from '../picking';
 import { accounts } from '../proton';
@@ -79,6 +80,7 @@ export function ManagePanel({ c, kind }: { c: HouseholdConnection; kind: Connect
         <Access c={c} />
         {c.resources.length > 0 && <Item term="Mailboxes"><Resources c={c} /></Item>}
       </dl>
+      <AsksFirst connection={c.id} heading="Asks first" />
       {kind.has_settings && (!c.personal || !kind.holders.includes('household')) && (
         <section class="rr-settings" aria-label="Settings">
           <h3 class="label">Settings</h3>

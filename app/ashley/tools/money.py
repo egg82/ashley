@@ -14,7 +14,7 @@ from .. import services
 from ..inference.model import ToolCall, ToolResult
 from ..ledger.ledger import Ledger
 from ..ledger.model import LedgerFailed, LedgerUnavailable, NotConnected, Reason, UnknownCategory
-from . import bench_results, money_render
+from . import bench_results, connection_of, money_render
 from .money_config import MoneyConfig
 from .money_specs import (ACCOUNTS, CATEGORIES, CATEGORISE, CHANGES, INSTRUCTIONS, NAMES, NET_WORTH, NOTE, annotation,
                           categorisation, specs, transaction_query)
@@ -67,6 +67,10 @@ class MoneyTools(Tools):
         if isinstance(got, str):
             return bench_results.failed(call, started, "bad_arguments", got)
         return bench_results.ok(call, started, got, rows=_rows(got))
+
+    async def connection(self, call: ToolCall) -> int | None:
+        """The household's connection serving `ledger` for a change; None for any other tool."""
+        return await connection_of.of_port("ledger", self._household_id) if call.name in CHANGES else None
 
     async def shown(self, call: ToolCall) -> str | None:
         """For `money_categorise` and `money_note`, what it would change as Sure holds it now
