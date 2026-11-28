@@ -1,19 +1,44 @@
 """The wire models of a person's house routes (`api.house`)."""
 
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from .kiosk_glance_models import KioskEvent
+
+
+class HouseFix(BaseModel):
+    """A thing in the house that needs the person and the one action that clears it, always the safe direction: a lock
+    that is `unlocked` is cleared by `lock.lock`, a door, garage or gate cover that is `open` by `cover.close_cover`.
+    `name` is what the household calls it."""
+
+    entity_id: str
+    name: str
+    problem: Literal["unlocked", "open"]
+    action: Literal["lock.lock", "cover.close_cover"]
+
+
+class AttentionFixRequest(BaseModel):
+    """The tap on a fix: the thing and the action. Any other action is refused by the schema, so unlocking and opening
+    cannot be asked of this route."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    entity_id: str = Field(min_length=3, max_length=100)
+    action: Literal["lock.lock", "cover.close_cover"]
 
 
 class HouseAttention(BaseModel):
     """What needs the person, each null when it cannot be read today and never false for that: `waiting_on_you` is how
     many of their open works only they can move (`GET /api/work`); `printer_faults` how many printers report a fault, null
     too when the household has no printing manager; `house_unreadable` whether the house did not answer, null when the
-    household has no house."""
+    household has no house. `fixes` is what in the house needs them and the action that clears each, null whenever
+    `house_unreadable` is not false."""
 
     waiting_on_you: int | None
     printer_faults: int | None
     house_unreadable: bool | None
+    fixes: list[HouseFix] | None
 
 
 class HouseAway(BaseModel):

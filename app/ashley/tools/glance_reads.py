@@ -1,17 +1,19 @@
 """Reads of the house a person's screens show (`ashley.api.house_attention`, `ashley.api.house_printers`), each unknown
 rather than fine when it cannot be made: how many printers report a fault, the printers themselves, and whether the house
-does not answer.
+does not answer, with what in it needs the person.
 
 Logs `house.attention_unread` with the household and the part that could not be read, and `house.printers_unread` with
 the household when the printers could not be read for their card."""
 
 import logging
+from dataclasses import dataclass
 
 from .. import logs, services
 from ..home_assistant.homes import Homes, HomesUnavailable
 from ..home_assistant.house import HouseUnavailable
 from ..printing.model import NotConnected, Printer, PrintingFailed, PrintingUnavailable
 from ..printing.printing import Printing
+from .attention_fix import Fix, of_state
 
 log = logging.getLogger("ashley.tools")
 PRINTERS_READ = 50
@@ -43,14 +45,24 @@ async def printers_now(household_id: int) -> tuple[Printer, ...] | None:
     return page.rows if page.total <= len(page.rows) else None
 
 
-async def house_unreadable(household_id: int) -> bool | None:
-    """Whether the house did not answer; None when the household has no house."""
+@dataclass(frozen=True)
+class HouseLook:
+    """`unreadable` is whether the house did not answer, None when the household has no house. `fixes` is what in it needs
+    the person, each with the action that clears it; None whenever `unreadable` is not False, never an empty list for
+    "could not look"."""
+
+    unreadable: bool | None
+    fixes: tuple[Fix, ...] | None
+
+
+async def house_look(household_id: int) -> HouseLook:
+    """One read of the house for both."""
     try:
         home = await services.get(Homes).of(household_id)
         if home is None:
-            return None
-        await home.house.states()
+            return HouseLook(None, None)
+        things = await home.house.states()
     except (HomesUnavailable, HouseUnavailable):
         logs.info(log, "house.attention_unread", household=household_id, part="house")
-        return True
-    return False
+        return HouseLook(True, None)
+    return HouseLook(False, tuple(sorted((f for f in map(of_state, things) if f is not None), key=lambda f: f.entity_id)))
