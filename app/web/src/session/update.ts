@@ -25,6 +25,8 @@ export interface Facts {
   interacted: boolean;
   /** Something a reload would cut: a recording, a message going out. */
   held: boolean;
+  /** A camera's feed card is open: a reload makes a new screen token, and the feed is the old token's. */
+  feedOpen: boolean;
 }
 
 export function decide(f: Facts): Verdict {
@@ -34,7 +36,7 @@ export function decide(f: Facts): Verdict {
     if (tried.count > BACKOFF_MS.length) return 'gave-up';
     if (f.now - tried.at < BACKOFF_MS[tried.count - 1]!) return 'backoff';
   }
-  if (f.held) return 'wait';
+  if (f.held || f.feedOpen) return 'wait';
   if (f.interacted && f.idleMs < QUIET_MS) return 'wait';
   return 'reload';
 }

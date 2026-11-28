@@ -49,7 +49,10 @@ and fans out to its own streams; nothing about a screen is kept beyond its open 
   with `camera/webrtc/candidate` and `camera/webrtc/get_client_config` beside it), so the house's token never reaches a
   page. Home Assistant ends a session when the offer's connection closes, so that connection lives exactly as long as the
   page's stream and a pod lost mid-feed shows the page "the camera did not answer". A page never names a camera: it can open
-  only the feed it is shown, and only while the camera is still on the household's `look_cameras` list.
+  only the feed it is shown, and only while the camera is still on the household's `look_cameras` list. A feed carries over
+  a stream's reconnect under the same token: `opened`/`device_opened` copy an unexpired feed from the token's newest row in
+  the same `INSERT … SELECT`, and a closing stream keeps its row while its feed runs (heartbeat moved back, so nothing counts it
+  as open). An open feed holds a build reload (`session/update.ts`), since a reload makes a new token.
 - **Rejected: polling per room.** Every open screen would ask every few seconds whether anything happened, mostly to
   hear no, and a screen would learn of a kitchen question only at its next poll.
 - **Rejected: Redis pub/sub or an etcd watch.** Redis is a new stateful service on both sites with its own failover to

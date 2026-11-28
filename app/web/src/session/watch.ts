@@ -1,6 +1,7 @@
 // Keeps an open page on the server's build: remembers the build it booted on, asks `/api/health` for the served one on
 // each resync and on a slow timer, and reloads at a quiet moment (`update.ts` decides).
 import { getHealth } from '../api/client';
+import { kioskCard, screenCard } from '../camera/card';
 import { counted, decide, type Tries } from './update';
 
 /** How often the served build is asked for, besides on a resync. */
@@ -24,6 +25,9 @@ function readTries(store: Storage): Tries {
     return {};
   }
 }
+
+/** Whether a camera's feed card is open on either screen of the page. */
+const feedOpen = (): boolean => screenCard.showing.value !== null || kioskCard.showing.value !== null;
 
 /** Whether the page itself is being served now; a reload into an error page would strand the screen. */
 async function servable(): Promise<boolean> {
@@ -64,7 +68,7 @@ export function watchBuild(held: () => boolean = () => false): Watch {
       going = false;
       return;
     }
-    if (held()) {
+    if (held() || feedOpen()) {
       going = false;
       return;
     }
@@ -81,7 +85,8 @@ export function watchBuild(held: () => boolean = () => false): Watch {
   function consider(): void {
     if (going || !store || document.hidden) return;
     const now = Date.now();
-    const verdict = decide({ booted, served, tries: readTries(store), now, idleMs: now - lastInput, interacted, held: held() });
+    const verdict = decide({ booted, served, tries: readTries(store), now, idleMs: now - lastInput, interacted, held: held(),
+      feedOpen: feedOpen() });
     if (verdict === 'reload') void reload();
   }
 
