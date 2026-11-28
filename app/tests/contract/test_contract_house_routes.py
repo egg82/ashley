@@ -245,7 +245,6 @@ def test_the_glance_carries_nothing_but_what_the_model_names(world: World) -> No
 
 # ---- the glance's calendar ------------------------------------------------------------------------------------------
 
-@pytest.mark.xfail(strict=True, reason="the person's glance does not carry the calendar yet")
 def test_the_glance_carries_the_calendar_as_the_kiosk_does(world: World) -> None:
     from datetime import UTC, datetime
     from ashley import services
