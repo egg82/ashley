@@ -44,11 +44,9 @@ export function dockIn(room: Element | null, snap: boolean): void {
   redock(snap);
 }
 
-/** Find her room's dock again and go there, or the away dock while she waits at another room's bearing
- * (`moves.ts`). `snap` for a resize or a scroll; a room whose layout changed (a dock removed, another laid out) lets her
- * spring there. */
+/** Find her room's dock again and go there. `snap` for a resize or a scroll; a room whose layout changed (a dock
+ * removed, another laid out) lets her spring there. */
 export function redock(snap = true): void {
-  const s = spotOf(document.querySelector('[data-dock-away]'))
-    ?? spotOf(scope?.querySelector('[data-dock]') ?? null) ?? spotOf(document.querySelector('[data-dock-home]'));
+  const s = spotOf(scope?.querySelector('[data-dock]') ?? null) ?? spotOf(document.querySelector('[data-dock-home]'));
   if (s) place(s, snap);
 }

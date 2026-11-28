@@ -42,7 +42,6 @@
 /* the bench: bar, notice, floor */
 .wb > .chat-quiet, .wb > .ws-down { grid-row: 1 / -1; align-self: center; justify-self: center; }
 .bar h1 { overflow-wrap: anywhere; min-width: 0; }
-.ws-back { color: var(--text-2); }
 .ws-acts { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .ws-acts .btn .meta { margin-left: 2px; }
 .ws-ask { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -218,7 +217,6 @@
   .wb { inset: 0; clip-path: none; border-left: 0; border-right: 0; }
   .bar { padding: 10px 14px; gap: 8px; } .bar h1 { font-size: 16px; flex: 1 1 auto; }
   .ws-acts { margin-left: 0; flex-basis: 100%; }
-  .ws-back { padding: 0 8px; }
   .pgrid { grid-template-columns: minmax(0, 1fr); padding: 12px; }
   .pedit.conflict .pedit-sides { grid-template-columns: minmax(0, 1fr); }
   .ws-list { padding: 12px 16px 30px; }

@@ -1,4 +1,4 @@
-/* The shell: field, camera, her travelling mark, top bar, bearing nav, minimap, and the room flight (T1). */
+/* The shell: field, camera, her travelling mark, top bar, and the room flight (T1). */
 
 #field { position: fixed; inset: 0; overflow: hidden; z-index: 0; background: radial-gradient(1400px 900px at 50% 40%, #0a1424, var(--ink-0) 70%); }
 #world { position: absolute; left: 0; top: 0; width: 4000px; height: 4000px; transform-origin: 0 0; will-change: transform;
@@ -31,16 +31,7 @@
 
 .topbar { position: fixed; z-index: 40; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 18px;
   background: linear-gradient(var(--ink-0), rgba(4,7,12,0)); }
-.bearing { display: flex; gap: 2px; padding: 3px; border-radius: 12px; border: 1px solid var(--line); background: rgba(8,16,26,.85); }
-.bearing a { position: relative; display: flex; align-items: baseline; gap: 7px; padding: 7px 12px; border-radius: 9px; color: var(--text-2); text-decoration: none;
-  font: 600 12.5px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; }
-.bearing a .deg { font: 500 10px/1 var(--f-mono); color: var(--text-3); letter-spacing: 0; }
-.bearing a[aria-current] { background: var(--blue); color: var(--ink-0); } .bearing a[aria-current] .deg { color: rgba(4,7,12,.65); }
-/* new here: a room something is being carried to lights before the pointer reaches it, and its minimap dot with it */
 .topbar .spacer { flex: 1; }
-.minimap { flex: none; width: 46px; height: 46px; border-radius: 50%; background: rgba(4,7,12,.82); border: 1px solid var(--line-hi); }
-.minimap svg { width: 100%; height: 100%; display: block; }
-.minimap .cam { transition: transform var(--t-camera) var(--ease-camera); }
 
 /* rooms: one visible at a time; during a flight the old one leaves along the travel vector, the new one arrives from the far side */
 .room { position: fixed; inset: 56px 0 0 0; z-index: 10; }
@@ -55,20 +46,10 @@
 
 @media (max-width: 760px) {
   .topbar { height: 52px; padding: 0 12px; gap: 10px; }
-  .topbar .bearing { position: fixed; left: 0; right: 0; bottom: 0; border-radius: 0; border: 0; border-top: 1px solid var(--line); padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
-    justify-content: space-around; background: rgba(4,7,12,.95); }
-  .bearing a { flex-direction: column; align-items: center; gap: 4px; padding: 7px 2px; flex: 1; min-width: 0; font-size: 8px; letter-spacing: 0; }
-  .minimap { width: 38px; height: 38px; }
-  .minimap .labels { display: none; }
-  .room { inset: 52px 0 62px 0; }
+  .room { inset: 52px 0 0 0; }
 }
 
-/* new here: she moved the page while the person was busy, so her mark waits on that room's bearing (`her/moves.ts`) and
-   the offer to follow hangs beside it */
-.bearing a.her-there { box-shadow: 0 0 0 1px var(--brass-dim); color: var(--brass); }
-.bearing a.her-there .deg { color: var(--brass-dim); }
-.bearing a[aria-current].her-there { color: var(--ink-0); }
-.away-dock { position: absolute; top: -11px; right: -11px; width: 24px; height: 24px; visibility: hidden; }
+/* new here: she moved the page while the person was busy, so the offer to follow hangs under her mark (`her/moves.ts`) */
 .follow-her { position: fixed; z-index: 95; display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); padding: 6px 6px 6px 12px;
   border-radius: 10px; background: var(--panel); border: 1px solid var(--brass-dim); color: var(--text); font-size: 12.5px;
   box-shadow: 0 10px 28px rgba(0,0,0,.5); animation: fade-in 200ms var(--ease-out) both; }

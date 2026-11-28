@@ -76,7 +76,7 @@ export function Shell() {
   return (
     <>
       <World />
-      {who && target !== 'signin' && <Topbar current={target} person={who} />}
+      {who && target !== 'signin' && <Topbar person={who} />}
       <Stage />
       {who && target !== 'signin' && <FollowHer />}
       {who && target !== 'signin' && <Announcement />}
