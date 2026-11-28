@@ -13,6 +13,7 @@ from bb_support import BENCH_TOOLS, REMINDING, Shared, call, env, inbound, js, o
 from contract.conversations_support import run
 
 TIDY_TOOLS = ("bench_dismiss",)
+VIEW_TOOLS = ("bench_show",)
 SKILL_TOOLS = ("bench_work", "skill_read", "skill_edit", "skill_rollback")
 
 DEVICES = "household_devices"
@@ -51,7 +52,7 @@ def test_the_kiosk_and_voice_and_discord_never_get_bench_tools_whatever_they_say
             for turn, reminding in shapes:
                 found = await names(for_turn(turn))
                 assert found == ["lights_on", "weather", *reminding, *([] if turn.speaker_id is None else [DEVICES, READERS])], turn
-                for tool in (*BENCH_TOOLS, *TIDY_TOOLS, *SKILL_TOOLS, "open_bench"):
+                for tool in (*BENCH_TOOLS, *TIDY_TOOLS, *VIEW_TOOLS, *SKILL_TOOLS, "open_bench"):
                     result = await for_turn(turn).call(call(tool, title="x", piece_id=1))
                     assert result.is_error
             assert [b.id for b in await e.workshop.open_benches(e.world.alana)] == [bench]
@@ -65,7 +66,7 @@ def test_a_bench_turn_is_the_shared_catalogue_plus_that_benchs_tools_and_nothing
             a, b = await opened(e, e.world.alana, "a"), await opened(e, e.world.alana, "b")
             await put(e, e.world.alana, b, person_add(e.world.alana, "only-on-b", "SECRET-B"))
             turn = for_turn(inbound(e.world.alana, bench_id=a))
-            assert await names(turn) == ["lights_on", "weather", *BENCH_TOOLS, *TIDY_TOOLS, *SKILL_TOOLS, *REMINDING, DEVICES, READERS]
+            assert await names(turn) == ["lights_on", "weather", *BENCH_TOOLS, *TIDY_TOOLS, *VIEW_TOOLS, *SKILL_TOOLS, *REMINDING, DEVICES, READERS]
             catalogue = await turn.catalogue()
             assert catalogue.instructions is not None and "SHARED-GUIDANCE" in catalogue.instructions
             assert "bench_read" in catalogue.instructions
@@ -122,7 +123,7 @@ def test_no_known_speaker_means_no_bench_tools_and_no_open_bench(db_url: str) ->
             for fields in ((bench, False), (None, True), (bench, True)):
                 turn = for_turn(inbound(None, bench_id=fields[0], opens_benches=fields[1]))
                 assert await names(turn) == ["lights_on", "weather"], fields
-                for tool in (*BENCH_TOOLS, *TIDY_TOOLS, *SKILL_TOOLS, "open_bench"):
+                for tool in (*BENCH_TOOLS, *TIDY_TOOLS, *VIEW_TOOLS, *SKILL_TOOLS, "open_bench"):
                     assert (await turn.call(call(tool, title="x", piece_id=1))).is_error
             assert len(await e.workshop.open_benches(e.world.alana)) == 1
             assert await e.workshop.open_benches(e.world.sam) == []
@@ -156,10 +157,10 @@ def test_an_unreachable_shared_source_is_named_and_the_turns_own_tools_still_ans
             services.register(Tools, Shared(down=True))
             catalogue = await for_turn(inbound(e.world.alana, bench_id=bench)).catalogue()
             assert catalogue.unreachable == (EVERYDAY,)
-            assert [s.name for s in catalogue.specs] == [*BENCH_TOOLS, *TIDY_TOOLS, *SKILL_TOOLS, *REMINDING, DEVICES, READERS]
+            assert [s.name for s in catalogue.specs] == [*BENCH_TOOLS, *TIDY_TOOLS, *VIEW_TOOLS, *SKILL_TOOLS, *REMINDING, DEVICES, READERS]
             services.register(Tools, Shared(unreachable=("house",)))
             nested = await for_turn(inbound(e.world.alana, bench_id=bench)).catalogue()
-            assert "house" in nested.unreachable and len(nested.specs) == 2 + len(BENCH_TOOLS) + len(TIDY_TOOLS) + len(SKILL_TOOLS) + len(REMINDING) + 2
+            assert "house" in nested.unreachable and len(nested.specs) == 2 + len(BENCH_TOOLS) + len(TIDY_TOOLS) + len(VIEW_TOOLS) + len(SKILL_TOOLS) + len(REMINDING) + 2
 
     run(scenario())
 
