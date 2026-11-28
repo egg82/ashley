@@ -14548,15 +14548,35 @@
           },
           "needs_attention": {
             "$ref": "#/components/schemas/HouseAttention"
+          },
+          "calendar": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/KioskEvent"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar"
+          },
+          "calendar_connected": {
+            "type": "boolean",
+            "title": "Calendar Connected"
           }
         },
         "type": "object",
         "required": [
           "home",
-          "needs_attention"
+          "needs_attention",
+          "calendar",
+          "calendar_connected"
         ],
         "title": "HouseGlance",
-        "description": "The house at a glance for a signed-in person. `home` is the first names of the household's people who are home:\nempty when everyone known is away, null when it cannot be known."
+        "description": "The house at a glance for a signed-in person. `home` is the first names of the household's people who are home:\nempty when everyone known is away, null when it cannot be known. `calendar` is today's and tomorrow's events as the\nkiosk's glance gives them, null when they could not be read or `calendar_connected` is false (the household lists no\ncalendar)."
       },
       "HousePrinter": {
         "properties": {
