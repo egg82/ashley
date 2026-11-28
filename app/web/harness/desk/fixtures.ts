@@ -33,6 +33,7 @@ const ATTENTION: Record<string, HouseAttention> = {
 export function glanceOf(kind: string): HouseGlance {
   return {
     home: kind === 'unknown' ? null : ['Maya', 'Theo', 'Jonah'],
+    away: kind === 'unknown' ? null : [{ name: 'Iris', place: 'School' }, { name: 'Sam', place: null }],
     needs_attention: ATTENTION[kind] ?? ATTENTION.needs!,
     calendar_connected: true,
     calendar: [

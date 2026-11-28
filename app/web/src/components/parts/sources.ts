@@ -1,7 +1,7 @@
 // What a part reads and does, handed in by the shell that draws it: a shell backs these with its own signals and routes,
 // so the same part serves the kiosk's cookie routes and a person's session alike.
 import type { ReadonlySignal } from '@preact/signals';
-import type { FindResults, HouseAttention, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
+import type { FindResults, HouseAttention, HouseAway, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
 
 import type { EnrolState } from './enrolView';
 
@@ -18,6 +18,8 @@ export interface ControlsSource {
 export interface HomeSource {
   /** Who is home: null when presence cannot say, undefined before it is read. */
   home: ReadonlySignal<readonly string[] | null | undefined>;
+  /** Who is not, each with the household's zone they are in (null for none): only a person's own screens have it. */
+  away?: ReadonlySignal<readonly HouseAway[] | null | undefined>;
 }
 
 export interface AttentionSource {

@@ -48,7 +48,7 @@ export const houseControls: ControlsSource = {
 };
 /** The glance as read, for blocks the parts' sources do not cover. */
 export const houseGlance = computed(() => glance.value);
-export const houseHome: HomeSource = { home: computed(() => glance.value?.home) };
+export const houseHome: HomeSource = { home: computed(() => glance.value?.home), away: computed(() => glance.value?.away) };
 export const houseAttention: AttentionSource = {
   attention: computed(() => (glance.value === undefined ? undefined : glance.value?.needs_attention ?? null)),
 };
