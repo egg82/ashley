@@ -17,6 +17,10 @@ export interface NavRoom extends Room {
   /** Compass bearing from her, as the nav prints it. */
   bearing: string;
   label: string;
+  /** Which part of the menu lists the room. */
+  group: 'desk' | 'setup';
+  /** The room's name in the menu and the crumb; a room without one is the Desk itself, which the crumb's first segment is. */
+  menu?: string;
 }
 
 export const FIELD = 4000;
@@ -29,18 +33,18 @@ export function polar(deg: number, r: number): [number, number] {
   return [CENTRE + r * Math.sin(rad), CENTRE - r * Math.cos(rad)];
 }
 
-function nav(id: NavRoomId, path: string, deg: number, label: string): NavRoom {
+function nav(id: NavRoomId, path: string, deg: number, label: string, group: NavRoom['group'], menu?: string): NavRoom {
   const at: [number, number] = deg === 0 ? [CENTRE, CENTRE] : polar(deg, RING);
-  return { id, path, at, z: 1, bearing: String(deg).padStart(3, '0'), label };
+  return { id, path, at, z: 1, bearing: String(deg).padStart(3, '0'), label, group, ...(menu ? { menu } : {}) };
 }
 
 export const NAV: readonly NavRoom[] = [
-  nav('her', '/', 0, 'Ashley'),
-  nav('workshop', '/workshop', 180, 'Workshop'),
-  nav('household', '/household', 20, 'Household'),
-  nav('devices', '/devices', 70, 'Devices'),
-  nav('spend', '/usage', 125, 'Usage'),
-  nav('connections', '/connections', 250, 'Connections'),
+  nav('her', '/', 0, 'Ashley', 'desk'),
+  nav('workshop', '/workshop', 180, 'Workshop', 'desk', 'Benches'),
+  nav('household', '/household', 20, 'Household', 'setup', 'Household'),
+  nav('devices', '/devices', 70, 'Devices', 'setup', 'Devices & kiosks'),
+  nav('spend', '/usage', 125, 'Usage', 'setup', 'Usage'),
+  nav('connections', '/connections', 250, 'Connections', 'setup', 'Connections'),
 ];
 
 export const SIGNIN: Room = { at: [CENTRE, CENTRE], z: 2.4 };
@@ -51,7 +55,11 @@ export function room(id: RoomId): Room {
 
 /** The room a path names, its own or one under it (`/workshop/12`); any path no room claims opens her room. */
 export function roomForPath(path: string): NavRoom {
-  return NAV.find((r) => r.path === path || (r.path !== '/' && path.startsWith(`${r.path}/`))) ?? NAV[0]!;
+  return roomIn(NAV, path);
+}
+
+function roomIn(rows: readonly NavRoom[], path: string): NavRoom {
+  return rows.find((r) => r.path === path || (r.path !== '/' && path.startsWith(`${r.path}/`))) ?? rows[0]!;
 }
 
 /** The bench a path names (`/workshop/<id>`), or null. */
@@ -75,4 +83,40 @@ export function pathTo(id: NavRoomId, bench: number | null): string {
 /** Whether `path` is one of the rooms' own routes: a room, or a bench. */
 export function isRoomPath(path: string): boolean {
   return NAV.some((r) => r.path === path) || benchOf(path) !== null;
+}
+
+export interface MenuEntry {
+  label: string;
+  path: string;
+  group: NavRoom['group'];
+  /** Left out of a member's menu: the page is unreadable to them. */
+  admin?: true;
+}
+
+const CATALOGUE_ENTRY: MenuEntry = { label: 'Model catalogue', path: CATALOGUE_PATH, group: 'setup', admin: true };
+
+/** Every room the menu lists, Desk rooms then Set up rooms. A member's menu leaves out only what they cannot read. */
+export function menuFor(admin: boolean, rows: readonly NavRoom[] = NAV): MenuEntry[] {
+  const entries = rows.flatMap((r): MenuEntry[] => (r.menu ? [{ label: r.menu, path: r.path, group: r.group }] : []));
+  return [...entries, CATALOGUE_ENTRY].filter((e) => admin || !e.admin);
+}
+
+export interface Crumb {
+  label: string;
+  /** Where the segment links; null for the page itself and for Set up, which is no page. */
+  href: string | null;
+}
+
+/** Where `path` sits, Desk first: `Desk`, `Desk › <bench title>`, `Desk › Set up › <room>`. `titles` holds the open benches' titles by id. */
+export function crumbFor(path: string, titles: ReadonlyMap<number, string>, rows: readonly NavRoom[] = NAV): Crumb[] {
+  const desk: Crumb = { label: 'Desk', href: '/' };
+  const bench = benchOf(path);
+  if (bench !== null) return [desk, { label: titles.get(bench) ?? 'Bench', href: null }];
+  const r = roomIn(rows, path);
+  if (!r.menu) return [{ ...desk, href: null }];
+  const here: Crumb = { label: r.menu, href: null };
+  if (r.group === 'desk') return [desk, here];
+  const setup: Crumb = { label: 'Set up', href: null };
+  if (!isCataloguePath(path)) return [desk, setup, here];
+  return [desk, setup, { label: r.menu, href: r.path }, { label: CATALOGUE_ENTRY.label, href: null }];
 }
