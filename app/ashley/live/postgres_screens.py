@@ -54,8 +54,10 @@ class PostgresScreens(Screens):
                       device_id: int | None = None) -> ScreenFeed | None:
         found = await self._run(
             "SELECT feed_camera, feed_until FROM live_screens WHERE token = %s::uuid AND (person_id = %s "
-            "OR device_id = %s) AND feed_camera IS NOT NULL AND feed_until > %s", (token, person_id, device_id, now))
-        return ScreenFeed(found[0][0], found[0][1]) if found else None
+            "OR device_id = %s) ORDER BY id DESC LIMIT 1", (token, person_id, device_id))
+        if not found or found[0][0] is None or found[0][1] <= now:
+            return None
+        return ScreenFeed(found[0][0], found[0][1])
 
     async def dismiss_feed(self, token: str, person_id: int | None = None, device_id: int | None = None) -> None:
         await self._run("UPDATE live_screens SET feed_camera = NULL, feed_until = NULL WHERE token = %s::uuid "
