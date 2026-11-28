@@ -9,6 +9,8 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import psycopg
+import pytest
 from ashley.db.pool import PoolDatabase
 from ashley.live.postgres_screens import PostgresScreens
 from ashley.live.screens import ScreenFeed, Screens
@@ -187,5 +189,54 @@ def test_an_expired_feed_is_not_carried_over_a_reopening_and_nor_is_another_toke
             await screens.opened(home, ann, other)
             assert await screens.feed_of(token, datetime(2000, 1, 1, tzinfo=UTC), person_id=ann) is None
             assert await screens.feed_of(other, datetime(2000, 1, 1, tzinfo=UTC), person_id=ann) is None
+            assert scalar(db_url, "SELECT count(*) FROM live_screens WHERE feed_camera IS NOT NULL") == 0
+    run(go())
+
+
+async def reconnected(screens: Screens, home: int, ann: int, token: str) -> tuple[int, int]:
+    """A screen showing CAMERA that reconnected: its closed row (still holding the feed) and the new row that carried it."""
+    old = await screens.opened(home, ann, token)
+    await screens.person_visible(ann, token, True)
+    await screens.show_feed(home, CAMERA, soon(), (ann,), (), 60)
+    await screens.closed(old)
+    return old, await screens.opened(home, ann, token)
+
+
+@pytest.mark.xfail(strict=True, reason="feed_of takes any row of the token, so the closed row's older camera can be read")
+def test_a_later_feed_after_a_reconnect_is_the_one_read_in_either_row_order(db_url: str) -> None:
+    home = household(db_url)
+    ann = person(db_url, home, "Ann")
+    token, other = str(uuid4()), "camera.zq_gate"
+
+    async def go() -> None:
+        async with stores(db_url) as screens:
+            old, new = await reconnected(screens, home, ann, token)
+            await screens.person_visible(ann, token, True)
+            await screens.show_feed(home, other, soon(), (ann,), (), 60)
+            for last in (old, new):   # whichever row was written last sits last in the heap
+                await touch(db_url, last)
+                found = await screens.feed_of(token, datetime.now(UTC), person_id=ann)
+                assert found is not None and found.camera_id == other
+    run(go())
+
+
+async def touch(db_url: str, screen_id: int) -> None:
+    """Rewrite a row so its newest tuple is the last in the heap."""
+    async with await psycopg.AsyncConnection.connect(db_url, autocommit=True) as conn:
+        await conn.execute("UPDATE live_screens SET visible = visible WHERE id = %s", (screen_id,))
+
+
+def test_dismissing_and_clearing_take_the_feed_off_both_rows_of_a_reconnected_screen(db_url: str) -> None:
+    home = household(db_url)
+    ann = person(db_url, home, "Ann")
+    token = str(uuid4())
+
+    async def go() -> None:
+        async with stores(db_url) as screens:
+            await reconnected(screens, home, ann, token)
+            await screens.dismiss_feed(token, person_id=ann)
+            assert scalar(db_url, "SELECT count(*) FROM live_screens WHERE feed_camera IS NOT NULL") == 0
+            await reconnected(screens, home, ann, str(uuid4()))
+            await screens.clear_feed(home)
             assert scalar(db_url, "SELECT count(*) FROM live_screens WHERE feed_camera IS NOT NULL") == 0
     run(go())
