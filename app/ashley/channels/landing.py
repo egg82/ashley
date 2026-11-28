@@ -42,6 +42,9 @@ class _Current(Tools):
     async def tier(self, call: ToolCall) -> Tier | None:
         return await self._landing.inner.tier(call)
 
+    async def connection(self, call: ToolCall) -> int | None:
+        return await self._landing.inner.connection(call)
+
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         return await self._landing.inner.vetted(call, words)
 
