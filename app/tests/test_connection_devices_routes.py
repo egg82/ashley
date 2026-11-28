@@ -5,6 +5,8 @@ empty list."""
 
 import secrets
 
+from collections.abc import Generator
+
 import pytest
 from ashley import services
 from ashley.channels.discord.guilds import Guilds, GuildsFailed, Named
@@ -35,10 +37,10 @@ class FakeGuilds(Guilds):
 
 
 @pytest.fixture
-def bot(client: TestClient) -> FakeGuilds:
+def bot(client: TestClient) -> Generator[FakeGuilds]:
     fake = FakeGuilds()
     services.register(Guilds, fake)
-    yield fake    # type: ignore[misc]
+    yield fake
     services.unregister(Guilds)
 
 
@@ -68,7 +70,7 @@ def test_the_servers_the_bot_is_in_are_listed_for_an_admin_and_refused_to_a_memb
     cid = connection(client, home, "discord")
     got = client.get(f"/api/connections/{cid}/discord/servers")
     assert got.status_code == 200, got.text
-    assert got.json() == {"items": [{"id": str(GUILD), "name": "Home"}, {"id": str(OTHER), "name": "Friends"}]}
+    assert got.json() == {"names": [{"discord_id": str(GUILD), "name": "Home"}, {"discord_id": str(OTHER), "name": "Friends"}]}
     as_(client, home.sam_token)
     refused = client.get(f"/api/connections/{cid}/discord/servers")
     assert (refused.status_code, refused.json()["code"]) == (403, "admin_only")
@@ -89,7 +91,7 @@ def test_a_servers_text_channels_are_listed_and_a_server_the_bot_is_not_in_is_40
     make_admin(db_url, home.alana)
     cid = connection(client, home, "discord")
     got = client.get(f"/api/connections/{cid}/discord/channels", params={"server": str(GUILD)})
-    assert got.json() == {"items": [{"id": str(CHANNEL), "name": "ashley"}]}
+    assert got.json() == {"names": [{"discord_id": str(CHANNEL), "name": "ashley"}]}
     assert client.get(f"/api/connections/{cid}/discord/channels", params={"server": str(OTHER)}).status_code == 404
     assert client.get(f"/api/connections/{cid}/discord/channels").status_code == 422
 

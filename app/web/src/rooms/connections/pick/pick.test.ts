@@ -13,7 +13,7 @@ test('only a plain device without touch controls may be the house', () => {
   assert.equal(houseOf([device(2, 'other')]), null);
 });
 
-const ready: Seen = { state: 'ready', items: [{ id: '51', name: 'ashley' }] };
+const ready: Seen = { state: 'ready', names: [{ discord_id: '51', name: 'ashley' }] };
 
 test('a pick saves only when both are made, the channel was read, and it differs from what is stored', () => {
   assert.equal(canSave('9', '51', ready, null), true);

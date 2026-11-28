@@ -79,7 +79,7 @@ def _is_house(connection: Connection, kind: ConnectionKind) -> bool:
 
 
 def _named(found: list[Named]) -> DiscordNames:
-    return DiscordNames(items=[DiscordName(id=str(n.id), name=n.name) for n in found])
+    return DiscordNames(names=[DiscordName(discord_id=str(n.id), name=n.name) for n in found])
 
 
 def _unread(signed_in: SignedIn, connection_id: int, e: GuildsFailed) -> JSONResponse:

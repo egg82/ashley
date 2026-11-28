@@ -4,7 +4,7 @@ import type { PickRefusal } from '../../../api/connectionDevices';
 import type { DiscordChoice, ListedDevice } from '../../../api/types';
 
 /** What the bot sees, as last asked: not read yet, not answering (never an empty list), or the names. */
-export type Seen = { state: 'loading' } | { state: 'unknown' } | { state: 'ready'; items: { id: string; name: string }[] };
+export type Seen = { state: 'loading' } | { state: 'unknown' } | { state: 'ready'; names: { discord_id: string; name: string }[] };
 
 /** The devices that may be the house: a plain one that does not show touch controls. */
 export function houseCandidates(devices: ListedDevice[]): ListedDevice[] {
@@ -17,7 +17,7 @@ export function houseOf(devices: ListedDevice[]): ListedDevice | null {
 
 /** Whether the two picks are both made, from lists that were read, and differ from what is stored. */
 export function canSave(server: string, channel: string, channels: Seen, stored: DiscordChoice | null): boolean {
-  if (!server || !channel || channels.state !== 'ready' || !channels.items.some((c) => c.id === channel)) return false;
+  if (!server || !channel || channels.state !== 'ready' || !channels.names.some((c) => c.discord_id === channel)) return false;
   return stored === null || stored.server_id !== server || stored.home_channel_id !== channel;
 }
 

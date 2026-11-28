@@ -35,14 +35,14 @@ class DiscordPick(BaseModel):
 class DiscordName(BaseModel):
     """A server or a text channel the bot sees: Discord's id and the name its owner gave it."""
 
-    id: Snowflake
+    discord_id: Snowflake
     name: str
 
 
 class DiscordNames(BaseModel):
     """What the bot sees now, in Discord's order. Never stored."""
 
-    items: list[DiscordName]
+    names: list[DiscordName]
 
 
 class HouseDevicePick(BaseModel):

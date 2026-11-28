@@ -27,8 +27,8 @@ const devices = [
   { id: 3, name: 'Home Assistant', place: '', form: q.get('house') === 'set' ? 'house' : 'other', audience: 'household', medium: 'text', takes_controls: false },
   { id: 4, name: 'Garage screen', place: 'Garage', form: 'other', audience: 'household', medium: 'text', takes_controls: false },
 ];
-const SERVERS = [{ id: '1234567890123456789', name: 'Household Discord' }, { id: '1234567890123456790', name: 'Garage projects' }];
-const CHANNELS = [{ id: '1234567890123456791', name: 'ashley' }, { id: '1234567890123456792', name: 'general' }, { id: '1234567890123456793', name: 'house' }];
+const SERVERS = [{ discord_id: '1234567890123456789', name: 'Household Discord' }, { discord_id: '1234567890123456790', name: 'Garage projects' }];
+const CHANNELS = [{ discord_id: '1234567890123456791', name: 'ashley' }, { discord_id: '1234567890123456792', name: 'general' }, { discord_id: '1234567890123456793', name: 'house' }];
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const later = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -42,10 +42,10 @@ async function answer(path: string, search: string, init?: RequestInit): Promise
     return json(choice);
   }
   if (path === '/api/connections/5/discord') return json(choice);
-  if (path === '/api/connections/5/discord/servers') return down ? json({ code: 'unavailable' }, 503) : json({ items: SERVERS });
+  if (path === '/api/connections/5/discord/servers') return down ? json({ code: 'unavailable' }, 503) : json({ names: SERVERS });
   if (path === '/api/connections/5/discord/channels') {
     const server = new URLSearchParams(search).get('server');
-    return down ? json({ code: 'unavailable' }, 503) : json({ items: server === SERVERS[0].id ? CHANNELS : [CHANNELS[1]] });
+    return down ? json({ code: 'unavailable' }, 503) : json({ names: server === SERVERS[0].discord_id ? CHANNELS : [CHANNELS[1]] });
   }
   if (path === '/api/connections/6/house-device' && init?.method === 'PUT') {
     const id = JSON.parse(String(init.body)).device_id;
