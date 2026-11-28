@@ -7,6 +7,8 @@ from typing import Any
 import httpx2
 
 from . import services
+from .channels.discord.guilds import Guilds
+from .channels.discord.guilds_http import HttpGuilds
 from .channels.discord.token_in_force import TokenInForce
 from .connections.connections import Connections
 from .settings import Settings
@@ -30,3 +32,4 @@ def wire_discord(settings: Settings, closers: list[Callable[[], Coroutine[Any, A
     token = TokenInForce(lambda: services.get(Connections), settings.discord_bot_token)
     services.register(ChannelPosts, HttpChannelPosts(token, posts_http))
     services.register(HomeChannel, HttpHomeChannel(token, posts_http))
+    services.register(Guilds, HttpGuilds(token, posts_http))

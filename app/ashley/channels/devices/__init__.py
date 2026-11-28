@@ -65,6 +65,18 @@ class Devices(Service):
         DevicesUnavailable."""
         raise DevicesUnavailable("Devices is not wired")
 
+    async def set_discord_server(self, device_id: int, guild_id: int, home_channel_id: int) -> bool:
+        """Make the device a household's Discord server with its home channel; False when no unrevoked device has that
+        id. Raises psycopg.errors.UniqueViolation when another unrevoked device already has that server,
+        psycopg.errors.CheckViolation for a device that takes controls or is the house; DevicesUnavailable."""
+        raise DevicesUnavailable("Devices is not wired")
+
+    async def set_house(self, device_id: int) -> bool:
+        """Make the device the household's Home Assistant, which may hand in wakes; False when no unrevoked device has
+        that id. Raises psycopg.errors.CheckViolation for a satellite, a Discord server or a device that takes controls;
+        DevicesUnavailable."""
+        raise DevicesUnavailable("Devices is not wired")
+
 
 class NullDevices(Devices):
     """Signs in nothing: what an unwired process sees. Raises DevicesUnavailable, so a missing registration is a 503
