@@ -33,7 +33,7 @@ const { menu, crumb, menuFor, NAV } = (await import(`data:text/javascript;base64
 };
 const member = { id: 1, name: 'Maya', household_id: 1, admin: false };
 const admin = { ...member, admin: true };
-const links = (html: string) => [...html.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[1], m[2]!.replace(/&amp;/g, '&')]);
+const links = (html: string) => [...html.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[1], m[2]!.replace(/&amp;/g, '&')]).filter(([href]) => !href!.includes('#'));
 
 test('the menu lists the rows menuFor gives, as links, and nothing else', () => {
   for (const [who, person] of [['member', member], ['admin', admin]] as const) {
@@ -77,4 +77,12 @@ test('the crumb links every segment before the last and marks the last as the pa
   assert.ok(html.includes('aria-current="page"') && html.includes('Shelf'));
   assert.deepEqual(links(crumb('/')), []);
   assert.ok(NAV.length > 0);
+});
+
+test('the You group links the panels of the rooms that hold them', () => {
+  const html = menu(member, '/', false);
+  for (const [href, label] of [['/household#hh-quiet-h', 'Quiet hours'], ['/household#hh-trust-h', 'What she may just do'],
+    ['/devices#dv-push-h', 'Notifications on this device'], ['/devices#dv-linked-h', 'Linked accounts']]) {
+    assert.ok(html.includes(`<a href="${href}">${label}</a>`), label);
+  }
 });

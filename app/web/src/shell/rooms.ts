@@ -101,6 +101,21 @@ export function menuFor(admin: boolean, rows: readonly NavRoom[] = NAV): MenuEnt
   return [...entries, CATALOGUE_ENTRY].filter((e) => admin || !e.admin);
 }
 
+export interface YouEntry {
+  label: string;
+  /** The room the panel lives in, and the id of its heading there. */
+  path: string;
+  anchor: string;
+}
+
+/** The person's own settings, each a panel in the room that holds it today. */
+export const YOU: readonly YouEntry[] = [
+  { label: 'Quiet hours', path: '/household', anchor: 'hh-quiet-h' },
+  { label: 'What she may just do', path: '/household', anchor: 'hh-trust-h' },
+  { label: 'Notifications on this device', path: '/devices', anchor: 'dv-push-h' },
+  { label: 'Linked accounts', path: '/devices', anchor: 'dv-linked-h' },
+];
+
 export interface Crumb {
   label: string;
   /** Where the segment links; null for the page itself and for Set up, which is no page. */

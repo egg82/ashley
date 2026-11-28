@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CATALOGUE_PATH, crumbFor, isCataloguePath, isRoomPath, menuFor, NAV, roomForPath } from './rooms.ts';
+import { YOU, CATALOGUE_PATH, crumbFor, isCataloguePath, isRoomPath, menuFor, NAV, roomForPath } from './rooms.ts';
 
 test('the catalogue page is a path under the connections room, and only that path', () => {
   assert.equal(isCataloguePath('/connections/catalogue'), true);
@@ -42,4 +42,11 @@ function unnamed(rows: typeof NAV): string[] {
 test('every room path has a crumb or a menu entry, and the check goes red when a row is dropped', () => {
   assert.deepEqual(unnamed(NAV), []);
   assert.deepEqual(unnamed(NAV.filter((r) => r.id !== 'devices')), ['/devices']);
+});
+
+test('every You row opens a room path, and the check goes red for one that does not', () => {
+  const stray = (rows: readonly { path: string }[]) => rows.filter((r) => !isRoomPath(r.path)).map((r) => r.path);
+  assert.ok(YOU.length > 0);
+  assert.deepEqual(stray(YOU), []);
+  assert.deepEqual(stray([...YOU, { path: '/nowhere' }]), ['/nowhere']);
 });
