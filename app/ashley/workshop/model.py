@@ -116,6 +116,22 @@ class Owner:
 
 
 @dataclass(frozen=True)
+class Match:
+    """A bench or a piece a search found: the bench (`bench_id`, `bench_title`), the piece on it (`piece_id` and `kind`,
+    both None when the match is the bench's own title), the `title` of what matched, when it was opened or last changed
+    (`at`), a `snippet` of its text around the match and its `rank` (higher is better)."""
+
+    bench_id: int
+    bench_title: str
+    piece_id: int | None
+    kind: str | None
+    title: str
+    at: datetime
+    snippet: str
+    rank: float
+
+
+@dataclass(frozen=True)
 class Bench:
     """A bench, without its pieces. `closed_at` is None while it is open; a closed bench is kept, listed among the
     closed ones, and can be reopened. `piece_count` is how many pieces its layout holds now (not its shelf); `last_changed_at` is when its last accepted command was decided,

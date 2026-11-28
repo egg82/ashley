@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from ashley.workshop.commands import Command
-from ashley.workshop.model import Bench, By, Change, Owner, Piece
+from ashley.workshop.model import Bench, By, Change, Match, Owner, Piece
 from ashley.workshop.reactions import Unseen
 from ashley.workshop.workshop import Applied, BenchView, Logged, Placed, TurnUndone, Workshop
 
@@ -67,6 +67,9 @@ class FakeWorkshop(Workshop):
         raise NotImplementedError
 
     async def unseen(self, pause_s: float, limit: int, listed: int) -> tuple[Unseen, ...]:
+        raise NotImplementedError
+
+    async def search(self, owner: Owner, query: str, limit: int) -> tuple[Match, ...]:
         raise NotImplementedError
 
     async def reaction_ages(self, bench_id: int, window_s: float) -> tuple[float, ...]:

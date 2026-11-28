@@ -14,7 +14,7 @@ from typing import Literal
 from ..services import Service
 from .commands import Command, Effect, Reason, ScreenCommand, ShownRow
 from .links import PieceLink
-from .model import Author, Bench, By, Change, Owner, Piece
+from .model import Author, Bench, By, Change, Match, Owner, Piece
 from .proposals import Proposal
 from .reactions import Unseen
 from .reader import Passage
@@ -255,6 +255,15 @@ class Workshop(Service):
         commands never count. Raises WorkshopUnavailable. Reads only."""
 
     @abstractmethod
+    async def search(self, owner: Owner, query: str, limit: int) -> tuple[Match, ...]:
+        """Up to `limit` of `owner`'s benches (by title) and pieces (by title and body, of the kinds whose body is
+        content) matching the words of `query` (all of them, as stemmed full text), best match first, open or closed
+        benches and shelved pieces alike. Only the owner's own: another person's bench, and a device's screen, never
+        match. A blank query, or one of only stop words, matches nothing. Raises ValueError (before touching the
+        database) for a `limit` below 1; WorkshopUnavailable. Reads only; logs `workshop.searched` with the person and
+        the count, never the query."""
+
+    @abstractmethod
     async def reaction_ages(self, bench_id: int, window_s: float) -> tuple[float, ...]:
         """Seconds since each of the bench's reactions recorded within the last `window_s`, newest first. Raises
         WorkshopUnavailable. Reads only."""
@@ -330,6 +339,9 @@ class NullWorkshop(Workshop):
         raise WorkshopUnavailable("no workshop is wired")
 
     async def unseen(self, pause_s: float, limit: int, listed: int) -> tuple[Unseen, ...]:
+        raise WorkshopUnavailable("no workshop is wired")
+
+    async def search(self, owner: Owner, query: str, limit: int) -> tuple[Match, ...]:
         raise WorkshopUnavailable("no workshop is wired")
 
     async def reaction_ages(self, bench_id: int, window_s: float) -> tuple[float, ...]:

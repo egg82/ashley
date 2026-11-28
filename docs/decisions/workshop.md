@@ -37,6 +37,14 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   `changed_person_id` from the command in its `changed_by`, however old, so who changed a piece never depends on
   `recent`. None of it is stored twice. Rejected: a counter or timestamp column on the bench, which a command could
   forget to keep.
+- **A person finds their own benches and pieces by their words** (`Workshop.search`, `GET /api/benches/search`,
+  [#256](https://github.com/egg82/ashley/issues/256)). `bench_pieces` is already the current text of every piece
+  (title and body, replaced by each Edit), so the full-text index sits on it as a generated `search` column, and on
+  `benches.title` the same way: neither needs a command to keep it, and an Undo or Rename moves it with the text.
+  Only the owner's own match, in SQL (`owner_id`), so another person's bench and a device's screen (owner null) never
+  do; open and closed benches and shelved pieces all count. Only `stored` kinds are searched: a `live` or `large`
+  piece's body is a URL or a file descriptor, not words. Rejected: indexing the command log, which holds every old
+  version and would find text a piece no longer says.
 - **Every change is a Command** (`ashley.workshop.commands`): add, remove, move, edit, run, propose, install, archive,
   restore, undo, rename, cue, point, link, unlink and surfaced (the choice rows shown to the person, `decisions.md`, "Each choice she
   sets is shown to the person once"),

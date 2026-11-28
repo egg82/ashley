@@ -20,10 +20,11 @@ from . import postgres_frames as frames
 from . import postgres_links
 from . import postgres_reactions as reactions
 from . import postgres_rows as rows
+from . import postgres_search as finding
 from .commands import (Add, Added, Archived, Command, Cued, Edit, Install, Link, Propose, Removed, Rename, Restored, Run, Unlink,
                        ScreenCommand, piece_of, type_of)
 from .decide import Accepted, Decision
-from .model import Bench, By, Owner
+from .model import Bench, By, Match, Owner
 from .postgres_apply import decided
 from .postgres_turn import undo_all
 from .postgres_turn_pieces import pieces_by_turn
@@ -201,6 +202,16 @@ class PostgresWorkshop(Workshop):
         with _translated():
             async with self._database.connection() as conn:
                 return await reactions.unseen(conn, pause_s, limit, listed)
+
+    async def search(self, owner: Owner, query: str, limit: int) -> tuple[Match, ...]:
+        if limit < 1:
+            raise ValueError("a search returns at least one match")
+        kinds = [name for name, kind in self._rules.kinds.items() if kind.family == "stored"]
+        with _translated():
+            async with self._database.connection() as conn:
+                matches = await finding.found(conn, owner, query, kinds, limit)
+        logs.info(log, "workshop.searched", person=owner.person_id, count=len(matches))
+        return matches
 
     async def reaction_ages(self, bench_id: int, window_s: float) -> tuple[float, ...]:
         with _translated():
