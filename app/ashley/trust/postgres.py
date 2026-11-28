@@ -7,10 +7,18 @@ import psycopg
 
 from ..db.database import Database, DatabaseUnavailable
 from .kinds import Value
+from .scope import Scope
 from .trust import StoredTrust, Trust, TrustUnavailable
 
-REVISION = "SELECT version, updated_at FROM trust_revisions WHERE person_id = %(person)s AND household_id = %(household)s"
-VALUES = "SELECT kind, value FROM trust_settings WHERE person_id = %(person)s AND household_id = %(household)s"
+OWNER = ("household_id = %(household)s AND person_id IS NOT DISTINCT FROM %(person)s::bigint "
+         "AND connection_id IS NOT DISTINCT FROM %(connection)s::bigint")
+"""Which rows are a scope's: its household, and its person or its connection (the other is NULL)."""
+REVISION = f"SELECT version, updated_at FROM trust_revisions WHERE {OWNER}"
+VALUES = f"SELECT kind, value FROM trust_settings WHERE {OWNER}"
+
+
+def args_of(scope: Scope) -> dict[str, int | None]:
+    return {"household": scope.household_id, "person": scope.person_id, "connection": scope.connection_id}
 
 
 @contextmanager
@@ -32,8 +40,8 @@ class PostgresTrust(Trust):
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def stored(self, household_id: int, person_id: int) -> StoredTrust:
-        args = {"person": person_id, "household": household_id}
+    async def stored(self, scope: Scope) -> StoredTrust:
+        args = args_of(scope)
         with translated():
             async with self._database.connection() as conn:
                 revision = await (await conn.execute(REVISION, args)).fetchone()

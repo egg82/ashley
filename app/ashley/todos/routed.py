@@ -55,6 +55,15 @@ class RoutedTodos(Todos):
                   duration_ms=int((time.monotonic() - began) * 1000))
         return Board(tuple(lists), tuple(items), tuple(unread))
 
+    async def holding(self, household_id: int, list_id: str) -> int | None:
+        for opened in await self._serving(household_id):
+            try:
+                if any(t.id == list_id for t in await self._adapters[opened.connection.kind].lists(opened)):
+                    return opened.connection.id
+            except TodosFailed:
+                continue
+        return None
+
     async def change(self, household_id: int, list_id: str, change: Change) -> None:
         began = time.monotonic()
         serving = await self._serving(household_id)

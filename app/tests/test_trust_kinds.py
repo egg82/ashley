@@ -6,8 +6,10 @@ code's own floor: every tool of an
 left open is one the code already holds."""
 
 from collections.abc import Mapping
+from typing import get_args
 
 import pytest
+from ashley.connections.model import Port
 from ashley.home_assistant import irreversible
 from ashley.home_assistant.change import KINDS as HOUSE_KINDS, Change, check, op_of
 from ashley.inference.model import ToolSpec
@@ -78,11 +80,39 @@ def test_a_stored_act_on_a_locked_kind_is_still_offer() -> None:
     assert (got["money"], got["house_removals"], got["lists"]) == ("offer", "offer", "offer")
 
 
+EVERY_PORT = {"automations", "todo", "mail", "ledger", "printing"}
+
+
 def test_a_choice_stores_only_what_differs_from_each_kinds_unset() -> None:
-    assert KINDS.checked({"lists": "offer", "reminders": "act", "money": "offer"}) == {"lists": "offer"}
-    assert KINDS.checked({"messages": "act", "lists": "act", "printing": "offer", "house_setup": "act"}) == {
+    assert KINDS.checked({"lists": "offer", "money": "offer"}, EVERY_PORT) == {"lists": "offer"}
+    assert KINDS.checked({"messages": "act", "lists": "act", "printing": "offer", "house_setup": "act"}, EVERY_PORT) == {
         "messages": "act", "printing": "offer"}
+    assert KINDS.checked({"reminders": "act"}) == {} and KINDS.checked({"reminders": "offer"}) == {"reminders": "offer"}
     assert KINDS.checked({}) == {}
+
+
+def test_a_kind_is_kept_where_its_port_is_served_and_per_person_where_it_has_none() -> None:
+    assert [k.kind for k in KINDS.kept_by(None)] == ["reminders"]
+    assert [k.kind for k in KINDS.kept_by({"automations", "todo", "camera"})] == ["house_removals", "house_setup", "lists"]
+    assert [k.kind for k in KINDS.kept_by({"mail"})] == ["messages"]
+    assert KINDS.kept_by({"herdr"}) == ()
+
+
+@pytest.mark.parametrize(("chosen", "ports", "kind"), [
+    ({"reminders": "offer"}, {"mail"}, "reminders"),
+    ({"messages": "offer"}, {"ledger"}, "messages"),
+    ({"messages": "offer"}, None, "messages"),
+])
+def test_a_kind_set_where_it_is_not_kept_is_refused(chosen: Mapping[str, Value], ports: set[str] | None,
+                                                      kind: str) -> None:
+    with pytest.raises(TrustRefused) as e:
+        KINDS.checked(chosen, ports)
+    assert (e.value.kind, e.value.reason) == (kind, "not_here")
+
+
+def test_every_port_a_kind_names_is_a_port() -> None:
+    named = {p for k in KINDS.kinds for p in k.ports}
+    assert named and named <= set(get_args(Port)), sorted(named - set(get_args(Port)))
 
 
 @pytest.mark.parametrize(("chosen", "kind", "reason"), [
@@ -93,7 +123,7 @@ def test_a_choice_stores_only_what_differs_from_each_kinds_unset() -> None:
 def test_a_choice_that_would_loosen_the_floor_or_names_no_kind_is_refused(chosen: Mapping[str, Value], kind: str,
                                                                             reason: str) -> None:
     with pytest.raises(TrustRefused) as e:
-        KINDS.checked(chosen)
+        KINDS.checked(chosen, EVERY_PORT)
     assert (e.value.kind, e.value.reason) == (kind, reason)
 
 
@@ -106,6 +136,7 @@ MALFORMED: list[object] = [
     {"kinds": [{"kind": "a", "label": "A", "calls": [{"tool": "t"}], "extra": 1}]},
     {"kinds": [{"kind": "a", "label": "A", "calls": [{"tool": "t"}], "default": "never"}]},
     {"kinds": [{"kind": "a", "label": "A", "calls": [{"tool": "t"}], "floor": "asks", "default": "offer"}]},
+    {"kinds": [{"kind": "a", "label": "A", "calls": [{"tool": "t"}], "ports": [""]}]},
 ]
 
 

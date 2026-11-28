@@ -67,7 +67,7 @@ class Landing(Tools):
         words = judge_words.reader(inbound, said[0], config.words_turns, config.words_chars)
         self._outside = Outside(standing.trusting(inbound, _Current(self)), standing.of(inbound), said,
                                 tainted=tainted or inbound.taint, config=config, words=words,
-                                heard=standing.heard(inbound))
+                                heard=standing.heard(inbound), unasked=inbound.unprompted)
         self._receipts: Receipts | None = None
         self._shown: tuple[Shown, ...] = ()
         self._citable: dict[int, Shown | None] = {}

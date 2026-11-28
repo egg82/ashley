@@ -29,9 +29,10 @@ def heard(inbound: Inbound) -> int | None:
 
 
 def trusting(inbound: Inbound, source: Tools) -> Tools:
-    """`source` behind the setting of the person the turn is for (`tools.trusting.Trusting`) on a turn no person's message
-    started (`Inbound.unprompted`) that names them; as it is on any other. A person's own message is their yes, so what
-    they ask for in it is not offered back to them."""
-    if not inbound.unprompted or inbound.speaker_id is None:
+    """`source` behind the approvals of the connection each call goes through, and the person's own for a call with none
+    (`tools.trusting.Trusting`), on a turn no person's message started (`Inbound.unprompted`), whether it names a person or
+    not; as it is on any other. A person's own message is their yes, so what they ask for in it is not offered back to
+    them."""
+    if not inbound.unprompted:
         return source
     return Trusting(source, inbound.household_id, inbound.speaker_id)

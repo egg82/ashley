@@ -26,6 +26,7 @@ from ashley.tools.printing_queue_specs import QUEUE
 from ashley.tools.tools import Tools
 from ashley.tools.trusting import Trusting
 from ashley.trust.kinds import Value
+from ashley.trust.scope import Scope
 from ashley.trust.trust import StoredTrust, Trust, TrustUnavailable
 from ashley.undo import Undo
 from bambuddy_support import FakeBambuddy, held
@@ -43,7 +44,7 @@ class Told(Trust):
     def __init__(self, values: dict[str, Value] | None) -> None:
         self.values = values
 
-    async def stored(self, household_id: int, person_id: int) -> StoredTrust:
+    async def stored(self, scope: Scope) -> StoredTrust:
         if self.values is None:
             raise TrustUnavailable("down")
         return StoredTrust(1, self.values)

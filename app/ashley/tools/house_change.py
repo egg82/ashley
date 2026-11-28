@@ -25,7 +25,7 @@ from ..senses.proposal_gate import Refusal
 from ..senses.proposal_payloads import HOUSE, HouseChange
 from ..senses.proposals import Proposal, ProposalRefused, Proposals, ProposalsUnavailable, refusal
 from ..undo import Undo
-from . import house_args as args
+from . import connection_of, house_args as args
 from .house_look_config import load as load_look
 from .house_query import Query
 from .house_targets import entity_of, resolve
@@ -79,6 +79,11 @@ class HouseChangeTools(Tools):
             return Catalogue((), None)
         confirmable = await self._can_confirm()
         return Catalogue((CHANGE_SPEC, *((CONFIRM_SPEC,) if confirmable else ())), INSTRUCTIONS)
+
+    async def connection(self, call: ToolCall) -> int | None:
+        """The household's connection serving `automations` for `house_change`; None for `house_confirm`, which carries out
+        what was agreed."""
+        return await connection_of.of_port("automations", self._household_id) if call.name == CHANGE else None
 
     async def call(self, call: ToolCall) -> ToolResult:
         """Never raises: an unknown tool, a bad argument, no house or the house refusing is an error result."""
