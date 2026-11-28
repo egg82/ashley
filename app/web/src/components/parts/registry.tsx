@@ -6,12 +6,13 @@ import { Attention } from './Attention';
 import { Clock } from './Clock';
 import { Controls } from './Controls';
 import { Fact, factOf } from './Fact';
+import { Find } from './Find';
 import { Home } from './Home';
 import type { PartKind } from './kinds';
 import { Person } from './Person';
 import { Printer } from './Printer';
 import { printerView } from './printerView';
-import type { AttentionSource, ControlsSource, FactSource, HomeSource, PersonSource, PrinterSource } from './sources';
+import type { AttentionSource, ControlsSource, FactSource, FindSource, HomeSource, PersonSource, PrinterSource } from './sources';
 
 /** What a shell hands the parts it draws. The conversation is each shell's own surface, so it supplies it. */
 export interface PartSources {
@@ -23,6 +24,8 @@ export interface PartSources {
   person?: PersonSource;
   /** Only a signed-in person's screens have one; the kiosk draws no fact part. */
   fact?: FactSource;
+  /** Only a signed-in person's screens have one; the kiosk draws no find part. */
+  find?: FindSource;
   conversation: () => ComponentChildren;
 }
 
@@ -55,6 +58,7 @@ export const PARTS: Record<PartKind, PartType> = {
       return text ? `Remembered · ${text.length > 40 ? `${text.slice(0, 39)}…` : text}` : 'Remembered';
     },
   },
+  find: { draw: (s) => (s.find ? <Find source={s.find} card={(ref) => drawPart('person', s, ref)} /> : null) },
   conversation: { draw: (s) => s.conversation() },
 };
 

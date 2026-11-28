@@ -41,7 +41,8 @@ function pageNow(): PageState {
   };
 }
 
-function go(path: string): void {
+/** Takes this page to `path`, as the router's own back and forward do. */
+export function go(path: string): void {
   history.pushState(null, '', path);
   // The router reads the address on popstate, as it does for back and forward, and the shell flies there.
   dispatchEvent(new PopStateEvent('popstate'));
