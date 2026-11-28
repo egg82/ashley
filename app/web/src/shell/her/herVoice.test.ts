@@ -47,3 +47,20 @@ test('her voice sounding on the page is speaking, for exactly as long as it soun
   her.herRoomLeft();
   assert.equal(her.herState.value, 'idle');
 });
+
+test('her voice is sounding when this page plays it or a satellite is speaking, and not for a reply that landed in text', () => {
+  her.herRoomLeft();
+  her.herAsked();
+  her.herReplied(false);
+  assert.equal(her.herState.value, 'speaking');
+  assert.equal(her.herVoiced.value, false);
+  her.herRoomLeft();
+  her.herVoicePlaying(true);
+  assert.equal(her.herVoiced.value, true);
+  her.herVoicePlaying(false);
+  her.herLive('turn-1', 'speaking', 60_000);
+  assert.equal(her.herVoiced.value, true);
+  her.herLive('turn-1', 'idle', 0);
+  assert.equal(her.herVoiced.value, false);
+  her.herLiveLost();
+});

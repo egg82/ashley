@@ -38,6 +38,13 @@ export function ribbonOf(lines: readonly TalkLine[], touched: ReadonlyMap<number
   return { dots, earlier: all.length - dots.length };
 }
 
+/** What the voice bar shows of her answer `hers`: her words as a caption while her voice sounds, otherwise the piece it
+ *  is on (the words are that piece's callout on the canvas) or, when it touched none, the words. */
+export function barShows(hers: { piece: number | null }, voiced: boolean): 'caption' | 'pointer' | 'words' {
+  if (voiced) return 'caption';
+  return hers.piece === null ? 'words' : 'pointer';
+}
+
 /** Her answer the voice bar shows: the talk's last line, when it is hers and came while this page was open (it is not
  *  in `firstRead`, the turns of the page's first read), with the first piece on the bench it touched, or null for
  *  none. Null when there is no such answer. */

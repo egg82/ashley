@@ -49,6 +49,10 @@ export const herState = computed<MarkState>(() =>
     liveListening: live('listening'),
   }));
 
+/** Her voice is sounding: on this page, or on a satellite that heard its wake word. A reply that only landed in text
+ *  never is, unlike `herState`'s moment of speaking. */
+export const herVoiced = computed(() => voicePlaying.value || live('speaking'));
+
 /** The word under her mark: her state, or what is wrong when she cannot be reached. */
 export const herWord = computed(() => (herState.value === 'unreachable' ? "can't reach her" : herState.value));
 

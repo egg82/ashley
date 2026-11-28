@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { barLine, ribbonOf, type TalkLine } from './ribbon.ts';
+import { barLine, barShows, ribbonOf, type TalkLine } from './ribbon.ts';
 
 const you = (n: number, text = `you ${n}`): TalkLine => ({ key: `t${n}`, author: 'person', text, turn: n });
 const her = (n: number, text = `her ${n}`): TalkLine => ({ key: `t${n}`, author: 'ashley', text, turn: n });
@@ -36,4 +36,11 @@ test('the voice bar shows her new answer, and the piece on the bench it is about
   assert.equal(barLine([you(3), her(6)], touched, onBench, new Set([6])), null, 'an answer from before the page opened');
   assert.equal(barLine([her(6), you(7)], touched, onBench, new Set()), null, 'the person spoke since');
   assert.equal(barLine([her(6, '')], touched, onBench, new Set()), null, 'an empty answer');
+});
+
+test('a voiced answer is captioned wherever it points, and a silent one keeps the pointer or its words', () => {
+  assert.equal(barShows({ piece: 5 }, true), 'caption');
+  assert.equal(barShows({ piece: null }, true), 'caption');
+  assert.equal(barShows({ piece: 5 }, false), 'pointer');
+  assert.equal(barShows({ piece: null }, false), 'words');
 });
