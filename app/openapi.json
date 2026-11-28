@@ -7156,6 +7156,95 @@
         }
       }
     },
+    "/api/house/attention/fix": {
+      "post": {
+        "summary": "House Attention Fixed",
+        "description": "200 `KioskControlDone`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`: the household's house has no such thing of\nthe action's domain; 422 FastAPI's validation error, which is how any action but the two safe ones is refused; 429\n`rate_limited`; 503 `unavailable`.",
+        "operationId": "house_attention_fixed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttentionFixRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskControlDone"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: a system it needs could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the household has no light or scene of that name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a name outside `[a-z0-9-]{1,40}` gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: the person is over their rate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/house/printers": {
       "get": {
         "summary": "House Printers",
@@ -11730,6 +11819,32 @@
         "title": "ArchivePieceRequest",
         "description": "Put piece `piece_id` on the bench's shelf: it leaves the layout and the `max_pieces` count, kept whole."
       },
+      "AttentionFixRequest": {
+        "properties": {
+          "entity_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 3,
+            "title": "Entity Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "lock.lock",
+              "cover.close_cover"
+            ],
+            "title": "Action"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entity_id",
+          "action"
+        ],
+        "title": "AttentionFixRequest",
+        "description": "The tap on a fix: the thing and the action. Any other action is refused by the schema, so unlocking and opening\ncannot be asked of this route."
+      },
       "BenchDetail": {
         "properties": {
           "bench": {
@@ -14504,16 +14619,31 @@
               }
             ],
             "title": "House Unreadable"
+          },
+          "fixes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HouseFix"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixes"
           }
         },
         "type": "object",
         "required": [
           "waiting_on_you",
           "printer_faults",
-          "house_unreadable"
+          "house_unreadable",
+          "fixes"
         ],
         "title": "HouseAttention",
-        "description": "What needs the person, each null when it cannot be read today and never false for that: `waiting_on_you` is how\nmany of their open works only they can move (`GET /api/work`); `printer_faults` how many printers report a fault, null\ntoo when the household has no printing manager; `house_unreadable` whether the house did not answer, null when the\nhousehold has no house."
+        "description": "What needs the person, each null when it cannot be read today and never false for that: `waiting_on_you` is how\nmany of their open works only they can move (`GET /api/work`); `printer_faults` how many printers report a fault, null\ntoo when the household has no printing manager; `house_unreadable` whether the house did not answer, null when the\nhousehold has no house. `fixes` is what in the house needs them and the action that clears each, null whenever\n`house_unreadable` is not false."
       },
       "HouseAway": {
         "properties": {
@@ -14556,6 +14686,43 @@
         ],
         "title": "HouseDevicePick",
         "description": "`PUT /api/connections/{id}/house-device`: the household's device that is its Home Assistant."
+      },
+      "HouseFix": {
+        "properties": {
+          "entity_id": {
+            "type": "string",
+            "title": "Entity Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "problem": {
+            "type": "string",
+            "enum": [
+              "unlocked",
+              "open"
+            ],
+            "title": "Problem"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "lock.lock",
+              "cover.close_cover"
+            ],
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity_id",
+          "name",
+          "problem",
+          "action"
+        ],
+        "title": "HouseFix",
+        "description": "A thing in the house that needs the person and the one action that clears it, always the safe direction: a lock\nthat is `unlocked` is cleared by `lock.lock`, a door, garage or gate cover that is `open` by `cover.close_cover`.\n`name` is what the household calls it."
       },
       "HouseGlance": {
         "properties": {
