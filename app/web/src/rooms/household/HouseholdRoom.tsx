@@ -1,8 +1,7 @@
 // Household, at bearing 020: the household's own settings read back as a sentence, where and when the house is, what she
-// always knows about it, her manner in it, its pronunciation words, the signed-in person's own quiet hours and, for an admin, its people.
+// always knows about it, her manner in it, its pronunciation words, the signed-in person's own quiet hours and its people.
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { household, householdSaid, householdState, loadHousehold } from '../../household/household';
-import { person } from '../../session/session';
 import { dockIn } from '../../shell/her/dock';
 import { herRoomLeft } from '../../shell/her/state';
 import { Lexicon } from './Lexicon';
@@ -49,7 +48,7 @@ function Cards() {
         <div class="hh-o6"><Lexicon /></div>
         <div class="hh-o8"><QuietPanel /></div>
         <div class="hh-o9"><TrustPanel /></div>
-        {person.value?.admin && <div class="hh-o7"><PeoplePanel /></div>}
+        <div class="hh-o7"><PeoplePanel /></div>
       </div>
     </div>
   );

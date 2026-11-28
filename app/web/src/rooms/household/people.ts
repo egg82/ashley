@@ -9,8 +9,8 @@ export type PeopleLoad = 'loading' | 'ready' | 'failed';
 export const people = signal<Person[]>([]);
 export const adminsFrom = signal<PeopleResponse['admins_from']>('app');
 export const peopleState = signal<PeopleLoad>('loading');
-/** What the last grant or revoke came to; null when there is nothing to say. */
-export const peopleSaid = signal<AdminRefused | 'failed' | null>(null);
+/** What the last change came to (`gone`: the sign-in is no longer waiting, or the person is not here); null when there is nothing to say. */
+export const peopleSaid = signal<AdminRefused | 'gone' | 'failed' | null>(null);
 
 export async function loadPeople(): Promise<void> {
   peopleState.value = 'loading';
