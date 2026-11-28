@@ -17,7 +17,7 @@ import { Board } from './board/Board';
 import { Folds } from './desk/Folds';
 import { House } from './desk/House';
 import { Pocket } from './desk/Pocket';
-import { watchWork } from '../../session/work';
+import { loadWork } from '../../session/work';
 import { Divider, Earlier } from './Earlier';
 import { chatEarlier, earlierReset } from './past';
 import { Thread } from './Thread';
@@ -39,10 +39,9 @@ export function HerRoom() {
   useEffect(() => {
     earlierReset();
     enterRoom();
-    const stopWork = watchWork();
+    void loadWork();
     const stopHouse = watchHouse();
     return () => {
-      stopWork();
       stopHouse();
       leaveRoom();
     };

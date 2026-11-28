@@ -1,5 +1,6 @@
 // What the work list holds: the signed-in person's open errands and benches as last read, and whether they could be
-// read. Read when her room is shown and again whenever something it lists may have moved: a turn on their thread (an
+// read. The shell watches it while signed in (her mark counts what waits); her room reads it again on entering, and it
+// is read again whenever something it lists may have moved: a turn on their thread (an
 // ask is made or answered there), a change to one of their benches (a job's piece included), or the feed (re)opening.
 // An errand's own checks and a one-shot errand's source answering publish no event, so those show on the next of these.
 import { computed, signal } from '@preact/signals';
@@ -31,7 +32,7 @@ export async function loadWork(): Promise<void> {
   }
 }
 
-/** Reads the list now and again on each cue above; returns the unsubscribe. */
+/** Reads the list now and again on each cue above; returns the unsubscribe. The shell starts it once per sign-in. */
 export function watchWork(): () => void {
   void loadWork();
   const off = [onThreadTurn(() => void loadWork()), onBenchChanged(() => void loadWork()), onResync(() => void loadWork())];

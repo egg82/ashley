@@ -3,12 +3,28 @@ import { ASHLEY_MARK_CSS } from './ashleyMarkStyle';
 
 export type MarkState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'unreachable';
 
-/** Ashley's animated mark: a brass gyroscope around a lamp with eyes. `state` sets its motion; `unreachable` is grey and still. */
-export function AshleyMark({ state = 'idle', size = 96 }: { state?: MarkState; size?: number }) {
+/** The count the mark's badge shows: a single digit, then `9+`. */
+export const badgeText = (waiting: number): string => (waiting > 9 ? '9+' : String(waiting));
+
+export interface AshleyMarkProps {
+  state?: MarkState;
+  size?: number;
+  /** She is working elsewhere: the core is hollow and a satellite sits beside the mark. Drawn over any activity state. */
+  away?: boolean;
+  /** How many things wait on this person: a dashed ring and the count. Drawn over any activity state. */
+  waiting?: number;
+}
+
+/** Ashley's animated mark: a brass gyroscope around a lamp with eyes. `state` sets its motion; `unreachable` is grey and still and drops `away` and `waiting`. */
+export function AshleyMark({ state = 'idle', size = 96, away = false, waiting = 0 }: AshleyMarkProps) {
   const id = useId();
+  const reachable = state !== 'unreachable';
+  const isAway = reachable && away;
+  const count = reachable ? Math.max(0, Math.floor(waiting)) : 0;
+  const label = ['Ashley', isAway ? 'away' : '', count > 0 ? `${count} waiting on you` : ''].filter(Boolean).join(', ');
   const url = (name: string) => `url(#${id}-${name})`;
   return (
-    <svg viewBox="-50 -50 100 100" width={size} height={size} data-state={state} role="img" aria-label="Ashley">
+    <svg viewBox="-50 -50 100 100" width={size} height={size} data-state={state} data-away={isAway || undefined} data-waiting={count > 0 ? count : undefined} role="img" aria-label={label}>
       <defs>
         <radialGradient id={`${id}-halo`} r="0.5">
           <stop offset="0" stop-color="#F2B45A" stop-opacity=".30" />
@@ -43,12 +59,13 @@ export function AshleyMark({ state = 'idle', size = 96 }: { state?: MarkState; s
       </g>
       <g class="am-core">
         <circle r="24" fill={url('glow')} />
-        <circle r="15" fill={url('core')} />
+        <circle class="am-lamp" r="15" fill={url('core')} />
         <g class="am-eyes" fill="#3a1e08">
           <rect class="am-eye" x="-6.2" y="-5.5" width="4" height="9" rx="2" />
           <rect class="am-eye" x="2.2" y="-5.5" width="4" height="9" rx="2" />
         </g>
       </g>
+      {isAway && <circle class="am-away-core" r="15" />}
       <circle class="am-ripple" r="16" />
       <circle class="am-ripple am-r2" r="16" />
       <g class="am-tilt-b">
@@ -59,6 +76,14 @@ export function AshleyMark({ state = 'idle', size = 96 }: { state?: MarkState; s
         <path class="am-front am-a" d="M38 0A38 11.5 0 0 1 -38 0" />
         <circle class="am-spark am-sa" r="2.3" />
       </g>
+      {isAway && <circle class="am-satellite" cx="38" cy="-38" r="4.2" />}
+      {count > 0 && <circle class="am-wait-ring" r="45" />}
+      {count > 0 && (
+        <g class="am-badge">
+          <circle cx="36" cy="38" r="9.5" />
+          <text x="36" y="38" text-anchor="middle" dominant-baseline="central">{badgeText(count)}</text>
+        </g>
+      )}
     </svg>
   );
 }
