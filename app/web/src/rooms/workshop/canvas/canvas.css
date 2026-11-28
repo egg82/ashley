@@ -97,7 +97,7 @@
 .bc-side > * { pointer-events: auto; }
 .bc-side > .piece { width: 100%; }
 .bc-legend { width: max-content; display: grid; gap: 2px; margin: 0; padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--r-1);
-  background: rgba(4,7,12,.92); font: 11px/1.5 var(--f-mono); color: var(--text-3); }
+  background: var(--ink-1); font: 11px/1.5 var(--f-mono); color: var(--text-3); }
 .bc-legend div { display: flex; align-items: center; gap: 8px; }
 .bc-legend dt, .bc-legend dd { margin: 0; }
 .bc-legend svg { display: block; }
