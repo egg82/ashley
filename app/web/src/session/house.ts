@@ -46,6 +46,8 @@ export const houseControls: ControlsSource = {
   states,
   press: pressWith({ states, run: pressHouseControl, reread: readControls, handled: signedOut }),
 };
+/** The glance as read, for blocks the parts' sources do not cover. */
+export const houseGlance = computed(() => glance.value);
 export const houseHome: HomeSource = { home: computed(() => glance.value?.home) };
 export const houseAttention: AttentionSource = {
   attention: computed(() => (glance.value === undefined ? undefined : glance.value?.needs_attention ?? null)),
