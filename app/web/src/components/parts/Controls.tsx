@@ -1,13 +1,22 @@
 // Touch controls: one big button each, carried out by her tools. A press shows running, then done or failed for a
 // moment; none set, and controls that could not be read, read as such. A button that toggles a light says whether it
 // is on, or nothing when the house could not say.
+import { foldControls } from './controlsFold';
 import type { ControlState, ControlsSource } from './sources';
 
 const SHOWN: Record<ControlState, string> = { running: '…', done: 'Done', failed: "Didn't work", busy: 'Too many, wait' };
 
-export function Controls({ source }: { source: ControlsSource }) {
+export interface Fold {
+  /** Tiles shown before the More tile. */
+  limit: number;
+  open: boolean;
+  toggle(): void;
+}
+
+/** With `fold`, only `limit` tiles show, the last being a More tile that opens the rest; without it all show. */
+export function Controls({ source, fold }: { source: ControlsSource; fold?: Fold }) {
   const read = source.controls.value;
-  const all = read ?? [];
+  const { shown, more } = fold ? foldControls(read ?? [], fold.limit, fold.open) : { shown: read ?? [], more: false };
   const states = source.states.value;
   return (
     <section class="k-controls" aria-label="Controls">
@@ -16,7 +25,7 @@ export function Controls({ source }: { source: ControlsSource }) {
       {read === null && <span class="unk">couldn't read</span>}
       {read && !read.length && <span class="unk">none set</span>}
       <div class="k-grid">
-        {all.map((c) => {
+        {shown.map((c) => {
           const state = states[c.name];
           const lit = c.on === null ? null : c.on ? 'On' : 'Off';
           return (
@@ -34,6 +43,12 @@ export function Controls({ source }: { source: ControlsSource }) {
             </button>
           );
         })}
+        {more && (
+          <button type="button" class="k-control k-more" aria-expanded={fold?.open} onClick={() => fold?.toggle()}>
+            <span>More</span>
+            <span class="k-control-state">{fold?.open ? 'Fewer ‹' : 'All controls ›'}</span>
+          </button>
+        )}
       </div>
     </section>
   );
