@@ -1,5 +1,5 @@
 // What the person card lists, from the facts and voiceprints read: pure, so the order is checked without a screen.
-import type { MemoryFact, Voiceprint } from '../../api/types';
+import type { FactKind, MemoryFact, Voiceprint } from '../../api/types';
 import { isNew, KINDS, tabOf } from '../../rooms/memory/facts.ts';
 
 export interface PersonView {
@@ -14,7 +14,18 @@ export interface PersonView {
 const newest = (a: MemoryFact, b: MemoryFact) => Date.parse(b.valid_from) - Date.parse(a.valid_from);
 const byKind = (a: MemoryFact, b: MemoryFact) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || newest(a, b);
 
-export function personView(facts: readonly MemoryFact[], now: number): PersonView {
+/** The kinds the facts hold, in the room's order, each with how many: what the card's filter chips offer. */
+export function kindsOf(facts: readonly MemoryFact[]): { kind: FactKind; count: number }[] {
+  return KINDS.map((kind) => ({ kind, count: facts.filter((f) => f.kind === kind).length })).filter((k) => k.count > 0);
+}
+
+/** The facts of `kind` by the facts' own `kind` field; every fact when `kind` is null. */
+export function ofKind(facts: readonly MemoryFact[], kind: FactKind | null): readonly MemoryFact[] {
+  return kind === null ? facts : facts.filter((f) => f.kind === kind);
+}
+
+export function personView(allFacts: readonly MemoryFact[], now: number, kind: FactKind | null = null): PersonView {
+  const facts = ofKind(allFacts, kind);
   const mine = facts.filter((f) => tabOf(f) === 'you');
   return {
     fresh: mine.filter((f) => isNew(f, now)).sort(newest),

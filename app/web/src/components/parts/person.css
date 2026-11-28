@@ -3,6 +3,11 @@
 .person-card { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .person-card h2 { margin: 0; }
 .person-card .sec-title { margin: 6px 0 0; }
+/* kind filter: the design's .pchip row, a pressed one reads as text */
+.pchips { display: flex; flex-wrap: wrap; gap: 4px; }
+.pchip { font: 10.5px var(--f-mono); border: 1px solid var(--line-hi); border-radius: 4px; padding: 1px 6px; color: var(--text-2); background: none; cursor: pointer; }
+.pchip:hover { border-color: var(--blue); }
+.pchip[aria-pressed="true"] { color: var(--text); border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--ink-2)); }
 .person-card-new { display: grid; gap: 12px; }
 .person-card-unk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .person-card .fact.row { grid-template-columns: 22px minmax(0, 1fr) auto; }

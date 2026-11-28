@@ -1,8 +1,8 @@
 // What she remembers about the signed-in person: what is new this week first, then the rest of theirs by kind, the
 // household's as a second group, and the voiceprints she holds of them. Each fact opens in place to be corrected or
 // forgotten; unknown reads as unknown, never as nothing. `PersonCard` is pure; `Person` reads when it first shows.
-import { useEffect } from 'preact/hooks';
-import type { MemoryFact, Voiceprint } from '../../api/types';
+import { useEffect, useState } from 'preact/hooks';
+import type { FactKind, MemoryFact, Voiceprint } from '../../api/types';
 import { FactCard } from '../../rooms/memory/FactCard';
 import { FactNote } from '../../rooms/memory/FactNote';
 import { FactRow } from '../../rooms/memory/FactRow';
@@ -10,7 +10,8 @@ import { moment } from '../../rooms/memory/facts';
 import { corrected } from '../../rooms/memory/memory';
 import { Forget } from '../../rooms/memory/VoiceTab';
 import { Enrol } from './Enrol';
-import { personView, printsOldestFirst } from './personView';
+import { KindChips } from './KindChips';
+import { kindsOf, personView, printsOldestFirst } from './personView';
 import type { PersonSource } from './sources';
 
 const rows = (list: readonly MemoryFact[]) =>
@@ -26,12 +27,12 @@ function Unknown({ what, source }: { what: string; source: PersonSource }) {
   );
 }
 
-export function PersonFacts({ source }: { source: PersonSource }) {
+export function PersonFacts({ source, kind = null }: { source: PersonSource; kind?: FactKind | null }) {
   const facts = source.facts.value;
   if (facts === undefined) return <p class="meta">Reading what she knows…</p>;
   if (facts === null) return <Unknown what="what she knows" source={source} />;
   if (!facts.length) return <p class="meta">She doesn't know anything about you yet. What she learns in conversations shows up here.</p>;
-  const view = personView(facts, Date.now());
+  const view = personView(facts, Date.now(), kind);
   return (
     <>
       {view.fresh.length > 0 && (
@@ -52,6 +53,20 @@ export function PersonFacts({ source }: { source: PersonSource }) {
           {rows(view.household)}
         </>
       )}
+    </>
+  );
+}
+
+/** The facts with the kind chips over them; the pick is this card's own, and a kind no fact holds any more is "all". */
+function KindedFacts({ source }: { source: PersonSource }) {
+  const [picked, pick] = useState<FactKind | null>(null);
+  const facts = source.facts.value;
+  const held = facts ? kindsOf(facts) : [];
+  const kind = held.some((k) => k.kind === picked) ? picked : null;
+  return (
+    <>
+      {facts && held.length > 1 && <KindChips facts={facts} kind={kind} onPick={pick} />}
+      <PersonFacts source={source} kind={kind} />
     </>
   );
 }
@@ -85,7 +100,7 @@ export function PersonCard({ source }: { source: PersonSource }) {
   return (
     <section class="person-card" aria-label="What she knows about you">
       <h2 class="label">What she knows about you</h2>
-      <PersonFacts source={source} />
+      <KindedFacts source={source} />
       <div class="sec-title">
         <b>Your voice</b>
         {prints && prints.length > 0 && <span class="label">{prints.length} {prints.length === 1 ? 'print' : 'prints'}</span>}
