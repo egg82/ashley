@@ -4,7 +4,7 @@
 export interface PageState {
   /** The text of the field the person is in, or null when no text field has focus. */
   focusedText: string | null;
-  /** Something is being carried: a piece by its grip, or a line to a room's bearing. */
+  /** Something is being carried: a piece by its grip, or a line to a room. */
   dragging: boolean;
   /** A piece of the bench shown has an edit open. */
   editing: boolean;

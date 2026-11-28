@@ -19,6 +19,7 @@ import { roomForPath, type RoomId } from './rooms';
 import { CameraFeed } from '../camera/CameraFeed';
 import { screenCard } from '../camera/card';
 import { Announcement } from '../speech/Announcement';
+import { scrollToAnchor } from './anchor';
 import { Stage } from './Stage';
 import { Topbar } from './topbar/Topbar';
 
@@ -67,12 +68,13 @@ function useCamera(target: RoomId): void {
 }
 
 export function Shell() {
-  const { path } = useLocation();
+  const { path, url } = useLocation();
   useEffect(() => void load(), []);
   useEffect(pageMoved, [path]);
   const who = person.value;
   const target: RoomId = status.value === 'signed-in' && revealed.value && who ? roomForPath(path).id : 'signin';
   useCamera(target);
+  useEffect(scrollToAnchor, [url, target]);
   return (
     <>
       <World />

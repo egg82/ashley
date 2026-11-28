@@ -1,5 +1,5 @@
 // She moved the person's page (the live feed's `page` event): this page flies there with the shell's own flight, or,
-// while the person is in the middle of something (`follow.ts`), her mark waits at the destination's bearing and the
+// while the person is in the middle of something (`follow.ts`), her mark shows its away state and the
 // page offers to follow. The one owner of `elsewhere`; each open tab decides by its own state.
 import { signal } from '@preact/signals';
 import { dragging } from '../../rooms/workshop/canvas/state';
