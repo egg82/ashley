@@ -28,7 +28,7 @@ from ..inference.model import Tier, ToolCall, ToolResult, ToolSpec
 from ..senses.outside_record import OutsideRecord, OutsideRecordUnavailable
 from ..senses.proposal_payloads import OUTSIDE, HeldCall, HeldCalls
 from ..senses.proposals import Proposal, ProposalRefused, Proposals, ProposalsUnavailable, refusal
-from . import outside_config, outside_done, outside_judging, outside_summary, tainted
+from . import outside_carry, outside_config, outside_done, outside_judging, outside_summary, tainted
 from .action_judge import Verdict
 from .outside_config import OutsideConfig
 from .outside_done import Standing
@@ -68,13 +68,6 @@ class _Cleared:
 
     tier: Tier
     verdict: Verdict | None = None
-
-
-@dataclass(frozen=True)
-class _Ran:
-    held: HeldCall
-    spec: ToolSpec | None
-    got: ToolResult | None
 
 
 class Outside(Tools):
@@ -338,7 +331,7 @@ class Outside(Tools):
             return ToolResult(call.id, self._config.nothing_to_carry_out, True)
         except ProposalsUnavailable:
             return ToolResult(call.id, self._config.unavailable, True)
-        got = await self._run_held(call, taken.payload.calls)
+        got = outside_carry.result(call.id, await self._run_each(call.id, taken.payload.calls), self._config)
         return await self._recorded(call.name, got, got.outside is True)
 
     async def agreed(self, call_id: str, proposal_id: int) -> tuple[AgreedCall, ...]:
@@ -356,30 +349,8 @@ class Outside(Tools):
         return tuple(AgreedCall(r.held.summary, "not_run" if r.got is None else "failed" if r.got.is_error else "ran")
                      for r in ran)
 
-    async def _run_held(self, call: ToolCall, held: tuple[HeldCall, ...]) -> ToolResult:
-        """Each held call, in order, through the source with its stored name and arguments under new call ids; a tool the
-        source does not offer now is reported as not run."""
-        lines: list[str] = []
-        tainting = False
-        for i, r in enumerate(await self._run_each(call.id, held), 1):
-            if r.got is None or r.spec is None:
-                lines.append(f"{i}. {r.held.summary}: {self._config.not_run}")
-                continue
-            tainting = tainting or (r.spec.outside if r.got.outside is None else r.got.outside)
-            lines.append(f"{i}. {r.held.summary}: {'error: ' if r.got.is_error else ''}{r.got.content}")
-        return ToolResult(call.id, "\n".join(lines), outside=tainting)
-
-    async def _run_each(self, call_id: str, held: tuple[HeldCall, ...]) -> list[_Ran]:
-        offered = await self._offered()
-        done: list[_Ran] = []
-        for i, h in enumerate(held, 1):
-            spec = offered.get(h.tool)
-            got = None if spec is None else await self._source.call(ToolCall(f"{call_id}.{i}", h.tool, h.arguments))
-            done.append(_Ran(h, spec, got))
-        ran = sum(1 for r in done if r.got is not None)
-        logs.info(log, "outside.carried_out", conversation=self._conversation(), turn=self._turn_id(), calls=len(held),
-                  ran=ran, not_offered=len(held) - ran)
-        return done
+    async def _run_each(self, call_id: str, held: tuple[HeldCall, ...]) -> list[outside_carry.Ran]:
+        return await outside_carry.run_each(self._source, await self._offered(), call_id, held, self._turn)
 
     async def _offered(self) -> dict[str, ToolSpec]:
         try:
