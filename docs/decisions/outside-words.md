@@ -271,6 +271,12 @@ by what the agreed calls returned. `carry_out` is itself one change in the loop,
 A runner killed partway is resumed with the interrupted-call error, and the proposal is already consumed, so nothing
 runs twice.
 
+**Saying no is `decline`**, offered with `carry_out` under the same conditions and with no arguments. It `take`s the
+proposal as `carry_out` does and runs nothing, so a later yes finds nothing to carry out, and logs `outside.declined`
+(conversation, turn, proposal, calls). It writes no other record: a tap has no refusal of its own to share one with, and
+the proposal gone from the store is what the board's waiting lane reads. It is `agrees`, so a tainted turn cannot drop
+what the person was asked.
+
 Agreement cannot be laundered through the turn that agrees:
 
 - that turn must be untainted when it agrees, both by origin and so far by reads;

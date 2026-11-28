@@ -6,12 +6,12 @@ by a read whose result can carry text written outside the household, a call that
 `asks` change is held so in every turn, tainted or not, shown by the line its source writes (`Tools.shown`), and so is a
 change the source rates `asks` in a turn no person's message started (`trusting.Trusting`: the person's setting). A tool that takes a person's agreement
 (`ToolSpec.agrees`) is refused. A person's later, untainted turn agrees with `carry_out`, which runs the stored calls
-through the source with the arguments that were stored. A change that ran in a turn no person's message started
+through the source with the arguments that were stored, or says no with `decline`, which drops them unrun. A change that ran in a turn no person's message started
 (`Standing.unasked`: a wake, a reminder or errand round, a watch, a bench's reaction) is recorded too, tainted or not,
 with the turn's cause.
 
 The first taint is recorded through `Tainting` (a `channels.steps.Steps`) before the tainting result is returned. Logs
-`outside.tainted`, `outside.tier`, `outside.judged`, `outside.held`, `outside.refused`, `outside.recorded`, `outside.unrecorded`, `outside.receipts` and `outside.carried_out` with ids, tool names, tiers, decisions,
+`outside.tainted`, `outside.tier`, `outside.judged`, `outside.held`, `outside.refused`, `outside.recorded`, `outside.unrecorded`, `outside.receipts`, `outside.carried_out` and `outside.declined` with ids, tool names, tiers, decisions,
 reason enums and counts, never arguments, summaries, explanations or results. The judge's one-sentence explanation is
 stored with a held call and in the record of a change that ran, and is shown to the person beside her reply
 (`receipts`) and to her in what she is handed (`HeldCall.explanation`, `DoneAction.explanation`), never logged."""
@@ -37,6 +37,7 @@ from .tools import Catalogue, Tools, ToolsUnavailable, Unshown
 
 log = logging.getLogger("ashley.tools")
 CARRY_OUT = "carry_out"
+DECLINE = "decline"
 
 
 class Tainting(Protocol):
@@ -113,19 +114,19 @@ class Outside(Tools):
         self._saved = saved
 
     async def catalogue(self) -> Catalogue:
-        """The source's, and `carry_out` when this turn may agree to what is held. Raises ToolsUnavailable."""
+        """The source's, and `carry_out` and `decline` when this turn may agree to what is held. Raises ToolsUnavailable."""
         got = await self._listed()
         if self._tainted is not None or not await self._can_carry():
             return got
-        return replace(got, specs=(*got.specs, ToolSpec(
-            CARRY_OUT, self._config.carry_out_description, {"type": "object", "properties": {}}, outside=False,
-            agrees=True)))
+        return replace(got, specs=(*got.specs, *outside_carry.specs(self._config)))
 
     async def call(self, call: ToolCall) -> ToolResult:
         """The source's answer; or, in a tainted turn, a refusal for a tool that agrees and a result saying a change is
         held; `carry_out` is this class's own. A change that ran on its own is recorded (`OutsideRecord`)."""
         if call.name == CARRY_OUT:
             return await self._carry(call)
+        if call.name == DECLINE:
+            return await self._decline(call)
         spec = await self._spec(call.name)
         sorted_: _Cleared | None = None
         if self._tainted is not None:
@@ -317,22 +318,36 @@ class Outside(Tools):
         return ToolResult(call.id, said, False)
 
     async def _carry(self, call: ToolCall) -> ToolResult:
+        taken = await self._taken(call)
+        if isinstance(taken, ToolResult):
+            return taken
+        got = outside_carry.result(call.id, await self._run_each(call.id, taken.payload.calls), self._config)
+        return await self._recorded(call.name, got, got.outside is True)
+
+    async def _decline(self, call: ToolCall) -> ToolResult:
+        """The person's no: the held proposal taken as `carry_out` takes it, so nothing of it can run, and nothing run."""
+        taken = await self._taken(call)
+        if isinstance(taken, ToolResult):
+            return taken
+        logs.info(log, "outside.declined", conversation=self._conversation(), turn=self._turn_id(), proposal=taken.id,
+                  calls=len(taken.payload.calls))
+        return ToolResult(call.id, self._config.declined)
+
+    async def _taken(self, call: ToolCall) -> Proposal[HeldCalls] | ToolResult:
+        """The pending held proposal, consumed by this untainted turn that may agree; else the result saying why not."""
         st, turn = self._standing, self._turn
         if st is None or turn is None:
-            return ToolResult(call.id, f"no tool named {CARRY_OUT}", True)
+            return ToolResult(call.id, f"no tool named {call.name}", True)
         if self._tainted is not None:
             return self._refused(call, "agreeing_tainted", self._config.agreeing_tainted)
         if not (st.agreeing and st.private):
-            return ToolResult(call.id, f"no tool named {CARRY_OUT}", True)
+            return ToolResult(call.id, f"no tool named {call.name}", True)
         try:
-            taken = await services.get(Proposals).take(st.speaker_id, turn[0], OUTSIDE, turn[1],
-                                                       self._config.proposal_ttl_s)
+            return await services.get(Proposals).take(st.speaker_id, turn[0], OUTSIDE, turn[1], self._config.proposal_ttl_s)
         except ProposalRefused:
             return ToolResult(call.id, self._config.nothing_to_carry_out, True)
         except ProposalsUnavailable:
             return ToolResult(call.id, self._config.unavailable, True)
-        got = outside_carry.result(call.id, await self._run_each(call.id, taken.payload.calls), self._config)
-        return await self._recorded(call.name, got, got.outside is True)
 
     async def agreed(self, call_id: str, proposal_id: int) -> tuple[AgreedCall, ...]:
         """The held calls of proposal `proposal_id` taken (consumed) and run in order, as `carry_out` runs them, and what
