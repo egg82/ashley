@@ -1,4 +1,4 @@
-// The bench's bar: back to the benches, its title, the two of you (a closed bench's dock for her mark; an open one's is in the
+// The bench's bar: its title, the two of you (a closed bench's dock for her mark; an open one's is in the
 // voice bar), and its own actions: undo the last change (saying what and whose), add a piece, and the ⋯ menu (`BenchMenu.tsx`); a closed one reopens.
 import { useLayoutEffect, useState } from 'preact/hooks';
 import type { BenchDetail, WorkshopKinds } from '../../../api/types';
@@ -54,7 +54,6 @@ export function BenchBar({ bench, rules, add }: Props) {
   useLayoutEffect(() => redock(false), []);
   return (
     <div class="bar">
-      <a class="btn sm ghost ws-back" href="/workshop" aria-label="Benches">‹ Benches</a>
       <h1>{b.title}</h1>
       <span class="people">
         <span class="who you" aria-label={name}>{name.slice(0, 1)}</span>

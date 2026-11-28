@@ -14,8 +14,6 @@ export interface Room {
 export interface NavRoom extends Room {
   id: NavRoomId;
   path: string;
-  /** Compass bearing from her, as the nav prints it. */
-  bearing: string;
   label: string;
   /** Which part of the menu lists the room. */
   group: 'desk' | 'setup';
@@ -35,7 +33,7 @@ export function polar(deg: number, r: number): [number, number] {
 
 function nav(id: NavRoomId, path: string, deg: number, label: string, group: NavRoom['group'], menu?: string): NavRoom {
   const at: [number, number] = deg === 0 ? [CENTRE, CENTRE] : polar(deg, RING);
-  return { id, path, at, z: 1, bearing: String(deg).padStart(3, '0'), label, group, ...(menu ? { menu } : {}) };
+  return { id, path, at, z: 1, label, group, ...(menu ? { menu } : {}) };
 }
 
 export const NAV: readonly NavRoom[] = [
