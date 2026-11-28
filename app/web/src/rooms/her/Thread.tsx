@@ -1,14 +1,11 @@
 // The conversation's lines, oldest first: the person's on the right in blue, hers on the left in brass, each with
 // who and when. A line of theirs she gave no reply to says why; while she works on one, a line of hers says so. A
-// stored line can be carried to Memory, or kept with its "Remember" action; Memory shows what became of it. What her tools
+// stored line can be kept with its "Remember" action, which says what came of it beside it. What her tools
 // brought up hangs under her words as cards, folded to chips once a later line exists.
-import { useCallback, useRef } from 'preact/hooks';
-import { flyInto, ghostOf } from '../../shell/carry';
 import { moment } from '../memory/facts';
-import { useCarryLine } from './carryLine';
 import type { Line, Missed } from './chat';
 import { HouseholdLine } from './HouseholdLine';
-import { KeepButton } from './KeepButton';
+import { KeepButton, KeepNote } from './KeepButton';
 import { LineText } from './Markdown';
 import { Paste } from './Paste';
 import { Fold } from './Fold';
@@ -44,26 +41,20 @@ function ContinuedOn({ bench, title, turn }: { bench: number; title: string; tur
 
 function Said({ line, name, conversation, later }: { line: Line; name: string; conversation: number | null; later: boolean }) {
   const hers = line.author === 'ashley';
-  const row = useRef<HTMLDivElement>(null);
   const turn = line.turn;
   const keepable = conversation !== null && turn !== undefined;
-  const drop = useCallback(() => {
-    if (conversation !== null && turn !== undefined) void keep(conversation, turn);
-  }, [conversation, turn]);
-  useCarryLine(row, keepable && canKeep(turn), drop);
   const remember = () => {
-    if (!row.current || !keepable || !canKeep(turn)) return;
-    void flyInto(ghostOf(row.current), 'memory');
-    drop();
+    if (keepable && canKeep(turn)) void keep(conversation, turn);
   };
   if (line.continuedOn !== undefined) return <ContinuedOn bench={line.continuedOn} title={line.text} turn={turn} />;
   return (
-    <div ref={row} id={turn === undefined ? undefined : `turn-${turn}`} class={`m ${hers ? 'her' : 'you'}${line.missed ? ' missed' : ''}${keepable && canKeep(turn) ? ' keepable' : ''}`}>
+    <div id={turn === undefined ? undefined : `turn-${turn}`} class={`m ${hers ? 'her' : 'you'}${line.missed ? ' missed' : ''}`}>
       {hers ? <span class="her-gap" /> : <span class="who you sm" aria-hidden="true">{name.slice(0, 1)}</span>}
       <div>
         <div class={`meta${hers ? ' her-meta' : ''}`}>
           {hers ? 'Ashley' : name} · {moment(line.at)}
           {keepable && canKeep(turn) && <KeepButton remember={remember} />}
+          {keepable && <KeepNote turn={turn} />}
         </div>
         <LineText hers={hers} text={line.text} />
         {hers && turn !== undefined && <VoiceMark turn={turn} />}

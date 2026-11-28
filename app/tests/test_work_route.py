@@ -154,6 +154,20 @@ def test_a_standing_errand_is_listed_as_its_own_kind_and_a_cancelled_one_is_not(
     assert [(i.kind, i.id, i.state, i.title, i.until_local) for i in entries] == [("standing_errand", standing, "running", BRIEF, None)]
 
 
+def plain_reminder(w: World, who: int, made_by: int | None = None) -> int:
+    due = datetime.now(UTC) + timedelta(hours=5)
+    return int(scalar(w.url, "INSERT INTO wakes (household_id, kind, event_id, event, at, due_at, person_id, made_by, brief) "
+                             "VALUES (%s, 'reminder', %s, 'reminder', %s, %s, %s, %s, %s) RETURNING id",
+                      (w.home, secrets.token_hex(8), due, due, who, made_by or who, BRIEF)))
+
+
+def test_an_ordinary_reminder_is_a_board_item_of_its_own_and_anothers_is_not(world: World, client: TestClient) -> None:
+    mine = plain_reminder(world, world.alana)
+    plain_reminder(world, world.sam)
+    entries = got(client).entries
+    assert [(i.kind, i.id, i.state, i.lane, i.title) for i in entries] == [("reminder", mine, "running", "doing", BRIEF)]
+
+
 def test_an_undelivered_check_waits_on_the_person_and_a_failed_one_has_stopped(world: World, client: TestClient) -> None:
     due = datetime.now(UTC) - timedelta(minutes=5)
     for outcome, delivery in (("turn", "undelivered"), ("failed", None)):

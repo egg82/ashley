@@ -86,6 +86,19 @@ test('a print she queued offers Cancel while it can be taken back, and reads as 
   assert.equal(undoResult('undone'), 'Undone');
 });
 
+test('a reminder offers Cancel while it is still to fire and Dismiss once it fired and did not reach the person', () => {
+  assert.deepEqual(offers(item({ kind: 'reminder', id: 4, state: 'running' }), null), [{ kind: 'cancel_reminder', reminder: 4, fired: false }]);
+  assert.deepEqual(offers(item({ kind: 'reminder', id: 4, state: 'waiting_on_you', lane: 'waiting' }), null), [{ kind: 'cancel_reminder', reminder: 4, fired: true }]);
+  assert.deepEqual(offers(item({ kind: 'reminder', id: 4, state: 'stopped' }), null), [{ kind: 'cancel_reminder', reminder: 4, fired: true }]);
+});
+
+test('reminders sit in the lanes by state: a pending one under what she is doing, a fired one that did not arrive under what waits on the person', () => {
+  const pending = item({ kind: 'reminder', title: 'Call the vet' });
+  const fired = item({ kind: 'reminder', title: 'Pick up the parcel', state: 'waiting_on_you', lane: 'waiting' });
+  const shown = lanes([pending, fired]);
+  assert.deepEqual(shown.map((l) => [l.lane, l.items.map((i) => i.title)]), [['waiting', ['Pick up the parcel']], ['doing', ['Call the vet']]]);
+});
+
 test('a taken Undo reads how it stands, and a delete sent to a proposal says it waits on the person', () => {
   assert.equal(undoneWord(item({ kind: 'action' })), null);
   assert.equal(undoneWord(item({ kind: 'action', undone: { at: 'x', how: 'undone' } })), 'Undone');

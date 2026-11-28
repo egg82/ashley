@@ -71,17 +71,14 @@
   .m.you { margin-left: 28px; } .m.her { margin-right: 28px; }
 }
 
-/* remembering a line: the header's "Remember", shown on hover or focus where there is hover, the carried copy, and the
-   hold that lifts it */
+/* remembering a line: the header's "Remember", shown on hover or focus where there is hover, and what came of it */
 .linkish { border: 0; background: none; padding: 0; color: var(--blue-hi); text-decoration: underline; font-size: 11px; }
 .keep { margin-left: 10px; border: 0; background: none; padding: 0; font: inherit; color: var(--text-3); text-decoration: underline dotted; opacity: 0; }
 .keep:hover, .keep:focus-visible { color: var(--brass); opacity: 1; }
 .m:hover .keep, .m:focus-within .keep { opacity: 1; }
 @media (hover: none) { .keep { opacity: 1; } }
-.m.keepable { -webkit-touch-callout: none; }
-.m.lifted { visibility: hidden; }
-.carried { position: fixed; margin: 0; z-index: 90; transform-origin: 0 0; pointer-events: none; box-shadow: 0 18px 40px rgba(0,0,0,.6); cursor: grabbing; }
-:root.carrying, :root.carrying * { user-select: none; cursor: grabbing; }
+.keep-note { margin-left: 10px; color: var(--brass); }
+.keep-note.failed { color: var(--text-2); }
 
 /* earlier conversations read in above the open one: new here. A divider each, quiet like the mono labels; their lines
    are the open conversation's, a little dimmer and without the rise-in, since they arrive above what is being read. */

@@ -3,7 +3,7 @@
 import { useState } from 'preact/hooks';
 import { agreeTo } from '../../../api/agree';
 import { cancelWatch, pauseWatch, resumeWatch, undoAction } from '../../../api/board';
-import { ApiError } from '../../../api/client';
+import { ApiError, cancelReminder } from '../../../api/client';
 import { readGlance } from '../../../session/house';
 import { load as reloadSession } from '../../../session/session';
 import { moment } from '../../memory/facts';
@@ -62,6 +62,11 @@ function Action({ offer, act }: { offer: Offer; act: ReturnType<typeof useAct> }
         await cancelWatch(offer.watch);
         return null;
       })}>{busy ? 'Cancelling…' : 'Cancel'}</button>;
+    case 'cancel_reminder':
+      return <button class="btn sm ghost" type="button" disabled={busy} onClick={() => void act.run(async () => {
+        await cancelReminder(offer.reminder);
+        return null;
+      })}>{offer.fired ? 'Dismiss' : 'Cancel'}</button>;
     case 'undo':
       return <button class="btn sm ghost" type="button" disabled={busy} onClick={() => void act.run(async () =>
         undoResult((await undoAction(offer.action)).how))}>{busy ? 'Undoing…' : 'Undo'}</button>;
