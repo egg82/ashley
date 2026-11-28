@@ -5,8 +5,8 @@ not cited puts nothing up, and a number no call returned is dropped."""
 import asyncio
 import json
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 
-import pytest
 from ashley import services
 from ashley.channels.find_tool import FindTools
 from ashley.channels.model import Inbound
@@ -19,9 +19,9 @@ from ashley.inference.reply import Reply
 from ashley.tools.look_up import LookedUp, LookUpTools, Reference
 from ashley.tools.results import Results, bound, current
 from ashley.tools.tools import Catalogue, Tools
+from pydantic import BaseModel
 from respond_support import ALANA, FakeTools, Fakes, inbound, wired as wired
 from test_look_up import CONFIG, PLACES, WEB
-from datetime import UTC, datetime
 
 PAGE = "https://example.org/lecture/tsp"
 OTHER = "https://other.example.net/notes"
@@ -61,7 +61,7 @@ class LookingUp(FakeTools):
         return self.gave[-1]
 
 
-def searched(*results: int) -> list[object]:
+def searched(*results: int) -> list[ToolCalls | BaseModel | Exception]:
     """What the look-up's own model does: one search, then an answer naming `results` as its references."""
     named = [Reference(result=n, what=f"page {n}") for n in results]
     return [ToolCalls((ToolCall("s0", "search_web", {"query": "q"}),)),
@@ -86,7 +86,7 @@ def hers(wired: Fakes) -> tuple[Shown, ...]:
     return turn.shown
 
 
-def run(wired: Fakes, inner: list[object], *cites: int, found: tuple[str, ...] = (PAGE, OTHER)) -> tuple[Shown, ...]:
+def run(wired: Fakes, inner: list[ToolCalls | BaseModel | Exception], *cites: int, found: tuple[str, ...] = (PAGE, OTHER)) -> tuple[Shown, ...]:
     tools = LookingUp(found=found)
     services.unregister(Tools)
     services.register(Tools, tools)
