@@ -57,6 +57,22 @@
 .hh-pname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .hh-last { flex-basis: 100%; padding-left: 38px; }
 .hh-people .ph, .hh-lex .ph { justify-content: space-between; }
+.hh-adm { padding: 1px 6px; border: 1px dashed var(--line-hi); border-radius: 3px; font: 10px/1.4 var(--f-mono); letter-spacing: .08em; color: var(--text-3); text-transform: uppercase; white-space: nowrap; }
+.hh-waiting { display: grid; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.hh-wait { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--warn-dim); border-radius: var(--r-2); }
+.hh-wait.dismissed { border-color: var(--line-hi); opacity: .75; }
+.hh-wait-t { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
+.hh-wait-t .meta { white-space: normal; }
+.hh-wait-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hh-in { height: 28px; min-width: 0; padding: 0 8px; border: 1px solid var(--line-hi); border-radius: var(--r-1); background: var(--ink-1); color: var(--text); font-size: 12.5px; }
+.hh-in:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 1px; }
+.hh-wait-none { margin: 0; }
+.hh-add-person { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 10px 16px; padding: 10px 12px; border: 1px dashed var(--line-hi); border-radius: var(--r-2); }
+.hh-add-person .hh-in { flex: 1 1 140px; }
+.hh-add-person .meta { flex-basis: 100%; white-space: normal; }
+.hh-add-person.hatched { justify-content: space-between; background: var(--unk-hatch); }
+.hh-dismissed { display: flex; align-items: center; gap: 8px; }
+.hh-dismissed.hatched { color: var(--text-3); }
 
 
 /* what she may just do: a kind, its two choices, and why a locked one cannot change */
