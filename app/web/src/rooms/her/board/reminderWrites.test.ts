@@ -14,7 +14,7 @@ const stubs: Record<string, string> = {
     export const ApiError = globalThis.ApiError;
     export const getWorkshopKinds = async () => ({ work_kinds: [{ name: 'research', label: 'Research' }] });`,
   '../../../session/session': `export const load = async () => {};`,
-  '../work': `export const loadWork = async () => { globalThis.reads++; };`,
+  '../../../session/work': `export const loadWork = async () => { globalThis.reads++; };`,
 };
 const resolveDir = fileURLToPath(new URL('../../../..', import.meta.url));
 async function load<T>(entry: string): Promise<T> {

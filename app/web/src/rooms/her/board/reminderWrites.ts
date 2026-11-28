@@ -5,7 +5,7 @@ import { createReminder, setReminderMethod } from '../../../api/board';
 import { ApiError, getWorkshopKinds } from '../../../api/client';
 import type { ReminderRequest } from '../../../api/types';
 import { load as reloadSession } from '../../../session/session';
-import { loadWork } from '../work';
+import { loadWork } from '../../../session/work';
 
 /** The household's kinds of work a standing errand can name, as last read; empty until read or when they cannot be. */
 export const kinds = signal<{ name: string; label: string }[]>([]);
