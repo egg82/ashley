@@ -97,7 +97,14 @@ class FakePresence(Presence):
     """Who is home, as person ids; None is unknown."""
 
     at_home: frozenset[int] | None = frozenset()
+    elsewhere: dict[int, tuple[str, str | None]] = field(default_factory=dict[int, tuple[str, str | None]])
     asked: list[int] = field(default_factory=list[int])
+
+    async def where(self, household_id: int) -> dict[int, Any] | None:
+        from ashley.senses.presence import Place  # type: ignore[attr-defined]
+        if self.at_home is None:
+            return None
+        return {**{i: Place("home") for i in self.at_home}, **{i: Place(k, z) for i, (k, z) in self.elsewhere.items()}}
 
     async def home(self, household_id: int) -> frozenset[int] | None:
         self.asked.append(household_id)

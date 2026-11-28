@@ -1,5 +1,7 @@
 """Directed tests for HomeAssistantPresence against the stand-in Home Assistant."""
 
+from typing import Any
+
 import httpx2
 import pytest
 from ashley import logs
@@ -42,6 +44,46 @@ def home(stand: Stand, accounts: tuple[Account, ...] | None) -> frozenset[int] |
 
     run(scenario())
     return result[0]
+
+
+def where(stand: Stand, accounts: tuple[Account, ...] | None) -> Any:
+    result: list[Any] = []
+
+    async def scenario() -> None:
+        result.append(await HomeAssistantPresence(stand.home_assistant(), FixedPeople(accounts)).where(1))  # type: ignore[attr-defined]
+
+    run(scenario())
+    return result[0]
+
+
+def places(got: Any) -> dict[int, tuple[str, str | None]] | None:
+    return None if got is None else {i: (p.kind, p.zone) for i, p in got.items()}
+
+
+@pytest.mark.xfail(strict=True, reason="presence says only who is home (#257)")
+def test_an_away_person_is_placed_by_the_zone_the_house_names_never_by_coordinates() -> None:
+    stand = Stand()
+    stand.states = {"person.alana": "home", "person.sam": "Work"}
+    assert places(where(stand, (ALANA, SAM))) == {1: ("home", None), 2: ("zone", "Work")}
+    stand.states = {"person.alana": "not_home", "person.sam": "unknown"}
+    assert places(where(stand, (ALANA, SAM))) == {1: ("away", None), 2: ("away", None)}
+
+
+@pytest.mark.xfail(strict=True, reason="presence says only who is home (#257)")
+def test_a_person_with_two_accounts_is_placed_home_before_a_zone_before_away() -> None:
+    stand = Stand()
+    phone = account(1, "person.alana_phone")
+    stand.states = {"person.alana": "School", "person.alana_phone": "home"}
+    assert places(where(stand, (ALANA, phone))) == {1: ("home", None)}
+    stand.states = {"person.alana": "not_home", "person.alana_phone": "School"}
+    assert places(where(stand, (ALANA, phone))) == {1: ("zone", "School")}
+
+
+@pytest.mark.xfail(strict=True, reason="presence says only who is home (#257)")
+def test_one_unreadable_entity_leaves_the_places_unknown() -> None:
+    stand = Stand()
+    stand.failure = (500, b"x")
+    assert where(stand, (ALANA, SAM)) is None
 
 
 def test_only_state_home_is_home() -> None:
