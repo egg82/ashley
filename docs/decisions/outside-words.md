@@ -499,16 +499,15 @@ more careful than the code: the tiers (`ToolSpec.tier`, `app/ashley/tools/tiers.
 **Most of what she does can be stopped or taken back, so she does it, says what she did, and keeps the way back: Cancel
 while it waits, Undo after, the record on the board's "On her own" lane. Asking first is for what cannot be taken back,
 and for what a person sets to "only when I say yes".** So a kind is `act` unset when what it does has a way back, and
-`offer` unset when it destroys or sends something nothing brings back; the floor alone locks.
+`offer` unset when it sends something nothing brings back; the floor alone locks. Redoing counts as a way back: a
+cancelled reminder is set again and a removed list item added again, so neither asks first.
 
 | Kind | What it covers | Way back, in the code | Unset | Locked |
 |---|---|---|---|---|
 | `house_removals` | `house_change` `delete` | None: `irreversible.json` covers every delete | offer | yes, `irreversible` |
 | `house_setup` | any other `house_change` | What she creates: Undo (`house_delete`). A replaced config or updated record: none kept ("Not done", above), but the thing stays where the person can see it and change it | act | no |
-| `reminder_cancels` | `cancel_reminder` | None: a cancelled reminder stops for good | offer | no |
-| `reminders` | `remind`, `change_reminder` | A new reminder: Undo (`reminder_cancel`). A changed one stays, and can be changed or cancelled | act | no |
-| `list_removals` | `todo_change` `remove` | None: the item is gone | offer | no |
-| `lists` | any other `todo_change` | Undo (`todo_remove`, `todo_reopen`, `todo_done`) | act | no |
+| `reminders` | `remind`, `change_reminder`, `cancel_reminder` | A new reminder: Undo (`reminder_cancel`). A changed one stays, and can be changed or cancelled. A cancelled one is set again by asking | act | no |
+| `lists` | `todo_change` | Undo (`todo_remove`, `todo_reopen`, `todo_done`). A removed item is added back by asking | act | no |
 | `messages` | `mail_send` | None: a sent email is out | offer | no |
 | `money` | `money_categorise`, `money_note` | None: a note replaces what was there, Sure locks a set category against its rules, and the household's budgets rest on both (`connections.md`, "Her money is read through a neutral ledger") | offer | yes, `asks` |
 | `printing` | `printing_queue` | Cancel (`print_cancel`) while nobody has started it; it waits staged until someone does | act | no |

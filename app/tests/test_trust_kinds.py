@@ -40,16 +40,16 @@ def test_each_tool_named_belongs_to_its_kind_and_others_to_none() -> None:
     got = {t: (k.kind if (k := KINDS.of(t, {})) else None)
            for t in ("remind", "change_reminder", "cancel_reminder", "todo_change", "mail_send", "money_note",
                      "printing_queue", "printing_cancel", "printing_upload", "house_do", "mail_draft", "remind_on_money")}
-    assert got == {"remind": "reminders", "change_reminder": "reminders", "cancel_reminder": "reminder_cancels",
+    assert got == {"remind": "reminders", "change_reminder": "reminders", "cancel_reminder": "reminders",
                    "todo_change": "lists", "mail_send": "messages", "money_note": "money", "printing_queue": "printing",
                    "printing_cancel": None, "printing_upload": None, "house_do": None, "mail_draft": None,
                    "remind_on_money": None}
 
 
 @pytest.mark.parametrize("op", ["remove", "REMOVE"])
-def test_a_list_removal_is_its_own_kind_and_any_other_list_edit_is_lists(op: str) -> None:
+def test_a_list_removal_is_a_list_edit_like_any_other(op: str) -> None:
     removal = KINDS.of("todo_change", {"op": op, "item": "milk"})
-    assert removal is not None and removal.kind == "list_removals"
+    assert removal is not None and removal.kind == "lists"
     for other in ("add", "done", "reopen"):
         found = KINDS.of("todo_change", {"op": other})
         assert found is not None and found.kind == "lists"
@@ -57,20 +57,18 @@ def test_a_list_removal_is_its_own_kind_and_any_other_list_edit_is_lists(op: str
 
 def test_unset_acts_where_there_is_a_way_back_and_offers_where_there_is_none() -> None:
     got = KINDS.effective({})
-    assert got == {"house_removals": "offer", "house_setup": "act", "reminder_cancels": "offer", "reminders": "act",
-                   "list_removals": "offer", "lists": "act", "messages": "offer", "money": "offer", "printing": "act"}
+    assert got == {"house_removals": "offer", "house_setup": "act", "reminders": "act", "lists": "act",
+                   "messages": "offer", "money": "offer", "printing": "act"}
 
 
-def test_only_the_floor_locks_and_a_send_a_cancel_and_a_removal_are_open_with_offer_unset() -> None:
+def test_only_the_floor_locks_and_a_send_is_open_with_offer_unset() -> None:
     by_name = {k.kind: k for k in KINDS.kinds}
     assert {k for k, kind in by_name.items() if kind.floor is not None} == {"house_removals", "money"}
-    assert {k for k, kind in by_name.items() if kind.floor is None and kind.default == "offer"} == {
-        "reminder_cancels", "list_removals", "messages"}
+    assert {k for k, kind in by_name.items() if kind.floor is None and kind.default == "offer"} == {"messages"}
 
 
 def test_a_stored_choice_always_wins_over_the_kinds_default() -> None:
-    stored: dict[str, Value] = {"messages": "act", "list_removals": "act", "reminder_cancels": "act", "printing": "offer",
-                                "lists": "offer"}
+    stored: dict[str, Value] = {"messages": "act", "reminders": "offer", "printing": "offer", "lists": "offer"}
     got = KINDS.effective(stored)
     assert {k: got[k] for k in stored} == stored
 
@@ -82,7 +80,7 @@ def test_a_stored_act_on_a_locked_kind_is_still_offer() -> None:
 
 def test_a_choice_stores_only_what_differs_from_each_kinds_unset() -> None:
     assert KINDS.checked({"lists": "offer", "reminders": "act", "money": "offer"}) == {"lists": "offer"}
-    assert KINDS.checked({"messages": "act", "list_removals": "offer", "printing": "offer", "house_setup": "act"}) == {
+    assert KINDS.checked({"messages": "act", "lists": "act", "printing": "offer", "house_setup": "act"}) == {
         "messages": "act", "printing": "offer"}
     assert KINDS.checked({}) == {}
 

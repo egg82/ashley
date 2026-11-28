@@ -139,15 +139,12 @@ def test_act_leaves_every_kind_exactly_as_it_was_without_the_setting(tool: str, 
     assert call_through(tool, standing, acting, tainted) == call_through(tool, standing, None, tainted, trusted=False)
 
 
-@pytest.mark.parametrize(("tool", "arguments"), [("mail_send", {}), ("cancel_reminder", {}),
-                                                ("todo_change", {"op": "remove", "item": "milk"})])
-def test_a_send_a_cancel_and_a_removal_are_offered_first_unasked_when_nothing_is_stored(tool: str,
-                                                                                        arguments: dict[str, Any]) -> None:
+@pytest.mark.parametrize(("tool", "arguments"), [("mail_send", {})])
+def test_a_send_is_offered_first_unasked_when_nothing_is_stored(tool: str, arguments: dict[str, Any]) -> None:
     ARGUMENTS[tool] = arguments
     try:
         unset = call_through(tool, UNASKED, Told({}))
-        stored_act = call_through(tool, UNASKED, Told({"messages": "act", "reminder_cancels": "act",
-                                                       "list_removals": "act"}))
+        stored_act = call_through(tool, UNASKED, Told({"messages": "act"}))
         asked_turn = call_through(tool, ASKED, Told({}))
     finally:
         ARGUMENTS.pop(tool)
@@ -157,7 +154,7 @@ def test_a_send_a_cancel_and_a_removal_are_offered_first_unasked_when_nothing_is
 
 
 def test_a_change_with_a_way_back_runs_unasked_when_nothing_is_stored() -> None:
-    for tool in ("todo_change", "remind", "change_reminder", "house_change"):
+    for tool in ("todo_change", "remind", "change_reminder", "cancel_reminder", "house_change"):
         got = call_through(tool, UNASKED, Told({}))
         assert got.ran == [tool] and got.held == [], tool
 
