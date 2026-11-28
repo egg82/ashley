@@ -6,7 +6,8 @@
 // full, so do pinned pieces (a person put them there to look at), and the rest fold. A piece a newer one is a version
 // of draws as a faded header (`ghost`) beside it. A chip keeps its title at the floor at any zoom by drawing larger in
 // bench units as the camera pulls back, inside the piece's box, so chips never overlap; the camera never pulls back
-// past the zoom where the narrowest chip would be too narrow to hold a title (`minZoom`).
+// past the zoom where the narrowest chip would be too narrow to hold a title (`minZoom`). Her latest turn keeps the
+// pieces it touched in view together, and both ends of a "version of" link it touched, in full (`keptInView`).
 import { foldDistance, type Box, type MapLink } from './mindmap.ts';
 
 export const READ_FLOOR_PX = 12;
@@ -44,6 +45,8 @@ export interface FoldInput {
   superseded: ReadonlySet<number>;
   /** Pieces she asked to put away: chips whatever else would draw them in full. */
   away?: ReadonlySet<number>;
+  /** Pieces her latest turn keeps in view (`keptInView`), drawn in full whatever the focus. */
+  kept?: ReadonlySet<number>;
   z: number;
 }
 
@@ -55,6 +58,7 @@ export function formsOf(f: FoldInput): Map<number, Form> {
   for (const id of f.ids) {
     if (!readable || f.away?.has(id)) out.set(id, 'chip');
     else if (id === f.focus) out.set(id, 'card');
+    else if (f.kept?.has(id)) out.set(id, 'card');
     else if (f.superseded.has(id)) out.set(id, 'ghost');
     else if (f.pinned.has(id) || !hops) out.set(id, 'card');
     else out.set(id, (hops.get(id) ?? Infinity) <= 1 ? 'card' : 'chip');
@@ -85,5 +89,17 @@ export function minZoom(sizes: readonly { w: number; h: number }[]): number {
 export function supersededBy(links: readonly MapLink[], ids: ReadonlySet<number>): Set<number> {
   const out = new Set<number>();
   for (const l of links) if (l.kind === 'version_of' && ids.has(l.from) && ids.has(l.to)) out.add(l.to);
+  return out;
+}
+
+/** The pieces her latest turn keeps in full: those it named together (two or more), and for each "version of" link with
+ *  an end among them, both ends. `turn` is that turn's piece ids; only pieces on the bench count. */
+export function keptInView(links: readonly MapLink[], turn: readonly number[], ids: ReadonlySet<number>): Set<number> {
+  const on = turn.filter((p) => ids.has(p));
+  const out = new Set(on.length > 1 ? on : []);
+  for (const l of links) {
+    if (l.kind !== 'version_of' || !ids.has(l.from) || !ids.has(l.to)) continue;
+    if (on.includes(l.from) || on.includes(l.to)) { out.add(l.from); out.add(l.to); }
+  }
   return out;
 }
