@@ -32,7 +32,7 @@ from ..signin.identity import sub_prefix
 from ..signin.model import LinkPending
 from ..signin.oidc import pkce
 from ..signin.sessions import Sessions, SessionsUnavailable
-from .admin_gate import ADMIN_ONLY, in_household, refused
+from .admin_gate import ADMIN_ONLY, Admin, in_household
 from .models import AccountsResponse, DiscordAccountRequest, ErrorResponse, LinkedAccount, LinkStartResponse
 from .person import Person, callback_person
 
@@ -148,12 +148,10 @@ async def unlink_account(signed_in: Person, account_id: _AccountId) -> Response:
     409: {"model": ErrorResponse, "description": "`taken`: another person has that Discord account; nothing changed"},
     422: {"model": ErrorResponse, "description": "a person id below 1 or a Discord id that is not 17 to 20 digits gets "
           "FastAPI's own validation error, which is not this schema"}})
-async def map_discord_account(signed_in: Person, person_id: _PersonId, body: DiscordAccountRequest) -> Response:
+async def map_discord_account(signed_in: Admin, person_id: _PersonId, body: DiscordAccountRequest) -> Response:
     """204, mapped (already theirs is the same); 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404 `not_found`;
     409 `taken`; 503 `unavailable`. An admin's, for a person of their own household."""
     me = signed_in.person
-    if not me.admin:
-        return refused(signed_in, "map_discord")
     try:
         if not await in_household(signed_in, person_id):
             return _error(404, "not_found", "there is no such person")

@@ -32,7 +32,7 @@ from ..memory.remember import RememberRefused, RememberUnavailable, remember
 from ..memory.model import Fact, Held, NewFact, Update, Visibility
 from ..people.model import Person as PersonValue
 from ..people.people import People, PeopleUnavailable
-from .admin_gate import ADMIN_ONLY, in_household, refused
+from .admin_gate import ADMIN_ONLY, Admin, in_household
 from .models import (CorrectionRequest, ErrorResponse, FactSource, ForgetResponse, MemoryFact, MemoryFactsResponse,
                      MoveRequest, Person as PersonModel, RememberRequest, RememberResponse, ReplacedFact,
                      wire_person)
@@ -240,12 +240,10 @@ async def forget_voiceprints(signed_in: Person) -> VoiceForgotten | JSONResponse
     404: {"model": ErrorResponse, "description": "`not_found`: no person of the admin's household has that id"},
     422: {"model": ErrorResponse, "description": "a person id below 1 gets FastAPI's own validation error, which is not "
           "this schema"}})
-async def forget_voiceprints_of(signed_in: Person, person_id: _PersonId) -> VoiceForgotten | JSONResponse:
+async def forget_voiceprints_of(signed_in: Admin, person_id: _PersonId) -> VoiceForgotten | JSONResponse:
     """200 `VoiceForgotten`, how many of that person's prints went (0 when none); 401 `unauthorized`; 403 `admin_only` or
     `forbidden`; 404 `not_found`; 503 `unavailable`. An admin's, for a person of their own household."""
     me = signed_in.person
-    if not me.admin:
-        return refused(signed_in, "voice_forget")
     try:
         if not await in_household(signed_in, person_id):
             return _error(404, "not_found", "there is no such person")
