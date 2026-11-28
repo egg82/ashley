@@ -20,7 +20,7 @@ _RESPONSES: dict[int | str, dict[str, Any]] = {
     503: {"model": ErrorResponse, "description": "`unavailable`: the database could not be reached"}}
 
 
-def _wire(listed: Listed) -> ListedDevice:
+def wire(listed: Listed) -> ListedDevice:
     d = listed.device
     return ListedDevice(id=d.id, name=d.name, place=d.place, form=listed.form, audience=d.audience, medium=d.medium,
                         takes_controls=listed.takes_controls)
@@ -37,4 +37,4 @@ async def list_devices(signed_in: Person) -> DevicesResponse | JSONResponse:
         return JSONResponse(status_code=503, content=ErrorResponse(
             code="unavailable", detail="devices are unavailable right now; try again shortly").model_dump())
     logs.info(log, "devices.listed", household=household, count=len(found))
-    return DevicesResponse(devices=[_wire(listed) for listed in found])
+    return DevicesResponse(devices=[wire(listed) for listed in found])

@@ -8,7 +8,8 @@ Tokens are never logged, nor their hashes; device ids are."""
 from abc import abstractmethod
 
 from ...services import Service
-from ..model import Device, DiscordServer, Listed, Satellite
+from ...conversations.model import Kind
+from ..model import Audience, Capability, Device, DiscordServer, Listed, Medium, Satellite
 
 
 class DevicesUnavailable(Exception):
@@ -43,6 +44,26 @@ class Devices(Service):
     @abstractmethod
     async def of_household(self, household_id: int) -> list[Listed]:
         """The household's unrevoked devices, ordered by device id. Raises DevicesUnavailable."""
+
+    async def add(self, household_id: int, name: str, place: str, audience: Audience, medium: Medium, kind: Kind,
+                  remembers: bool = True, capabilities: frozenset[Capability] = frozenset()) -> tuple[Device, str]:
+        """A new device and its token, shown here once and stored only as its SHA-256: the writer `devices add` and the
+        Devices screen share. Raises UnknownHousehold, DevicesUnavailable."""
+        raise DevicesUnavailable("Devices is not wired")
+
+    async def revoke(self, device_id: int) -> bool:
+        """Stop the device's token signing in; False when no unrevoked device has that id. Raises DevicesUnavailable."""
+        raise DevicesUnavailable("Devices is not wired")
+
+    async def set_satellite(self, device_id: int, host: str, room_speaker: str | None) -> bool:
+        """Make the device a satellite at `host`, its reply on `room_speaker` or its own speaker when None; False when no
+        unrevoked device has that id. Raises DevicesUnavailable."""
+        raise DevicesUnavailable("Devices is not wired")
+
+    async def set_controls(self, device_id: int, takes: bool) -> bool:
+        """Say whether the device takes touch controls; False when no unrevoked device has that id. Raises
+        DevicesUnavailable."""
+        raise DevicesUnavailable("Devices is not wired")
 
 
 class NullDevices(Devices):

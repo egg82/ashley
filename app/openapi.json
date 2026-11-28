@@ -3366,6 +3366,83 @@
             }
           }
         }
+      },
+      "post": {
+        "summary": "Add Device",
+        "description": "201 `AddedDevice`, the token shown once; 401 `unauthorized`; 403 `forbidden`; 422 FastAPI's validation error; 503\n`unavailable`.",
+        "operationId": "add_device",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddDeviceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddedDevice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the household has no such device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a body or id outside its bounds gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/devices/{device_id}/controls": {
@@ -3527,6 +3604,361 @@
           },
           "409": {
             "description": "`stale`: the list changed since `base_version`; nothing was stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}": {
+      "delete": {
+        "summary": "Revoke Device",
+        "description": "204, revoked: its token signs in nothing from now on; 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404\n`not_found`; 422 FastAPI's validation error; 503 `unavailable`.",
+        "operationId": "revoke_device",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the household has no such device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a body or id outside its bounds gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`admin_only`: only an admin may change that; `forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/satellite": {
+      "get": {
+        "summary": "Read Satellite",
+        "description": "200 `SatelliteSettings`, both null for a device that has no host yet; 401 `unauthorized`; 403 `admin_only`; 404\n`not_found`; 422 FastAPI's validation error; 503 `unavailable`.",
+        "operationId": "read_satellite",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SatelliteSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the household has no such device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a body or id outside its bounds gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`admin_only`: only an admin may change that; `forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Put Satellite",
+        "description": "200 `SatelliteSettings` as stored; 401 `unauthorized`; 403 `admin_only` or `forbidden`; 404 `not_found`; 409\n`refused` for a device that takes controls; 422 FastAPI's validation error; 503 `unavailable`.",
+        "operationId": "put_satellite",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SatelliteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SatelliteSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the household has no such device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a body or id outside its bounds gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`admin_only`: only an admin may change that; `forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`refused`: the device cannot be that kind",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/takes-controls": {
+      "put": {
+        "summary": "Put Takes Controls",
+        "description": "200 the device as it is now; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `refused` for a device that is\nnot a plain text screen; 422 FastAPI's validation error; 503 `unavailable`.",
+        "operationId": "put_takes_controls",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Device Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ControlsCapability"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListedDevice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the household has no such device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a body or id outside its bounds gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`refused`: the device cannot be that kind",
             "content": {
               "application/json": {
                 "schema": {
@@ -10093,6 +10525,68 @@
         "title": "ActionUndone",
         "description": "That an action's Undo was taken: when it was last moved (`at`) and how it stands: `undoing`, being carried out\nnow; `undone`, carried out; `waiting_on_you`, a delete proposed and waiting for the person's yes in the conversation\nthe undo's answer named; `gone`, what it would take back was no longer there, so nothing was done."
       },
+      "AddDeviceRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Place"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "household",
+              "present"
+            ],
+            "title": "Audience"
+          },
+          "medium": {
+            "type": "string",
+            "enum": [
+              "spoken",
+              "text"
+            ],
+            "title": "Medium"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "command",
+              "chat",
+              "brainstorm"
+            ],
+            "title": "Kind"
+          },
+          "takes_controls": {
+            "type": "boolean",
+            "title": "Takes Controls",
+            "default": false
+          },
+          "remembered": {
+            "type": "boolean",
+            "title": "Remembered",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "place",
+          "audience",
+          "medium",
+          "kind"
+        ],
+        "title": "AddDeviceRequest",
+        "description": "A device to sign in, shared by the household or by whoever is there. `kind` is the conversation it opens;\n`takes_controls` is only for a text screen; `remembered` false keeps its conversations out of memory."
+      },
       "AddPieceRequest": {
         "properties": {
           "type": {
@@ -10127,6 +10621,24 @@
         ],
         "title": "AddPieceRequest",
         "description": "Add a piece of `kind` last on the bench. Its id is the command's `seq`."
+      },
+      "AddedDevice": {
+        "properties": {
+          "listed": {
+            "$ref": "#/components/schemas/ListedDevice"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listed",
+          "token"
+        ],
+        "title": "AddedDevice",
+        "description": "The new device as listed and its `token`, which is shown here once: only its SHA-256 is stored, so a lost token means\nrevoking the device and adding another."
       },
       "AdminRequest": {
         "properties": {
@@ -11924,6 +12436,21 @@
         ],
         "title": "ConnectionsResponse",
         "description": "The signed-in person's household's connections, by kind, and every kind they can connect, in the order to show\nthem (a model provider's key only for an admin of the deployment's first household, whose keys pay for every call). `can_connect` is whether this app holds the key that seals them; false, none can be added and\n`connections` is empty."
+      },
+      "ControlsCapability": {
+        "properties": {
+          "takes": {
+            "type": "boolean",
+            "title": "Takes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "takes"
+        ],
+        "title": "ControlsCapability",
+        "description": "Whether a text screen shows touch controls."
       },
       "ControlsRefused": {
         "properties": {
@@ -18776,6 +19303,68 @@
         ],
         "title": "RunRequest",
         "description": "Run piece `piece_id`, a code piece, as it is at `base_version` (the version the screen shows), in\n`run_language`, one of `WorkshopKinds.run_languages`."
+      },
+      "SatelliteRequest": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Host"
+          },
+          "room_speaker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "pattern": "^media_player\\.[a-z0-9_]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room Speaker"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "host"
+        ],
+        "title": "SatelliteRequest"
+      },
+      "SatelliteSettings": {
+        "properties": {
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "room_speaker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room Speaker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "host",
+          "room_speaker"
+        ],
+        "title": "SatelliteSettings",
+        "description": "Where a spoken device is reached and where its reply plays: `host` its ESPHome host name or IP, null while it has\nnone; `room_speaker` a Home Assistant `media_player` entity id, null for its own speaker."
       },
       "ScreenFeed": {
         "properties": {

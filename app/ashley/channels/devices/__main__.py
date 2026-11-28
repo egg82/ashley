@@ -45,6 +45,7 @@ from ...db.database import DatabaseUnavailable
 from ...db.pool import PoolDatabase
 from ...settings import from_env
 from ..model import Audience, Medium
+from . import DevicesUnavailable
 from ..postgres_devices import PostgresDevices, UnknownHousehold
 from ..voice import config as voice_config
 from ..voice.postgres_voices import PostgresVoices
@@ -121,7 +122,7 @@ async def run(devices: PostgresDevices, voices: Voices, args: argparse.Namespace
         print("a device that takes controls is a text screen, not a satellite, a Discord server or the house",
               file=sys.stderr)
         return 2
-    except (DatabaseUnavailable, VoicesUnavailable):
+    except (DatabaseUnavailable, DevicesUnavailable, VoicesUnavailable):
         print("no database connection", file=sys.stderr)
         return 1
 
