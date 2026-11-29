@@ -144,9 +144,9 @@ class ToolResult:
     numbered for her reply to cite (`Reply.cites`), whose card goes up only if she cites it, set by `find` and the
     printers reads; code's alone, though the numbers are in `content`. `changed` is set by a tool whose call changed
     something the person can go and see (a reminder set, the house changed, a list item, a print queued); a bench's
-    changes are read from its commands instead (`channels.bench_changes`). `receipt` is what is shown beside her reply
-    for that change, set from a `changed` result by `tools.outside.Outside`, which knows the tool's label. Both code's
-    alone."""
+    changes are read from its commands instead (`channels.bench_changes`). `receipts` are what is shown beside her reply
+    for that change, set from a `changed` result by `tools.outside.Outside`, which knows the tool's label: one for the
+    call, and for `carry_out` one for each held call it ran that changed something. Both code's alone."""
 
     call_id: str
     content: str
@@ -157,7 +157,7 @@ class ToolResult:
     shown: tuple[Shown, ...] = ()
     citable: tuple[Citable, ...] = ()
     changed: bool = False
-    receipt: Receipt | None = None
+    receipts: tuple[Receipt, ...] = ()
 
     def taints(self, spec_outside: bool) -> bool:
         """Whether this result can carry text written outside the household: `outside` when set, else `spec_outside`."""

@@ -238,7 +238,7 @@ def _result(result: ToolResult) -> dict[str, Any]:
     return {"call_id": result.call_id, "content": result.content, "is_error": result.is_error,
             "outside": result.outside, "shown": [x.to_json() for x in result.shown],
             "citable": [c.to_json() for c in result.citable], "changed": result.changed,
-            "receipt": None if result.receipt is None else result.receipt.to_json(),
+            "receipts": [r.to_json() for r in result.receipts],
             "images": [{"media_type": i.media_type, "data": base64.b64encode(i.data).decode("ascii")}
                        for i in result.images]}
 
@@ -257,4 +257,4 @@ def _from_result(raw: dict[str, Any]) -> ToolResult:
                       raw.get("outside"), shown=tuple(Shown.from_json(x) for x in raw.get("shown", ())),
                       citable=tuple(Citable.from_json(c) for c in raw.get("citable", ())),
                       changed=bool(raw.get("changed", False)),
-                      receipt=None if raw.get("receipt") is None else Receipt.from_json(raw["receipt"]))
+                      receipts=tuple(Receipt.from_json(r) for r in raw.get("receipts", ())))

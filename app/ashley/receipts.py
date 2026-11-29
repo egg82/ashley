@@ -101,7 +101,7 @@ class Receipts:
     """What code shows beside her answer, kept with her turn and never part of her words: after a tainted turn, `done`
     the changes the action judge let run and `held` the calls waiting for the person's OK, in the order made; on a
     bench, `facts`, the rows shown to the person this turn; after any turn, `changed` what its own calls changed, each
-    set by code from a tool's result or a bench's commands (`ToolResult.receipt`, `channels.bench_changes`), shown with
+    set by code from a tool's result or a bench's commands (`ToolResult.receipts`, `channels.bench_changes`), shown with
     what ran but never sent to a phone on its own, as a judged change is. At least one is non-empty; `proposal_id` is
     the held proposal, set exactly when `held` is non-empty. Raises ValueError otherwise."""
 

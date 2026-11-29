@@ -188,7 +188,6 @@ def test_a_call_with_an_argument_the_tool_lacks_or_a_bad_one_changes_nothing(db_
     scenario_of(db_url, body)
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 @pytest.mark.changes("screen_move", "screen_remove", "screen_add", "screen_undo")
 def test_a_screen_change_says_it_changed_something_and_a_refused_one_does_not(db_url: str) -> None:
     home, (tablet,) = with_screens(db_url, "other")
@@ -206,7 +205,6 @@ def test_a_screen_change_says_it_changed_something_and_a_refused_one_does_not(db
     scenario_of(db_url, body)
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 @pytest.mark.changes("screen_buttons")
 def test_buttons_saved_say_they_changed_something_and_a_stale_save_does_not(
         db_url: str, monkeypatch: pytest.MonkeyPatch) -> None:

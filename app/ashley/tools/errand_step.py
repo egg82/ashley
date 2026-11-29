@@ -6,7 +6,7 @@ between checks, and `max_hours`, the longest an errand may run from its first ch
 
 import json
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -82,7 +82,7 @@ class ErrandStepTools(Tools):
         if made is None:
             return bench_results.failed(call, started, "ended", "no next check can be set: its end has come or it was "
                                         "cancelled; tell them how it went", wake=self._wake_id)
-        return bench_results.ok(call, started, {"next_in_minutes": minutes}, wake=made)
+        return replace(bench_results.ok(call, started, {"next_in_minutes": minutes}, wake=made), changed=True)
 
 
 def _arguments(call: ToolCall) -> tuple[int, str]:

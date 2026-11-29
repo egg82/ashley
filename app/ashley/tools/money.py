@@ -9,6 +9,7 @@ carries the tool, outcome and row count (for a change, how many were set)."""
 import asyncio
 import time
 from collections.abc import Sized
+from dataclasses import replace
 
 from .. import services
 from ..inference.model import ToolCall, ToolResult
@@ -66,7 +67,8 @@ class MoneyTools(Tools):
             return bench_results.failed(call, started, outcome, hint)
         if isinstance(got, str):
             return bench_results.failed(call, started, "bad_arguments", got)
-        return bench_results.ok(call, started, got, rows=_rows(got))
+        return replace(bench_results.ok(call, started, got, rows=_rows(got)),
+                       changed=call.name in CHANGES and got.get("set", 0) != 0)
 
     async def connection(self, call: ToolCall) -> int | None:
         """The household's connection serving `ledger` for a change; None for any other tool."""

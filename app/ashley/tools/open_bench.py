@@ -3,6 +3,7 @@ is hers to choose. It takes the speaker's page to the bench (`tools.move_page.ta
 and the room's path, `/workshop/<id>`, for her reply to link to."""
 
 import time
+from dataclasses import replace
 
 from .. import services
 from ..inference.model import ToolCall, ToolResult, ToolSpec
@@ -18,7 +19,7 @@ NAME = "open_bench"
 SPEC = ToolSpec(NAME, "Open a new bench for the person you are talking with: a board where you and they make something "
                 "together out of notes and documents. Takes their page there and returns its id and the path to link to.",
                 {"type": "object", "properties": {"title": {"type": "string", "description": "a short name for it"}},
-                 "required": ["title"]}, outside=False, tier="runs")
+                 "required": ["title"]}, outside=False, tier="runs", label="Opened a bench")
 INSTRUCTIONS = ("An ask that will take several rounds, or that is a plan, a list to build up, a draft, a design, or "
                 "work from sources you will gather, belongs on a bench. Open one with open_bench yourself in the same "
                 "turn, without asking first. Opening it takes their page there, and the rest of this turn is a turn on "
@@ -61,4 +62,5 @@ class OpenBenchTools(Tools):
         if self._arrival is not None:
             self._arrival.opened(bench.id)
         take_page(self._owner, self._arrival, "workshop", bench.id)
-        return bench_results.ok(call, started, {"bench_id": bench.id, "path": path_of(bench.id)}, bench=bench.id)
+        return replace(bench_results.ok(call, started, {"bench_id": bench.id, "path": path_of(bench.id)}, bench=bench.id),
+                       changed=True)

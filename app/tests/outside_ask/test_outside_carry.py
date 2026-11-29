@@ -4,7 +4,6 @@ once, and a tainting result taints the agreeing turn."""
 import asyncio
 from dataclasses import replace
 
-import pytest
 from ashley.inference.model import ToolResult
 from ashley.tools.outside_config import load
 from outside_ask_support import STANDING, TURN, Fake, asked, build, run, small, spec, TOOLS
@@ -117,13 +116,11 @@ def test_an_expired_proposal_is_not_run() -> None:
     run(go())
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 def test_a_carried_call_that_changed_something_shows_beside_the_reply_and_one_that_changed_nothing_does_not() -> None:
     async def go() -> None:
         fake = Fake(TOOLS, {"lamp": ToolResult("x", "on", changed=True), "garage": ToolResult("x", "shut", True, changed=True)})
         _, later = await holding(fake)
-        await later.call(asked(CARRY_OUT))
-        receipts = await later.receipts()
-        assert receipts is not None and [r.headline for r in receipts.changed] == [load().unlabelled]
+        got = await later.call(asked(CARRY_OUT))
+        assert [r.headline for r in got.receipts] == [load().unlabelled]
 
     run(go())

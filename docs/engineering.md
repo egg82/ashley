@@ -92,6 +92,7 @@ file moves its `KEPT` entry with it, read from CI's "stale" and "over" output (p
 `test_env_tiers.py` fails when `settings.py` reads an environment variable that is not listed with its tier, or a listed one it no longer reads: whether a value is env, a connection or a setting is decided before it is added (`decisions.md`, "Env var, file, connection or setting").
 `test_unique_helpers.py` fails when two non-test modules on pytest's `sys.path` share a basename (one session imports
 only the first): name a test helper `<suite>_support.py` after its suite.
+`test_changed_gate.py` fails when a tool whose spec is not a read has no test marked `changes("<tool>")` showing its result says it changed something, and is neither exempt for a reason that is its own nor in `tests/changed_tools_held.py`, which may only shrink.
 `test_decision_citations.py` fails when a decision title quoted after a mention of `decisions.md` is not an index entry
 and starts no single heading or bold lead in `docs/decisions/`, or when the index and those files' `##` headings disagree.
 

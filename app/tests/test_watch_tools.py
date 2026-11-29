@@ -332,7 +332,6 @@ def test_no_log_line_carries_a_target_label_or_condition_value(db_url: str, capl
     assert "secret" not in text
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 @pytest.mark.changes("watch", "unwatch", "arm_reminder")
 def test_a_watch_set_stopped_or_armed_after_a_yes_says_it_changed_something_and_a_miss_or_a_proposal_does_not(
         db_url: str) -> None:

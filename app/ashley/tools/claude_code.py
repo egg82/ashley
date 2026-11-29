@@ -10,6 +10,7 @@ outcome, counts and the bridge's reason."""
 import logging
 import time
 from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import replace
 
 from .. import logs, services
 from ..connections.connections import ConnectionsUnavailable
@@ -211,7 +212,7 @@ class ClaudeCodeTools(Tools):
         before = await state_of(access, session)
         await services.get(Bridge).prompt(access, session, text)
         watched = before is not None and await watching(self._household, self._person, self._bench, before)
-        return bench_results.ok(call, started, {"sent": True, "watched": watched}, chars=len(text))
+        return replace(bench_results.ok(call, started, {"sent": True, "watched": watched}, chars=len(text)), changed=True)
 
     async def _start(self, call: ToolCall, started: float, machine: Machine) -> ToolResult:
         access = machine.access
@@ -220,11 +221,12 @@ class ClaudeCodeTools(Tools):
         made = await services.get(Bridge).start(access, _string(args, "dir", 500), _string(args, "label", 64),
                                                 model or None)
         watched = await watching(self._household, self._person, self._bench, made)
-        return bench_results.ok(call, started, {**_row(made, machine.label), "watched": watched}, status=made.status)
+        return replace(bench_results.ok(call, started, {**_row(made, machine.label), "watched": watched}, status=made.status),
+                       changed=True)
 
     async def _close(self, call: ToolCall, started: float, machine: Machine) -> ToolResult:
         await services.get(Bridge).close(machine.access, _session(call.arguments))
-        return bench_results.ok(call, started, {"closed": True})
+        return replace(bench_results.ok(call, started, {"closed": True}), changed=True)
 
     def _runner(self, name: str) -> Callable[[ToolCall, float, Machine], Awaitable[ToolResult]]:
         return {READ: self._read, PROMPT: self._prompt, START: self._start, CLOSE: self._close}[name]

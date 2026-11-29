@@ -50,7 +50,7 @@ def test_a_change_in_an_untainted_turn_carries_a_receipt_of_its_label_and_codes_
         outside, _, _ = build(fake(house_do=DID))
         await outside.catalogue()
         got = await outside.call(asked("house_do", "a", action="light.turn_on", data="SECRET-TEXT"))
-        assert got.receipt == SHOWN and "SECRET-TEXT" not in str(got.receipt)
+        assert got.receipts == (SHOWN,) and "SECRET-TEXT" not in str(got.receipts)
 
     run(go())
 
@@ -59,10 +59,10 @@ def test_a_shared_reply_shows_the_label_alone_and_a_label_with_nothing_more_to_s
     async def go() -> None:
         outside, _, _ = build(fake(house_do=DID, remind=DID), standing=SHARED)
         await outside.catalogue()
-        assert (await outside.call(asked("house_do", "a", action="light.turn_on"))).receipt == Receipt(SHOWN.headline)
+        assert (await outside.call(asked("house_do", "a", action="light.turn_on"))).receipts == (Receipt(SHOWN.headline),)
         mine, _, _ = build(fake(remind=DID))
         await mine.catalogue()
-        assert (await mine.call(asked("remind", "b", what="bins"))).receipt == Receipt("Set a reminder")
+        assert (await mine.call(asked("remind", "b", what="bins"))).receipts == (Receipt("Set a reminder"),)
 
     run(go())
 
@@ -72,8 +72,8 @@ def test_a_result_that_changed_nothing_or_failed_carries_none() -> None:
         outside, _, _ = build(fake(plain=ToolResult("x", "held for their OK"),
                                    house_do=ToolResult("x", "refused", True, changed=True)))
         await outside.catalogue()
-        assert (await outside.call(asked("plain", "a"))).receipt is None
-        assert (await outside.call(asked("house_do", "b", action="light.turn_on"))).receipt is None
+        assert (await outside.call(asked("plain", "a"))).receipts == ()
+        assert (await outside.call(asked("house_do", "b", action="light.turn_on"))).receipts == ()
 
     run(go())
 
@@ -86,8 +86,8 @@ def test_a_tainted_turn_shows_a_judged_change_once_by_the_judge_and_a_runs_chang
         judged = await outside.call(asked("house_do", "a", action="light.turn_on"))
         ran = await outside.call(asked("remind", "b"))
         receipts = await outside.receipts()
-        assert judged.receipt is None and receipts is not None and [r.headline for r in receipts.done] == [DO.label]
-        assert ran.receipt == Receipt("Set a reminder")
+        assert judged.receipts == () and receipts is not None and [r.headline for r in receipts.done] == [DO.label]
+        assert ran.receipts == (Receipt("Set a reminder"),)
 
     run(go())
 
@@ -114,7 +114,7 @@ def test_landing_shows_each_change_of_the_turn_beside_her_reply_and_a_turn_that_
 def test_a_resumed_turn_shows_the_changes_its_calls_made_before_it_was_resumed() -> None:
     async def go() -> None:
         call = ToolCall("a", "house_do", {"action": "light.turn_on"})
-        result = replace(DID, call_id="a", receipt=SHOWN)
+        result = replace(DID, call_id="a", receipts=(SHOWN,))
         progress = Progress((Message("person", "hi"), ToolCalls((call,)), ToolResults((result,))), 1, 1)
         text = checkpoint.dumps(checkpoint.Checkpoint(WEB, CONVERSATION, TURN, SPEAKER, {"default": SystemPrompt("s")},
                                                       progress))

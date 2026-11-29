@@ -6,6 +6,7 @@ alone, whoever speaks. A refusal comes back as a tool error naming its reason, a
 
 import time
 from collections.abc import Mapping
+from dataclasses import replace
 
 from .. import services
 from ..connections.connections import ConnectionsUnavailable
@@ -173,5 +174,6 @@ def _shown(piece: Piece, view: ScreenView) -> dict[str, object]:
 
 def _result(call: ToolCall, started: float, applied: Applied, fields: dict[str, object]) -> ToolResult:
     if applied.outcome == "accepted":
-        return bench_results.ok(call, started, {"seq": applied.seq, "piece_id": applied.piece_id}, outside=False, **fields)
+        return replace(bench_results.ok(call, started, {"seq": applied.seq, "piece_id": applied.piece_id}, outside=False,
+                                        **fields), changed=True)
     return bench_results.failed(call, started, applied.outcome, bench_results.HINTS[applied.outcome], **fields)
