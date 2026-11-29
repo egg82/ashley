@@ -50,6 +50,6 @@ def test_a_model_run_leaving_a_circuit_readout_has_no_report() -> None:
 
 def test_the_circuit_case_is_one_ask_on_an_empty_electronics_bench() -> None:
     snapshot, files = bench_replay_snapshot.load(CASE)
-    assert (snapshot.work, snapshot.commands, files) == ("electronics", (), {})
+    assert (snapshot.work, snapshot.commands, files) == (("electronics",), (), {})
     (ask,) = snapshot.asks()
     assert ask.author == "person" and ask.id == snapshot.from_turn
