@@ -176,7 +176,6 @@ async def test_a_person_at_home_who_asks_on_their_own_page_gets_it_there_and_a_h
         assert hidden.is_error and hidden.content.startswith("no_one_looking")
 
 
-@pytest.mark.xfail(strict=True, reason="her show tool refuses when no kiosk is in reach, though the asker's own page is open")
 @sync
 async def test_a_household_with_no_kiosk_shows_the_feed_on_the_askers_bench_and_everyones_open_page(db_url: str) -> None:
     async with world(db_url) as w:
@@ -239,7 +238,7 @@ async def test_the_tools_are_offered_only_with_a_screen_in_reach_and_a_camera_so
         assert (await ScreenFeedTools(w.home, None, None).catalogue()).specs == ()
         assert (await ScreenFeedTools(w.home, None, w.kiosk + 1).catalogue()).specs == ()
         services.register(Devices, HouseDevices({w.home: []}))
-        assert (await tools(w).catalogue()).specs == ()
+        assert (await ScreenFeedTools(w.home, None, w.kiosk).catalogue()).specs == ()
         services.register(SettingsReader, Settings(off=frozenset({"camera"})))
         services.register(Devices, HouseDevices({w.home: [Listed(Device(w.kiosk, w.home, "t", "h", "present", "text", "chat"),
                                                                  "other")]}))
