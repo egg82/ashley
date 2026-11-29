@@ -23,16 +23,16 @@ class ErrandStep(BaseModel):
 class ErrandCheck(BaseModel):
     """One check of an open-ended errand: `id` its wake, `at` when it was due. `notes` is what she noted for the next
     check at the end of this one (stored on the next check's row), null on the latest check and when she noted none.
-    `quiet` is that she judged it not worth saying; `told` that its words reached the person. `steps` are the changes it
-    made, oldest first, and `shown` what her answer to it cited (drawn as cards, as beside any of her lines)."""
+    `judged_quiet` is that she judged it not worth saying; `told` that its words reached the person. `errand_steps` are the
+    changes it made, oldest first, and `brought_up` what her answer to it cited (drawn as cards, as beside any of her lines)."""
 
     id: int
     at: AwareDatetime
     notes: str | None = None
-    quiet: bool = False
+    judged_quiet: bool = False
     told: bool = False
-    steps: list[ErrandStep]
-    shown: list[BroughtUp]
+    errand_steps: list[ErrandStep]
+    brought_up: list[BroughtUp]
 
 
 class ErrandForYou(BaseModel):
@@ -48,21 +48,21 @@ class ErrandForYou(BaseModel):
 
 class ErrandCard(BaseModel):
     """One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried
-    out over checks, `id` its `WorkItem.errand_id`). `words` is the person's own words that asked for it, null when that turn
+    out over checks, `id` its `WorkItem.errand_id`). `asked_words` is the person's own words that asked for it, null when that turn
     was not kept for it or they may not hear it. `understood` is her own wording of the ask, null for a one-shot errand;
     `until_local` is when an open-ended one ends as the household's wall clock (`YYYY-MM-DDTHH:MM`), null for any
-    other. `checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been
+    other. `errand_checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been
     pruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is
-    when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `checks[].told`).
+    when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).
     `state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one."""
 
     kind: Literal["errand", "open_errand"]
     id: int
-    words: str | None = None
+    asked_words: str | None = None
     understood: str | None = None
     until_local: str | None = None
     state: Literal["due", "running", "done", "given_up"] | None = None
-    checks: list[ErrandCheck]
+    errand_checks: list[ErrandCheck]
     earlier_pruned: bool
     for_you: list[ErrandForYou]
     told_at: AwareDatetime | None = None
