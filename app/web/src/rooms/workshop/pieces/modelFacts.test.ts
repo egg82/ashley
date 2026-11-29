@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ReportCheck, ReportPrint, ReportPrintPart, RunOutput } from '../../../api/types.ts';
-import { DOWNLOADS, GLB, artifactNamed, checkText, fileNameOf, numText, printPartText, printSkipText, tally } from './modelFacts.ts';
+import { DOWNLOADS, GLB, artifactNamed, checkText, fileNameOf, numText, printPartText, printSkipText, splitChecks, tally } from './modelFacts.ts';
 
 const check = (verdict: ReportCheck['verdict']): ReportCheck =>
   ({ name: 'c', actual: 1, op: '>=', target: 2, tolerance: 0, rests_on: [], verdict });
@@ -28,6 +28,15 @@ test('a check reads actual, operator, target and the tolerance only when there i
 test('the tally counts each verdict', () => {
   assert.deepEqual(tally([check('pass'), check('fail'), check('fail'), check('unconfirmed')]), { pass: 1, fail: 2, unconfirmed: 1 });
   assert.deepEqual(tally([]), { pass: 0, fail: 0, unconfirmed: 0 });
+});
+
+test('fails stand above the fold and the fold holds the rest, so no check is listed twice', () => {
+  const [p, f, u] = [{ ...check('pass'), name: 'p' }, { ...check('fail'), name: 'f' }, { ...check('unconfirmed'), name: 'u' }];
+  const split = splitChecks([p, f, u]);
+  assert.deepEqual(split.fails.map((c) => c.name), ['f']);
+  assert.deepEqual(split.folded.map((c) => c.name), ['p', 'u']);
+  assert.deepEqual(splitChecks([p]).fails, []);
+  assert.deepEqual(splitChecks([f]).folded, []);
 });
 
 test('a kept file is found by its name, and a name the run did not keep is none', () => {
