@@ -111,3 +111,11 @@ def test_the_rows_logged_are_how_many_were_set(sure: FakeSure, capsys: pytest.Ca
     run(CATEGORISE, transaction_ids=[T1, T2], category_id=GROCERIES)
     line = next(ln for ln in capsys.readouterr().out.splitlines() if "event=tools.call" in ln)
     assert f"tool={CATEGORISE} " in line and "rows=1" in line and "Groceries" not in line
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+@pytest.mark.changes("money_categorise")
+def test_a_categorise_that_set_something_says_so_and_one_that_set_nothing_does_not(sure: FakeSure) -> None:
+    assert run(CATEGORISE, transaction_ids=[T1, T2], category_id=GROCERIES).changed is True
+    missing = "b1b2c3d4-0000-4000-8000-0000000000ff"
+    assert run(CATEGORISE, transaction_ids=[missing], category_id=GROCERIES).changed is False

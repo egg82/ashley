@@ -301,3 +301,23 @@ def test_the_machine_report_comes_from_the_real_bridge_over_tls(world: World) ->
     report = json.loads(got.content)["machines"][0]["report"]
     assert set(report) == {"hostname", "os", "kernel", "cpu", "memory_mb", "gpus", "session_busy", "tools", "usb"}
     assert isinstance(report["cpu"]["cores"], int) and report["session_busy"] is True
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+@pytest.mark.changes("claude_prompt")
+def test_a_prompt_that_was_sent_says_it_changed_something_and_one_to_a_working_session_does_not(world: World) -> None:
+    world.connect()
+    assert say(tools_for(), "claude_prompt", {"session": THROWAWAY, "text": "clone it and look"}).changed is True
+    busy = say(tools_for(), "claude_prompt", {"session": WORKING, "text": "x"})
+    assert busy.is_error and busy.changed is False
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+@pytest.mark.changes("claude_start", "claude_close")
+def test_a_start_and_a_close_say_they_changed_something_and_a_refused_start_does_not(starting: World) -> None:
+    starting.connect()
+    made = say(tools_for(), "claude_start", {"dir": str(starting.project), "label": "bridge-capture"})
+    closed = say(tools_for(), "claude_close", {"session": THROWAWAY})
+    assert made.changed is True and closed.changed is True
+    refused = say(tools_for(), "claude_start", {"dir": "/etc", "label": "bridge-capture"})
+    assert refused.is_error and refused.changed is False

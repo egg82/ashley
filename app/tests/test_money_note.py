@@ -134,3 +134,11 @@ def test_the_log_carries_the_tool_and_no_words(sure: FakeSure, capsys: pytest.Ca
     out = capsys.readouterr().out
     line = next(ln for ln in out.splitlines() if "event=tools.call" in ln)
     assert f"tool={NOTE} " in line and "rows=1" in line and "Sam" not in out
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+@pytest.mark.changes("money_note")
+def test_a_note_that_was_put_on_says_so_and_one_on_a_transaction_that_is_not_there_does_not(sure: FakeSure) -> None:
+    assert call(NOTE, transaction_id=T1, note="for the school").changed is True
+    missing = "d1b2c3d4-0000-4000-8000-0000000000ff"
+    assert call(NOTE, transaction_id=missing, note="x").changed is False

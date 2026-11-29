@@ -125,3 +125,14 @@ def test_two_mailboxes_each_change_names_one_by_address() -> None:
     spec = {s.name: s for s in asyncio.run(tools().catalogue()).specs}["mail_send"]
     assert spec.parameters["required"] == ["to", "body", "mailbox"]
     assert say(tools(), "mail_send", WRITTEN).content.startswith("bad_arguments")
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+@pytest.mark.changes("mail_draft", "mail_send", "mail_label")
+def test_a_draft_a_send_and_a_label_say_they_changed_something_and_a_refused_one_does_not() -> None:
+    setup()
+    made = [say(tools(), "mail_draft", WRITTEN), say(tools(), "mail_send", WRITTEN), say(tools(), "mail_label", LABELLED)]
+    assert [m.changed for m in made] == [True, True, True]
+    refused = say(tools(), "mail_label", {"messages": [{"id": "a1", "from": "Pat <pat@school.test>", "subject": "Another"}],
+                                          "folder": "trash"})
+    assert refused.is_error and refused.changed is False

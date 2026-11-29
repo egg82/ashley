@@ -169,6 +169,7 @@ def test_a_refused_cancel_changes_nothing_and_is_offered_again(world: World,
     assert board_item(c, made).can_undo
 
 
+@pytest.mark.changes("printing_cancel")
 def test_a_cancel_that_left_the_queue_says_it_changed_something_and_one_that_found_it_gone_does_not(
         fake: FakeBambuddy) -> None:
     item = queued()
