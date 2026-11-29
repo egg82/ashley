@@ -1,5 +1,5 @@
 """`GET /api/work` raises a waiting-on-a-person item for each sign-in waiting to be let in and for each voice satellite with
-no host, to admins only; each carries its kind and a `target` and clears when the person acts or the target goes away."""
+no host, to admins only; each carries its kind and a `target_id` and clears when the person acts or the target goes away."""
 
 import logging
 from typing import Any
@@ -31,7 +31,7 @@ def hostless(w: World) -> int:
 def test_a_waiting_signin_is_a_row_for_an_admin_and_clears_when_mapped_or_dismissed(world: World) -> None:
     sid = world.stranger(STRANGER, NAME)
     rows = of_kind(world.as_admin(), "signin_waiting")
-    assert [(r["target"], r["lane"], r["state"]) for r in rows] == [(sid, "waiting", "waiting_on_you")]
+    assert [(r["target_id"], r["lane"], r["state"]) for r in rows] == [(sid, "waiting", "waiting_on_you")]
     assert NAME in rows[0]["title"]
     assert put_json(world.as_admin(), f"/api/signins/waiting/{sid}/dismissed", {"dismissed": True}).status_code == 204
     assert of_kind(world.as_admin(), "signin_waiting") == []
@@ -55,7 +55,7 @@ def test_a_spoken_device_with_no_host_is_a_row_that_clears_when_it_has_a_host_or
     device(world.home.url, world.home.first, medium="text")
     device(world.home.url, world.home.other, medium="spoken")
     rows = of_kind(world.as_admin(), "satellite_host")
-    assert sorted((r["id"], r["target"], r["lane"], r["state"]) for r in rows) == sorted(
+    assert sorted((r["id"], r["target_id"], r["lane"], r["state"]) for r in rows) == sorted(
         [(mine, str(mine), "waiting", "waiting_on_you"), (second, str(second), "waiting", "waiting_on_you")])
     put = put_json(world.as_admin(), f"/api/devices/{mine}/satellite", {"host": "kitchen.local"})
     assert put.status_code == 200, put.text

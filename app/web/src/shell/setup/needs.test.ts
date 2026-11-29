@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import type { WorkItem } from '../../api/types.ts';
 import { areaStatus, herLine, needsYou, type SetupFacts } from './needs.ts';
 
-const row = (kind: string, target: string, title: string, over: Partial<WorkItem> = {}): WorkItem =>
-  ({ kind, id: 1, target, title, state: 'waiting_on_you', lane: 'waiting', at: '2026-11-28T09:14:00Z', can_tap: false, can_undo: false, repeats: false, ...over }) as WorkItem;
-const signin = (target: string, name = target) => row('signin_waiting', target, `${name} is waiting to be let in`);
-const hostless = (target: string, name = 'Kitchen') => row('satellite_host', target, `${name} has no host`);
+const row = (kind: string, target_id: string, title: string, over: Partial<WorkItem> = {}): WorkItem =>
+  ({ kind, id: 1, target_id, title, state: 'waiting_on_you', lane: 'waiting', at: '2026-11-28T09:14:00Z', can_tap: false, can_undo: false, repeats: false, ...over }) as WorkItem;
+const signin = (target_id: string, name = target_id) => row('signin_waiting', target_id, `${name} is waiting to be let in`);
+const hostless = (target_id: string, name = 'Kitchen') => row('satellite_host', target_id, `${name} has no host`);
 
 const facts = (over: Partial<SetupFacts> = {}): SetupFacts => ({
   devices: 7, people: 4, connections: 2, waiting: [signin('s1', 'kestrel')], ...over,

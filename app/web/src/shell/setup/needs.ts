@@ -73,7 +73,7 @@ export function needsYou(f: SetupFacts): Need[] | null {
   const rows: Need[] = [];
   for (const i of f.waiting) {
     const kind = setupKind(i.kind);
-    if (kind && i.lane === 'waiting') rows.push({ key: `${kind}:${i.target ?? i.id}`, kind, title: i.title, sub: SETUP_KINDS[kind].sub, act: SETUP_KINDS[kind].act, path: SETUP_KINDS[kind].path });
+    if (kind && i.lane === 'waiting') rows.push({ key: `${kind}:${i.target_id ?? i.id}`, kind, title: i.title, sub: SETUP_KINDS[kind].sub, act: SETUP_KINDS[kind].act, path: SETUP_KINDS[kind].path });
   }
   return rows;
 }
