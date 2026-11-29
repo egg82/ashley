@@ -60,17 +60,68 @@ test('adding a piece moves no existing unpinned piece by more than the bar', () 
   assert.ok(worst <= MOVE_BAR, `moved ${worst}`);
 });
 
-test('removing a piece, and adding a link, move no one by more than the bar', () => {
+test('removing a piece moves no one by more than the bar', () => {
   for (const n of SIZES) {
     const b = makeBench(4, n);
     const before = lay(b);
     const fewer = without(b, Math.floor(n / 2));
     assert.ok(worstMove(before, lay(fewer, before), fewer) <= MOVE_BAR);
-    const linked = { ...b, links: [...b.links, { from: n, kind: 'depends_on', to: 2 } as MapLink] };
-    const after = lay(linked, before);
-    assert.ok(worstMove(before, after, linked) <= MOVE_BAR);
-    assert.deepEqual(faults(linked, after), []);
   }
+});
+
+const edgeGap = (a: Box, b: Box): number => Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w), a.y - (b.y + b.h), b.y - (a.y + a.h));
+
+test('a link added on a laid-out bench places that piece beside what it now links to, and moves no other piece', () => {
+  for (const n of SIZES) {
+    const b = makeBench(4, n);
+    const before = lay(b);
+    const child = n - 1;
+    const linked = { ...b, links: [...b.links.filter((l) => l.from !== child), { from: child, kind: 'part_of', to: 2 } as MapLink] };
+    const after = lay(linked, before);
+    assert.deepEqual(faults(linked, after), [], `${n}`);
+    assert.ok(edgeGap(after.get(child)!, after.get(2)!) <= 4 * GAP, `${n}: child ${edgeGap(after.get(child)!, after.get(2)!)} from its parent`);
+    for (const p of b.pieces) {
+      if (p.id === child) continue;
+      assert.deepEqual(after.get(p.id), before.get(p.id), `${n}: piece ${p.id} moved`);
+    }
+  }
+});
+
+test('a link taken off a laid-out bench places that piece again and moves no other piece', () => {
+  const b = makeBench(4, 30);
+  const before = lay(b);
+  const from = b.links[b.links.length - 1]!.from;
+  const unlinked = { ...b, links: b.links.filter((l) => l.from !== from) };
+  const after = lay(unlinked, before);
+  assert.deepEqual(faults(unlinked, after), []);
+  for (const p of b.pieces) if (p.id !== from) assert.deepEqual(after.get(p.id), before.get(p.id), `piece ${p.id} moved`);
+});
+
+test('a pinned piece that gains a link stays where it is pinned', () => {
+  const pieces = [piece(1), piece(2), { ...piece(3), pin: { x: 900, y: 900 } }];
+  const before = layoutMindmap({ pieces, links: [], previous: null, goal: GOAL });
+  const links: MapLink[] = [{ from: 3, kind: 'part_of', to: 1 }];
+  const after = layoutMindmap({ pieces, links, previous: before, goal: GOAL });
+  assert.deepEqual([after.get(3)!.x, after.get(3)!.y], [900, 900]);
+});
+
+test('a link to a newer piece is followed: the older piece is placed beside it', () => {
+  const pieces = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => piece(i, 300, 200));
+  const links: MapLink[] = [{ from: 1, kind: 'depends_on', to: 8 }];
+  const got = layoutMindmap({ pieces, links, previous: null, goal: GOAL });
+  assert.ok(edgeGap(got.get(1)!, got.get(8)!) <= 4 * GAP, `${edgeGap(got.get(1)!, got.get(8)!)}`);
+  assert.deepEqual(faults({ pieces, links }, got), []);
+});
+
+test('a bench with links in both directions is laid out the same however its pieces and links are listed', () => {
+  const pieces = [1, 2, 3, 4, 5].map((i) => piece(i));
+  const links: MapLink[] = [
+    { from: 1, kind: 'depends_on', to: 4 }, { from: 2, kind: 'part_of', to: 1 }, { from: 4, kind: 'depends_on', to: 5 }, { from: 5, kind: 'depends_on', to: 4 },
+  ];
+  const a = layoutMindmap({ pieces, links, previous: null, goal: GOAL });
+  const b = layoutMindmap({ pieces: [...pieces].reverse(), links: [...links].reverse(), previous: null, goal: GOAL });
+  assert.ok(sameBoxes(new Map([...a].sort((x, y) => x[0] - y[0])), new Map([...b].sort((x, y) => x[0] - y[0]))));
+  assert.deepEqual(faults({ pieces, links }, a), []);
 });
 
 test('growing a bench piece by piece from nothing to 60 keeps every bar at every step', () => {
@@ -195,7 +246,7 @@ test('the layout of sixty pieces takes well under a second, and the input is not
   assert.ok(prng(1)() !== prng(2)());
 });
 
-test('the roots are the pieces with no link to a lower id, which the layout places around the goal', () => {
+test('the roots are the pieces with no link to a piece placed before them, which the layout places around the goal', () => {
   const links: MapLink[] = [{ from: 2, kind: 'part_of', to: 1 }, { from: 3, kind: 'depends_on', to: 4 }, { from: 5, kind: 'part_of', to: 9 }];
-  assert.deepEqual([...rootsOf(new Set([1, 2, 3, 4, 5]), links)], [1, 3, 4, 5]);
+  assert.deepEqual([...rootsOf(new Set([1, 2, 3, 4, 5]), links)], [1, 4, 5]);
 });
