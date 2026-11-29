@@ -1,5 +1,5 @@
 // Seeded benches and measures for the mindmap layout's tests.
-import { GAP, layoutMindmap, type Box, type LinkKind, type MapLink, type MapPiece, type MindmapInput, type Pt } from './mindmap.ts';
+import { GAP, layoutMindmap, type Box, type Laid, type LinkKind, type MapLink, type MapPiece, type MindmapInput, type Pt } from './mindmap.ts';
 
 export const GOAL = { w: 360, h: 200 };
 
@@ -47,14 +47,14 @@ export function makeBench(seed: number, n: number): Bench {
   return { pieces, links };
 }
 
-export const input = (b: Bench, previous: Map<number, Box> | null): MindmapInput => ({
+export const input = (b: Bench, previous: Map<number, Laid> | null): MindmapInput => ({
   pieces: b.pieces,
   links: b.links,
   previous,
   goal: GOAL,
 });
 
-export const lay = (b: Bench, previous: Map<number, Box> | null = null): Map<number, Box> => layoutMindmap(input(b, previous));
+export const lay = (b: Bench, previous: Map<number, Laid> | null = null): Map<number, Laid> => layoutMindmap(input(b, previous));
 
 /** Problems with a layout, as text: boxes closer than GAP, a moved pin, a missing or resized piece. Empty when sound. */
 export function faults(b: Bench, got: Map<number, Box>): string[] {

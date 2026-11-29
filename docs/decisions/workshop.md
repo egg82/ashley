@@ -133,7 +133,9 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   deleting a removed piece's links, which would leave its undo bringing it back unlinked.
 - **Layout is an order, plus a person's pin and box** (`ashley.workshop.model.Place`): the pieces hold orders 0 to
   n-1, the reading order her `bench_read` and the lists use, and the mindmap places each by its links and its own
-  size. A move names the new order and the others shift, so every screen computes the same arrangement and animates
+  size, parents first whichever piece is older. A piece stays where it was while its links are the ones it was placed
+  under and its spot is clear; a link added or removed places that piece again, gliding there, so the open page draws
+  what a reload draws. A move names the new order and the others shift, so every screen computes the same arrangement and animates
   from the old one by piece id. A piece on a device's screen also has a size class (`small`, `medium`, `large` or
   `full`, a share of the row), the one place `Place.size` is set; a bench's pieces have none, and pieces stored before
   keep the one they had unread. `pin` (a top-left corner in bench units, the goal centred at the origin)
