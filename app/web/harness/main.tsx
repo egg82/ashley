@@ -1,6 +1,6 @@
 // The bench screen with no server behind it, for looking at the canvas: `fetch` answers the bench routes from a fixture
 // (`fixtures.ts`) and applies a person's moves to it, so drags, pins and boxes go through the real client. Query:
-// `n` the bench's size (5, 11, 32), `log=1` the stage log open, `refuse=1` refuses every move, `add=<ms>` has her add a piece after that long.
+// `n` the bench's size (5, 11, 32), `shape=real6|real23` an unlinked bench of a real bench's counts and sizes, `log=1` the stage log open, `refuse=1` refuses every move, `add=<ms>` has her add a piece after that long.
 // `window.feed(event)` hands the live feed one event, as the server would: `{type: 'show', bench_id: 1, piece_ids: [3, 5], fold: false}`.
 // Her mark travels as in the app, docked in the first dock the bench lays out. `window.speak(true|false)` has a satellite start or stop speaking (her voice sounding). A file posted to the bench becomes a note
 // named for it, so a drop can be looked at.
@@ -23,11 +23,11 @@ import '../src/rooms/rooms.css';
 import '../src/rooms/her/chat.css';
 import '../src/rooms/workshop/workshop.css';
 import '../src/rooms/workshop/canvas/canvas.css';
-import { benchOf, KINDS, talkOf } from './fixtures';
+import { benchOf, benchShaped, KINDS, talkOf } from './fixtures';
 
 const q = new URLSearchParams(location.search);
 const n = Number(q.get('n') ?? 11);
-let bench: BenchDetail = benchOf(n);
+let bench: BenchDetail = q.has('shape') ? benchShaped(q.get('shape')!) : benchOf(n);
 const talk = talkOf(n);
 let seq = 1000;
 logOpen.value = q.get('log') === '1';

@@ -82,6 +82,28 @@ function recentOf(last: number): LoggedCommand[] {
   return [c(3, 'add', last, 900_000, 41), c(4, 'edit', 1, 880_000, 41), c(5, 'move', 2, 300_000, null), c(6, 'edit', 3, 90_000, 44), c(7, 'add', last, 80_000, 44)];
 }
 
+/** The shapes of two real benches, none linked and none pinned: per piece its width class (`n` a note's narrow card, `d` a
+ *  document's, `w` the wide card of a file, video, job, diagram or reader) and its content (`s` a line or two, `m` a
+ *  paragraph, `l` a screenful). `real6` has 29 pieces, `real23` 15. Only counts and sizes follow the real benches. */
+const SHAPES: Record<string, string> = {
+  real6: 'ns ns ns nm nm nm nm nl ds ws ws ws ws ws wm wm wm wm wm ws ws ws ws wm wm wm wm wl ws',
+  real23: 'ns ws ws ws ws ws ws ws wm wm wm wm wm wm wl',
+};
+const SIZED: Record<string, string> = {
+  s: 'Short.',
+  m: 'Water the balcony boxes when the soil is dry, not on a timer.\n\nTwo boxes, one pump, one sensor each.\n\nCheck the tray after rain.',
+  l: Array.from({ length: 14 }, (_, i) => `Line ${i + 1}: the sensor reads every ten minutes and publishes over MQTT.`).join('\n\n'),
+};
+
+/** An unlinked bench of the named real shape (`SHAPES`). */
+export function benchShaped(shape: string): BenchDetail {
+  const specs = (SHAPES[shape] ?? SHAPES.real6!).split(' ');
+  const seeds = specs.map((t, i): Seed => ({ kind: t[0] === 'w' ? 'code' : t[0] === 'd' ? 'document' : 'note', title: `Piece ${i + 1}`, body: SIZED[t[1]!]! }));
+  const bench = benchOf(specs.length);
+  const pieces = seeds.map((s, i) => piece(i + 1, s, i, (specs.length - i) * 7));
+  return { ...bench, pieces, links: [], recent: recentOf(Math.min(5, pieces.length)) } as BenchDetail;
+}
+
 export function benchOf(n: number): BenchDetail {
   const pieces = seedsFor(n).map((s, i) => piece(i + 1, s, i, (n - i) * 7));
   // A pin, and a box (a resize pins too), where the 11 and 32 benches have the pieces for them.
