@@ -80,10 +80,14 @@ export function day(when: string | null, dated: string | null, now = new Date())
 
 export const dayOf = (record: FoundRecord): string | null => day(record.when, record.dated);
 
-/** Whether the box asks for the benches: empty, or the word bench or benches alone. */
-export function wantsBenches(q: string): boolean {
-  return ['', 'bench', 'benches'].includes(q.trim().toLowerCase());
-}
+/** What the box is limited to: nothing, or the benches list. */
+export type Scope = 'benches' | null;
+
+/** The chip toggles the benches scope on and off. */
+export const toggled = (scope: Scope): Scope => (scope === 'benches' ? null : 'benches');
+
+/** The benches list shows in the benches scope while the box is empty; typed words search as usual in any scope. */
+export const showsBenches = (scope: Scope, words: string): boolean => scope === 'benches' && words.trim() === '';
 
 export interface BenchRows {
   open: readonly BenchSummary[];
