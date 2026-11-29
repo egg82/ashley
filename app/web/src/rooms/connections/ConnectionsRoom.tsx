@@ -118,7 +118,7 @@ export function ConnectionsRoom() {
         <h1>Connections</h1>
         {!failed && <span class="set-dock" data-dock />}
         {person.value?.admin && <a class="btn sm ghost cn-catalogue" href={CATALOGUE_PATH}>Model catalogue</a>}
-        {ready && state === 'ready' && <button class="btn primary cn-add" type="button" onClick={openList}>Add a service</button>}
+        {ready && state === 'ready' && <button class="btn cn-add" type="button" onClick={openList}>Add a service</button>}
       </div>
       {!ready && !failed && <p class="set-none meta">Reading your accounts…</p>}
       {failed && <Down unreachable={unreachable} />}

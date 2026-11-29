@@ -45,7 +45,7 @@ body { background: var(--ink-0); color: var(--text); font: 14px/1.45 var(--f-bod
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 .meta { font: 11px/1.35 var(--f-mono); color: var(--text-3); letter-spacing: .02em; }
-.label { font: 600 10.5px/1 var(--f-mono); text-transform: uppercase; letter-spacing: .12em; color: var(--text-3); }
+.label, .panel > .ph h3, .hh-sec-head h2, .cn-dhead h2 { font: 600 10.5px/1 var(--f-mono); text-transform: uppercase; letter-spacing: .12em; color: var(--text-3); }
 h1, h2, h3 { font-family: var(--f-display); margin: 0; font-weight: 600; letter-spacing: .01em; }
 .btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: var(--r-1); border: 1px solid var(--line-hi); background: var(--ink-3); font-weight: 500; font-size: 13px; white-space: nowrap; text-decoration: none; color: var(--text); }
 .btn:hover { border-color: var(--blue); }
@@ -56,7 +56,6 @@ h1, h2, h3 { font-family: var(--f-display); margin: 0; font-weight: 600; letter-
 .btn:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-3); }
 .panel > .ph { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.panel > .ph h3 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
 
 /* PERSON: a circle in their hue, monogram */
 .who { --hue: var(--p-house); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; flex: none;
