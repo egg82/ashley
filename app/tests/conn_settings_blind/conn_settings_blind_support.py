@@ -19,7 +19,7 @@ ASSUMPTIONS
      between 30 and 500 days (the tests age rows to those two).
  G6  The log line is `connections.settings.changed` with `household`, `person`, `kind`, `connection`, `changed` (key
      names); it carries no entity id or value.
- G7  The reader entry is `ashley.wiring.tools(closers)[1](home)`, the tools over a `Home`, built per turn; the app's
+ G7  The reader entry is `ashley.wiring_homes.tools(closers)[1](home)`, the tools over a `Home`, built per turn; the app's
      lifespan registers the settings service on the real database. A setting a person saves applies to the tools built
      for the next turn.
  G8  The settings migration is later than `drop_watch_grant`; it seeds the home_assistant connection of household 1
@@ -62,7 +62,7 @@ from ashley.senses.proposals import Proposal, ProposalRefused, Proposals
 from ashley.api.person import SESSION_COOKIE
 from ashley.settings import Settings
 from ashley.tools.outside import Outside, Standing
-from ashley import wiring
+from ashley import wiring_homes as wiring
 from fastapi.testclient import TestClient
 from house_double_support import MemoryHouse, state
 from outside_record_support import MemoryRecord

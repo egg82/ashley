@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, TypeGuard
 
-from ashley import services, wiring
+from ashley import services, wiring_homes as wiring
 from ashley.channels import turn_tools
 from ashley.channels.model import Inbound
 from ashley.connections.connections import Connections
