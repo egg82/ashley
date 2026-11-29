@@ -11,7 +11,8 @@ import { WorkshopRoom } from '../rooms/workshop/WorkshopRoom';
 import { SigninRoom } from '../signin/SigninRoom';
 import { arrive, arriving, entering, leaving, shown, vector, wasFlown } from './flight';
 import { dockIn } from './her/dock';
-import type { RoomId } from './rooms';
+import { NAV, type RoomId } from './rooms';
+import { SetupFrame } from './setup/SetupFrame';
 
 const VIEWS: Record<RoomId, { view: ComponentType; label: string }> = {
   signin: { view: SigninRoom, label: 'Sign in' },
@@ -22,6 +23,10 @@ const VIEWS: Record<RoomId, { view: ComponentType; label: string }> = {
   connections: { view: ConnectionsRoom, label: 'Connections' },
   spend: { view: SpendRoom, label: 'Usage' },
 };
+
+function inSetup(id: RoomId): boolean {
+  return NAV.some((r) => r.id === id && r.group === 'setup');
+}
 
 function phase(id: RoomId): string {
   if (id === leaving.value) return 'leaving';
@@ -47,7 +52,7 @@ export function Stage() {
         const { view: View, label } = VIEWS[id];
         return (
           <section key={id} ref={id === current ? on : undefined} class={`room ${phase(id)}`} data-room={id} aria-label={label}>
-            <View />
+            {inSetup(id) ? <SetupFrame><View /></SetupFrame> : <View />}
           </section>
         );
       })}
