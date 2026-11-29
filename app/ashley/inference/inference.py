@@ -128,7 +128,8 @@ class Inference(Service):
         route answered. Logs `inference.call` per call made with `audio_ms` in place of tokens."""
 
     @abstractmethod
-    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None) -> Speech:
+    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
+                    timings: bool = False) -> Speech:
         """Her voice saying `text` (non-empty, already in the spellings the voice should say), from the first of the
         task's routes whose provider starts answering; the route's params pick the voice.
 
@@ -138,7 +139,10 @@ class Inference(Service):
         as `generate`'s), written when its stream ends or fails, with `characters`, the length of `text`, as usage.
 
         Raises ValueError (before calling anything) for a task other than `speak` or an empty `text`;
-        InferenceUnavailable when no route started. Logs `inference.call` per call made with `characters`."""
+        InferenceUnavailable when no route started. Logs `inference.call` per call made with `characters`.
+
+        With `timings`, the speech's `alignment()` carries the provider's character timings once the stream has ended
+        (`Speech`); a route whose provider has none leaves it None. Without, the provider is called as it always was."""
 
     async def embed(self, texts: Sequence[str], role: EmbedRole, *, conversation_id: int | None = None) -> Embedded:
         """One unit-length vector per text, in order, made as `role` (`EmbedRole`) by the first of the `embed` task's
@@ -213,5 +217,6 @@ class NullInference(Inference):
     async def transcribe(self, task: SpeechTask, heard: Heard, *, conversation_id: int | None = None) -> Transcript:
         raise InferenceUnavailable("Inference is not wired")
 
-    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None) -> Speech:
+    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
+                    timings: bool = False) -> Speech:
         raise InferenceUnavailable("Inference is not wired")

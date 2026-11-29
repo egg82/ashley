@@ -125,7 +125,8 @@ def test_a_registered_inference_is_what_the_locator_answers_until_it_is_removed(
         async def transcribe(self, task: SpeechTask, heard: Heard, *, conversation_id: int | None = None) -> Transcript:
             return Transcript("fixed", "fixed", "fixed")
 
-        async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None) -> Speech:
+        async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
+                        timings: bool = False) -> Speech:
             raise AssertionError("not used")
 
     mine = Fixed()
