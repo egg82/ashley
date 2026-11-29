@@ -21,7 +21,7 @@
 .sf-st { font: 11px/1.35 var(--f-mono); color: var(--text-3); }
 .sf-st.warn { color: var(--warn); }
 .sf-also { margin: 18px 12px 0; }
-.sf-also a { color: var(--text-2); }
+.sf-also a { color: var(--text-2); text-decoration: none; border-bottom: 1px dotted var(--line-hi); }
 .sf-also a:hover { color: var(--blue-hi); }
 
 .sf-needs { display: grid; gap: 12px; align-content: start; }
