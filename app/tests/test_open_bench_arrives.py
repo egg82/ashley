@@ -3,7 +3,6 @@ next model step, with its tools and its lead, and her reply is said there."""
 
 import asyncio
 
-from ashley.channels.inflight import Work  # noqa: F401  (the fixtures below need the module loaded as the sibling does)
 from ashley.channels.landing import Landing
 from ashley.channels.respond import LIMITS, respond
 from ashley.channels.tool_loop import Steps
@@ -11,23 +10,26 @@ from ashley.inference.model import ToolCall
 from ashley.live.events import PageMoved, Shown
 from ashley.live.live import Live
 from ashley.services import get
+from live_support import FakeLive
 from ashley.tools import bench_tools
 from ashley.tools.arrival import Arrival
 from ashley.tools.bench_lead import lead
 from ashley.tools.open_bench import OpenBenchTools
 from ashley.channels.model import Inbound
-from respond_support import Fakes, wired as wired  # noqa: F401
-from test_reply_follows_page import CHAT, REPLY, Shop, add_piece, open_bench, shop as shop, turn_in  # noqa: F401
+from respond_support import ALANA, HOME, Fakes, wired as wired
+from test_reply_follows_page import CHAT, REPLY, Shop, add_piece, open_bench, shop as shop, turn_in
 
 OPEN = ToolCall("o", "open_bench", {"title": "Alana comes home"})
 
 
 def test_opening_a_bench_takes_the_page_there_and_tells_the_arrival(shop: Shop) -> None:
     arrival = Arrival()
-    got = asyncio.run(OpenBenchTools(CHAT.household_id, CHAT.speaker_id, arrival).call(OPEN))
+    got = asyncio.run(OpenBenchTools(HOME.id, ALANA.id, arrival).call(OPEN))
     assert not got.is_error
     assert arrival.bench == 9 and arrival.fresh
-    assert get(Live).published == [PageMoved(Shown(CHAT.household_id, CHAT.speaker_id), "workshop", 9)]  # type: ignore[attr-defined]
+    live = get(Live)
+    assert isinstance(live, FakeLive)
+    assert live.published == [PageMoved(Shown(HOME.id, ALANA.id), "workshop", 9)]
 
 
 def test_after_open_bench_alone_the_next_step_has_the_benchs_tools_and_leads(wired: Fakes, shop: Shop) -> None:

@@ -1,5 +1,6 @@
 """Opening a bench for the speaker from their own web chat (`channels.turn_tools`): one tool, `open_bench`, whose title
-is hers to choose. It returns the bench's id and the room's path, `/workshop/<id>`, for her reply to link to."""
+is hers to choose. It takes the speaker's page to the bench (`tools.move_page.take_page`) and returns the bench's id
+and the room's path, `/workshop/<id>`, for her reply to link to."""
 
 import time
 
@@ -10,17 +11,19 @@ from ..workshop.workshop import UnknownOwner, Workshop, WorkshopUnavailable
 from . import bench_results
 from .arrival import Arrival
 from .bench_args import BadArguments, check_names
+from .move_page import take_page
 from .tools import Catalogue, Tools
 
 NAME = "open_bench"
 SPEC = ToolSpec(NAME, "Open a new bench for the person you are talking with: a board where you and they make something "
-                "together out of notes and documents. Returns its id and the path to link to.",
+                "together out of notes and documents. Takes their page there and returns its id and the path to link to.",
                 {"type": "object", "properties": {"title": {"type": "string", "description": "a short name for it"}},
                  "required": ["title"]}, outside=False, tier="runs")
 INSTRUCTIONS = ("An ask that will take several rounds, or that is a plan, a list to build up, a draft, a design, or "
                 "work from sources you will gather, belongs on a bench. Open one with open_bench yourself in the same "
-                "turn, without asking first, and say in your reply that you have. Link it in your reply as "
-                "[its title](path), with the path open_bench gives.")
+                "turn, without asking first. Opening it takes their page there, and the rest of this turn is a turn on "
+                "the bench: you have its tools and lead there. Say in your reply that you opened it and took them "
+                "there, and link it as [its title](path), with the path open_bench gives.")
 
 
 def path_of(bench_id: int) -> str:
@@ -57,4 +60,5 @@ class OpenBenchTools(Tools):
             return bench_results.failed(call, started, "unavailable", "a bench cannot be opened right now")
         if self._arrival is not None:
             self._arrival.opened(bench.id)
+        take_page(self._owner, self._arrival, "workshop", bench.id)
         return bench_results.ok(call, started, {"bench_id": bench.id, "path": path_of(bench.id)}, bench=bench.id)

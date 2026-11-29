@@ -379,8 +379,10 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   a run recorded only after its install.
 - **She opens a bench from the person's own web chat** (`ashley.tools.open_bench.OpenBenchTools`, offered only there,
   the speaker known): `open_bench` with a title of hers, returning the bench's id and the room's path,
-  `/workshop/<id>`, which her reply links to; the link opens the bench in place, and she can take the page there
-  herself ("She moves the person's page herself").
+  `/workshop/<id>`, which her reply links to. Opening it takes the person's page there, as `move_page` does
+  (`ashley.tools.move_page.take_page`, one place a move is made), so the rest of the turn is the bench's: its tools, its
+  lead, her reply said there ("A turn that takes the speaker's page to a bench…"). A chat turn has no tools that change
+  a bench, so adding to one already open is `move_page` there first, and she never says a bench holds what it does not.
 - **A person opens a bench from the list by asking** (a field that asks "What are we making?" implies she answers what is asked). `POST /api/benches` takes an `ask` (the talk's 1 to 4000
   characters), a `title`, or both. An ask is the person's first message in the bench's talk, whole, and she answers it
   in a bench turn that leads, as on a bench she opened herself: the route builds the talk's `Inbound` with `lead`
