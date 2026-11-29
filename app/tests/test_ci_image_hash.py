@@ -2,8 +2,6 @@
 tag, so CI builds the image again instead of reusing the old one."""
 from pathlib import Path
 
-import pytest
-
 from tools import ci_image_hash
 
 
@@ -29,7 +27,6 @@ def test_a_changed_helper_changes_the_cad_hash(tmp_path: Path) -> None:
     assert ci_image_hash.cad_hash(copies) != ci_image_hash.cad_hash()
 
 
-@pytest.mark.xfail(strict=True, reason="no circuit image yet")
 def test_a_changed_helper_changes_the_circuit_hash(tmp_path: Path) -> None:
     names = [f.name for f in ci_image_hash.CIRCUIT_FILES]
     assert names == ["Containerfile", "ashley_circuit.py"]
