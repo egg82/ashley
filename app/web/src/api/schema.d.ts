@@ -3091,7 +3091,7 @@ export interface components {
         /**
          * ActionCause
          * @description What started the turn a change was made in, by the record it names: `wake` (a household event's wake), `reminder`,
-         *     `open_errand` or `standing_errand` (that occurrence's wake id, as `/api/work` lists the errand), `watch` (the watch's
+         *     `open_errand` or `standing_errand` (that occurrence's wake id; on `/api/work`, its errand's `errand_id`), `watch` (the watch's
          *     id), `bench` (the bench whose owner's changes she reacted to, `/workshop/{id}`) or `turn` (the person's own turn,
          *     which read words written outside the household).
          */
@@ -8037,7 +8037,10 @@ export interface components {
          *     kind and for an action never undone. `repeats` is whether a `reminder` or `standing_errand` comes round again, which
          *     a method needs (`PATCH /api/reminders/{id}`); `method` is the slug of a `standing_errand`'s kind of work, null for any other kind.
          *     `kept_quiet` is the `kept_quiet` item's count and latest entries, null for any
-         *     other kind.
+         *     other kind. `errand_id` is what an `open_errand` or `standing_errand` is across its checks (the id of its first
+         *     check, which an action's `cause` names for it); `id` stays the live check, which is what cancels it. One row is
+         *     listed per `errand_id`, standing in for its checks that are still listed. Null for any other kind and for a check
+         *     stored before it was kept.
          */
         WorkItem: {
             /**
@@ -8089,6 +8092,8 @@ export interface components {
             repeats: boolean;
             /** Method */
             method?: string | null;
+            /** Errand Id */
+            errand_id?: number | null;
         };
         /**
          * WorkKind
