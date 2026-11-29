@@ -305,7 +305,10 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   shown (`errand_until`).
 - **The tables:** `wakes` gains `ends_at`, `plan` (1 to 500 characters) and `follows` (references `wakes`, set null
   when that occurrence is pruned, unique where set). A check requires every one of them null, or `ends_at` set on a
-  `time` reminder with no repeat.
+  `time` reminder with no repeat. It also gains `first_check`, the id of the occurrence the errand began with (a plain
+  integer, not a key, so pruning an old check does not erase the errand), set to its own id when a reminder is stored
+  and copied by `follow_up` and by a standing errand's next round. It is the errand's identity: the board lists one row
+  per `first_check` (`errand_id`), the live check's id being what cancels it, and an action's cause names the errand by it.
 - **Logs:** `tools.call` for `check_again` with its outcome and the next check's wake id; `wakes.settled` per check.
   Never the ask or the plan.
 - **Measured by** `app/tests/test_errand_store.py` (the store's contract) and

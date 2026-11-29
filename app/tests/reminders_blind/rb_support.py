@@ -178,6 +178,9 @@ class KillableWakes(Wakes):
     async def reminders(self, household_id: int, person_id: int) -> Any:
         return await self.inner.reminders(household_id, person_id)
 
+    async def first_checks(self, household_id: int, wake_ids: tuple[int, ...]) -> dict[int, int]:
+        return {}
+
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:
         return await self.inner.cancel(household_id, person_id, wake_id)
 

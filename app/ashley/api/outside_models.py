@@ -7,7 +7,7 @@ from pydantic import AwareDatetime, BaseModel
 
 class ActionCause(BaseModel):
     """What started the turn a change was made in, by the record it names: `wake` (a household event's wake), `reminder`,
-    `open_errand` or `standing_errand` (that occurrence's wake id, as `/api/work` lists the errand), `watch` (the watch's
+    `open_errand` or `standing_errand` (that occurrence's wake id; on `/api/work`, its errand's `errand_id`), `watch` (the watch's
     id), `bench` (the bench whose owner's changes she reacted to, `/workshop/{id}`) or `turn` (the person's own turn,
     which read words written outside the household)."""
 

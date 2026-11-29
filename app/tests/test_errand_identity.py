@@ -38,7 +38,6 @@ async def three_checks(wakes: Wakes, w: World) -> tuple[int, int, int]:
     return first, second, third
 
 
-@pytest.mark.xfail(strict=True, reason="an errand has no identity across its checks yet")
 def test_every_check_of_an_errand_carries_its_first_checks_id(world: World) -> None:
     async def go() -> None:
         async with store(world.url) as wakes:
@@ -51,7 +50,6 @@ def test_every_check_of_an_errand_carries_its_first_checks_id(world: World) -> N
     asyncio.run(go())
 
 
-@pytest.mark.xfail(strict=True, reason="an action's cause is the occurrence, which leaves the list after one check")
 def test_an_action_two_checks_back_still_names_its_errand(world: World, client: TestClient) -> None:
     async def go() -> tuple[int, int, int]:
         async with store(world.url) as wakes:
