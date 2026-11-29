@@ -28,3 +28,14 @@ export function addable(rows: TrustRow[]): TrustRow[] {
 export function picksWith(rows: TrustRow[], kind: string, value: TrustRow['value']): Pick[] {
   return rows.map((r) => ({ kind: r.kind, value: r.kind === kind ? value : r.value }));
 }
+
+/** How one row stands: what it is now, why a person cannot change it (null when they can), and whose it is, which is
+ *  null for a locked row because no one chose it. */
+export function rowState(row: TrustRow): { value: TrustRow['value']; locked: string | null; source: 'you set this' | 'as shipped' | null } {
+  const locked = lockedLine(row);
+  if (row.locked) return { value: row.value, locked, source: null };
+  return { value: row.value, locked, source: row.value === row.shipped ? 'as shipped' : 'you set this' };
+}
+
+/** Her rule for what she does on her own, in her voice. */
+export const RULE = "I do it, tell you, and keep an Undo. I ask first for what you set, and for what can't be undone.";

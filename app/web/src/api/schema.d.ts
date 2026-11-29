@@ -7632,7 +7632,8 @@ export interface components {
          *     it first). `locked` is why the code always offers it first, whatever is set (`asks`: its tools always wait for a
          *     person's OK; `irreversible`: it cannot be undone), null when the person decides. `can_loosen` is whether the signed-in
          *     person may set it to `act`: false while it is locked, and for a household connection's approval when they are
-         *     neither an admin nor the person who added the connection.
+         *     neither an admin nor the person who added the connection. `shipped` is what the kind is when nothing has been set, so
+         *     a row whose `value` differs from it was set by a person.
          */
         TrustRow: {
             /** Kind */
@@ -7648,6 +7649,11 @@ export interface components {
             locked: ("asks" | "irreversible") | null;
             /** Can Loosen */
             can_loosen: boolean;
+            /**
+             * Shipped
+             * @enum {string}
+             */
+            shipped: "act" | "offer";
         };
         /**
          * TrustSettings

@@ -1,12 +1,11 @@
-// What she checks with a person about first when she acts on her own: a list of what asks first, each with a way to take it
-// off, and a way to add more from what she just does. One list for a connection's card and for a person's own calls that
-// go through none. A connection that keeps no kinds draws nothing.
+// What she checks with a person about first on a connection: a list of what asks first, each with a way to take it
+// off, and a way to add more from what she just does. A connection that keeps no kinds draws nothing.
 import { useEffect, useState } from 'preact/hooks';
 import type { TrustRow } from '../../api/types';
 import { loadTrust, scopeOf, setTrust, type TrustSaid } from './trust';
 import { addable, asking, lockedLine } from './trustChoices';
 
-const SAID: Record<TrustSaid, string> = {
+export const SAID: Record<TrustSaid, string> = {
   saved: 'Saved.',
   failed: "That didn't go through. Nothing changed.",
   changed: 'These changed since you opened them. Showing the latest.',
@@ -40,8 +39,7 @@ function Add({ rows, busy, add }: { rows: TrustRow[]; busy: boolean; add: (kind:
   );
 }
 
-/** `heading`, when given, sets the list in a titled section of a card, as a connection's. */
-export function AsksFirst({ connection, heading }: { connection: number | null; heading?: string }) {
+export function AsksFirst({ connection, heading }: { connection: number; heading: string }) {
   const scope = scopeOf(connection);
   useEffect(() => {
     void loadTrust(scope);
@@ -74,5 +72,5 @@ export function AsksFirst({ connection, heading }: { connection: number | null; 
       )}
     </div>
   );
-  return heading === undefined ? body : <section class="rr-settings" aria-label={heading}><h3 class="label">{heading}</h3>{body}</section>;
+  return <section class="rr-settings" aria-label={heading}><h3 class="label">{heading}</h3>{body}</section>;
 }

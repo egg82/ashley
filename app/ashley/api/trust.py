@@ -64,7 +64,8 @@ def _wire(stored: StoredTrust, connection_id: int | None, ports: frozenset[str] 
     return TrustSettings(
         connection_id=connection_id, revision=stored.version, updated_at=stored.updated_at,
         rows=[TrustRow(kind=k.kind, label=k.label, value=values[k.kind], locked=k.floor,
-                       can_loosen=k.floor is None and may_loosen) for k in KINDS.kept_by(ports)])
+                       can_loosen=k.floor is None and may_loosen,
+                       shipped="offer" if k.floor is not None else k.default) for k in KINDS.kept_by(ports)])
 
 
 def _refused(who: int, household: int, e: Refused) -> JSONResponse:

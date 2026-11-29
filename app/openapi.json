@@ -22095,6 +22095,14 @@
           "can_loosen": {
             "type": "boolean",
             "title": "Can Loosen"
+          },
+          "shipped": {
+            "type": "string",
+            "enum": [
+              "act",
+              "offer"
+            ],
+            "title": "Shipped"
           }
         },
         "type": "object",
@@ -22103,10 +22111,11 @@
           "label",
           "value",
           "locked",
-          "can_loosen"
+          "can_loosen",
+          "shipped"
         ],
         "title": "TrustRow",
-        "description": "One kind of action: `value` is what she does in a turn nobody asked for, `act` (just does it) or `offer` (offers\nit first). `locked` is why the code always offers it first, whatever is set (`asks`: its tools always wait for a\nperson's OK; `irreversible`: it cannot be undone), null when the person decides. `can_loosen` is whether the signed-in\nperson may set it to `act`: false while it is locked, and for a household connection's approval when they are\nneither an admin nor the person who added the connection."
+        "description": "One kind of action: `value` is what she does in a turn nobody asked for, `act` (just does it) or `offer` (offers\nit first). `locked` is why the code always offers it first, whatever is set (`asks`: its tools always wait for a\nperson's OK; `irreversible`: it cannot be undone), null when the person decides. `can_loosen` is whether the signed-in\nperson may set it to `act`: false while it is locked, and for a household connection's approval when they are\nneither an admin nor the person who added the connection. `shipped` is what the kind is when nothing has been set, so\na row whose `value` differs from it was set by a person."
       },
       "TrustSettings": {
         "properties": {
