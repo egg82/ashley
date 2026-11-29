@@ -10,7 +10,7 @@ from typing import Any
 import httpx2
 
 from . import logs, services
-from .channels import bench_job, errand, first_step, outbox, resume
+from .channels import bench_job, errand, first_step, link_sweep, outbox, resume
 from .channels.discord import bot as discord_bot, client as discord_client, config as discord_config
 from .channels.discord.following import follow
 from .channels.discord.postgres_seen import PostgresSeen
@@ -102,7 +102,7 @@ def _catalogue_refresh() -> Coroutine[Any, Any, None]:
 def singletons(settings: Settings) -> list[Coroutine[Any, Any, None]]:
     """Each singleton running under the wired `Lease` until cancelled, for the app to start after `wire`: fail-back
     when `etcd_url` is set and `failback` is on (it drives Patroni through etcd), and with or without etcd the memory write job, sealing every stored value again under the current connections key when `connections_key_opens` is set, resuming
-    turns whose runner stopped, taking up Home Assistant's wakes, watching each provider's failed share of chat calls, fetching the model catalogue, reading Sure for deposits an armed reminder waits on, running the bench jobs she handed to workers, polling the Claude Code sessions she handed work to, checking the watches she keeps, comparing the object store's copies on each site and sweeping the bytes no piece names, each site's warm look pod when `look_warm_url` is set, Proton Bridge's pod when `mail_bridge_image` is set, the satellite connections when `voice_clip_base_url` is set, the
+    turns whose runner stopped, taking up Home Assistant's wakes, watching each provider's failed share of chat calls, fetching the model catalogue, reading Sure for deposits an armed reminder waits on, proposing links on idle benches (`channels.link_sweep`), running the bench jobs she handed to workers, polling the Claude Code sessions she handed work to, checking the watches she keeps, comparing the object store's copies on each site and sweeping the bytes no piece names, each site's warm look pod when `look_warm_url` is set, Proton Bridge's pod when `mail_bridge_image` is set, the satellite connections when `voice_clip_base_url` is set, the
     Discord session on the token in force (`ashley.channels.discord.following`), and web push once the deployment's secrets are settled, when her VAPID identity is (`push_config.identity`)."""
     register_detections(services.get(Database))
     running: list[Coroutine[Any, Any, None]] = []
@@ -118,6 +118,7 @@ def singletons(settings: Settings) -> list[Coroutine[Any, Any, None]]:
     running.append(services.get(Lease).run(errand.NAME, errand.ErrandJob().run))
     running.append(services.get(Lease).run(bench_job.NAME, bench_job.BenchJobRunner().run))
     running.append(services.get(Lease).run(resume.NAME, resume.run))
+    running.append(services.get(Lease).run(link_sweep.NAME, link_sweep.run))
     running.append(services.get(Lease).run(inference_watch.NAME, partial(inference_watch.run, inference_watch.load())))
     running.append(_catalogue_refresh())
     running.append(services.get(Lease).run(wake_runner.NAME, wake_runner.run))

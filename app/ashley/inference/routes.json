@@ -52,6 +52,7 @@
       {"provider": "gemini", "model": "gemini-3.5-flash-lite", "timeout_s": 45, "params": {"max_completion_tokens": 6000}},
       {"provider": "anthropic", "model": "claude-haiku-5-5", "timeout_s": 45, "params": {"max_tokens": 6000, "effort": "low"}}
     ],
+    "bench_links": {"like": "brainstorm"},
     "transcribe": [
       {"provider": "wyoming", "model": "whisper", "timeout_s": 8},
       {"provider": "openai", "model": "gpt-4o-mini-transcribe", "timeout_s": 10, "params": {"language": "en"}}

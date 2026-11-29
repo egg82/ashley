@@ -10,10 +10,15 @@ from typing import Literal, get_args
 
 from ..services import Service
 
-Kind = Literal["superseded", "contradicts", "debris", "duplicate"]
+Pointing = Literal["superseded", "contradicts", "debris", "duplicate"]
 """How a passage is wrong: `superseded` (a newer passage replaces it), `contradicts` (another passage conflicts with it),
 `debris` (what editing left behind: a repeated heading, an empty item, a cut-off sentence) or `duplicate` (it repeats
 another passage)."""
+
+Kind = Literal["superseded", "contradicts", "debris", "duplicate", "link"]
+"""What a finding is: one of the `Pointing` kinds, or `link`, a proposal that two pieces be linked (`NewFinding.link_kind`),
+made by the sweep over idle benches (`ashley.channels.link_sweep`) and made for her when the bench is next opened
+(`ashley.channels.link_apply`); a pass after a turn never writes one."""
 
 KINDS: tuple[Kind, ...] = get_args(Kind)
 
@@ -25,18 +30,21 @@ class TidyUnavailable(Exception):
 @dataclass(frozen=True)
 class NewFinding:
     """A passage a pass pointed at: `quote`, the exact text span in piece `piece_id`; `by_piece_id`, the piece holding
-    the passage it was judged against (None when that is in the same piece or there is none); `why`, a short reason."""
+    the passage it was judged against (None when that is in the same piece or there is none); `why`, a short reason. A
+    `link` finding has no quote (empty): piece `piece_id` is `link_kind` of piece `by_piece_id`."""
 
     piece_id: int
     kind: Kind
     quote: str
     by_piece_id: int | None
     why: str
+    link_kind: str | None = None
 
 
 @dataclass(frozen=True)
 class Finding:
-    """A kept finding. `dismissed` ones stay, unseen, so the same passage is not pointed at again while it stands."""
+    """A kept finding. `dismissed` ones stay, unseen, so the same passage is not pointed at again while it stands; a `link`
+    one is `dismissed` once it has been made for her (or declined), and stays for the same reason."""
 
     id: int
     piece_id: int
@@ -45,6 +53,16 @@ class Finding:
     by_piece_id: int | None
     why: str
     dismissed: bool
+    link_kind: str | None = None
+
+
+@dataclass(frozen=True)
+class LinkCandidate:
+    """An open bench the link sweep may read: whose it is, and which."""
+
+    household_id: int
+    owner_id: int
+    bench_id: int
 
 
 class Tidy(Service):
@@ -65,9 +83,32 @@ class Tidy(Service):
     @abstractmethod
     async def finish(self, household_id: int, bench_id: int, versions: dict[int, int], found: tuple[NewFinding, ...],
                      keep_s: int) -> None:
-        """Record the pass as done over `versions` and release the bench: its open findings are replaced by `found`
-        (a passage already dismissed is not added again), and findings older than `keep_s` seconds are deleted, dismissed
+        """Record the pass as done over `versions` and release the bench: its open findings, link proposals apart, are replaced by
+        `found` (a passage already dismissed is not added again), and findings older than `keep_s` seconds are deleted, dismissed
         ones too. All in one transaction. Raises TidyUnavailable."""
+
+    @abstractmethod
+    async def link_candidates(self, kinds: tuple[str, ...], min_pieces: int, unlinked_share: float, idle_s: int,
+                              limit: int) -> tuple[LinkCandidate, ...]:
+        """Open benches with at least `min_pieces` pieces of `kinds` on the layout, at least `unlinked_share` of them in no
+        link, and no accepted command or turn in the last `idle_s` seconds, that the sweep has not proposed for since
+        they were last used; the longest idle first, at most `limit`. Raises TidyUnavailable."""
+
+    @abstractmethod
+    async def propose(self, household_id: int, bench_id: int, found: tuple[NewFinding, ...]) -> None:
+        """Keep the `link` findings in `found` (one already held, settled or not, is not added again) and record that the
+        sweep has proposed for the bench, even with none. Raises TidyUnavailable."""
+
+    @abstractmethod
+    async def take_links(self, bench_id: int) -> tuple[Finding, ...]:
+        """The bench's `link` findings not yet settled, each marked settled (`dismissed`) in the same statement, so of two
+        callers at once one gets them and the other none; a settled one stays, so the sweep does not propose the same link
+        again. Raises TidyUnavailable."""
+
+    @abstractmethod
+    async def return_links(self, bench_id: int, finding_ids: tuple[int, ...]) -> None:
+        """Mark these `link` findings of the bench unsettled again, for a caller that could not make them. Raises
+        TidyUnavailable."""
 
     @abstractmethod
     async def release(self, bench_id: int) -> None:
@@ -98,6 +139,19 @@ class NullTidy(Tidy):
 
     async def finish(self, household_id: int, bench_id: int, versions: dict[int, int], found: tuple[NewFinding, ...],
                      keep_s: int) -> None:
+        raise TidyUnavailable("Tidy is not wired")
+
+    async def link_candidates(self, kinds: tuple[str, ...], min_pieces: int, unlinked_share: float, idle_s: int,
+                              limit: int) -> tuple[LinkCandidate, ...]:
+        raise TidyUnavailable("Tidy is not wired")
+
+    async def propose(self, household_id: int, bench_id: int, found: tuple[NewFinding, ...]) -> None:
+        raise TidyUnavailable("Tidy is not wired")
+
+    async def take_links(self, bench_id: int) -> tuple[Finding, ...]:
+        raise TidyUnavailable("Tidy is not wired")
+
+    async def return_links(self, bench_id: int, finding_ids: tuple[int, ...]) -> None:
         raise TidyUnavailable("Tidy is not wired")
 
     async def release(self, bench_id: int) -> None:

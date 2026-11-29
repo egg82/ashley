@@ -7555,7 +7555,7 @@ export interface components {
              * Task
              * @enum {string}
              */
-            task: "command" | "chat" | "brainstorm" | "escalated" | "wrap_up" | "memory_write" | "memory_judge" | "look_up" | "bench_tidy" | "errand" | "action_judge" | "bench_job" | "eval_judge";
+            task: "command" | "chat" | "brainstorm" | "escalated" | "wrap_up" | "memory_write" | "memory_judge" | "look_up" | "bench_tidy" | "errand" | "action_judge" | "bench_job" | "eval_judge" | "bench_links";
             /** Household */
             household: boolean;
             /** Routes */
@@ -12094,7 +12094,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                task: "command" | "chat" | "brainstorm" | "escalated" | "wrap_up" | "memory_write" | "memory_judge" | "look_up" | "bench_tidy" | "errand" | "action_judge" | "bench_job" | "eval_judge";
+                task: "command" | "chat" | "brainstorm" | "escalated" | "wrap_up" | "memory_write" | "memory_judge" | "look_up" | "bench_tidy" | "errand" | "action_judge" | "bench_job" | "eval_judge" | "bench_links";
             };
             cookie?: never;
         };
