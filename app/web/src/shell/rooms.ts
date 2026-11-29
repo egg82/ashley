@@ -120,11 +120,14 @@ export interface Crumb {
   href: string | null;
 }
 
-/** Where `path` sits, Desk first: `Desk`, `Desk › <bench title>`, `Desk › Set up › <room>`. `titles` holds the open benches' titles by id. */
+/** Where `path` sits, Desk first: `Desk`, `Desk › Benches › <bench title>`, `Desk › Set up › <room>`. `titles` holds the open benches' titles by id. */
 export function crumbFor(path: string, titles: ReadonlyMap<number, string>, rows: readonly NavRoom[] = NAV): Crumb[] {
   const desk: Crumb = { label: 'Desk', href: '/' };
   const bench = benchOf(path);
-  if (bench !== null) return [desk, { label: titles.get(bench) ?? 'Bench', href: null }];
+  if (bench !== null) {
+    const workshop = roomIn(rows, '/workshop');
+    return [desk, { label: workshop.menu!, href: workshop.path }, { label: titles.get(bench) ?? 'Bench', href: null }];
+  }
   const r = roomIn(rows, path);
   if (!r.menu) return [{ ...desk, href: null }];
   const here: Crumb = { label: r.menu, href: null };
