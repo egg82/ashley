@@ -12,8 +12,8 @@ export function previousOf(bench: number): ReadonlyMap<number, Placed> | null {
   return lastPositions.get(bench) ?? null;
 }
 
-/** Keeps `laid` as bench `bench`'s last positions, each with the links its piece was placed under. A pinned piece keeps the position it had before its pin, so a pin
- *  refused or later taken off puts it back where it was. */
+/** Keeps `laid` as bench `bench`'s last positions, each with the links its piece was placed under. A pinned piece
+ *  keeps the position it had before its pin, so a pin refused or later taken off puts it back where it was. */
 export function remember(bench: number, laid: ReadonlyMap<number, Placed>, pinned: ReadonlySet<number>): void {
   const before = lastPositions.get(bench);
   const next = new Map<number, Placed>();

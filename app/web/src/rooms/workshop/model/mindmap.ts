@@ -223,18 +223,23 @@ export function layoutMindmap(inp: MindmapInput): Map<number, Laid> {
     placed.push(box);
   };
   for (const p of sorted) if (p.pin) put(p, p.pin);
-  for (const p of sorted) {
-    const was = p.pin ? undefined : inp.previous?.get(p.id);
-    if (!was) continue;
+  const byId = new Map(sorted.map((p) => [p.id, p]));
+  // A piece stays only if its links are unchanged and every piece it is placed under stayed (a pin counts as staying),
+  // so a piece placed again takes its descendants with it. One nudged off an occupied spot has moved.
+  const kept = new Set(sorted.filter((p) => p.pin).map((p) => p.id));
+  for (const id of order) {
+    const p = byId.get(id)!;
+    const was = p.pin ? undefined : inp.previous?.get(id);
+    if (!was || was.under !== underOf(id) || !(parents.get(id) ?? []).every((l) => kept.has(l.to))) continue;
     const here = { x: was.x, y: was.y, w: p.size.w, h: p.size.h };
-    if (was.under !== underOf(p.id)) continue;
-    if (clear(here, placed)) put(p, was);
-    else {
+    if (clear(here, placed)) {
+      put(p, was);
+      kept.add(id);
+    } else {
       const c = centre(here);
       put(p, slotFor(p.size, { at: c, pull: [c], facing: null, turn: 0 }, placed));
     }
   }
-  const byId = new Map(sorted.map((p) => [p.id, p]));
   const ctx: Ctx = { parents, boxes, rank: new Map(sorted.map((p, i) => [p.id, i])) };
   const pos = new Map(order.map((id, i) => [id, i]));
   const later = new Map(sorted.filter((p) => p.pin).map((p) => [p.id, boxes.get(p.id)!]));
