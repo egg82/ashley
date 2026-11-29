@@ -7,10 +7,13 @@ import json
 import pytest
 
 from ashley import logs, services
+from ashley.home_assistant.zone import Coordinates, HomeUnknown
 from ashley.printables.printables import NullPrintables, Printables
 from ashley.tools import look_up_config, results
 from ashley.wiring_homes import look_up_sources
+from ashley.tools.places import PlacesTools
 from ashley.tools.printables_search import PrintablesSearchTools
+from ashley.tools.reading import Reading
 from ashley.tools.web_search import WebSearchTools
 from printables_support import CONFIG, adapter, api, recorded
 from search_support import CONFIG as SEARCH, SEARXNG_URL
@@ -93,6 +96,19 @@ def test_the_look_up_offers_printables_beside_the_web_and_numbers_both_in_one_st
     assert names == ["search_web", "read_page", "search_printables"]
     assert numbered.url(1) == "https://example.org/a" and numbered.url(2) == (
         "https://www.printables.com/model/100001-desk-pencil-cup")
+
+
+@pytest.mark.xfail(strict=True, reason="#386: the look-up's sources do not say they only read")
+def test_every_look_up_source_only_reads_so_a_turn_narrowed_to_reads_keeps_them_all() -> None:
+    client = serving({}).client()
+
+    async def nowhere() -> Coordinates:
+        raise HomeUnknown("not asked")
+
+    sources = look_up_sources(WebSearchTools(client, SEARCH, SEARXNG_URL), PlacesTools(client, SEARCH, nowhere), CONFIG,
+                              client, look_up_config.load())
+    names = [s.name for s in asyncio.run(Reading(sources).catalogue()).specs]
+    assert names == ["search_web", "read_page", "search_printables", "find_places"]
 
 
 def test_with_no_search_address_the_look_up_offers_no_web() -> None:
