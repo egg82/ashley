@@ -23,7 +23,7 @@ class NoAnswer(Exception):
 
 
 def spec(name: str, description: str) -> ToolSpec:
-    return ToolSpec(name, description, QUERY, outside=True, tier="runs")
+    return ToolSpec(name, description, QUERY, reads=True, outside=True)
 
 
 def query(call: ToolCall) -> str | None:

@@ -82,6 +82,9 @@ own message route, the house evals) are never resumed, so for them the taint liv
 
 **What a tainted turn may do.** Reads run, and she speaks. Every call to a tool whose spec does not `read` is a
 change, which is the same line the tool loop draws for deduping, and a tainted turn sorts it by tier.
+Fetching outside words is a read, not a change: `look_up` and its sub-agent's `search_web`, `read_page`, `find_places`
+and `search_printables` change nothing, and what they bring back taints by `outside`. A query does carry words out, but
+they are the question `look_up` was given, itself a read, and `read_page` takes a result number, never an address.
 The interception is `ashley.tools.outside.Outside`, a Decorator that `ashley.channels.landing.Landing` puts
 outermost around the turn's source, after `Only` and `Reading`. The same instance stays in place when a page move
 rebuilds the inner source. The errand job (`ashley.channels.errand.attempt`) wraps its source the same way. Its

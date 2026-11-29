@@ -53,7 +53,7 @@ class Pages(Tools):
         web = await self._web.catalogue()
         if not web.specs:
             return Catalogue((), None)
-        return Catalogue((*web.specs, ToolSpec(NAME, DESCRIPTION, PARAMETERS, outside=True, tier="runs")), None)
+        return Catalogue((*web.specs, ToolSpec(NAME, DESCRIPTION, PARAMETERS, reads=True, outside=True)), None)
 
     async def call(self, call: ToolCall) -> ToolResult:
         if call.name == NAME:

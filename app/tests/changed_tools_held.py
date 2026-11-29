@@ -16,7 +16,7 @@ EXEMPT: dict[str, str] = {
                      "bench_run"), BENCH),
     **dict.fromkeys(("bench_cue", "bench_point", "bench_show", "move_page", "screen_show_camera",
                      "screen_clear_camera"), VIEW),
-    **dict.fromkeys(("read_page", "run_code", "decline"), TURN),
+    **dict.fromkeys(("run_code", "decline"), TURN),
     "remind_on_money": PROPOSAL,
     "carry_out": CARRIED,
 }

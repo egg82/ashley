@@ -98,7 +98,6 @@ def test_the_look_up_offers_printables_beside_the_web_and_numbers_both_in_one_st
         "https://www.printables.com/model/100001-desk-pencil-cup")
 
 
-@pytest.mark.xfail(strict=True, reason="#386: the look-up's sources do not say they only read")
 def test_every_look_up_source_only_reads_so_a_turn_narrowed_to_reads_keeps_them_all() -> None:
     client = serving({}).client()
 
