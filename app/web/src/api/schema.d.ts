@@ -99,7 +99,8 @@ export interface paths {
          * Get Voice Clip
          * @description 200 the audio, or with `timings` its NDJSON; 404 `not_found` for a token that names no clip or an expired one;
          *     503 `unavailable` when the clip could not be read or no speech route started; 422 FastAPI's validation error for a
-         *     `timings` that is not a boolean.
+         *     `timings` that is not a boolean. With `timings`, spans index the clip's `line` (`GET /api/voice/clips/{token}/line`),
+         *     the text a screen holds; a clip with no line, or whose line no longer respells to what was stored, has none.
          */
         get: operations["get_voice_clip"];
         put?: never;
