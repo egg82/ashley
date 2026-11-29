@@ -9,7 +9,8 @@ ever run again.
 
 A run in `build123d` starts with the bench's facts pieces merged as `facts.json` (`facts_file`) and the
 print settings as `print.json` (`print_file`), and without the last run's `facts.json`, `print.json`, `inputs.json`
-and `out/report.json`, so a report read back after it is this run's. It is also handed the bench's STL, 3MF and STEP file pieces as binary inputs (`model_inputs`)."""
+and `out/report.json`, so a report read back after it is this run's. It is also handed the bench's STL, 3MF and STEP file pieces as binary inputs (`model_inputs`).
+A run in `circuit` starts without the last run's `out/report.json`, for the same reason."""
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -35,6 +36,7 @@ from .workshop import Applied, Workshop, WorkshopError
 CONFIG = runs_config.load()
 RULES = workshop_rules.load()
 MODEL_LANGUAGE = "build123d"
+CIRCUIT_LANGUAGE = "circuit"
 
 
 class CannotRun(WorkshopError):
@@ -90,6 +92,8 @@ async def run_piece(owner: Owner, bench_id: int, command: Run, asked: Asked | No
         if profile is not None and profile.input_bytes:
             models = await model_inputs.inputs_of(owner.household_id, view.pieces, rules, profile.input_bytes, inputs)
         files = files if models.index is None else {**files, model_inputs.NAME: models.index}
+    if language == CIRCUIT_LANGUAGE:
+        files = {n: t for n, t in files.items() if n != REPORT}
     applied = await services.get(Workshop).apply(owner, bench_id, command)
     if applied.outcome != "accepted" or piece is None:
         return PieceRun(applied, None)

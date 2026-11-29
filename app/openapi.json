@@ -12919,7 +12919,8 @@
             "type": "string",
             "enum": [
               "python",
-              "build123d"
+              "build123d",
+              "circuit"
             ],
             "title": "Language"
           },
@@ -13078,6 +13079,133 @@
         ],
         "title": "ChoiceSet",
         "description": "The row is set: `seq` is the Edit that set it, null when it already held `value` as the person's and nothing\nchanged."
+      },
+      "CircuitBomLine": {
+        "properties": {
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "References"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "footprint": {
+            "type": "string",
+            "title": "Footprint"
+          },
+          "part": {
+            "type": "string",
+            "title": "Part"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "references",
+          "value",
+          "footprint",
+          "part",
+          "quantity"
+        ],
+        "title": "CircuitBomLine",
+        "description": "Parts alike in value, footprint and symbol (`part`, `Library:Symbol`), by reference."
+      },
+      "CircuitErcRule": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "found_on": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Found On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "severity",
+          "count",
+          "found_on"
+        ],
+        "title": "CircuitErcRule",
+        "description": "KiCad's electrical rules check found `rule` `count` times at `severity` (`error`, `warning` or `exclusion`);\n`found_on` names the first few things it found it on, as KiCad describes them."
+      },
+      "CircuitSpice": {
+        "properties": {
+          "analysis": {
+            "type": "string",
+            "title": "Analysis"
+          },
+          "numbers": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Numbers"
+          },
+          "failed": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Failed"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "unmodelled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unmodelled"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "analysis",
+          "numbers",
+          "failed",
+          "skip_reason",
+          "unmodelled",
+          "errors"
+        ],
+        "title": "CircuitSpice",
+        "description": "The SPICE values asked for after `analysis`, by name as `numbers`; `failed` names each that did not come back and\nwhy; `skip_reason` is `unmodelled_parts` (naming them in `unmodelled`) when nothing was simulated."
       },
       "ClearHighlightRequest": {
         "properties": {
@@ -20870,6 +20998,98 @@
         "title": "RunArtifact",
         "description": "A binary file the run made and kept: its `name` in the working directory, `size_bytes` and `media_type`. `url` is\na download link on this site, no session needed, that stops at `expires_at` (Unix seconds), so a page that stays open\nreads the bench again before then; null when this process mints no links."
       },
+      "RunCircuit": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "not_done": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "erc_errors",
+                "connectivity",
+                "spice"
+              ]
+            },
+            "type": "array",
+            "title": "Not Done"
+          },
+          "erc_errors": {
+            "type": "integer",
+            "title": "Erc Errors"
+          },
+          "erc_warnings": {
+            "type": "integer",
+            "title": "Erc Warnings"
+          },
+          "erc_rules": {
+            "items": {
+              "$ref": "#/components/schemas/CircuitErcRule"
+            },
+            "type": "array",
+            "title": "Erc Rules"
+          },
+          "ignored": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ignored"
+          },
+          "nets": {
+            "type": "integer",
+            "title": "Nets"
+          },
+          "only_in_script": {
+            "type": "integer",
+            "title": "Only In Script"
+          },
+          "only_in_schematic": {
+            "type": "integer",
+            "title": "Only In Schematic"
+          },
+          "bom": {
+            "items": {
+              "$ref": "#/components/schemas/CircuitBomLine"
+            },
+            "type": "array",
+            "title": "Bom"
+          },
+          "spice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CircuitSpice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "done",
+          "not_done",
+          "erc_errors",
+          "erc_warnings",
+          "erc_rules",
+          "ignored",
+          "nets",
+          "only_in_script",
+          "only_in_schematic",
+          "bom",
+          "spice"
+        ],
+        "title": "RunCircuit",
+        "description": "A circuit run's readout. `done` only when the ERC found no error, the drawn schematic joins exactly the pins the\nscript joined, and every SPICE value asked for came back; `not_done` says which did not. `only_in_script` and\n`only_in_schematic` count the nets one side has that the other lacks, of `nets`. `ignored` are the ERC rules not run.\nField names differ from the readout's own where the wire already gives that name another type."
+      },
       "RunOutput": {
         "properties": {
           "run_outcome": {
@@ -20936,6 +21156,16 @@
                 "type": "null"
               }
             ]
+          },
+          "circuit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunCircuit"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -20948,10 +21178,11 @@
           "files",
           "files_left_out",
           "artifacts",
-          "report"
+          "report",
+          "circuit"
         ],
         "title": "RunOutput",
-        "description": "What came out of a run. `run_outcome`: `ran` (to its end; `exit_code` is its status, non-zero included),\n`timed_out` (stopped at its deadline; what it printed until then is kept), `out_of_memory`, `failed` (nothing\nreadable came back; nothing may have run) or `unknown` (it may have run, and what it printed was lost). `stdout`\nand `stderr` are cut to the sandbox's limit (`output_cut` says one was); `files` are the text files it left in its\nworking directory, which the piece's next run starts with when it `ran`; `files_left_out` names the ones not kept.\n`artifacts` are the binary files a model run made and kept (empty for any other run), with download links; `report`\nis the report a model script wrote, each check judged by the app, null when the run left none."
+        "description": "What came out of a run. `run_outcome`: `ran` (to its end; `exit_code` is its status, non-zero included),\n`timed_out` (stopped at its deadline; what it printed until then is kept), `out_of_memory`, `failed` (nothing\nreadable came back; nothing may have run) or `unknown` (it may have run, and what it printed was lost). `stdout`\nand `stderr` are cut to the sandbox's limit (`output_cut` says one was); `files` are the text files it left in its\nworking directory, which the piece's next run starts with when it `ran`; `files_left_out` names the ones not kept.\n`artifacts` are the binary files a model run made and kept (empty for any other run), with download links; `report`\nis the report a model script wrote, each check judged by the app, null when the run left none; `circuit` is a circuit\nrun's readout with the app's verdict, null for any other run or one that left none."
       },
       "RunReport": {
         "properties": {

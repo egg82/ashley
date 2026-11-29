@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
-Language = Literal["python", "build123d"]
+Language = Literal["python", "build123d", "circuit"]
 
 Outcome = Literal["ran", "timed_out", "out_of_memory", "failed", "unknown"]
 """`ran`: the script ran to its end and `exit_code` is its status (non-zero included). `timed_out`: it ran past its

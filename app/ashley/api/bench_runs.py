@@ -59,4 +59,5 @@ async def run_bench_piece(signed_in: Person, bench_id: int, body: RunRequest, re
     done = got.finished
     key = services.get(DeploymentSecrets).link_key().encode()
     return RunApplied(seq=applied.seq, piece_id=applied.piece_id, run_id=done.run_id,
-                      run_output=output_of(done.output, owner.household_id, done.artifacts, done.inputs, key))
+                      run_output=output_of(done.output, owner.household_id, done.artifacts, done.inputs, key,
+                                          body.run_language))
