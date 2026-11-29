@@ -2,17 +2,21 @@
 // randomness. Positions are TOP-LEFT corners, in bench units (px), and `pin` is a top-left corner too.
 //
 // Placement is a single greedy pass over a growing set of obstacles: the goal, then pinned pieces (exactly where
-// pinned), then pieces that have a previous position (kept there if clear, else moved to the nearest clear slot),
-// then the rest in ID order (ids only grow, so a newer piece has a higher id). Each goes to the cheapest clear slot
-// searched outward from the piece it links to, counting only links to LOWER ids (or from the goal, by golden angle of
-// its order, when it has none). A pin placed up front is ignored while choosing a lower id's slot, unless the slot
-// would touch it, so a pin does not change where earlier pieces went.
+// pinned), then pieces kept where they were, then the rest parents-first. A piece is kept when it has a previous
+// position whose links are the ones it is placed under now, and that spot is clear (else it goes to the nearest clear
+// slot); a piece whose links changed is placed again by them. Parents-first is a topological order over the links (a
+// link's `to` is the parent), ids breaking ties and a cycle broken at its lowest id, so a link counts whichever piece
+// is older. Each piece goes to the cheapest clear slot searched outward from the piece it links to first, pulled toward
+// all it links to (from the goal, by golden angle of its order, when it has none). A pin placed up front is ignored
+// while choosing the slot of a piece placed before it, unless the slot would touch it, so a pin does not change where
+// earlier pieces went.
 //
-// Consequences. A valid previous layout never moves: adding or removing a piece, or a link, displaces nothing. And a
-// layout with `previous = null` reproduces the one grown piece by piece, so a reload, another screen or another
-// device draws the bench as the open screen did. The two can still differ after: a removal (the gap stays in the grown
-// one, is filled in the fresh one), a resize, a pin dropped on a piece (that piece moves), a reorder (the order
-// ranks pieces that link to nothing), and a link added after the piece it leaves (the grown layout never saw it).
+// Consequences. A piece whose links did not change never moves for another's sake: adding or removing a piece, or a
+// link elsewhere, displaces nothing; a link added or removed places that piece again by its links, so the open page
+// draws what a reload draws. A layout with `previous = null` reproduces the one grown piece by piece when links point
+// at older pieces. The two can still differ after: a removal (the gap stays in the grown one, is filled in the fresh
+// one), a resize, a pin dropped on a piece (that piece moves), a reorder (the order ranks pieces that link to
+// nothing), and a piece placed again by a link (it takes the nearest clear slot among pieces that stayed).
 export type LinkKind = 'part_of' | 'depends_on' | 'version_of';
 
 export interface MapPiece {
@@ -36,11 +40,16 @@ export interface Box extends Pt {
   w: number;
   h: number;
 }
+/** A box and the links its piece was placed under (`under`), so the next pass can tell a piece whose links changed. */
+export interface Placed extends Pt {
+  under: string;
+}
+export interface Laid extends Box, Placed {}
 export interface MindmapInput {
   pieces: readonly MapPiece[];
   links: readonly MapLink[];
-  /** The positions of the last pass, by piece id. */
-  previous: ReadonlyMap<number, Pt> | null;
+  /** The last pass's positions and the links each piece was placed under, by piece id. */
+  previous: ReadonlyMap<number, Placed> | null;
   goal: { w: number; h: number };
 }
 
@@ -111,20 +120,37 @@ function slotFor(size: { w: number; h: number }, want: Want, placed: readonly Bo
   return best ?? { x: want.at.x + STEP * MAX_RINGS, y: want.at.y };
 }
 
-/** Each piece's links to pieces with a lower id that are on the bench, best kind first. */
-function parentsOf(ids: ReadonlySet<number>, links: readonly MapLink[]): Map<number, MapLink[]> {
-  const out = new Map<number, MapLink[]>();
-  for (const l of links) {
-    if (!ids.has(l.from) || !ids.has(l.to) || l.to >= l.from) continue;
-    out.set(l.from, [...(out.get(l.from) ?? []), l]);
-  }
-  for (const ls of out.values()) ls.sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || a.to - b.to);
-  return out;
+interface Plan {
+  /** Placement order: parents before children, ids breaking ties, a cycle broken at its lowest id. */
+  order: number[];
+  /** Each piece's links to pieces earlier in the order, best kind first. */
+  parents: Map<number, MapLink[]>;
 }
 
-/** The pieces placed around the goal rather than beside another piece: those with no link to a lower id on the bench. */
+function planOrder(ids: ReadonlySet<number>, links: readonly MapLink[]): Plan {
+  const out = new Map<number, MapLink[]>();
+  for (const l of links) {
+    if (!ids.has(l.from) || !ids.has(l.to) || l.to === l.from) continue;
+    out.set(l.from, [...(out.get(l.from) ?? []), l]);
+  }
+  const order: number[] = [];
+  const done = new Set<number>();
+  const parents = new Map<number, MapLink[]>();
+  let left = [...ids].sort((a, b) => a - b);
+  while (left.length) {
+    const next = left.find((id) => (out.get(id) ?? []).every((l) => done.has(l.to))) ?? left[0]!;
+    const ls = (out.get(next) ?? []).filter((l) => done.has(l.to)).sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || a.to - b.to);
+    if (ls.length) parents.set(next, ls);
+    order.push(next);
+    done.add(next);
+    left = left.filter((id) => id !== next);
+  }
+  return { order, parents };
+}
+
+/** The pieces placed around the goal rather than beside another piece: those with no link to a piece placed before them. */
 export function rootsOf(ids: ReadonlySet<number>, links: readonly MapLink[]): Set<number> {
-  const parents = parentsOf(ids, links);
+  const { parents } = planOrder(ids, links);
   return new Set([...ids].filter((id) => !parents.has(id)));
 }
 
@@ -155,7 +181,7 @@ interface Ctx {
   rank: Map<number, number>;
 }
 
-/** Where a new piece wants to go: beside the lower-id piece it links to first, pulled toward all of them. */
+/** Where a piece wants to go: beside the placed piece it links to first, pulled toward all of them. */
 function wantFor(p: MapPiece, ctx: Ctx): Want {
   const outs = ctx.parents.get(p.id) ?? [];
   const pull = outs.map((l) => centre(ctx.boxes.get(l.to)!));
@@ -169,9 +195,9 @@ function wantFor(p: MapPiece, ctx: Ctx): Want {
   return { at: origin, pull: [origin], facing: -Math.PI / 2 + GOLDEN * ctx.rank.get(p.id)!, turn: TURN_ROOT };
 }
 
-/** The slot ignoring pins of higher ids, unless that slot touches one; then the slot among everything placed. */
-function slotAmong(p: MapPiece, want: Want, placed: readonly Box[], pins: ReadonlyMap<number, Box>): Pt {
-  const ahead = new Set([...pins].filter(([id]) => id > p.id).map(([, b]) => b));
+/** The slot ignoring pins of pieces placed later, unless that slot touches one; then the slot among everything placed. */
+function slotAmong(p: MapPiece, want: Want, placed: readonly Box[], pins: ReadonlyMap<number, Box>, pos: ReadonlyMap<number, number>): Pt {
+  const ahead = new Set([...pins].filter(([id]) => pos.get(id)! > pos.get(p.id)!).map(([, b]) => b));
   const early = placed.filter((b) => !ahead.has(b));
   const at = slotFor(p.size, want, early);
   const box = { x: at.x, y: at.y, w: p.size.w, h: p.size.h };
@@ -180,16 +206,19 @@ function slotAmong(p: MapPiece, want: Want, placed: readonly Box[], pins: Readon
 
 const byOrder = (a: MapPiece, b: MapPiece): number => a.order - b.order || a.id - b.id;
 
-/** Each piece's top-left and size. Pins stay exactly where pinned; a piece with a clear previous position stays there;
- *  the rest are placed by their links. No two boxes, nor a box and the goal, come within `GAP` of each other (a pin
- *  the person put on the goal or on another pin is theirs to keep). */
-export function layoutMindmap(inp: MindmapInput): Map<number, Box> {
+/** Each piece's top-left and size, and the links it was placed under. Pins stay exactly where pinned; a piece whose
+ *  links are unchanged and whose previous position is clear stays there; the rest are placed by their links. No two
+ *  boxes, nor a box and the goal, come within `GAP` of each other (a pin the person put on the goal or on another pin is
+ *  theirs to keep). */
+export function layoutMindmap(inp: MindmapInput): Map<number, Laid> {
   const sorted = [...inp.pieces].sort(byOrder);
   const goal = { x: -inp.goal.w / 2, y: -inp.goal.h / 2, w: inp.goal.w, h: inp.goal.h };
   const placed: Box[] = [goal];
-  const boxes = new Map<number, Box>();
+  const boxes = new Map<number, Laid>();
+  const { order, parents } = planOrder(new Set(sorted.map((p) => p.id)), inp.links);
+  const underOf = (id: number): string => (parents.get(id) ?? []).map((l) => `${l.kind}:${l.to}`).join(',');
   const put = (p: MapPiece, at: Pt): void => {
-    const box = { x: at.x, y: at.y, w: p.size.w, h: p.size.h };
+    const box = { x: at.x, y: at.y, w: p.size.w, h: p.size.h, under: underOf(p.id) };
     boxes.set(p.id, box);
     placed.push(box);
   };
@@ -198,18 +227,21 @@ export function layoutMindmap(inp: MindmapInput): Map<number, Box> {
     const was = p.pin ? undefined : inp.previous?.get(p.id);
     if (!was) continue;
     const here = { x: was.x, y: was.y, w: p.size.w, h: p.size.h };
+    if (was.under !== underOf(p.id)) continue;
     if (clear(here, placed)) put(p, was);
     else {
       const c = centre(here);
       put(p, slotFor(p.size, { at: c, pull: [c], facing: null, turn: 0 }, placed));
     }
   }
-  const parents = parentsOf(new Set(sorted.map((p) => p.id)), inp.links);
+  const byId = new Map(sorted.map((p) => [p.id, p]));
   const ctx: Ctx = { parents, boxes, rank: new Map(sorted.map((p, i) => [p.id, i])) };
+  const pos = new Map(order.map((id, i) => [id, i]));
   const later = new Map(sorted.filter((p) => p.pin).map((p) => [p.id, boxes.get(p.id)!]));
-  for (const p of [...sorted].sort((a, b) => a.id - b.id)) {
-    if (boxes.has(p.id)) continue;
-    put(p, slotAmong(p, wantFor(p, ctx), placed, later));
+  for (const id of order) {
+    const p = byId.get(id)!;
+    if (boxes.has(id)) continue;
+    put(p, slotAmong(p, wantFor(p, ctx), placed, later, pos));
   }
   return boxes;
 }

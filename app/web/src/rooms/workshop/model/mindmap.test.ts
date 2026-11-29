@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { faults, GOAL, input, lay, makeBench, meanLinkLength, prng, shuffled, worstMove, type Bench } from './mindmap.gen.ts';
-import { foldDistance, GAP, layoutMindmap, rootsOf, type Box, type MapLink, type MapPiece } from './mindmap.ts';
+import { foldDistance, GAP, layoutMindmap, rootsOf, type Box, type Laid, type MapLink, type MapPiece } from './mindmap.ts';
 
 const MOVE_BAR = 40;
 const SIZES = [30, 45, 60];
@@ -60,12 +60,15 @@ test('adding a piece moves no existing unpinned piece by more than the bar', () 
   assert.ok(worst <= MOVE_BAR, `moved ${worst}`);
 });
 
-test('removing a piece moves no one by more than the bar', () => {
+test('removing a piece moves no piece that did not link to it by more than the bar', () => {
   for (const n of SIZES) {
     const b = makeBench(4, n);
     const before = lay(b);
-    const fewer = without(b, Math.floor(n / 2));
-    assert.ok(worstMove(before, lay(fewer, before), fewer) <= MOVE_BAR);
+    const gone = Math.floor(n / 2);
+    const fewer = without(b, gone);
+    // A piece that linked to the removed one has lost a link, so it is placed again; the rest stay.
+    const stay = { ...fewer, pieces: fewer.pieces.filter((p) => !b.links.some((l) => l.from === p.id && l.to === gone)) };
+    assert.ok(worstMove(before, lay(fewer, before), stay) <= MOVE_BAR);
   }
 });
 
@@ -79,12 +82,21 @@ test('a link added on a laid-out bench places that piece beside what it now link
     const linked = { ...b, links: [...b.links.filter((l) => l.from !== child), { from: child, kind: 'part_of', to: 2 } as MapLink] };
     const after = lay(linked, before);
     assert.deepEqual(faults(linked, after), [], `${n}`);
-    assert.ok(edgeGap(after.get(child)!, after.get(2)!) <= 4 * GAP, `${n}: child ${edgeGap(after.get(child)!, after.get(2)!)} from its parent`);
+    assert.ok(edgeGap(after.get(child)!, after.get(2)!) < edgeGap(before.get(child)!, before.get(2)!), `${n}: no nearer its parent`);
+    assert.deepEqual(after.get(child), lay(linked).get(child), `${n}: not where a reload puts it`);
     for (const p of b.pieces) {
       if (p.id === child) continue;
       assert.deepEqual(after.get(p.id), before.get(p.id), `${n}: piece ${p.id} moved`);
     }
   }
+});
+
+test('a link added to a piece on a sparse bench puts it right beside its parent', () => {
+  const pieces = [1, 2, 3, 4, 5, 6].map((i) => piece(i, 300, 200));
+  const before = layoutMindmap({ pieces, links: [], previous: null, goal: GOAL });
+  const after = layoutMindmap({ pieces, links: [{ from: 4, kind: 'part_of', to: 1 }], previous: before, goal: GOAL });
+  assert.ok(edgeGap(after.get(4)!, after.get(1)!) <= 4 * GAP, `${edgeGap(after.get(4)!, after.get(1)!)}`);
+  for (const id of [1, 2, 3, 5, 6]) assert.deepEqual(after.get(id), before.get(id));
 });
 
 test('a link taken off a laid-out bench places that piece again and moves no other piece', () => {
@@ -126,7 +138,7 @@ test('a bench with links in both directions is laid out the same however its pie
 
 test('growing a bench piece by piece from nothing to 60 keeps every bar at every step', () => {
   const full = makeBench(11, 60);
-  let before: Map<number, Box> | null = null;
+  let before: Map<number, Laid> | null = null;
   let worst = 0;
   const pinned = new Map<number, { x: number; y: number }>();
   for (let n = 0; n <= 60; n++) {
@@ -151,7 +163,7 @@ test('a fresh layout of a bench reproduces the one grown piece by piece, pins ar
     for (const seed of [...SEEDS, 4, 5, 9]) {
       const full = makeBench(seed, n);
       const pinned = new Map<number, { x: number; y: number }>();
-      let grown: Map<number, Box> | null = null;
+      let grown: Map<number, Laid> | null = null;
       for (let k = 1; k <= n; k++) {
         const ids = new Set(full.pieces.slice(0, k).map((p) => p.id));
         const pieces = full.pieces.slice(0, k).map((p) => ({ ...p, pin: pinned.get(p.id) ?? null }));
@@ -186,7 +198,7 @@ test('linked pieces sit near each other: a first layout beats the same boxes dea
 
 test('a bench grown piece by piece keeps its links short too', () => {
   const full = makeBench(9, 60);
-  let before: Map<number, Box> | null = null;
+  let before: Map<number, Laid> | null = null;
   for (let n = 1; n <= 60; n++) {
     const ids = new Set(full.pieces.slice(0, n).map((p) => p.id));
     before = lay({ pieces: full.pieces.slice(0, n), links: full.links.filter((l) => ids.has(l.from) && ids.has(l.to)) }, before);
