@@ -11,7 +11,7 @@ import { Paste } from './Paste';
 import { Fold } from './Fold';
 import { RunDetails } from './RunDetails';
 import { AgreeButton } from './AgreeButton';
-import { Agreed, Held } from './Receipts';
+import { Agreed, Changed, Held } from './Receipts';
 import { Facts } from './Facts';
 import { Brought } from './Brought';
 import { canKeep, keep } from './remember';
@@ -58,6 +58,7 @@ function Said({ line, name, conversation, later }: { line: Line; name: string; c
         </div>
         <LineText hers={hers} text={line.text} />
         {hers && turn !== undefined && <VoiceMark turn={turn} />}
+        {hers && line.receipts && <Changed receipts={line.receipts} />}
         {hers && line.receipts && <Held receipts={line.receipts} agree={line.agree} />}
         {hers && line.receipts && <Facts receipts={line.receipts} />}
         {hers && line.broughtUp && <Brought items={line.broughtUp} folded={later} />}

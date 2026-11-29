@@ -8256,8 +8256,9 @@ export interface components {
         };
         /**
          * WireReceipt
-         * @description One change: `headline` is the tool's plain label, `detail` code's own summary of the call (null where the reply
-         *     was shared), `why` the reason it ran or waits, when there is one.
+         * @description One change: `headline` is the tool's plain label (for a bench, code's count of what her commands did there),
+         *     `detail` code's own summary of the call (null where the reply was shared), `why` the reason it ran or waits, when
+         *     there is one, and `bench_id` the bench it is on (`/workshop/{bench_id}`), null off a bench.
          */
         WireReceipt: {
             /** Headline */
@@ -8266,13 +8267,16 @@ export interface components {
             detail: string | null;
             /** Why */
             why: string | null;
+            /** Bench Id */
+            bench_id: number | null;
         };
         /**
          * WireReceipts
          * @description The changes that ran without asking (`ran`) and the calls waiting for the person's OK (`held`, each with its
          *     summary in full: the person agrees to what code wrote). `proposal_id` is the held proposal, null when nothing is
          *     held; whether it can still be agreed to is `ChatConversationTurn.agree`. `choice_rows` the rows of a bench shown to
-         *     the person this turn, as they stood then.
+         *     the person this turn, as they stood then. `changed` what the turn's own calls changed, set by code from what the
+         *     tools did and never from her words, so a claim of hers with nothing here is one no tool backs.
          */
         WireReceipts: {
             /** Ran */
@@ -8283,6 +8287,8 @@ export interface components {
             proposal_id: number | null;
             /** Choice Rows */
             choice_rows: components["schemas"]["WireFact"][];
+            /** Changed */
+            changed: components["schemas"]["WireReceipt"][];
         };
         /**
          * WorkItem

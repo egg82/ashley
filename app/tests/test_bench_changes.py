@@ -7,7 +7,6 @@ nothing; carried on the wire and into her history."""
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 
-import pytest
 from ashley import services
 from ashley.api.receipt_models import wire_receipts
 from ashley.channels.history_receipts import line
@@ -27,7 +26,6 @@ from contract.conversations_support import db_url as db_url, migrated_template a
 from contract.conversations_support import household, person, run
 from live_support import FakeLive
 
-XFAIL = pytest.mark.xfail(strict=True, reason="what her commands did to a bench is shown beside her reply")
 LIMITS = load_limits()
 SAID = Reply(spoken="Done.", text="Done.")
 TITLE = "Christmas Lights"
@@ -114,11 +112,10 @@ def test_a_turn_whose_commands_changed_nothing_shows_nothing(db_url: str) -> Non
     bench_world(db_url, scenario)
 
 
-@XFAIL
 def test_a_bench_line_reaches_the_wire_with_its_bench_and_her_history_by_its_headline() -> None:
-    shown = Receipts((Receipt("Added 3 pieces to Christmas Lights", bench_id=61),))
+    shown = Receipts(changed=(Receipt("Added 3 pieces to Christmas Lights", bench_id=61),))
     wired = wire_receipts(shown)
-    assert wired is not None and [(r.headline, getattr(r, "bench_id", None)) for r in wired.ran] == [
+    assert wired is not None and wired.ran == [] and [(r.headline, r.bench_id) for r in wired.changed] == [
         ("Added 3 pieces to Christmas Lights", 61)]
     assert line(shown).endswith("Done: Added 3 pieces to Christmas Lights")
     assert Receipts.from_json(shown.to_json()) == shown

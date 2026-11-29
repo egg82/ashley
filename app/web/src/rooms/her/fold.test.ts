@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import type { WireReceipts } from '../../api/types';
 import { foldLine, foldOf } from './fold.ts';
 
-const ran = { headline: 'Sent an email', detail: null, why: null };
-const done: WireReceipts = { ran: [ran], held: [], proposal_id: null, choice_rows: [] };
-const held: WireReceipts = { ran: [], held: [{ headline: 'Unlock the door', detail: null, why: null }], proposal_id: 4, choice_rows: [] };
+const ran = { headline: 'Sent an email', detail: null, why: null, bench_id: null };
+const done: WireReceipts = { ran: [ran], held: [], proposal_id: null, choice_rows: [], changed: [] };
+const held: WireReceipts = { ran: [], held: [{ headline: 'Unlock the door', detail: null, why: null, bench_id: null }], proposal_id: 4, choice_rows: [], changed: [] };
 
 test('pictures and the done note fold into one line, closed', () => {
   const folded = foldOf(done, [{}, {}]);
