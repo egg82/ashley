@@ -13,6 +13,7 @@ from .automation_config import object_of
 from .model_report import REPORT
 
 NotDone = Literal["erc_errors", "connectivity", "spice"]
+VERDICTS: tuple[NotDone, ...] = ("erc_errors", "connectivity", "spice")
 SEVERITIES = ("error", "warning", "exclusion")
 
 

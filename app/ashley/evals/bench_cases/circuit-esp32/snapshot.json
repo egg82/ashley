@@ -1,0 +1,24 @@
+{
+ "zone": "UTC",
+ "person": "Sam",
+ "bench_title": "ESP32 board",
+ "work": "electronics",
+ "conversation_id": 1,
+ "from_turn": 1,
+ "commands": [],
+ "turns": [
+  {
+   "id": 1,
+   "conversation_id": 1,
+   "author": "person",
+   "at": 1767225600.0,
+   "follows": false,
+   "answers": null,
+   "text": "I want a small board for an ESP32-WROOM-32E module powered from 5 V USB. Draw the schematic: a 3.3 V regulator, the decoupling the module's datasheet asks for, and the enable pin pulled up with its capacitor. Run it so the checks say it's clean, and give me the parts list.",
+   "source": null,
+   "visibility": "private"
+  }
+ ],
+ "looks": [],
+ "provenance": {"synthetic": "written by hand for the circuit language: one ask on an empty electronics bench; passing is her last circuit run with failed_checks_final 0 and a BOM holding the module, a 3.3 V regulator and its capacitors"}
+}

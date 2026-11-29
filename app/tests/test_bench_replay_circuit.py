@@ -9,7 +9,6 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-import pytest
 from bench_run_support import OK
 from ashley.evals import bench_replay_snapshot
 from ashley.runs.model import Artifact, BenchRun, Language, Output, Run
@@ -37,12 +36,10 @@ def recorded(readout: str, language: Language = "circuit") -> tuple[int | None, 
     return done.checks, done.failed, done.overlaps
 
 
-@pytest.mark.xfail(strict=True, reason="the replay does not read circuits yet")
 def test_a_circuit_with_an_erc_error_is_one_failed_check_of_three() -> None:
     assert recorded("divider_undriven.json") == (3, 1, 0)
 
 
-@pytest.mark.xfail(strict=True, reason="the replay does not read circuits yet")
 def test_a_clean_circuit_has_no_failed_check() -> None:
     assert recorded("esp32_board.json") == (3, 0, 0)
 
@@ -51,7 +48,6 @@ def test_a_model_run_leaving_a_circuit_readout_has_no_report() -> None:
     assert recorded("esp32_board.json", "build123d") == (None, None, None)
 
 
-@pytest.mark.xfail(strict=True, reason="no circuit case yet")
 def test_the_circuit_case_is_one_ask_on_an_empty_electronics_bench() -> None:
     snapshot, files = bench_replay_snapshot.load(CASE)
     assert (snapshot.work, snapshot.commands, files) == ("electronics", (), {})
