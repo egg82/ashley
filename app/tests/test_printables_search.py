@@ -9,7 +9,7 @@ import pytest
 from ashley import logs, services
 from ashley.printables.printables import NullPrintables, Printables
 from ashley.tools import look_up_config, results
-from ashley.wiring import look_up_sources
+from ashley.wiring_homes import look_up_sources
 from ashley.tools.printables_search import PrintablesSearchTools
 from ashley.tools.web_search import WebSearchTools
 from printables_support import CONFIG, adapter, api, recorded
