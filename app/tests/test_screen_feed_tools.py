@@ -168,9 +168,10 @@ async def test_a_person_at_home_who_asks_on_their_own_page_gets_it_there_and_a_h
     async with world(db_url) as w:
         w.presence.answer = frozenset({w.ann, w.bea})
         await w.screens.device_visible(w.kiosk, w.tokens["kiosk"], False)
-        assert screens_of(await call(tools(w), screen_feed_specs.SHOW, camera=PORCH)) == 1
-        assert await shown_on(w, START) == {"ann": PORCH, "bea": None, "kiosk": None}
+        assert screens_of(await call(tools(w), screen_feed_specs.SHOW, camera=PORCH)) == 2
+        assert await shown_on(w, START) == {"ann": PORCH, "bea": PORCH, "kiosk": None}
         await w.screens.person_visible(w.ann, w.tokens["ann"], False)
+        await w.screens.person_visible(w.bea, w.tokens["bea"], False)
         hidden = await call(tools(w, START + timedelta(seconds=1)), screen_feed_specs.SHOW, camera=HALL)
         assert hidden.is_error and hidden.content.startswith("no_one_looking")
 
@@ -206,14 +207,14 @@ async def test_what_a_screen_shows_is_the_records_so_another_instance_clears_it(
 
 
 @sync
-async def test_a_turn_on_the_kiosks_own_thread_reaches_that_screen_only(db_url: str) -> None:
+async def test_a_turn_on_the_kiosks_own_thread_reaches_its_people_home_or_away_and_the_kiosk(db_url: str) -> None:
     async with world(db_url) as w:
         w.presence.answer = frozenset[int]()   # everyone known is away, so pages show it and the kiosk would not
         assert screens_of(await call(tools(w, device=w.kiosk, person_id=None), screen_feed_specs.SHOW, camera=PORCH)) == 2
         w.presence.answer = frozenset({w.ann, w.bea})
         await call(tools(w), screen_feed_specs.CLEAR)
-        assert screens_of(await call(tools(w, device=w.kiosk, person_id=None), screen_feed_specs.SHOW, camera=PORCH)) == 1
-        assert await shown_on(w, START) == {"ann": None, "bea": None, "kiosk": PORCH}
+        assert screens_of(await call(tools(w, device=w.kiosk, person_id=None), screen_feed_specs.SHOW, camera=PORCH)) == 3
+        assert await shown_on(w, START) == {"ann": PORCH, "bea": PORCH, "kiosk": PORCH}
 
 
 @sync

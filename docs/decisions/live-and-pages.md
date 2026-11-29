@@ -52,7 +52,8 @@ and fans out to its own streams; nothing about a screen is kept beyond its open 
   only the feed it is shown, and only while the camera is still on the household's `look_cameras` list. A feed carries over
   a stream's reconnect under the same token: `opened`/`device_opened` copy an unexpired feed from the token's newest row in
   the same `INSERT … SELECT`, and a closing stream keeps its row while its feed runs (heartbeat moved back, so nothing counts it
-  as open). An open feed holds a build reload (`session/update.ts`), since a reload makes a new token.
+  as open). An open feed holds a build reload (`session/update.ts`), since a reload makes a new token. A person putting a feed away clears all of that person's own screens (`dismiss_feed` by person), never the
+  kiosk's row or anyone else's; the kiosk's own ✕ clears only its row.
 - **Rejected: polling per room.** Every open screen would ask every few seconds whether anything happened, mostly to
   hear no, and a screen would learn of a kitchen question only at its next poll.
 - **Rejected: Redis pub/sub or an etcd watch.** Redis is a new stateful service on both sites with its own failover to

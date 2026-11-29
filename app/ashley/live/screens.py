@@ -92,7 +92,8 @@ class Screens(Service):
         raise ScreensUnavailable("screens do not show feeds")
 
     async def dismiss_feed(self, token: str, person_id: int | None = None, device_id: int | None = None) -> None:
-        """Take the feed off that one screen (as `feed_of` names it). Raises ScreensUnavailable."""
+        """Take the feed off the screen under `token` (as `feed_of` names it): a person's, off all of that person's own
+        screens and nobody else's; a device's, off its own rows only. Raises ScreensUnavailable."""
         raise ScreensUnavailable("screens do not show feeds")
 
     async def clear_feed(self, household_id: int) -> int:

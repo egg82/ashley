@@ -7,7 +7,6 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from uuid import uuid4
 
-import pytest
 from ashley import services
 from ashley.channels.devices import Devices
 from ashley.channels.kiosk import feed
@@ -63,7 +62,6 @@ async def foreground_person(screens: PostgresScreens, home: int, who: int) -> st
     return token
 
 
-@pytest.mark.xfail(strict=True, reason="a person at home on their bench gets no feed")
 @sync
 async def test_a_person_at_home_on_their_bench_gets_the_feed_with_a_kiosk(db_url: str) -> None:
     async with world(db_url, True, "Ann", home_names=("Ann",)) as (home, kiosk, people, screens):
@@ -76,7 +74,6 @@ async def test_a_person_at_home_on_their_bench_gets_the_feed_with_a_kiosk(db_url
         assert await screens.feed_of(bench, NOW, person_id=people["Ann"]) is not None
 
 
-@pytest.mark.xfail(strict=True, reason="a household with no kiosk gets the feed nowhere")
 @sync
 async def test_a_household_with_no_kiosk_shows_the_feed_on_its_peoples_foreground_pages(db_url: str) -> None:
     async with world(db_url, False, "Ann", "Bea", home_names=("Ann", "Bea")) as (home, _, people, screens):
@@ -87,7 +84,6 @@ async def test_a_household_with_no_kiosk_shows_the_feed_on_its_peoples_foregroun
         assert await screens.feed_of(bea, NOW, person_id=people["Bea"]) is not None
 
 
-@pytest.mark.xfail(strict=True, reason="her line skips a person at home")
 def test_her_line_goes_to_every_foregrounded_page_of_a_person_home_or_away() -> None:
     screens = (OpenScreen(None, KIOSK, True), OpenScreen(ANN, None, True), OpenScreen(BEA, None, True),
                OpenScreen(BEA, None, False))
@@ -98,7 +94,6 @@ def test_her_line_goes_to_every_foregrounded_page_of_a_person_home_or_away() -> 
     assert list(chosen(HOUSE, KIOSK, screens, frozenset())) == [Shown(HOUSE, ANN), Shown(HOUSE, BEA)]
 
 
-@pytest.mark.xfail(strict=True, reason="a person's dismissal clears only the one screen")
 @sync
 async def test_a_persons_dismissal_clears_their_other_screens_and_not_the_kiosks_or_anyone_elses(db_url: str) -> None:
     async with world(db_url, True, "Ann", "Bea") as (home, kiosk, people, screens):

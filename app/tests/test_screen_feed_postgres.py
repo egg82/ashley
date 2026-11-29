@@ -75,7 +75,7 @@ def test_a_token_reads_back_only_for_its_own_owner_and_only_until_its_time_is_up
     run(go())
 
 
-def test_a_later_feed_replaces_an_earlier_and_dismissing_takes_it_off_one_screen_only(db_url: str) -> None:
+def test_a_later_feed_replaces_an_earlier_and_dismissing_takes_it_off_all_of_a_persons_screens(db_url: str) -> None:
     home = household(db_url)
     ann = person(db_url, home, "Ann")
     first, second = str(uuid4()), str(uuid4())
@@ -91,7 +91,7 @@ def test_a_later_feed_replaces_an_earlier_and_dismissing_takes_it_off_one_screen
             assert (await screens.feed_of(first, NOW, person_id=ann)) == ScreenFeed("camera.zq_hall", until)
             await screens.dismiss_feed(first, person_id=ann)
             assert await screens.feed_of(first, NOW, person_id=ann) is None
-            assert await screens.feed_of(second, NOW, person_id=ann) is not None
+            assert await screens.feed_of(second, NOW, person_id=ann) is None
     run(go())
 
 
