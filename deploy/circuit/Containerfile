@@ -9,4 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3-venv &&
 RUN python3 -m venv /opt/circuit && /opt/circuit/bin/pip install --no-cache-dir skidl==3.0.0 schematizer==0.2.0 InSpice==1.7.0.7
 ENV PATH=/opt/circuit/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 COPY ashley_circuit.py /opt/circuit/lib/python3.13/site-packages/
+# ngspice calls tmpfile(), which is /tmp by definition; on a read-only root with no /tmp volume it fails and prints no
+# measure. /tmp is the working directory's `.ashley-tmp`, which the helper makes (the one writable place in every runtime).
+RUN rm -rf /tmp && ln -s /proc/self/cwd/.ashley-tmp /tmp
 USER 65534
