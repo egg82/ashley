@@ -73,7 +73,7 @@ test('the button is named, and the room the page is on is marked current', () =>
 
 test('the crumb links every segment before the last and marks the last as the page', () => {
   const html = crumb('/workshop/12');
-  assert.deepEqual(links(html), [['/', 'Desk']]);
+  assert.deepEqual(links(html), [['/', 'Desk'], ['/workshop', 'Benches']]);
   assert.ok(html.includes('aria-current="page"') && html.includes('Shelf'));
   assert.deepEqual(links(crumb('/')), []);
   assert.ok(NAV.length > 0);
