@@ -52,7 +52,8 @@ class ScriptedInference(Inference):
     async def transcribe(self, task: SpeechTask, heard: Heard, *, conversation_id: int | None = None) -> Transcript:
         raise AssertionError("the writer never transcribes")
 
-    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None) -> Speech:
+    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
+                    timings: bool = False) -> Speech:
         raise AssertionError("the writer never speaks")
 
 

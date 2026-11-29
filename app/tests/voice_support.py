@@ -133,7 +133,8 @@ class FakeSpeech(Inference):
     async def warm(self, task: SpeechTask | EmbedTask | VoiceprintTask) -> None:
         self.warmed.append(task)
 
-    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None) -> Speech:
+    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
+                    timings: bool = False) -> Speech:
         assert task == "speak"
         self.spoken.append(text)
         if isinstance(self.audio, Exception):
