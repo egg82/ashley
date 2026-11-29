@@ -50,21 +50,25 @@ class Citable:
 
 @dataclass(frozen=True)
 class Receipt:
-    """One change code shows beside her reply: `headline` is the tool's plain label, `detail` code's own summary of the
-    call (None where the reply was shared), `why` the judge's reason when there is one."""
+    """One change code shows beside her reply: `headline` is the tool's plain label (for a bench, code's count of what
+    her commands did there), `detail` code's own summary of the call (None where the reply was shared), `why` the judge's
+    reason when there is one, `bench_id` the bench the change is on, which the page links to; None off a bench."""
 
     headline: str
     detail: str | None = None
     why: str | None = None
+    bench_id: int | None = None
 
-    def to_json(self) -> dict[str, str | None]:
-        return {"headline": self.headline, "detail": self.detail, "why": self.why}
+    def to_json(self) -> dict[str, str | int | None]:
+        return {"headline": self.headline, "detail": self.detail, "why": self.why, "bench_id": self.bench_id}
 
     @staticmethod
     def from_json(raw: Mapping[str, Any]) -> "Receipt":
-        """The inverse of `to_json`. Raises KeyError when `headline` is missing."""
-        detail, why = raw.get("detail"), raw.get("why")
-        return Receipt(str(raw["headline"]), None if detail is None else str(detail), None if why is None else str(why))
+        """The inverse of `to_json`; a receipt stored before `bench_id` reads with none. Raises KeyError when `headline`
+        is missing."""
+        detail, why, bench = raw.get("detail"), raw.get("why"), raw.get("bench_id")
+        return Receipt(str(raw["headline"]), None if detail is None else str(detail), None if why is None else str(why),
+                       None if bench is None else int(bench))
 
 
 @dataclass(frozen=True)
