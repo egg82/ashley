@@ -2,17 +2,20 @@
 (`ashley.live.screens.Screens.show_feed`), so either site can show it, read it back and clear it, and a screen that opens
 later shows nothing it was not shown. She puts it on (`show`) where `ashley.channels.kiosk.announce.chosen` says a reply
 would be heard: the kiosk when its page is in the foreground and someone is home, and the foregrounded web page of each
-person known to be away, and on the page of whoever asked on their own page. It leaves on its own after `feed_s` (`ashley.live.live`), when a person swipes it away
-(`dismiss`) or when she takes it down (`clear`). A screen reads its own feed back (`current`) and relays its offer for it
+person, home or away (a household with no kiosk included), and on the page of whoever asked on their own page. It leaves
+on its own after `feed_s` (`ashley.live.live`), when a person puts it away on any of their screens or the kiosk is
+dismissed (`dismiss`; a person's dismissal clears all their own screens, never the kiosk's or anyone else's) or when she
+takes it down (`clear`). A screen reads its own feed back (`current`) and relays its offer for it
 (`relay`, `candidate`) under the token it opened its live feed with, so a page can only open the feed it is shown.
 Live carries only "something changed" (`ashley.live.events.FeedChanged`)."""
 
+import logging
 from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from ... import services
+from ... import logs, services
 from ...live.events import FeedChanged, Shown
 from ...live.live import Live, load as live_config
 from ...live.screens import Screens
@@ -20,7 +23,9 @@ from ...senses.presence import Presence
 from ...tools import camera_feed
 from ...tools.camera_feed import FeedRefused as FeedRefused
 from ..devices import Devices
-from .announce import PRESENT_S, chosen
+from .announce import PRESENT_S, chosen, people_looking
+
+log = logging.getLogger("ashley.channels.kiosk.feed")
 
 FEED_S = live_config().feed_s
 
@@ -77,10 +82,11 @@ async def show(household_id: int, camera_id: str, reach: tuple[int, ...], now: d
     home = await services.get(Presence).home(household_id)
     picked = [s for device in reach for s in chosen(household_id, device, found, home)]
     asking = [] if asker is None else [asker]
-    people = tuple(sorted({s.person_id for s in picked if s.person_id is not None}.union(asking)))
+    people = tuple(sorted({*people_looking(found), *asking}))
     devices = tuple(sorted({s.device_id for s in picked if s.device_id is not None}))
     count = await services.get(Screens).show_feed(household_id, camera_id, now + timedelta(seconds=FEED_S), people, devices,
                                                   PRESENT_S, cause, at)
+    logs.info(log, "camera.feed_reach", screens=count, people=len(people), devices=len(devices))
     if count:
         services.get(Live).publish(FeedChanged(Shown(household_id, None)))
     return count

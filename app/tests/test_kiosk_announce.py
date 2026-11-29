@@ -129,14 +129,15 @@ def sent(live: FakeLive) -> list[Shown]:
 
 
 @pytest.mark.parametrize(("screens", "home", "to"), [
-    ((tablet(), web(ANN), web(BEA)), frozenset({ANN}), [Shown(HOUSEHOLD, None, KIOSK), Shown(HOUSEHOLD, BEA)]),
-    ((tablet(), web(ANN)), frozenset({ANN, BEA}), [Shown(HOUSEHOLD, None, KIOSK)]),
+    ((tablet(), web(ANN), web(BEA)), frozenset({ANN}), [Shown(HOUSEHOLD, None, KIOSK), Shown(HOUSEHOLD, ANN),
+                                                        Shown(HOUSEHOLD, BEA)]),
+    ((tablet(), web(ANN)), frozenset({ANN, BEA}), [Shown(HOUSEHOLD, None, KIOSK), Shown(HOUSEHOLD, ANN)]),
     ((tablet(), web(ANN), web(BEA)), frozenset[int](), [Shown(HOUSEHOLD, ANN), Shown(HOUSEHOLD, BEA)]),
-    ((tablet(), web(ANN)), None, [Shown(HOUSEHOLD, None, KIOSK)]),
+    ((tablet(), web(ANN)), None, [Shown(HOUSEHOLD, None, KIOSK), Shown(HOUSEHOLD, ANN)]),
     ((tablet(False), web(BEA, None), web(ANN, False)), frozenset({ANN}), []),
     ((tablet(device_id=KIOSK + 1), web(BEA, False), web(BEA)), frozenset({ANN}), [Shown(HOUSEHOLD, BEA)]),
 ])
-def test_the_kiosk_when_someone_is_home_and_the_foregrounded_pages_of_those_away(
+def test_the_kiosk_when_someone_is_home_and_the_foregrounded_pages_of_everyone(
         screens: tuple[OpenScreen, ...], home: frozenset[int] | None, to: list[Shown]) -> None:
     assert list(chosen(HOUSEHOLD, KIOSK, screens, home)) == to
 
@@ -148,9 +149,9 @@ def test_a_reply_for_the_kiosk_is_one_clip_announced_to_each_chosen_screen(world
     announced()
     assert world.clips.added == [(KIOSK, "Ash Lee says someone is at the front door.", 900)]
     assert world.clips.lines == ["Ashley says someone is at the front door."]
-    assert sent(world.live) == [Shown(HOUSEHOLD, None, KIOSK), Shown(HOUSEHOLD, BEA)]
+    assert sent(world.live) == [Shown(HOUSEHOLD, None, KIOSK), Shown(HOUSEHOLD, ANN), Shown(HOUSEHOLD, BEA)]
     [line] = logged.events("voice.later")
-    assert (line["device"], line["outcome"], line["clip"], line["screens"]) == (str(KIOSK), "screens", "1", "2")
+    assert (line["device"], line["outcome"], line["clip"], line["screens"]) == (str(KIOSK), "screens", "1", "3")
     assert "front door" not in logged.text and "tok-1" not in logged.text
 
 
@@ -167,7 +168,7 @@ def test_nothing_is_stored_or_sent_when_nobody_chosen_is_looking(world: World, c
     announced()
     [line] = logged.events("voice.later")
     assert line["outcome"] == outcome
-    assert (len(world.clips.added), len(world.live.published)) == ((1, 1) if outcome == "screens" else (0, 0))
+    assert (len(world.clips.added), len(world.live.published)) == ((1, 2) if outcome == "screens" else (0, 0))
 
 
 def test_screens_or_clips_down_send_nothing_and_say_why(world: World, capsys: pytest.CaptureFixture[str]) -> None:

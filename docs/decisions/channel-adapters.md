@@ -113,7 +113,9 @@ the hallway may see, and does what anyone there may do.
   device's thread (`device:<id>` of the kiosk) is taken with every `device:` reply by the satellites singleton, which
   hands it to `ashley.channels.kiosk.announce.announce` instead of dropping it as no satellite: that kiosk when its
   page is in the foreground and someone is home or Presence cannot say, and the foregrounded web page of each person
-  known to be away (one Presence cannot place counts as away), from `Screens.open_screens` on either site. Each chosen
+  of the household, home or away (a person at their bench is told the same as the hall, and a household with no kiosk
+  still reaches its people), from `Screens.open_screens` on either site. A camera's feed (`feed.show`) goes to the same
+  screens, so what is said and what is shown stay together. Each chosen
   screen is sent `ashley.live.events.Announced` naming one clip (`Clips`, with the reply as plain text in its `line`);
   the page plays `GET /api/voice/clips/{token}` and shows `GET /api/voice/clips/{token}/line`
   (`web/src/speech/announce.ts`), and nothing is kept for a screen that was not looking. Rejected: a thread kind and

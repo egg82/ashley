@@ -63,7 +63,9 @@ class PostgresScreens(Screens):
 
     async def dismiss_feed(self, token: str, person_id: int | None = None, device_id: int | None = None) -> None:
         await self._run("UPDATE live_screens SET feed_camera = NULL, feed_until = NULL, feed_cause = NULL, feed_at = NULL "
-                        "WHERE token = %s::uuid AND (person_id = %s OR device_id = %s)", (token, person_id, device_id))
+                        "WHERE (token = %s::uuid AND device_id = %s) OR (person_id = %s AND EXISTS ("
+                        "SELECT 1 FROM live_screens WHERE token = %s::uuid AND person_id = %s))",
+                        (token, device_id, person_id, token, person_id))
 
     async def clear_feed(self, household_id: int) -> int:
         cleared = await self._run("UPDATE live_screens SET feed_camera = NULL, feed_until = NULL, feed_cause = NULL, "

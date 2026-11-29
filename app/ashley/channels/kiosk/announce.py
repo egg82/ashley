@@ -4,8 +4,8 @@ singleton takes with every `device:` reply (`ashley.channels.voice.later`) and h
 
 Where it goes (`chosen`), from the screens open on either site with what each last reported
 (`ashley.live.screens.Screens.open_screens`) and who is home (`ashley.senses.presence.Presence`): that kiosk, when its
-page is in the foreground and someone is home or it cannot be known; and the foregrounded web page of each person known
-to be away, which includes a person Presence cannot place. Each chosen screen is sent `ashley.live.events.Announced`
+page is in the foreground and someone is home or it cannot be known; and the foregrounded web page of each person,
+home or away. Each chosen screen is sent `ashley.live.events.Announced`
 naming one clip (`ashley.channels.voice.clips.Clips`): her voice for the reply, respelled with the household's words,
 and the reply as plain text for the screen to show. Nothing is kept for a screen that was not looking."""
 
@@ -29,12 +29,16 @@ PRESENT_S = live_config().present_s
 def chosen(household_id: int, device_id: int, open_screens: Iterable[OpenScreen],
            home: frozenset[int] | None) -> tuple[Shown, ...]:
     """Who an announcement for the kiosk `device_id` is shown to: that kiosk when it is in the foreground and `home`
-    (who is home, None when unknown) is not known to be empty; then each person not in a known `home` with a web page
-    in the foreground, by id."""
+    (who is home, None when unknown) is not known to be empty; then each person with a web page in the foreground, home
+    or away, by id."""
     visible = [s for s in open_screens if s.visible]
     kiosk = home != frozenset() and any(s.device_id == device_id for s in visible)
-    away = () if home is None else sorted({s.person_id for s in visible if s.person_id is not None} - home)
-    return (*([Shown(household_id, None, device_id)] if kiosk else []), *(Shown(household_id, p) for p in away))
+    return (*([Shown(household_id, None, device_id)] if kiosk else []), *(Shown(household_id, p) for p in people_looking(visible)))
+
+
+def people_looking(open_screens: Iterable[OpenScreen]) -> tuple[int, ...]:
+    """The people with a web page in the foreground among `open_screens`, by id."""
+    return tuple(sorted({s.person_id for s in open_screens if s.visible and s.person_id is not None}))
 
 
 async def is_screen(household_id: int, device_id: int) -> bool:
