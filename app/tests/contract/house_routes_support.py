@@ -136,7 +136,7 @@ def world(kiosk: Kiosk, monkeypatch: pytest.MonkeyPatch) -> Generator[World]:
     async def entities(household_id: int, person_id: int) -> list[CatalogueEntity]:
         return w.catalogues[household_id]
 
-    async def open_work(owner: Any) -> list[WorkItem]:
+    async def open_work(owner: Any, admin: bool = False) -> list[WorkItem]:
         if isinstance(w.waiting, Exception):
             raise w.waiting
         return w.waiting

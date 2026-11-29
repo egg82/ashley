@@ -78,3 +78,22 @@ def test_listing_logs_no_name(world: World, caplog: pytest.LogCaptureFixture) ->
     with caplog.at_level(logging.INFO):
         assert of_kind(world.as_admin(), "signin_waiting")
     assert NAME not in caplog.text
+
+
+def lane(client: Any) -> int:
+    return len([e for e in entries(client) if e["lane"] == "waiting"])
+
+
+def pill(client: Any) -> int | None:
+    got = client.get("/api/house/glance")
+    assert got.status_code == 200, got.text
+    return got.json()["needs_attention"]["waiting_on_you"]
+
+
+def test_the_house_count_is_the_length_of_the_waiting_lane_for_an_admin_and_for_a_member(world: World) -> None:
+    world.stranger(STRANGER, NAME)
+    hostless(world)
+    assert lane(world.as_admin()) == 2
+    assert pill(world.as_admin()) == 2
+    assert lane(world.as_member()) == 0
+    assert pill(world.as_member()) == 0
