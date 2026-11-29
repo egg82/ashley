@@ -35,7 +35,9 @@ def test_a_label_added_runs_and_reaches_the_port_whatever_it_is(add: list[str], 
         assert not got.is_error and not held(got), got.content
         assert turn.ran() == [(11, tuple(m["id"] for m in who), tuple(add))]
         reply = await turn.ends()
-        assert reply.text == "Sorted." and turn.landing.receipts is None and reply.says == "none"
+        receipts = turn.landing.receipts
+        assert reply.text == "Sorted." and reply.says == "none"
+        assert receipts is not None and receipts.done == () and receipts.held == () and len(receipts.changed) == 1
         assert rig.proposals.proposed == []
 
     scenario(body)
