@@ -1,0 +1,211 @@
+"""Tests of ashley_circuit, run in the circuit image (it needs kicad-cli, SKiDL and ngspice, which the CI test image does
+not hold):
+
+    podman run --rm --read-only --network=none --user 65534 --tmpfs /work:rw,mode=1777 -w /work \
+      -v $PWD/test_ashley_circuit.py:/test/test_ashley_circuit.py:ro localhost/ashley-circuit:test \
+      python -m unittest discover -v -s /test
+
+Each case runs a script as the sandbox does: a fresh `python -B -c` in an empty working directory whose environment holds
+only PATH, HOME (the working directory) and LANG."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+DIVIDER = """
+import ashley_circuit as ac
+from skidl import Net, Part
+vin, vout, gnd = Net("VIN"), Net("VOUT"), Net("GND")
+r1 = Part("Device", "R", value="10k", footprint="Resistor_SMD:R_0603_1608Metric")
+r2 = Part("Device", "R", value="10k", footprint="Resistor_SMD:R_0603_1608Metric")
+vin & r1 & vout & r2 & gnd
+{extra}
+ac.finish("divider"{spice})
+"""
+
+FLAGS = """
+for net in (vin, gnd):
+    Part("power", "PWR_FLAG")[1] += net
+"""
+
+ESP32 = """
+import ashley_circuit as ac
+from skidl import NC, Net, Part
+vin, v33, gnd, en = Net("VIN"), Net("+3V3"), Net("GND"), Net("EN")
+reg = Part("Regulator_Linear", "AMS1117-3.3", footprint="Package_TO_SOT_SMD:SOT-223-3_TabPin2")
+esp = Part("RF_Module", "ESP32-WROOM-32E", footprint="RF_Module:ESP32-WROOM-32")
+cin = Part("Device", "C", value="10u", footprint="Capacitor_SMD:C_0805_2012Metric")
+cout = Part("Device", "C", value="22u", footprint="Capacitor_SMD:C_0805_2012Metric")
+cdec = Part("Device", "C", value="100n", footprint="Capacitor_SMD:C_0402_1005Metric")
+ren = Part("Device", "R", value="10k", footprint="Resistor_SMD:R_0402_1005Metric")
+cen = Part("Device", "C", value="1u", footprint="Capacitor_SMD:C_0402_1005Metric")
+vin += reg["VI"], cin[1]
+v33 += reg["VO"], cout[1], cdec[1], esp["VDD"], ren[1]
+gnd += reg["GND"], cin[2], cout[2], cdec[2], esp["GND"], cen[2]
+en += esp["EN"], ren[2], cen[1]
+for pin in esp.pins:
+    if not pin.is_connected():
+        pin += NC
+for net in (vin, gnd):
+    Part("power", "PWR_FLAG")[1] += net
+ac.finish("board")
+"""
+
+
+def run(script: str) -> tuple[subprocess.CompletedProcess[str], Path]:
+    work = Path(tempfile.mkdtemp(dir="/work"))
+    env = {"PATH": os.environ["PATH"], "HOME": str(work), "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
+    done = subprocess.run([sys.executable, "-B", "-c", script], cwd=work, env=env, capture_output=True, text=True,
+                          timeout=120)
+    return done, work
+
+
+def report(work: Path) -> dict:
+    return json.loads((work / "out" / "report.json").read_text())
+
+
+def rules(found: dict) -> dict[tuple[str, str], int]:
+    return {(r["rule"], r["severity"]): r["count"] for r in found["erc"]["rules"]}
+
+
+class BareDivider(unittest.TestCase):
+    """A divider whose ground has nothing driving it: KiCad's ERC must say so."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.done, cls.work = run(DIVIDER.format(extra="", spice=""))
+        assert cls.done.returncode == 0, cls.done.stderr
+        cls.found = report(cls.work)
+
+    def test_the_known_violation_is_reported_as_an_error(self) -> None:
+        self.assertGreaterEqual(rules(self.found).get(("power_pin_not_driven", "error"), 0), 1)
+        self.assertGreaterEqual(self.found["erc"]["errors"], 1)
+
+    def test_the_totals_are_the_sum_of_the_rules(self) -> None:
+        for severity, total in (("error", "errors"), ("warning", "warnings")):
+            self.assertEqual(sum(r["count"] for r in self.found["erc"]["rules"] if r["severity"] == severity),
+                             self.found["erc"][total])
+
+    def test_files_are_written_and_named(self) -> None:
+        out = self.work / "out"
+        for name in ("divider.kicad_sch", "divider.kicad_pro", "divider.net", "divider.svg", "report.json"):
+            self.assertTrue((out / name).is_file(), name)
+        self.assertIn("<svg", (out / "divider.svg").read_text()[:2000])
+        self.assertTrue((out / "divider.kicad_sch").read_text().startswith("(kicad_sch"))
+        self.assertEqual(self.found["files"]["schematic"], "out/divider.kicad_sch")
+        self.assertEqual(self.found["files"]["svg"], ["out/divider.svg"])
+
+    def test_the_bom_groups_like_parts(self) -> None:
+        self.assertEqual(self.found["bom"], [{"references": ["R1", "R2"], "value": "10k",
+                                              "footprint": "Resistor_SMD:R_0603_1608Metric", "part": "Device:R",
+                                              "quantity": 2}])
+
+    def test_the_drawn_schematic_joins_what_the_script_joined(self) -> None:
+        self.assertEqual(self.found["connectivity"]["only_in_script"], 0)
+        self.assertEqual(self.found["connectivity"]["only_in_schematic"], 0)
+        self.assertEqual(self.found["connectivity"]["nets"], 1)
+
+    def test_the_tools_say_their_versions(self) -> None:
+        self.assertEqual(self.found["tools"]["kicad"], "10.0.8")
+        self.assertEqual(self.found["tools"]["skidl"], "3.0.0")
+        self.assertEqual(self.found["tools"]["ngspice"], "44.2")
+
+    def test_nothing_but_the_outputs_is_left_behind(self) -> None:
+        self.assertEqual(sorted(p.name for p in self.work.iterdir()), ["out"])
+
+    def test_no_spice_section_when_none_was_asked(self) -> None:
+        self.assertIsNone(self.found["spice"])
+
+
+class FlaggedDivider(unittest.TestCase):
+    """The same divider with its rails flagged as driven, and the SPICE values asked of it."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        spice = (', spice=ac.spice({"out": "v(vout)", "supply_ma": "-i(v1) * 1000", "nothing": "v(nosuch)"}, '
+                 'cards="V1 VIN 0 DC 5")')
+        cls.done, cls.work = run(DIVIDER.format(extra=FLAGS, spice=spice))
+        assert cls.done.returncode == 0, cls.done.stderr
+        cls.found = report(cls.work)
+
+    def test_no_erc_errors(self) -> None:
+        self.assertEqual(self.found["erc"]["errors"], 0, self.found["erc"])
+
+    def test_spice_values_come_back_as_numbers(self) -> None:
+        spice = self.found["spice"]
+        self.assertEqual(spice["analysis"], "op")
+        self.assertAlmostEqual(spice["values"]["out"], 2.5, places=6)
+        self.assertAlmostEqual(spice["values"]["supply_ma"], 0.25, places=6)
+
+    def test_a_value_ngspice_cannot_give_is_named_as_failed(self) -> None:
+        self.assertNotIn("nothing", self.found["spice"]["values"])
+        self.assertEqual(self.found["spice"]["failed"], {"nothing": "no_value"})
+
+
+class Esp32Board(unittest.TestCase):
+    """A 3.3 V regulator feeding an ESP32 module, decoupled, with its enable pulled up: a clean ERC."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.done, cls.work = run(ESP32)
+        assert cls.done.returncode == 0, cls.done.stderr
+        cls.found = report(cls.work)
+
+    def test_it_passes_erc(self) -> None:
+        self.assertEqual(self.found["erc"]["errors"], 0, self.found["erc"])
+
+    def test_stacked_ground_pins_join_the_ground_net(self) -> None:
+        self.assertEqual((self.found["connectivity"]["only_in_script"], self.found["connectivity"]["only_in_schematic"]),
+                         (0, 0))
+        self.assertEqual(self.found["connectivity"]["nets"], 4)
+
+    def test_the_bom_lists_every_part_once(self) -> None:
+        parts = {r["part"]: r for r in self.found["bom"]}
+        self.assertEqual(parts["RF_Module:ESP32-WROOM-32E"]["quantity"], 1)
+        self.assertEqual(sum(r["quantity"] for r in self.found["bom"]), 7)
+        self.assertEqual(sorted(r["value"] for r in self.found["bom"] if r["part"] == "Device:C"),
+                         ["100n", "10u", "1u", "22u"])
+
+    def test_spice_of_a_schematic_with_unmodelled_parts_is_skipped_by_name(self) -> None:
+        done, work = run(ESP32.replace('ac.finish("board")', 'ac.finish("board", spice=ac.spice({"v": "v(+3v3)"}))'))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        spice = report(work)["spice"]
+        self.assertEqual(spice["skipped"], "unmodelled_parts")
+        self.assertEqual(spice["unmodelled"], ["U1", "U2"])
+        self.assertEqual(spice["values"], {})
+
+
+class Connectivity(unittest.TestCase):
+    """The comparison of the script's netlist with the drawn schematic's, which must be able to fail."""
+
+    def test_a_net_the_drawing_split_is_counted_on_both_sides(self) -> None:
+        import ashley_circuit as ac
+        script = {frozenset({("R1", "2"), ("R2", "1"), ("C1", "1")})}
+        drawn = {frozenset({("R1", "2"), ("R2", "1")})}
+        self.assertEqual(ac.compare(script, drawn), {"nets": 1, "only_in_script": 1, "only_in_schematic": 1})
+
+    def test_stacked_pin_numbers_are_one_pin_each(self) -> None:
+        import ashley_circuit as ac
+        text = '(export (nets (net (code "1") (name "GND") (node (ref "U2") (pin "[1,15]")) (node (ref "C1") (pin "2")))))'
+        self.assertEqual(ac.nets_of(text), {frozenset({("U2", "1"), ("U2", "15"), ("C1", "2")})})
+
+    def test_flags_and_single_pins_are_not_nets(self) -> None:
+        import ashley_circuit as ac
+        text = ('(export (nets (net (code "1") (name "A") (node (ref "#FLG1") (pin "1")) (node (ref "R1") (pin "1")))'
+                ' (net (code "2") (name "B") (node (ref "R1") (pin "2")) (node (ref "R2") (pin "1")))))')
+        self.assertEqual(ac.nets_of(text), {frozenset({("R1", "2"), ("R2", "1")})})
+
+
+class Order(unittest.TestCase):
+    def test_importing_skidl_first_fails_with_the_fix(self) -> None:
+        done, _ = run("import skidl\nimport ashley_circuit\n")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("import ashley_circuit before skidl", done.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
