@@ -15,13 +15,13 @@ from ashley.channels.model import Inbound
 from ashley.channels.tool_loop import Progress
 from ashley.inference.model import Message, SystemPrompt, ToolCall, ToolCalls, ToolResult, ToolResults, ToolSpec
 from ashley.inference.reply import Reply
-from ashley.receipts import Receipt
+from ashley.channels.storing import receipt_push
+from ashley.receipts import Receipt, Receipts
 from ashley.tools.action_judge import ActionJudge, Verdict
 from ashley.tools.outside import Standing
 from outside_ask_support import CONVERSATION, HOUSEHOLD, SPEAKER, TURN, Fake, asked, build, run, spec
 from test_outside_explanations import Fixed
 
-XFAIL = pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 DO = ToolSpec("house_do", "do", {"type": "object"}, label="Ran an action in the house")
 SET = ToolSpec("remind", "remind", {"type": "object"}, tier="runs", label="Set a reminder")
 DID = ToolResult("x", '{"done": true}', changed=True)
@@ -45,7 +45,6 @@ def fake(**results: ToolResult) -> Fake:
     return Fake(TOOLS, dict(results))
 
 
-@XFAIL
 def test_a_change_in_an_untainted_turn_carries_a_receipt_of_its_label_and_codes_summary() -> None:
     async def go() -> None:
         outside, _, _ = build(fake(house_do=DID))
@@ -56,7 +55,6 @@ def test_a_change_in_an_untainted_turn_carries_a_receipt_of_its_label_and_codes_
     run(go())
 
 
-@XFAIL
 def test_a_shared_reply_shows_the_label_alone_and_a_label_with_nothing_more_to_say_has_no_detail() -> None:
     async def go() -> None:
         outside, _, _ = build(fake(house_do=DID, remind=DID), standing=SHARED)
@@ -80,7 +78,6 @@ def test_a_result_that_changed_nothing_or_failed_carries_none() -> None:
     run(go())
 
 
-@XFAIL
 def test_a_tainted_turn_shows_a_judged_change_once_by_the_judge_and_a_runs_change_by_its_result() -> None:
     async def go() -> None:
         outside, _, _ = build(fake(house_do=DID, remind=DID))
@@ -95,7 +92,6 @@ def test_a_tainted_turn_shows_a_judged_change_once_by_the_judge_and_a_runs_chang
     run(go())
 
 
-@XFAIL
 def test_landing_shows_each_change_of_the_turn_beside_her_reply_and_a_turn_that_changed_nothing_shows_none() -> None:
     async def go() -> None:
         landing = Landing(WEB, (CONVERSATION, TURN), LIMITS)
@@ -104,7 +100,7 @@ def test_landing_shows_each_change_of_the_turn_beside_her_reply_and_a_turn_that_
         await landing.call(asked("house_do", "a", action="light.turn_on"))
         await landing.call(asked("plain", "b"))
         await landing.closing(SAID)
-        assert landing.receipts is not None and landing.receipts.done == (SHOWN,)
+        assert landing.receipts is not None and landing.receipts.changed == (SHOWN,)
         quiet = Landing(WEB, (CONVERSATION, TURN + 1), LIMITS)
         quiet.inner = fake()
         await quiet.catalogue()
@@ -115,7 +111,6 @@ def test_landing_shows_each_change_of_the_turn_beside_her_reply_and_a_turn_that_
     run(go())
 
 
-@XFAIL
 def test_a_resumed_turn_shows_the_changes_its_calls_made_before_it_was_resumed() -> None:
     async def go() -> None:
         call = ToolCall("a", "house_do", {"action": "light.turn_on"})
@@ -128,6 +123,15 @@ def test_a_resumed_turn_shows_the_changes_its_calls_made_before_it_was_resumed()
         landing = Landing(WEB, (CONVERSATION, TURN), LIMITS)
         landing.resuming(checkpoint.loads(text).progress.entries, {})
         await landing.closing(SAID)
-        assert landing.receipts is not None and landing.receipts.done == (SHOWN,)
+        assert landing.receipts is not None and landing.receipts.changed == (SHOWN,)
 
     run(go())
+
+
+def test_what_a_spoken_turn_changed_is_kept_with_the_turn_and_never_sent_to_a_phone_on_its_own() -> None:
+    spoken = replace(WEB, medium="spoken")
+    assert receipt_push(Receipts(changed=(SHOWN,)), spoken, 3, CONVERSATION) is None
+    judged = receipt_push(Receipts((Receipt("Opened the garage door"),), changed=(SHOWN,)), spoken, 3, CONVERSATION)
+    assert judged is not None and judged.outbound.receipts is not None and judged.outbound.receipts.ran == (
+        Receipt("Opened the garage door"), SHOWN)
+    assert Receipts.from_json(Receipts(changed=(SHOWN,)).to_json()) == Receipts(changed=(SHOWN,))

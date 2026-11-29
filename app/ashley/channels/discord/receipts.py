@@ -15,9 +15,9 @@ def receipt_lines(receipts: Receipts | None, config: Config) -> str | None:
     last a line saying to answer yes to go ahead when any waits. Every line begins `-# `. None when there are no
     receipts, or none but the bench page's choice rows (`Receipts.facts`). Cut, with its last line kept whole, to fit one
     Discord message."""
-    if receipts is None or not (receipts.done or receipts.held):
+    if receipts is None or not (receipts.ran or receipts.held):
         return None
-    lines = [*(_line(_WORDS.done_label, r, None) for r in receipts.done),
+    lines = [*(_line(_WORDS.done_label, r, None) for r in receipts.ran),
              *(_line(_WORDS.held_label, r, r.detail) for r in receipts.held)]
     return _fitted("\n".join(lines), f"{SUBTEXT}{config.held_footer}" if receipts.held else None)
 

@@ -14,8 +14,8 @@ def line(receipts: Receipts) -> str:
     """The marked line for `receipts`: each change that ran by its headline, then each call waiting for the person's OK
     by its headline and code's summary of it, then each choice row shown by its label and value."""
     parts: list[str] = []
-    if receipts.done:
-        parts.append(_CONFIG.history_done.format(items="; ".join(r.headline for r in receipts.done)))
+    if receipts.ran:
+        parts.append(_CONFIG.history_done.format(items="; ".join(r.headline for r in receipts.ran)))
     if receipts.held:
         parts.append(_CONFIG.history_held.format(items="; ".join(_held(r) for r in receipts.held)))
     if receipts.facts:

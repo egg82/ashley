@@ -15,7 +15,7 @@ from ashley.live.events import PageMoved
 from ashley.tools.move_page import MovePageTools
 from ashley.workshop.model import Bench, Match, Owner
 from ashley.workshop.reactions import Unseen
-from ashley.workshop.workshop import Placed, Workshop, WorkshopUnavailable
+from ashley.workshop.workshop import Placed, TurnChanges, Workshop, WorkshopUnavailable
 from ashley.live.live import Live as Live_
 from live_support import FakeLive
 
@@ -68,6 +68,9 @@ class Benches(Workshop):
 
     async def turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> Any:
         raise NotImplementedError
+
+    async def turn_changes(self, owner: Owner, bench_id: int, turn: int) -> TurnChanges:
+        return TurnChanges("", {})
 
     async def log(self, owner: Owner, bench_id: int) -> Any:
         raise NotImplementedError
