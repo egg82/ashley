@@ -145,3 +145,10 @@ test('an action names its errand by the errand id, whichever check is live', () 
   assert.equal(causeLine(did(50), [live]), 'Wake me gently');
   assert.equal(causeLine(did(62), [live]), 'an errand', 'a check id is not an errand id');
 });
+
+test('a Set up row offers a way to the area that holds its action, and no other kind does', () => {
+  const signin = item({ kind: 'signin_waiting', state: 'waiting_on_you', lane: 'waiting', target: 'ab12cd34ef56' });
+  const host = item({ kind: 'satellite_host', state: 'waiting_on_you', lane: 'waiting', target: '9' });
+  assert.deepEqual(offers(signin, null), [{ kind: 'open', path: '/household', act: 'Let in' }]);
+  assert.deepEqual(offers(host, null), [{ kind: 'open', path: '/devices', act: 'Set host' }]);
+});
