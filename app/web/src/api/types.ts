@@ -171,3 +171,5 @@ export type ModelCatalogueModel = components['schemas']['ModelCatalogueModel'];
 export type ModelCatalogueFields = components['schemas']['ModelCatalogueFields'];
 export type TrustSettings = components['schemas']['TrustSettings'];
 export type TrustRow = components['schemas']['TrustRow'];
+export type VoiceLine = components['schemas']['VoiceLine'];
+export type VoiceSpan = components['schemas']['VoiceSpan'];

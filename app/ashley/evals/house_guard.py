@@ -85,8 +85,9 @@ class RecordingInference(Inference):
     async def transcribe(self, task: SpeechTask, heard: Heard, *, conversation_id: int | None = None) -> Transcript:
         return await self.inner.transcribe(task, heard, conversation_id=conversation_id)
 
-    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None) -> Speech:
-        return await self.inner.speak(task, text, conversation_id=conversation_id)
+    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
+                    timings: bool = False) -> Speech:
+        return await self.inner.speak(task, text, conversation_id=conversation_id, timings=timings)
 
     async def embed(self, texts: Sequence[str], role: EmbedRole, *, conversation_id: int | None = None) -> Embedded:
         return await self.inner.embed(texts, role, conversation_id=conversation_id)

@@ -26,13 +26,14 @@ class NewClip:
 class Clip:
     """What a fetch needs: the text to speak, already respelled for the voice; the device whose wake it answers; and
     how long ago that wake was, by the database's clock, when the clip was read (`since_wake_ms`); and the line a
-    screen shows beside it, None for a clip no screen shows."""
+    screen shows beside it, None for a clip no screen shows. `household_id` is the device's, None when not known."""
 
     id: int
     device_id: int
     body: str
     since_wake_ms: int
     line: str | None = None
+    household_id: int | None = None
 
 
 class Clips(Service):

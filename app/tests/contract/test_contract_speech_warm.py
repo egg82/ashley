@@ -142,7 +142,8 @@ def test_the_base_inference_warm_prepares_nothing_and_still_refuses_other_tasks(
         async def transcribe(self, task: Any, heard: Any, *, conversation_id: int | None = None) -> Any:
             raise AssertionError("not used")
 
-        async def speak(self, task: Any, text: str, *, conversation_id: int | None = None) -> Any:
+        async def speak(self, task: Any, text: str, *, conversation_id: int | None = None,
+                        timings: bool = False) -> Any:
             raise AssertionError("warm must not speak")
 
     plain = Plain()
@@ -161,7 +162,8 @@ def test_the_base_speaker_warm_prepares_nothing() -> None:
         def check_speak_params(self, params: Mapping[str, object]) -> None:
             return None
 
-        async def speak(self, model: str, params: Mapping[str, object], text: str, timeout_s: float) -> SpeechStream:
+        async def speak(self, model: str, params: Mapping[str, object], text: str, timeout_s: float,
+                    timings: bool = False) -> SpeechStream:
             raise AssertionError("warm must not speak")
 
     assert settle(Plain().warm(1.0)) is None

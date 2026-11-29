@@ -207,38 +207,19 @@
     "/api/voice/clips/{token}": {
       "get": {
         "summary": "Get Voice Clip",
-        "description": "200 the audio; 404 `not_found` for a token that names no clip or an expired one; 503 `unavailable` when the\nclip could not be read or no speech route started.",
+        "description": "200 the audio, or with `timings` its NDJSON; 404 `not_found` for a token that names no clip or an expired one;\n503 `unavailable` when the clip could not be read or no speech route started; 422 FastAPI's validation error for a\n`timings` that is not a boolean. With `timings`, spans index the clip's `line` (`GET /api/voice/clips/{token}/line`),\nthe text a screen holds; a clip with no line, or whose line no longer respells to what was stored, has none.",
         "operationId": "get_voice_clip",
-        "responses": {
-          "200": {
-            "description": "Her voice; the media type is the speech's",
-            "content": {
-              "audio/mpeg": {},
-              "audio/wav": {}
+        "parameters": [
+          {
+            "name": "timings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Timings"
             }
           },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "parameters": [
           {
             "name": "token",
             "in": "path",
@@ -248,7 +229,45 @@
             },
             "description": "The token in the URL her run sent the device"
           }
-        ]
+        ],
+        "responses": {
+          "200": {
+            "description": "Her voice; the media type is the speech's. With `timings`, `application/x-ndjson`: one `VoiceLine` per line",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string",
+                  "$ref": "#/components/schemas/VoiceLine"
+                }
+              },
+              "audio/mpeg": {},
+              "audio/wav": {}
+            }
+          },
+          "404": {
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "FastAPI's validation error: a `timings` that is not a boolean"
+          },
+          "503": {
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
       }
     },
     "/api/voice/clips/{token}/line": {
@@ -304,7 +323,7 @@
     "/api/chat/turns/{turn_id}/voice": {
       "get": {
         "summary": "Chat Turn Voice",
-        "description": "200 the audio; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error for a non-integer id; 503\n`unavailable`.",
+        "description": "200 the audio, or with `timings` its NDJSON; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error\nfor a non-integer id or a `timings` that is not a boolean; 503 `unavailable`.",
         "operationId": "chat_turn_voice",
         "parameters": [
           {
@@ -315,12 +334,28 @@
               "type": "integer",
               "title": "Turn Id"
             }
+          },
+          {
+            "name": "timings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Timings"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Her voice; the media type is the speech's",
+            "description": "Her voice; the media type is the speech's. With `timings`, `application/x-ndjson`: one `VoiceLine` per line",
             "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string",
+                  "$ref": "#/components/schemas/VoiceLine"
+                }
+              },
               "audio/mpeg": {},
               "audio/wav": {}
             }
@@ -328,7 +363,7 @@
           "401": {
             "description": "`unauthorized`",
             "content": {
-              "application/json": {
+              "application/x-ndjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -338,7 +373,7 @@
           "404": {
             "description": "`not_found`: not a turn of this thread with a voice, or past `voice_s`",
             "content": {
-              "application/json": {
+              "application/x-ndjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -346,9 +381,9 @@
             }
           },
           "422": {
-            "description": "a non-integer turn id gets FastAPI's own validation error, which is not this schema",
+            "description": "a non-integer turn id or a `timings` that is not a boolean gets FastAPI's own validation error, which is not this schema",
             "content": {
-              "application/json": {
+              "application/x-ndjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -358,7 +393,7 @@
           "503": {
             "description": "`unavailable`",
             "content": {
-              "application/json": {
+              "application/x-ndjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -371,7 +406,7 @@
     "/api/kiosk/turns/{turn_id}/voice": {
       "get": {
         "summary": "Kiosk Turn Voice",
-        "description": "200 the audio; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error for a non-integer id; 503\n`unavailable`.",
+        "description": "200 the audio, or with `timings` its NDJSON; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error\nfor a non-integer id or a `timings` that is not a boolean; 503 `unavailable`.",
         "operationId": "kiosk_turn_voice",
         "parameters": [
           {
@@ -382,12 +417,28 @@
               "type": "integer",
               "title": "Turn Id"
             }
+          },
+          {
+            "name": "timings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Timings"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Her voice; the media type is the speech's",
+            "description": "Her voice; the media type is the speech's. With `timings`, `application/x-ndjson`: one `VoiceLine` per line",
             "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string",
+                  "$ref": "#/components/schemas/VoiceLine"
+                }
+              },
               "audio/mpeg": {},
               "audio/wav": {}
             }
@@ -395,7 +446,7 @@
           "401": {
             "description": "`unauthorized`",
             "content": {
-              "application/json": {
+              "application/x-ndjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -405,7 +456,7 @@
           "404": {
             "description": "`not_found`: not a turn of this thread with a voice, or past `voice_s`",
             "content": {
-              "application/json": {
+              "application/x-ndjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -413,9 +464,9 @@
             }
           },
           "422": {
-            "description": "a non-integer turn id gets FastAPI's own validation error, which is not this schema",
+            "description": "a non-integer turn id or a `timings` that is not a boolean gets FastAPI's own validation error, which is not this schema",
             "content": {
-              "application/json": {
+              "application/x-ndjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -425,7 +476,7 @@
           "503": {
             "description": "`unavailable`",
             "content": {
-              "application/json": {
+              "application/x-ndjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -22239,6 +22290,26 @@
         "title": "VaultWrite",
         "description": "A write-back: the vault and keychain (base64) the keeper read at `generation`, from the pod of `epoch`."
       },
+      "VoiceAudio": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "audio",
+            "title": "Type"
+          },
+          "audio_base64": {
+            "type": "string",
+            "title": "Audio Base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "audio_base64"
+        ],
+        "title": "VoiceAudio",
+        "description": "The next piece of the audio, base64, to append in the order received."
+      },
       "VoiceForgotten": {
         "properties": {
           "deleted": {
@@ -22252,6 +22323,105 @@
         ],
         "title": "VoiceForgotten",
         "description": "How many of the reader's prints were deleted, and any enrolment armed for them was cancelled; 0 when there were\nnone."
+      },
+      "VoiceLine": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/VoiceMedia"
+          },
+          {
+            "$ref": "#/components/schemas/VoiceAudio"
+          },
+          {
+            "$ref": "#/components/schemas/VoiceSpans"
+          }
+        ],
+        "title": "VoiceLine",
+        "description": "One line of the `application/x-ndjson` body, told apart by `type`: `media`, then `audio` lines each followed by\nthe `spans` that arrived with it.",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "audio": "#/components/schemas/VoiceAudio",
+            "media": "#/components/schemas/VoiceMedia",
+            "spans": "#/components/schemas/VoiceSpans"
+          }
+        }
+      },
+      "VoiceMedia": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "media",
+            "title": "Type"
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "media_type"
+        ],
+        "title": "VoiceMedia",
+        "description": "The first line: the media type of the audio that follows (`audio/mpeg`, `audio/wav`), for the page to open its\nbuffer with."
+      },
+      "VoiceSpan": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "End"
+          },
+          "from_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "From S"
+          },
+          "to_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "To S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "from_s",
+          "to_s"
+        ],
+        "title": "VoiceSpan",
+        "description": "One spoken character: `start` to `end` (exclusive) in the text the page holds, counted in Unicode code points,\nvoiced from `from_s` to `to_s` seconds after the start of the audio. A character of a respelled word covers its\nshare of the word as she wrote it, so `end` may equal `start`."
+      },
+      "VoiceSpans": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "spans",
+            "title": "Type"
+          },
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/VoiceSpan"
+            },
+            "type": "array",
+            "title": "Spans"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "spans"
+        ],
+        "title": "VoiceSpans",
+        "description": "Timings that arrived with the audio before this line, in order. A provider with no timings sends none; the text\nnever has to be re-sent, since it is the one the page already holds."
       },
       "Voiceprint": {
         "properties": {

@@ -321,6 +321,10 @@ finds the speaker and the conversation, stores both turns, builds the prompt, an
   `/api/kiosk/turns/{id}/voice`), synthesised on the fetch with the household's words, fetchable for `voice_s` and
   only on the caller's own thread. Only the tab that sent it plays it; it primes its audio inside the record tap,
   since phone browsers refuse audio a page starts later, and shows a play control when playback is still refused.
+  A screen that draws her face asks `?timings=1` of that route, the kiosk's, and `GET /api/voice/clips/{token}`: the
+  body is then NDJSON (`VoiceLine`: `media`, then `audio` lines each followed by the `spans` that came with it), the
+  provider's character timings mapped back through the household's respelling onto the `spoken` the page holds. Without
+  it the response is the audio alone, so satellites and room speakers are untouched.
   Rejected: speaking whenever tagged (the choice is hers, and a list or a link does not work heard); setting
   `Inbound.medium` to spoken (the thread stores and shows `text`, and every medium-keyed path, `to_phone` and the
   stored field included, would treat the page as a satellite); a Clips row with a URL token (a page can send its own

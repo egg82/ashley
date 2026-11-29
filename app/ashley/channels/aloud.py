@@ -16,6 +16,7 @@ from ..inference.speech import Speech
 from . import spoken as caps
 from .lexicons import Lexicons
 from .model import Inbound
+from .voiced import Voiced
 
 log = logging.getLogger("ashley.channels")
 VOICE_S = caps.load().voice_s
@@ -44,11 +45,18 @@ def spoken(reply: Reply, inbound: Inbound, conversation_id: int) -> str | None:
 async def speech_of(household_id: int, thread: str, turn_id: int) -> Speech | None:
     """`Inference.speak` of the turn's `spoken` with the household's pronunciation words, started; None when the turn
     is not on `thread`, has no voice or is past `SpokenLimits.voice_s`. Raises AloudUnavailable."""
+    got = await voiced_of(household_id, thread, turn_id, False)
+    return None if got is None else got.speech
+
+
+async def voiced_of(household_id: int, thread: str, turn_id: int, timings: bool) -> Voiced | None:
+    """`speech_of`, asking the speaker for `timings`, with the text sent and what the household's words changed in it,
+    for mapping its alignment back onto `spoken`."""
     try:
         body = await services.get(Conversations).spoken(household_id, thread, turn_id, VOICE_S)
         if body is None:
             return None
-        said = (await services.get(Lexicons).of(household_id)).respell(body)
-        return await services.get(Inference).speak("speak", said)
+        said, respelled = (await services.get(Lexicons).of(household_id)).respell_spans(body)
+        return Voiced(await services.get(Inference).speak("speak", said, timings=timings), said, respelled)
     except (ConversationsUnavailable, InferenceUnavailable) as e:
         raise AloudUnavailable() from e
