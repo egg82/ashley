@@ -12,13 +12,13 @@ from .work_models import WorkItem
 
 
 def signin_item(r: Refused) -> WorkItem:
-    return WorkItem(kind="signin_waiting", id=int(r.id, 16), target=r.id, title=f"{r.username} is waiting to be let in",
+    return WorkItem(kind="signin_waiting", id=int(r.id, 16), target_id=r.id, title=f"{r.username} is waiting to be let in",
                     state="waiting_on_you", lane="waiting", at=r.last_tried)
 
 
 def satellite_item(l: Listed) -> WorkItem:
     d = l.device
-    return WorkItem(kind="satellite_host", id=d.id, target=str(d.id), title=f"{d.name} has no host",
+    return WorkItem(kind="satellite_host", id=d.id, target_id=str(d.id), title=f"{d.name} has no host",
                     state="waiting_on_you", lane="waiting", at=l.added_at or datetime.now(UTC))
 
 

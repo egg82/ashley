@@ -76,13 +76,13 @@ class WorkItem(BaseModel):
     listed per `errand_id`, standing in for its checks that are still listed. Null for any other kind and for a check
     stored before it was kept.
     `signin_waiting` and `satellite_host` are Set up's, shown to an admin only and always `waiting_on_you`:
-    a sign-in no person has, waiting to be let in (`target` is its `signin_id`, `id` that read as a number, `at` when it last
-    tried), and a spoken device with no host (`target` and `id` are the device's, `at` when it was added); each clears
-    when the sign-in is mapped or dismissed or the device is given a host or revoked. `target` is null for any other kind."""
+    a sign-in no person has, waiting to be let in (`target_id` is its `signin_id`, `id` that read as a number, `at` when it last
+    tried), and a spoken device with no host (`target_id` and `id` are the device's, `at` when it was added); each clears
+    when the sign-in is mapped or dismissed or the device is given a host or revoked. `target_id` is null for any other kind."""
 
     kind: Literal["errand", "open_errand", "standing_errand", "reminder", "bench", "watch", "proposal", "action", "kept_quiet", "signin_waiting", "satellite_host"]
     id: int
-    target: str | None = None
+    target_id: str | None = None
     title: str
     state: WorkState
     lane: Lane
