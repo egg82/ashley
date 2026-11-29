@@ -7,6 +7,7 @@
 // the shown room's own call failed; idle otherwise.
 import { computed, signal } from '@preact/signals';
 import type { MarkState } from '../../components/AshleyMark';
+import { liveTurns, type Doing } from '../../session/liveTurns';
 import { status } from '../../session/session';
 import { revealing } from '../../signin/reveal';
 import { markState } from './ladder';
@@ -26,14 +27,8 @@ const working = signal(false);
 /** The person talking to her from this page: the microphone is open, or what it heard is being transcribed. */
 const hearing = signal<'listening' | 'transcribing' | null>(null);
 let speakingTimer: ReturnType<typeof setTimeout> | undefined;
-/** Turns the live feed reported that are not over, by token: what she is doing in each, and when to stop believing it. */
-type Doing = 'listening' | 'thinking' | 'speaking';
-const liveTurns = signal<ReadonlyMap<string, { state: Doing; timer: ReturnType<typeof setTimeout> }>>(new Map());
-
-function live(state: Doing): boolean {
-  for (const turn of liveTurns.value.values()) if (turn.state === state) return true;
-  return false;
-}
+/** Turns the live feed reported that are not over. */
+const live = liveTurns();
 
 export const herState = computed<MarkState>(() =>
   markState({
@@ -41,17 +36,17 @@ export const herState = computed<MarkState>(() =>
     checking: status.value === 'checking' || revealing.value,
     hearing: hearing.value,
     speaking: speaking.value || voicePlaying.value,
-    liveSpeaking: live('speaking'),
+    liveSpeaking: live.has('speaking'),
     asked: asked.value,
     remembering: remembering.value,
     working: working.value,
-    liveThinking: live('thinking'),
-    liveListening: live('listening'),
+    liveThinking: live.has('thinking'),
+    liveListening: live.has('listening'),
   }));
 
 /** Her voice is sounding: on this page, or on a satellite that heard its wake word. A reply that only landed in text
  *  never is, unlike `herState`'s moment of speaking. */
-export const herVoiced = computed(() => voicePlaying.value || live('speaking'));
+export const herVoiced = computed(() => voicePlaying.value || live.has('speaking'));
 
 /** The word under her mark: her state, or what is wrong when she cannot be reached. */
 export const herWord = computed(() => (herState.value === 'unreachable' ? "can't reach her" : herState.value));
@@ -132,15 +127,10 @@ export function herRoomLeft(): void {
  * turn's end can be lost with the server that ran it.
  */
 export function herLive(turn: string, state: Doing | 'idle', atMostMs: number): void {
-  const next = new Map(liveTurns.value);
-  clearTimeout(next.get(turn)?.timer);
-  next.delete(turn);
-  if (state !== 'idle') next.set(turn, { state, timer: setTimeout(() => herLive(turn, 'idle', 0), atMostMs) });
-  liveTurns.value = next;
+  live.hear(turn, state, atMostMs);
 }
 
 /** The live feed dropped or may have missed something: no turn it reported is believed any more. */
 export function herLiveLost(): void {
-  liveTurns.value.forEach((t) => clearTimeout(t.timer));
-  liveTurns.value = new Map();
+  live.lost();
 }
