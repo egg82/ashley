@@ -156,6 +156,14 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   piece's): then it takes the last free order, since orders stay 0 to n-1. Her
   tools offer no hold, and `screen_read` marks a held piece `held`. The place is its own small value so that Surfaces
   ([#154](https://github.com/egg82/ashley/issues/154)) can own layout later.
+- **The map's camera never changes the zoom a person chose.** A bench opens on the whole of it, as close as the opening zoom
+  and no further out than `minZoom` (the zoom where a chip still holds its title; every title reads at the floor at any
+  zoom, a full card only from zoom 1), when it fits there; else on the piece changed last with its neighbours at the
+  opening zoom. A person's click on a piece (`useFocus`) pans only as far as it takes to bring the piece, with its
+  neighbours when they fit, inside the toolbar and voice bar, and does not move the camera when it is already wholly
+  on screen. Her bringing a piece up (`turn`) is the one move that zooms, to 1 at least, since a piece below that
+  draws as a chip. The layout's spacing is the cards' own size: pieces sit `GAP` apart and fill about half of their
+  bounding box, so a wide bench is wide because its cards are; the lever is the camera.
 - **One transaction per command.** It locks the bench's row, decides against the stored pieces (and, for an undo, the
   stored effect it names), writes the log row and the changed pieces, so commands racing on one bench from any pod of
   either site are decided one after the other. Tables `benches`, `bench_pieces` (the bench as it stands) and
