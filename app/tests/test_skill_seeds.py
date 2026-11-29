@@ -4,6 +4,8 @@ replaces a household's own edit."""
 import re
 from collections.abc import Mapping
 
+import pytest
+
 from ashley import services
 from ashley.db.pool import PoolDatabase
 from ashley.skills import config as skills_config
@@ -15,7 +17,7 @@ from contract.conversations_support import db_url as db_url, migrated_template a
 from contract.conversations_support import household, run
 
 CONFIG = skills_config.load()
-EXPECTED = {"code": "agentic-engineering", "3d": "cad-design", "engineering": "cad-design", "research": "search-craft", "writing": "writing-craft"}
+EXPECTED = {"code": "agentic-engineering", "3d": "cad-design", "engineering": "cad-design", "electronics": "cad-design", "research": "search-craft", "writing": "writing-craft"}
 
 # Shapes of instance data and of mechanics that belong to another tool. The household's own names and hosts are
 # test_household_names.py's, across the whole tree; these are other tools the source skills name.
@@ -33,10 +35,19 @@ def leaks(body: str) -> list[str]:
     return [name for name, pattern in LEAKS.items() if pattern.search(body)]
 
 
+@pytest.mark.xfail(strict=True, reason="electronics ships as a seed")
 def test_every_kind_ships_a_seed_naming_its_source() -> None:
     found = seeds.load(CONFIG)
     assert {k: s.seeded_from for k, s in found.items()} == EXPECTED
     assert all(s.body for s in found.values())
+
+
+@pytest.mark.xfail(strict=True, reason="electronics ships as a seed")
+def test_the_electronics_seed_is_the_design_method_and_leaves_circuit_mechanics_to_the_tool() -> None:
+    body = seeds.load(CONFIG)["electronics"].body
+    for step in ("## Requirements", "## Schematic", "## Simulate", "## Parts", "## Layout", "## Test plan"):
+        assert step in body
+    assert "ashley_circuit" not in body and "ac.finish" not in body and "```" not in body
 
 
 def test_the_seed_bodies_carry_no_instance_data() -> None:
