@@ -1,6 +1,6 @@
 """What goes into and comes out of a speech call, as values: audio as it is heard, the words in it, and her voice."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -53,12 +53,29 @@ class Transcript:
 
 
 @dataclass(frozen=True)
+class Alignment:
+    """When each character of the text sent to the speaker is voiced, in seconds from the start of the audio: three
+    tuples of one length, `starts[i]` and `ends[i]` bounding `characters[i]`, in the order spoken."""
+
+    characters: tuple[str, ...]
+    starts: tuple[float, ...]
+    ends: tuple[float, ...]
+
+
+def no_alignment() -> Alignment | None:
+    return None
+
+
+@dataclass(frozen=True)
 class Speech:
     """Her voice saying one text: `media_type` (`audio/mpeg`, `audio/wav`, ...) and the bytes as they arrive, so a
     player can start before synthesis ends. `chunks` is read at most once. `provider` and `model` name the route that
-    started answering (`Route.provider`, `Route.model`)."""
+    started answering (`Route.provider`, `Route.model`). `alignment()` is the character timings the provider returned
+    alongside the audio, whole once `chunks` has ended; None when timings were not asked for or the provider has
+    none."""
 
     media_type: str
     chunks: AsyncIterator[bytes]
     provider: str
     model: str
+    alignment: Callable[[], Alignment | None] = no_alignment

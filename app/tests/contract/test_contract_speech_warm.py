@@ -161,7 +161,8 @@ def test_the_base_speaker_warm_prepares_nothing() -> None:
         def check_speak_params(self, params: Mapping[str, object]) -> None:
             return None
 
-        async def speak(self, model: str, params: Mapping[str, object], text: str, timeout_s: float) -> SpeechStream:
+        async def speak(self, model: str, params: Mapping[str, object], text: str, timeout_s: float,
+                    timings: bool = False) -> SpeechStream:
             raise AssertionError("warm must not speak")
 
     assert settle(Plain().warm(1.0)) is None

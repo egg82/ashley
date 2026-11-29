@@ -147,7 +147,8 @@ class FakeSpeechProvider(Transcriber, Speaker):
             raise step.error
         return step.text
 
-    async def speak(self, model: str, params: Mapping[str, object], text: str, timeout_s: float) -> SpeechStream:
+    async def speak(self, model: str, params: Mapping[str, object], text: str, timeout_s: float,
+                    timings: bool = False) -> SpeechStream:
         step = self._says[min(len(self.said) + 1, len(self._says)) - 1]
         self.said.append(Said1(model, params, text, timeout_s))
         if self._clock is not None:

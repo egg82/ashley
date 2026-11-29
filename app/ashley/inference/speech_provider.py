@@ -9,18 +9,19 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass
 
 from .provider import Wired
-from .speech import AudioFormat
+from .speech import Alignment, AudioFormat, no_alignment
 
 
 @dataclass(frozen=True)
 class SpeechStream:
     """Audio the provider has started producing: `chunks` begins with bytes already received, and raises
     `ProviderFailed` if the provider breaks off afterwards. `close` releases the connection and may be awaited more
-    than once, whether or not `chunks` was read to its end."""
+    than once, whether or not `chunks` was read to its end. `alignment()` is `Speech.alignment`'s."""
 
     media_type: str
     chunks: AsyncIterator[bytes]
     close: Callable[[], Awaitable[None]]
+    alignment: Callable[[], Alignment | None] = no_alignment
 
 
 class Transcriber(Wired):
@@ -47,9 +48,12 @@ class Speaker(Wired):
         reject. Called once per `speak` route when the routes load."""
 
     @abstractmethod
-    async def speak(self, model: str, params: Mapping[str, object], text: str, timeout_s: float) -> SpeechStream:
+    async def speak(self, model: str, params: Mapping[str, object], text: str, timeout_s: float,
+                    timings: bool = False) -> SpeechStream:
         """Start saying `text`; returns once the provider accepted the request and the first bytes have arrived,
-        giving up after `timeout_s` without them. Raises ProviderFailed; never anything else."""
+        giving up after `timeout_s` without them. With `timings`, a provider that can returns the character
+        alignment in the stream's `alignment()`; one that cannot ignores it. Without, the request is the plain one.
+        Raises ProviderFailed; never anything else."""
 
     async def warm(self, timeout_s: float) -> None:
         """Open what the next `speak` would otherwise open first (a connection), so it starts sooner; nothing billed.

@@ -47,19 +47,20 @@ class SpeechCalls:
         await self._roster.record(task, route, outcome, Usage(0, 0, audio_ms=audio_ms), started,
                                   {"audio_ms": audio_ms}, conversation_id, reason)
 
-    async def speak(self, task: SpeechTask, text: str, conversation_id: int | None = None) -> Speech:
+    async def speak(self, task: SpeechTask, text: str, conversation_id: int | None = None,
+                    timings: bool = False) -> Speech:
         if task != "speak" or not text:
             raise ValueError("speak takes the speak task and non-empty text")
         for route, provider in self._roster.candidates(task, Speaker):
             started = self._roster.clock()
             try:
-                stream = await provider.speak(route.model, route.params, text, route.timeout_s)
+                stream = await provider.speak(route.model, route.params, text, route.timeout_s, timings)
             except ProviderFailed as e:
                 await self._record_speech(task, route, e.failure, len(text), started, conversation_id, str(e))
                 self._roster.failed(route, e.failure)
                 continue
             return Speech(stream.media_type, self._relay(task, route, stream, len(text), started, conversation_id),
-                          route.provider, route.model)
+                          route.provider, route.model, stream.alignment)
         raise InferenceUnavailable(f"no route started for task {task}")
 
     async def warm(self, task: SpeechTask) -> None:
