@@ -12,7 +12,6 @@ from hp_support import (World, db_url as db_url, migrated_template as migrated_t
 
 STRANGER = "zq-sub-stranger-0001"
 NAME = "zqKestrelName"
-WHY = "the work board has no Set up kinds yet (#358)"
 
 
 def entries(client: Any) -> list[dict[str, Any]]:
@@ -29,7 +28,6 @@ def hostless(w: World) -> int:
     return device(w.home.url, w.home.first)
 
 
-@pytest.mark.xfail(strict=True, reason=WHY)
 def test_a_waiting_signin_is_a_row_for_an_admin_and_clears_when_mapped_or_dismissed(world: World) -> None:
     sid = world.stranger(STRANGER, NAME)
     rows = of_kind(world.as_admin(), "signin_waiting")
@@ -44,7 +42,6 @@ def test_a_waiting_signin_is_a_row_for_an_admin_and_clears_when_mapped_or_dismis
     assert of_kind(world.as_admin(), "signin_waiting") == []
 
 
-@pytest.mark.xfail(strict=True, reason=WHY)
 def test_a_member_sees_no_setup_rows(world: World) -> None:
     world.stranger(STRANGER, NAME)
     hostless(world)
@@ -52,7 +49,6 @@ def test_a_member_sees_no_setup_rows(world: World) -> None:
     assert len(of_kind(world.as_admin(), "satellite_host")) == 1
 
 
-@pytest.mark.xfail(strict=True, reason=WHY)
 def test_a_spoken_device_with_no_host_is_a_row_that_clears_when_it_has_a_host_or_is_revoked(world: World) -> None:
     mine = hostless(world)
     second = hostless(world)
@@ -69,7 +65,6 @@ def test_a_spoken_device_with_no_host_is_a_row_that_clears_when_it_has_a_host_or
     assert of_kind(world.as_admin(), "satellite_host") == []
 
 
-@pytest.mark.xfail(strict=True, reason=WHY)
 def test_a_discord_server_or_the_house_is_not_a_satellite_with_no_host(world: World) -> None:
     device(world.home.url, world.home.first, extra=", discord_guild_id, discord_home_channel_id", values=", 1, 2")
     device(world.home.url, world.home.first, extra=", house", values=", true")
@@ -77,7 +72,6 @@ def test_a_discord_server_or_the_house_is_not_a_satellite_with_no_host(world: Wo
     assert [r["id"] for r in of_kind(world.as_admin(), "satellite_host")] == [mine]
 
 
-@pytest.mark.xfail(strict=True, reason=WHY)
 def test_listing_logs_no_name(world: World, caplog: pytest.LogCaptureFixture) -> None:
     world.stranger(STRANGER, NAME)
     hostless(world)

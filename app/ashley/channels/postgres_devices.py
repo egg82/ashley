@@ -115,7 +115,7 @@ class PostgresDevices(Devices):
             async with self._database.connection() as conn:
                 cur = await conn.execute(
                     "SELECT id, household_id, name, place, audience, medium, kind, remembers, "
-                    "esphome_host IS NOT NULL, discord_guild_id IS NOT NULL, house, capabilities "
+                    "esphome_host IS NOT NULL, discord_guild_id IS NOT NULL, house, capabilities, created_at "
                     "FROM devices WHERE household_id = %s AND revoked_at IS NULL ORDER BY id",
                     (household_id,),
                 )
@@ -124,7 +124,7 @@ class PostgresDevices(Devices):
             raise DevicesUnavailable("database unreachable") from e
         return [Listed(_device(row), "satellite" if row[8] else "discord_server" if row[9] else "house" if row[10]
                        else "other",
-                       _capabilities(row[11])) for row in rows]
+                       _capabilities(row[11]), row[12]) for row in rows]
 
     async def set_satellite(self, device_id: int, host: str, room_speaker: str | None) -> bool:
         """Make the unrevoked device `device_id` a satellite at `host`, its reply played on `room_speaker` when given

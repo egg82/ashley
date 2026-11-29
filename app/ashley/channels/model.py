@@ -1,6 +1,7 @@
 """What a channel hands in and gets back, as values."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal
 
 from ..conversations.model import Attachment, Channel, Kind, Receipts
@@ -49,12 +50,13 @@ house can have it."""
 
 @dataclass(frozen=True)
 class Listed:
-    """A device as a household's list shows it: the device, its `form` and its `capabilities`. Carries no token, host
-    or server id."""
+    """A device as a household's list shows it: the device, its `form`, its `capabilities` and when it was `added_at`.
+    Carries no token, host or server id."""
 
     device: Device
     form: Form
     capabilities: frozenset[Capability] = frozenset()
+    added_at: datetime | None = None
 
     @property
     def takes_controls(self) -> bool:
