@@ -1,6 +1,6 @@
 // The kiosk with no server behind it, for looking at its parts: `fetch` answers the device routes from the fixtures
 // below and the live feed is a stub that never speaks. Query: `laid=1` answers a layout she arranged (clock, home,
-// controls, conversation), else the fixed page; `click` a selector to click once it has read. Built by
+// controls, conversation), else the fixed page; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read. Built by
 // `node harness/kiosk/build.mjs <outdir>`, never into the app's bundle. It imports only what main's kiosk has, so the same
 // file renders an older checkout for comparison.
 import { render } from 'preact';
@@ -11,6 +11,7 @@ import '../../src/rooms/her/chat.css';
 import '../../src/kiosk/kiosk.css';
 import '../../src/speech/announce.css';
 import '../../src/camera/camera.css';
+import { kioskCard } from '../../src/camera/card';
 
 const q = new URLSearchParams(location.search);
 const at = (h: number, m = 0) => new Date(Date.UTC(2026, 10, 27, h, m)).toISOString();
@@ -39,8 +40,13 @@ const LAYOUT = { laid_out: true, seq: 4, placed: [
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
+let fedAt = 0;
 async function answer(path: string, init?: RequestInit): Promise<Response> {
   await new Promise((r) => setTimeout(r, 100));
+  if (path.startsWith('/api/kiosk/feed')) {
+    const left = Number(q.get('feed') ?? 0) - (Date.now() - fedAt) / 1000;
+    return json({ feed: left > 0 ? { camera_title: 'Front door', remaining_s: left, handback_s: 6, data_channel: null, ice_servers: [] } : null });
+  }
   if (path === '/api/kiosk/device') return json(DEVICE);
   if (path === '/api/kiosk/glance') return json(GLANCE);
   if (path === '/api/kiosk/conversation') return json(CONVERSATION);
@@ -65,4 +71,5 @@ class QuietSource extends EventTarget {
 const click = q.get('click');
 if (click) setTimeout(() => document.querySelector<HTMLElement>(click)?.click(), 900);
 
+if (q.get('feed')) setTimeout(() => { fedAt = Date.now(); void kioskCard.read(); }, 2500);
 render(<Kiosk />, document.getElementById('app')!);

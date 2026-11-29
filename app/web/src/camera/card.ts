@@ -5,6 +5,7 @@ import { signal, type ReadonlySignal } from '@preact/signals';
 import { kioskRoutes, screenRoutes, type FeedRoutes } from '../api/screenFeed';
 import type { ScreenFeed } from '../api/types';
 import { connect, type Link } from './connect';
+import { handBackAt } from './handback';
 import { screenToken } from '../session/screen';
 
 /** `connecting` until the camera's picture plays, `live` while it does, `failed` when it could not be had or ended. */
@@ -30,7 +31,8 @@ export interface Card {
   dismiss(): void;
 }
 
-export function createCard(routes: FeedRoutes, screen: string): Card {
+/** `handsBack`: the card stays its feed's `handback_s` past the expiry before it leaves (the kiosk's takeover). */
+export function createCard(routes: FeedRoutes, screen: string, handsBack = false): Card {
   const showing = signal<Showing | null>(null);
   let leaves: ReturnType<typeof setTimeout> | undefined;
 
@@ -41,7 +43,7 @@ export function createCard(routes: FeedRoutes, screen: string): Card {
 
   function show(feed: ScreenFeed): void {
     clearTimeout(leaves);
-    leaves = setTimeout(clear, feed.remaining_s * 1000);
+    leaves = setTimeout(clear, handBackAt(feed.remaining_s, handsBack ? feed.handback_s : 0) * 1000);
     if (showing.value?.feed.camera_title !== feed.camera_title) showing.value = { feed, phase: 'connecting' };
   }
 
@@ -76,4 +78,4 @@ export function createCard(routes: FeedRoutes, screen: string): Card {
 }
 
 export const screenCard: Card = createCard(screenRoutes, screenToken);
-export const kioskCard: Card = createCard(kioskRoutes, screenToken);
+export const kioskCard: Card = createCard(kioskRoutes, screenToken, true);

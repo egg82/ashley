@@ -12,7 +12,20 @@
 .cam-note { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 12px; text-align: center;
   font-size: 15px; color: var(--text-2); }
 .cam-failed { color: var(--warn); }
-[data-room="kiosk"] .cam-feed { width: min(560px, calc(100vw - 32px)); right: 24px; bottom: 24px; }
-[data-room="kiosk"] .cam-title, [data-room="kiosk"] .cam-note { font-size: 20px; }
+.cam-away { display: none; }
+@keyframes cam-fade { from { opacity: 0; } }
+/* the kiosk's takeover (`kiosk/Kiosk.tsx`): the card fills the slot, the header over the picture, her mark lower left */
+.k-takeover { position: fixed; inset: 0; z-index: 95; pointer-events: none; }
+.k-takeover:not([data-open]) { display: none; }
+.k-takeover-slot { position: absolute; inset: 0; }
+.k-takeover .cam-feed { position: absolute; z-index: 0; inset: 0; width: auto; border: 0; border-radius: 0; box-shadow: none; background: var(--ink-0);
+  pointer-events: auto; animation: cam-fade 240ms var(--ease-out) both; display: flex; flex-direction: column; }
+.k-takeover .cam-head { position: absolute; z-index: 1; inset: 0 0 auto 0; padding: 20px 24px;
+  background: linear-gradient(rgba(0,0,0,.6), transparent); }
+.k-takeover .cam-title, .k-takeover .cam-note { font-size: 24px; }
+.k-takeover .cam-away { display: inline; }
+.k-takeover .cam-head .btn { height: 56px; padding: 0 24px; font-size: 18px; }
+.k-takeover .cam-view { flex: 1; aspect-ratio: auto; min-height: 0; }
+.k-takeover-face { position: absolute; z-index: 2; left: 32px; bottom: 32px; pointer-events: none; }
 @keyframes cam-in { from { opacity: 0; transform: translateX(32px); } }
-:root[data-motion="reduced"] .cam-feed { animation: none; }
+:root[data-motion="reduced"] .cam-feed, :root[data-motion="reduced"] .k-takeover .cam-feed { animation: none; }

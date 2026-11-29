@@ -27,6 +27,19 @@ function Her({ size = 112 }: { size?: number }) {
   );
 }
 
+// The doorbell takeover's own slot: full screen over the arrangement while the camera's feed is up. Her mark sits in
+// the lower-left corner, `data-face`, where her face goes later. The arrangement stays under it as server state.
+function Takeover() {
+  const up = kioskCard.showing.value !== null;
+  return (
+    <div class="k-takeover" data-open={up ? '' : undefined}>
+      <div class="k-takeover-slot" data-interrupt />
+      {up && <div class="k-takeover-face" data-face><AshleyMark state={mark.value} size={104} /></div>}
+      <CameraFeed card={kioskCard} />
+    </div>
+  );
+}
+
 function Down() {
   return (
     <div class="k-pair">
@@ -58,7 +71,7 @@ export function Kiosk() {
         <header class="k-frame"><Her size={72} /></header>
         <Board layout={arranged} />
         <Announcement />
-        <CameraFeed card={kioskCard} />
+        <Takeover />
       </main>
     );
   return (
@@ -72,7 +85,7 @@ export function Kiosk() {
       </section>
       <Talk />
       <Announcement />
-      <CameraFeed card={kioskCard} />
+      <Takeover />
     </main>
   );
 }
