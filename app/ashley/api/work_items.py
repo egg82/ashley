@@ -21,6 +21,7 @@ from ..workshop.model import Bench, Owner
 from ..workshop.workshop import BenchNotFound, Workshop
 from .work_models import Lane, WorkItem, WorkState
 from .work_pending import pending_and_kept
+from .work_setup import setup_needs
 
 ERRANDS_LISTED = 50
 _CHECK_STATE: dict[CheckState, WorkState] = {"scheduled": "running", "sending": "running", "undelivered": "waiting_on_you",
@@ -102,9 +103,9 @@ async def _approving(owner: Owner, bench_id: int) -> bool:
         return False
 
 
-async def open_work(owner: Owner) -> list[WorkItem]:
-    """Raises ErrandsUnavailable, WakesUnavailable, JobsUnavailable, WorkshopUnavailable, PeopleUnavailable and
-    BoardUnavailable."""
+async def open_work(owner: Owner, admin: bool = False) -> list[WorkItem]:
+    """With `admin`, Set up's waiting rows too. Raises ErrandsUnavailable, WakesUnavailable, JobsUnavailable,
+    WorkshopUnavailable, PeopleUnavailable, BoardUnavailable, SessionsUnavailable and DevicesUnavailable."""
     household = await services.get(People).household(owner.household_id)
     zone = ZoneInfo("UTC" if household is None else household.timezone)
     benches = await services.get(Workshop).open_benches(owner)
@@ -121,4 +122,6 @@ async def open_work(owner: Owner) -> list[WorkItem]:
     items += [i for i in (reminder_item(s) for s in scheduled) if i is not None]
     items += [bench_item(b, on_bench[b.id], a) for b, a in zip(benches, approving)]
     items += await pending_and_kept(owner.household_id, owner.person_id)
+    if admin:
+        items += await setup_needs(owner.household_id)
     return order(items)

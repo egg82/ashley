@@ -46,7 +46,7 @@ class WorkItem(BaseModel):
     `errand` (asked once, held until its source answers), `open_errand` (carried out over checks), `standing_errand`
     (done each time its rule comes round, never finished), `reminder` (an ordinary reminder still to fire or fired and
     not delivered; `id` is the one `DELETE /api/reminders/{id}` cancels or dismisses, `at` when it fires next), `bench` (an open bench), `watch` (a live watch she keeps),
-    `proposal` (something she proposed that nobody has agreed to), `action` (a change she made for them with no one's
+    `proposal` (something she proposed that nobody has agreed to), `signin_waiting` and `satellite_host` (Set up's, below), `action` (a change she made for them with no one's
     OK in that turn, kept 90 days) or `kept_quiet` (one item for all she decided not to say on her own for them in the
     last 7 days, in `kept_quiet`). `id` is that record's own id (a bench's id is the workshop's `/workshop/{id}`, a
     watch's the one `DELETE /api/work/watches/{id}` cancels, a proposal's the one `POST /api/chat/agree` takes, an
@@ -74,10 +74,15 @@ class WorkItem(BaseModel):
     other kind. `errand_id` is what an `open_errand` or `standing_errand` is across its checks (the id of its first
     check, which an action's `cause` names for it); `id` stays the live check, which is what cancels it. One row is
     listed per `errand_id`, standing in for its checks that are still listed. Null for any other kind and for a check
-    stored before it was kept."""
+    stored before it was kept.
+    `signin_waiting` and `satellite_host` are Set up's, shown to an admin only and always `waiting_on_you`:
+    a sign-in no person has, waiting to be let in (`target` is its `signin_id`, `id` that read as a number, `at` when it last
+    tried), and a spoken device with no host (`target` and `id` are the device's, `at` when it was added); each clears
+    when the sign-in is mapped or dismissed or the device is given a host or revoked. `target` is null for any other kind."""
 
-    kind: Literal["errand", "open_errand", "standing_errand", "reminder", "bench", "watch", "proposal", "action", "kept_quiet"]
+    kind: Literal["errand", "open_errand", "standing_errand", "reminder", "bench", "watch", "proposal", "action", "kept_quiet", "signin_waiting", "satellite_host"]
     id: int
+    target: str | None = None
     title: str
     state: WorkState
     lane: Lane

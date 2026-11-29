@@ -1,5 +1,5 @@
 """The signed-in person's open work (`GET /api/work`): the errands they asked for that have not ended, their open
-benches, the proposals waiting for their OK, the watches she keeps for them and what she did on her own for them, each with where it stands and its lane
+benches, for an admin the sign-ins and voice satellites waiting on them in Set up, the proposals waiting for their OK, the watches she keeps for them and what she did on her own for them, each with where it stands and its lane
 (`work_items`), `DELETE /api/work/watches/{id}`, which ends one of their live watches, `POST /api/work/watches/{id}/pause` and `/resume`, which
 hold and release one, and
 `POST /api/work/actions/{id}/undo`, which takes back something she did on her own for them through her own tool for it
@@ -14,6 +14,7 @@ from fastapi import APIRouter, Path
 from fastapi.responses import JSONResponse
 
 from .. import logs
+from ..channels.devices import DevicesUnavailable
 from ..channels.board import BoardUnavailable, end_watch, hold_watch
 from ..channels.model import Inbound
 from ..channels.undo_action import Refusal, UndoNotFound, UndoRefused, UndoUnavailable, undo
@@ -21,6 +22,7 @@ from ..errands.bench_jobs import JobsUnavailable
 from ..errands.errands import ErrandsUnavailable
 from ..people.people import PeopleUnavailable
 from ..senses.wakes import WakesUnavailable
+from ..signin.sessions import SessionsUnavailable
 from ..workshop.workshop import WorkshopUnavailable
 from .benches import owner_of
 from .models import ErrorResponse
@@ -42,8 +44,9 @@ async def list_work(signed_in: Person) -> WorkResponse | JSONResponse:
     shown as an empty one."""
     owner = owner_of(signed_in)
     try:
-        items = await open_work(owner)
-    except (ErrandsUnavailable, WakesUnavailable, JobsUnavailable, WorkshopUnavailable, PeopleUnavailable, BoardUnavailable):
+        items = await open_work(owner, signed_in.person.admin)
+    except (ErrandsUnavailable, WakesUnavailable, JobsUnavailable, WorkshopUnavailable, PeopleUnavailable, BoardUnavailable,
+            DevicesUnavailable, SessionsUnavailable):
         return JSONResponse(status_code=503, content=ErrorResponse(
             code="unavailable", detail="her work is unavailable right now; try again shortly").model_dump())
     logs.info(log, "work.listed", household=owner.household_id, count=len(items))
