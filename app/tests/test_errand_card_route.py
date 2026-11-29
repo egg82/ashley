@@ -11,7 +11,6 @@ from ashley.api.errand_card_models import ErrandCard
 from ashley.senses.proposal_payloads import ReminderSchedule, encode
 from ashley.senses.wakes import Reminder
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template, scalar
-import pytest
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 from test_errand_identity import three_checks
@@ -143,7 +142,6 @@ def test_a_proposal_made_in_a_check_turn_is_for_you_and_one_made_elsewhere_is_no
     assert card.for_you[0].conversation_id == world.conversation and card.for_you[0].can_tap is False
 
 
-@pytest.mark.xfail(strict=True, reason="the card scans only the person's newest 500 actions for steps")
 def test_an_errands_step_older_than_five_hundred_newer_actions_is_still_on_its_card(world: World, client: TestClient) -> None:
     first, _, _ = three(world)
     old = did(world, world.alana, first, "Turned on the porch light")

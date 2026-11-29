@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from .. import services
 from ..senses.deposit_config import CONFIG as DEPOSITS
 from ..senses.deposit_rule import describe
-from ..senses.outside_record import Cause, OutsideRecord, OutsideRecordUnavailable, QuietEntry, Undone
+from ..senses.outside_record import Cause, CauseKind, OutsideRecord, OutsideRecordUnavailable, QuietEntry, Recorded, Undone
 from ..senses.proposal_payloads import HeldCalls, HouseChange, MoneyRule, Payload, WatchSchedule
 from ..senses.proposals import Proposals, ProposalsUnavailable, refusal
 from ..tools import outside_config
@@ -160,14 +160,28 @@ async def hold_watch(household_id: int, person_id: int, watch_id: int, held: boo
         raise BoardUnavailable("watches unavailable") from e
 
 
-async def did(household_id: int, person_id: int, limit: int = DID_LISTED) -> tuple[Did, ...]:
-    """The newest `limit` changes she made on her own for the person in this household, newest first, within the
+def _dids(found: tuple[Recorded, ...]) -> tuple[Did, ...]:
+    return tuple(Did(r.id, r.action.summary, r.action.at, r.action.cause, r.action.undo, r.undone) for r in found)
+
+
+async def did(household_id: int, person_id: int) -> tuple[Did, ...]:
+    """The newest `DID_LISTED` changes she made on her own for the person in this household, newest first, within the
     record's keep (`actions_keep_s`). Raises BoardUnavailable."""
     try:
-        found = await services.get(OutsideRecord).of_person(household_id, person_id, limit)
+        found = await services.get(OutsideRecord).of_person(household_id, person_id, DID_LISTED)
     except OutsideRecordUnavailable as e:
         raise BoardUnavailable("the outside record is unavailable") from e
-    return tuple(Did(r.id, r.action.summary, r.action.at, r.action.cause, r.action.undo, r.undone) for r in found)
+    return _dids(found)
+
+
+async def did_for(household_id: int, person_id: int, kind: CauseKind, ids: set[int]) -> tuple[Did, ...]:
+    """Every change she made on her own for the person in this household because of `kind` with one of `ids`, newest
+    first, within the record's keep, however many newer there are. Raises BoardUnavailable."""
+    try:
+        found = await services.get(OutsideRecord).of_causes(household_id, person_id, kind, sorted(ids))
+    except OutsideRecordUnavailable as e:
+        raise BoardUnavailable("the outside record is unavailable") from e
+    return _dids(found)
 
 
 async def quiet(household_id: int, person_id: int) -> Quiet | None:

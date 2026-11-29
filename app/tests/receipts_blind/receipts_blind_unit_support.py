@@ -12,7 +12,7 @@ from ashley.channels.landing import Landing
 from ashley.channels.limits import load as load_limits
 from ashley.channels.model import Inbound
 from ashley.inference.model import ToolCall, ToolResult, ToolSpec
-from ashley.senses.outside_record import (DoneAction, OutsideRecord, OutsideRecordUnavailable, QuietEntry, QuietLately, Recorded,
+from ashley.senses.outside_record import (CauseKind, DoneAction, OutsideRecord, OutsideRecordUnavailable, QuietEntry, QuietLately, Recorded,
                                     Settled)
 from ashley.senses.proposal_payloads import OUTSIDE, HeldCall, HeldCalls, Payload, Topic, encode
 from ashley.senses.proposals import Proposal, ProposalRefused, Proposals, refusal
@@ -102,6 +102,9 @@ class Down(OutsideRecord):
         raise OutsideRecordUnavailable("down")
 
     async def of_person(self, household_id: int, person_id: int, limit: int) -> tuple[Recorded, ...]:
+        raise OutsideRecordUnavailable("down")
+
+    async def of_causes(self, household_id: int, person_id: int, kind: CauseKind, ids: Sequence[int]) -> tuple[Recorded, ...]:
         raise OutsideRecordUnavailable("down")
 
     async def one(self, household_id: int, person_id: int, action_id: int) -> Recorded | None:
