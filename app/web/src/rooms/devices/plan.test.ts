@@ -14,7 +14,7 @@ test('devices share a room when their places match, however it is written, and r
 test('the house and a Discord server are in no room, whatever their place or name, and that group reads last', () => {
   const rooms = roomsOf([dev(1, { form: 'house', place: 'aardvark' }), dev(2, { form: 'discord_server', place: 'hallway', name: 'house' }), dev(3, { place: 'zed' })]);
   assert.deepEqual(rooms.map((r) => r.key), ['zed', NO_ROOM]);
-  assert.deepEqual(rooms[1].devices.map((d) => d.id), [1, 2]);
+  assert.deepEqual(rooms[1]?.devices.map((d) => d.id), [1, 2]);
 });
 
 test('every device is drawn exactly once, and no devices draw no rooms', () => {

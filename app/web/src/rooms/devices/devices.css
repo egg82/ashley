@@ -5,16 +5,14 @@
 .set { position: absolute; inset: 0; overflow: auto; padding: 18px 32px 40px; max-width: 1160px; margin: 0 auto; }
 .set-head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; } .set-head h1 { font-size: 26px; }
 .set-dock { width: 30px; height: 30px; margin-left: 8px; }
-.set-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
 .dc-body { padding: 14px 16px 16px; } .dc-body p { margin: 0 0 12px; color: var(--text-2); }
 .dc-done { display: flex; gap: 12px; align-items: center; }
 .dc-done .btn { margin-left: auto; }
 @media (max-width: 900px) {
-  .set { padding: 12px 16px 30px; } .set-grid { grid-template-columns: 1fr; }
+  .set { padding: 12px 16px 30px; }
 }
 
 /* new here */
-.set-col { display: grid; gap: 16px; }
 .dc-body { display: grid; gap: 14px; }
 .dc-body p { margin: 0; }
 .dc-done > div { min-width: 0; }

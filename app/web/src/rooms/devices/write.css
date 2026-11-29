@@ -1,9 +1,6 @@
 /* Changing a device: the add form and its token, the satellite and lock-it-out sections. Fields copy controls.css's `.ce`;
    the hatch is the unknown's (`--unk-hatch`), the red the memory room's forget ring (`.forget`), reused. */
 
-.dv-add { padding: 14px; border: 1.5px dashed var(--line-hi); border-radius: var(--r-2); background: none; color: var(--text-2); font-size: 14px; }
-.dv-add:hover { border-color: var(--blue); color: var(--text); }
-
 .dv-sec { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .dv-sec > .label { display: flex; align-items: center; gap: 8px; }
 .dv-field { display: grid; gap: 4px; }
