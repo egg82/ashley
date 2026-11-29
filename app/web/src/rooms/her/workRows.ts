@@ -11,9 +11,11 @@ export const STATE_WORD: Record<WorkItem['state'], string> = {
   on_hold: 'On hold',
 };
 
-/** Where the item lives, for a link: a bench in the workshop; everything else is read on the board itself and has none. */
-export function where(item: Pick<WorkItem, 'kind' | 'id'>): string | null {
-  if (item.kind === 'bench') return `/workshop/${item.id}`;
+/** Where the item lives: a link (a bench in the workshop) or a part opened for it (`ref` its id); null when it is read on the board itself. */
+export type Where = { link: string } | { part: string; ref: number };
+
+export function where(item: Pick<WorkItem, 'kind' | 'id'>): Where | null {
+  if (item.kind === 'bench') return { link: `/workshop/${item.id}` };
   return null;
 }
 

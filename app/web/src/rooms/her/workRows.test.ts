@@ -6,7 +6,7 @@ import { KIND_WORD, STATE_WORD, waiting, where } from './workRows.ts';
 const item = (kind: WorkItem['kind'], state: WorkItem['state'], id = 7): WorkItem => ({ kind, id, title: 't', state, lane: 'doing', can_tap: false, can_undo: false, repeats: false, at: '2026-11-13T10:00:00Z' });
 
 test('a bench links into the workshop room; every other kind is read on the board and has no link', () => {
-  assert.equal(where(item('bench', 'open', 12)), '/workshop/12');
+  assert.deepEqual(where(item('bench', 'open', 12)), { link: '/workshop/12' });
   for (const kind of ['open_errand', 'standing_errand', 'reminder', 'errand', 'action'] as const) assert.equal(where(item(kind, 'running')), null, kind);
 });
 

@@ -39,7 +39,7 @@ function focusComposer(): void {
   document.querySelector<HTMLTextAreaElement>('.her-room .compose textarea')?.focus();
 }
 
-function Action({ offer, act, onMethod }: { offer: Offer; act: ReturnType<typeof useAct>; onMethod: () => void }) {
+function Action({ offer, act, onOpen }: { offer: Offer; act: ReturnType<typeof useAct>; onOpen: () => void }) {
   const busy = act.working;
   switch (offer.kind) {
     case 'agree':
@@ -65,7 +65,7 @@ function Action({ offer, act, onMethod }: { offer: Offer; act: ReturnType<typeof
         return null;
       })}>{busy ? 'Cancelling…' : 'Cancel'}</button>;
     case 'method':
-      return <button class="btn sm ghost" type="button" onClick={onMethod}>{offer.current ? 'Method' : 'Make errand'}</button>;
+      return <button class="btn sm ghost" type="button" onClick={onOpen}>{offer.current ? 'Method' : 'Make errand'}</button>;
     case 'cancel_reminder':
       return <button class="btn sm ghost" type="button" disabled={busy} onClick={() => void act.run(async () => {
         await cancelReminder(offer.reminder);
@@ -93,21 +93,22 @@ function Sub({ item }: { item: WorkItem }) {
 
 export function BoardRow({ item, cause, open, extra }: { item: WorkItem; cause: string | null; open: number | null; extra?: ComponentChildren }) {
   const act = useAct();
-  const [methoding, setMethoding] = useState(false);
-  const href = where(item);
+  const [opened, setOpened] = useState<Offer['kind'] | null>(null);
+  const place = where(item);
+  const link = place && 'link' in place ? place.link : null;
   const shown = offers(item, open);
   return (
     <li class={`b-row${item.undone && item.undone.how !== 'waiting_on_you' ? ' undone' : ''}`}>
       <div class="b-top">
         <div class="b-t">
-          {href ? <a class="b-title" href={href}>{item.title}</a> : <span class="b-title">{item.title}</span>}
+          {link ? <a class="b-title" href={link}>{item.title}</a> : <span class="b-title">{item.title}</span>}
           {cause && <div class="b-cause"><span aria-hidden="true">↳ </span>{cause}</div>}
           <Sub item={item} />
           {shown.some((o) => o.kind === 'reply' && !o.here) && <div class="meta b-elsewhere">Reply to her where she asked</div>}
         </div>
-        {shown.some((o) => o.kind !== 'reply' || o.here) && <div class="b-acts">{shown.map((o) => <Action key={o.kind} offer={o} act={act} onMethod={() => setMethoding(!methoding)} />)}</div>}
+        {shown.some((o) => o.kind !== 'reply' || o.here) && <div class="b-acts">{shown.map((o) => <Action key={o.kind} offer={o} act={act} onOpen={() => setOpened(opened === o.kind ? null : o.kind)} />)}</div>}
       </div>
-      {methoding && <MethodForm id={item.id} current={item.method ?? null} onDone={() => setMethoding(false)} />}
+      {opened === 'method' && <MethodForm id={item.id} current={item.method ?? null} onDone={() => setOpened(null)} />}
       {extra}
       {act.note && <p class={`b-note${act.alert ? ' alert' : ''}`} role={act.alert ? 'alert' : 'status'}>{act.note}</p>}
     </li>
