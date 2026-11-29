@@ -16,7 +16,7 @@ export function CameraFeed({ card }: { card: Card }) {
   const [drag, setDrag] = useState(0);
   const slot = useInterruptSlot();
   const title = shown?.feed.camera_title;
-  const why = shown ? causeLine(shown.feed.cause, shown.feed.at, (when) => when.toLocaleTimeString(locale(), { hour: hour(), minute: '2-digit' })) : null;
+  const why = shown ? causeLine(shown.feed.raised_by, shown.feed.raised_at, (when) => when.toLocaleTimeString(locale(), { hour: hour(), minute: '2-digit' })) : null;
   // one connection per feed shown (a phase change is not a new feed); a card moved to another slot is a new video element
   useEffect(() => (title && video.current ? card.open(video.current).close : undefined), [title, slot]);
   if (!shown) return null;
