@@ -27,6 +27,7 @@ from ashley.connections.connections import Connections
 from ashley.connections.settings_read import SettingsReader
 from ashley.home_assistant.cameras import NAME, HaCameras
 from ashley.home_assistant.homes import Homes
+from ashley.live import live as live_config
 from ashley.live.live import Live
 from ashley.live.screens import OpenScreen, ScreenFeed, Screens
 from ashley.main import create_app
@@ -180,6 +181,7 @@ def test_a_screen_reads_its_own_feed_with_what_its_browser_needs_and_never_the_c
     response = client.get("/api/kiosk/feed", params={"screen": TOKEN})
     got = ScreenFeedRead.model_validate(response.json()).feed
     assert got is not None and got.camera_title == "Porch" and got.remaining_s == 90 and got.data_channel == "dataSendChannel"
+    assert got.handback_s == live_config.load().handback_s
     assert [s.urls for s in got.ice_servers] == [["stun:stun.example.test:3478"]]
     assert "zq_porch" not in response.text
 

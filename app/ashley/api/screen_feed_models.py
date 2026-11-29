@@ -17,12 +17,14 @@ class FeedIceServer(BaseModel):
 
 class ScreenFeed(BaseModel):
     """The feed this screen shows: the camera's `camera_title`, the seconds it stays (`remaining_s`, after which the page
-    takes it down), and what the page's connection needs (`ice_servers`, and `data_channel`, the channel its offer
-    carries when it is not null). An empty `ice_servers` means the service gave none. `raised_by` is what raised it, the
-    detector's class or `asked` when she put it up, and `raised_at` when; both are null for a feed shown before they were kept."""
+    takes it down), the seconds more the kiosk's takeover stays after that before it hands the screen back (`handback_s`),
+    and what the page's connection needs (`ice_servers`, and `data_channel`, the channel its offer carries when it is
+    not null). An empty `ice_servers` means the service gave none. `raised_by` is what raised it, the detector's class or
+    `asked` when she put it up, and `raised_at` when; both are null for a feed shown before they were kept."""
 
     camera_title: str
     remaining_s: float
+    handback_s: float
     raised_by: str | None
     raised_at: datetime | None
     ice_servers: list[FeedIceServer]

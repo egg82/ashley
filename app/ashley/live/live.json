@@ -6,5 +6,6 @@
   "reconnect_max_s": 30,
   "pending_size": 1024,
   "present_s": 60,
-  "feed_s": 120
+  "feed_s": 120,
+  "handback_s": 6
 }
