@@ -52,6 +52,9 @@ class Memory(Wakes):
         return tuple(Scheduled(i, r, self.states.get(i, "scheduled")) for i, r in self.items.items()
                      if i not in self.cancelled and r.household_id == household_id and person_id in (r.person_id, r.made_by))
 
+    async def first_checks(self, household_id: int, wake_ids: tuple[int, ...]) -> dict[int, int]:
+        return {}
+
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:
         found = [s.id for s in await self.reminders(household_id, person_id)]
         if wake_id not in found:

@@ -23,7 +23,7 @@ _DUE = ("SELECT id, kind, household_id, event_id, event, who, what, at, person_i
 _REMINDER: LiteralString = (
     "SELECT id, household_id, person_id, made_by, brief, due_at, repeat, deposit_rule, CASE WHEN settled_at IS NULL THEN 'scheduled' "
     "WHEN delivery = 'sending' THEN 'sending' WHEN delivery = 'undelivered' THEN 'undelivered' ELSE 'failed' END, "
-    "route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, plan, method FROM wakes ")
+    "route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, plan, method, first_check FROM wakes ")
 _LISTED: LiteralString = (
     "kind = 'reminder' AND dismissed_at IS NULL AND (settled_at IS NULL OR delivery IN ('sending', 'undelivered') "
     "OR outcome IN ('failed', 'no_person'))")
@@ -35,20 +35,20 @@ _SETTLED: LiteralString = (
 _SETTLE_AND_NEXT = (
     "WITH s AS (UPDATE wakes SET " + _SETTLED + " WHERE id = %(id)s AND settled_at IS NULL "
     "RETURNING household_id, kind, person_id, made_by, brief, repeat, route, tools, taint, made_conversation_id, "
-    "made_turn_id, route_device_id, method), "
+    "made_turn_id, route_device_id, method, first_check), "
     "n AS (INSERT INTO wakes (household_id, kind, event_id, event, at, due_at, person_id, made_by, brief, repeat, "
-    "route, tools, taint, made_conversation_id, made_turn_id, route_device_id, method) "
+    "route, tools, taint, made_conversation_id, made_turn_id, route_device_id, method, first_check) "
     "SELECT household_id, 'reminder', 'reminder:' || gen_random_uuid(), 'reminder', %(next)s, %(next)s, person_id, "
     "made_by, brief, "
-    "repeat, route, tools, taint, made_conversation_id, made_turn_id, route_device_id, method FROM s WHERE kind = 'reminder' AND repeat IS NOT NULL RETURNING id) "
+    "repeat, route, tools, taint, made_conversation_id, made_turn_id, route_device_id, method, first_check FROM s WHERE kind = 'reminder' AND repeat IS NOT NULL RETURNING id) "
     "SELECT (SELECT count(*) FROM s), (SELECT count(*) FROM n)")
 _FOLLOW_UP = (
     "WITH p AS (SELECT * FROM wakes WHERE id = %(id)s AND household_id = %(household)s AND kind = 'reminder' "
     "AND outcome IS DISTINCT FROM 'cancelled' AND %(due)s <= ends_at) "
     "INSERT INTO wakes (household_id, kind, event_id, event, at, due_at, person_id, made_by, brief, route, tools, taint, "
-    "made_conversation_id, made_turn_id, route_device_id, ends_at, plan, follows) "
+    "made_conversation_id, made_turn_id, route_device_id, ends_at, plan, follows, first_check) "
     "SELECT household_id, 'reminder', 'reminder:' || gen_random_uuid(), 'reminder', %(due)s, %(due)s, person_id, "
-    "made_by, brief, route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, %(plan)s, id "
+    "made_by, brief, route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, %(plan)s, id, first_check "
     "FROM p ON CONFLICT (follows) WHERE follows IS NOT NULL DO UPDATE SET at = EXCLUDED.at, due_at = EXCLUDED.due_at, "
     "plan = EXCLUDED.plan WHERE wakes.settled_at IS NULL RETURNING id")
 """An errand occurrence's next check: stored once per occurrence, then moved while it has not fired."""
@@ -191,10 +191,11 @@ class PostgresWakes(Wakes):
         if reminder.plan is not None:
             raise ValueError("only an errand's next check carries a plan")
         made = await self._one(
-            "INSERT INTO wakes (household_id, kind, event_id, event, at, due_at, person_id, made_by, brief, repeat, "
-            "route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, method) VALUES (%s, "
-            "'reminder', 'reminder:' || gen_random_uuid(), 'reminder', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-            "%s, %s) RETURNING id",
+            "WITH n AS (SELECT nextval(pg_get_serial_sequence('wakes', 'id')) AS id) "
+            "INSERT INTO wakes (id, first_check, household_id, kind, event_id, event, at, due_at, person_id, made_by, brief, "
+            "repeat, route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, method) "
+            "OVERRIDING SYSTEM VALUE SELECT n.id, n.id, %s, 'reminder', 'reminder:' || gen_random_uuid(), 'reminder', %s, %s, %s, %s, %s, %s, %s, "
+            "%s, %s, %s, %s, %s, %s, %s FROM n RETURNING id",
             (reminder.household_id, reminder.due_at, reminder.due_at, reminder.person_id, reminder.made_by,
              reminder.brief, _repeat(reminder), reminder.route, _tools(reminder), reminder.taint,
              *_made_in(reminder), reminder.device_id, reminder.ends_at, reminder.method))
@@ -237,8 +238,13 @@ class PostgresWakes(Wakes):
         return tuple(Scheduled(int(r[0]), _reminder(*r[1:7], route=r[9], tools=r[10], taint=r[11], made_conversation=r[12],
                                                   made_turn=r[13], device_id=r[14], ends_at=r[15], plan=r[16],
                                                   method=r[17]), r[8],
-                               None if r[7] is None else rule_from_json(r[7]))
+                               None if r[7] is None else rule_from_json(r[7]), None if r[18] is None else int(r[18]))
                      for r in rows)
+
+    async def first_checks(self, household_id: int, wake_ids: tuple[int, ...]) -> dict[int, int]:
+        rows = await self._all("SELECT id, first_check FROM wakes WHERE household_id = %s AND kind = 'reminder' "
+                               "AND first_check IS NOT NULL AND id = ANY(%s)", (household_id, list(wake_ids)))
+        return {int(r[0]): int(r[1]) for r in rows}
 
     async def refire(self, wake_id: int, after_s: float) -> int:
         got = await self._one("UPDATE wakes SET fire_attempts = fire_attempts + 1, due_at = now() + make_interval("

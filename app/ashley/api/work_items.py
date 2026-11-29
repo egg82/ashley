@@ -40,7 +40,8 @@ def open_errand_item(s: Scheduled, zone: ZoneInfo) -> WorkItem | None:
     if r.ends_at is None:
         return None
     return WorkItem(kind="open_errand", id=s.id, title=r.brief, state=_CHECK_STATE[s.state],
-                    lane=_LANE[_CHECK_STATE[s.state]], at=r.due_at, until_local=r.ends_at.astimezone(zone).strftime(LOCAL_FORMAT))
+                    lane=_LANE[_CHECK_STATE[s.state]], at=r.due_at, until_local=r.ends_at.astimezone(zone).strftime(LOCAL_FORMAT),
+                    errand_id=s.first_check)
 
 
 def standing_errand_item(s: Scheduled) -> WorkItem | None:
@@ -48,7 +49,7 @@ def standing_errand_item(s: Scheduled) -> WorkItem | None:
     if r.method is None:
         return None
     return WorkItem(kind="standing_errand", id=s.id, title=r.brief, state=_CHECK_STATE[s.state],
-                    lane=_LANE[_CHECK_STATE[s.state]], at=r.due_at, repeats=True, method=r.method)
+                    lane=_LANE[_CHECK_STATE[s.state]], at=r.due_at, repeats=True, method=r.method, errand_id=s.first_check)
 
 
 def reminder_item(s: Scheduled) -> WorkItem | None:

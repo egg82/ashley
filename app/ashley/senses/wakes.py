@@ -81,7 +81,9 @@ class Reminder:
     `MAX_BRIEF` characters; people's data, never logged), None on an errand's first check and on every reminder.
     `method` makes it a **standing errand**, work she does each time its rule comes round and never finishes: the
     household's skill kind (`ashley.skills.skills.Skills`) whose document her turn follows, read when it fires. A
-    standing errand repeats and has no `ends_at`; None for every other reminder."""
+    standing errand repeats and has no `ends_at`; None for every other reminder. Every reminder occurrence has a
+    first check (`Scheduled.first_check`, `Wakes.first_checks`): the id of the occurrence its errand began with, its
+    own id for the first, kept by each check that follows it and by a standing errand's next round."""
 
     household_id: int
     person_id: int
@@ -106,12 +108,14 @@ class Scheduled:
     fire; `sending`, fired and not yet tried; `undelivered`, fired but not yet reached where its route says;
     `failed`, it could not fire. A delivered or cancelled reminder, or one they dismissed, is not listed. `deposit` is
     the rule of a reminder that waits on a deposit (`ashley.senses.deposits`), whose `reminder.due_at` is when it was
-    set."""
+    set. `first_check` is the id of the occurrence its errand began with, which stays the same across the errand's checks;
+    None for a row stored before it was kept."""
 
     id: int
     reminder: Reminder
     state: State = "scheduled"
     deposit: DepositRule | None = None
+    first_check: int | None = None
 
 
 @dataclass(frozen=True)
@@ -250,6 +254,11 @@ class Wakes(Service):
         delivered, or failed, and not dismissed (`Scheduled.state`), soonest due first. Raises WakesUnavailable."""
 
     @abstractmethod
+    async def first_checks(self, household_id: int, wake_ids: tuple[int, ...]) -> dict[int, int]:
+        """The first check of each of the household's reminder occurrences in `wake_ids`, settled or not, by occurrence;
+        an id that is not there (pruned, another household's, not a reminder) is left out. Raises WakesUnavailable."""
+
+    @abstractmethod
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:
         """Settle the unsettled reminder `wake_id` as `cancelled`, so it and the rest of its repeats never fire, when it
         is the household's and for `person_id` or made by them; False, changing nothing, otherwise. Raises
@@ -327,6 +336,9 @@ class NullWakes(Wakes):
         raise WakesUnavailable("wakes are not wired")
 
     async def reminders(self, household_id: int, person_id: int) -> tuple[Scheduled, ...]:
+        raise WakesUnavailable("wakes are not wired")
+
+    async def first_checks(self, household_id: int, wake_ids: tuple[int, ...]) -> dict[int, int]:
         raise WakesUnavailable("wakes are not wired")
 
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:

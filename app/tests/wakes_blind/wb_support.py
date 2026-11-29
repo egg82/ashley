@@ -76,6 +76,9 @@ class MemoryWakes(Wakes):
     async def reminders(self, household_id: int, person_id: int) -> tuple[Scheduled, ...]:
         return ()
 
+    async def first_checks(self, household_id: int, wake_ids: tuple[int, ...]) -> dict[int, int]:
+        return {}
+
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:
         return False
 

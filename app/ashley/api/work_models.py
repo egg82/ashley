@@ -71,7 +71,10 @@ class WorkItem(BaseModel):
     kind and for an action never undone. `repeats` is whether a `reminder` or `standing_errand` comes round again, which
     a method needs (`PATCH /api/reminders/{id}`); `method` is the slug of a `standing_errand`'s kind of work, null for any other kind.
     `kept_quiet` is the `kept_quiet` item's count and latest entries, null for any
-    other kind."""
+    other kind. `errand_id` is what an `open_errand` or `standing_errand` is across its checks (the id of its first
+    check, which an action's `cause` names for it); `id` stays the live check, which is what cancels it. One row is
+    listed per `errand_id`, standing in for its checks that are still listed. Null for any other kind and for a check
+    stored before it was kept."""
 
     kind: Literal["errand", "open_errand", "standing_errand", "reminder", "bench", "watch", "proposal", "action", "kept_quiet"]
     id: int
@@ -89,6 +92,7 @@ class WorkItem(BaseModel):
     kept_quiet: KeptQuiet | None = None
     repeats: bool = False
     method: str | None = None
+    errand_id: int | None = None
 
 
 class WorkResponse(BaseModel):
