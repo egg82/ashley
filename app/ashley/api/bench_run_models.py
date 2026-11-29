@@ -8,8 +8,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..runs.model import Artifact, Outcome, Output, Run
 from ..text import NoNul
+from ..workshop.circuit_report import readout_of
 from ..workshop.model_report import report_of
 from .bench_report_models import RunArtifact, RunReport, artifact_of, report_of_wire
+from .circuit_models import RunCircuit, circuit_of_wire
 
 
 class RunRequest(BaseModel):
@@ -30,7 +32,8 @@ class RunOutput(BaseModel):
     and `stderr` are cut to the sandbox's limit (`output_cut` says one was); `files` are the text files it left in its
     working directory, which the piece's next run starts with when it `ran`; `files_left_out` names the ones not kept.
     `artifacts` are the binary files a model run made and kept (empty for any other run), with download links; `report`
-    is the report a model script wrote, each check judged by the app, null when the run left none."""
+    is the report a model script wrote, each check judged by the app, null when the run left none; `circuit` is a circuit
+    run's readout with the app's verdict, null for any other run or one that left none."""
 
     run_outcome: Outcome
     exit_code: int | None
@@ -41,6 +44,7 @@ class RunOutput(BaseModel):
     files_left_out: list[str]
     artifacts: list[RunArtifact]
     report: RunReport | None
+    circuit: RunCircuit | None
 
 
 class PieceRun(BaseModel):
@@ -65,19 +69,22 @@ class RunApplied(BaseModel):
 
 
 def output_of(out: Output, household_id: int, artifacts: Sequence[Artifact], inputs: Mapping[str, str],
-              key: bytes) -> RunOutput:
-    """`out` of household `household_id`'s run as the wire shows it: its `artifacts` with links minted under `key`
-    (empty: no link), and its report judged against the `inputs` the run started with."""
-    found = report_of(out, inputs)
+              key: bytes, language: str) -> RunOutput:
+    """`out` of household `household_id`'s run in `language` as the wire shows it: its `artifacts` with links minted
+    under `key` (empty: no link), and its report judged against the `inputs` the run started with, or a circuit run's
+    readout."""
+    circuit = readout_of(out) if language == "circuit" else None
+    found = None if language == "circuit" else report_of(out, inputs)
     return RunOutput(run_outcome=out.outcome, exit_code=out.exit_code, stdout=out.stdout, stderr=out.stderr,
                      output_cut=out.cut, files=dict(out.files), files_left_out=list(out.skipped),
                      artifacts=[artifact_of(household_id, a, key) for a in artifacts],
-                     report=None if found is None else report_of_wire(found))
+                     report=None if found is None else report_of_wire(found),
+                     circuit=None if circuit is None else circuit_of_wire(circuit))
 
 
 def piece_run_of(run: Run, key: bytes = b"") -> PieceRun:
     """A stored run of a bench's piece as the wire shows it, its artifacts' links minted under `key`."""
     assert run.bench is not None
-    out = None if run.output is None else output_of(run.output, run.household_id, run.artifacts, run.files, key)
+    out = None if run.output is None else output_of(run.output, run.household_id, run.artifacts, run.files, key, run.language)
     return PieceRun(run_id=run.id, piece_version=run.bench.piece_version, started_at=run.started_at,
                     finished_at=run.finished_at, run_output=out)

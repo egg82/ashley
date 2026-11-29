@@ -3,15 +3,13 @@ read into a readout whose verdict the app computes from the counts. The readouts
 image (`deploy/circuit/test_ashley_circuit.py`'s circuits): a divider whose ground nothing drives, the ESP32 board, and
 the divider with SPICE values asked for."""
 
-import copy
 import json
 from pathlib import Path
 from typing import Any
 
 import pytest
 from ashley.runs.model import Outcome, Output
-
-pytestmark = pytest.mark.xfail(strict=True, reason="circuit readout not built yet")
+from ashley.workshop.circuit_report import CircuitReadout, readout_of
 
 CAPTURED = Path(__file__).parent / "circuit_readouts"
 
@@ -24,8 +22,7 @@ def ran(report: object, outcome: Outcome = "ran", exit_code: int | None = 0) -> 
     return Output(outcome, exit_code, "", "", files={"out/report.json": json.dumps(report)})
 
 
-def readout(report: object, **kw: Any) -> Any:
-    from ashley.workshop.circuit_report import readout_of
+def readout(report: object, **kw: Any) -> CircuitReadout | None:
     return readout_of(ran(report, **kw))
 
 
@@ -64,23 +61,25 @@ def test_totals_that_disagree_with_the_rules_are_no_readout() -> None:
     assert readout(report) is None
 
 
-@pytest.mark.parametrize("change", [
-    lambda r: r.pop("erc"),
-    lambda r: r.__setitem__("kind", "model"),
-    lambda r: r["bom"][0].__setitem__("quantity", "2"),
-    lambda r: r["erc"]["rules"][0].__setitem__("count", -1),
-    lambda r: r["connectivity"].__setitem__("nets", True),
+@pytest.mark.parametrize(("path", "value"), [
+    (("erc",), None),
+    (("kind",), "model"),
+    (("bom", 0, "quantity"), "2"),
+    (("erc", "rules", 0, "count"), -1),
+    (("connectivity", "nets"), True),
 ])
-def test_a_report_not_of_the_helpers_shape_is_none(change: Any) -> None:
-    report = copy.deepcopy(captured("divider_undriven.json"))
-    change(report)
+def test_a_report_not_of_the_helpers_shape_is_none(path: tuple[str | int, ...], value: object) -> None:
+    report = captured("divider_undriven.json")
+    target: Any = report
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
     assert readout(report) is None
 
 
 def test_a_non_finite_spice_value_is_no_readout() -> None:
     text = (CAPTURED / "divider_spice.json").read_text().replace('"out": 2.5', '"out": NaN')
     assert "NaN" in text
-    from ashley.workshop.circuit_report import readout_of
     assert readout_of(Output("ran", 0, "", "", files={"out/report.json": text})) is None
 
 
@@ -88,5 +87,4 @@ def test_only_a_run_that_ran_to_exit_zero_has_a_readout() -> None:
     report = captured("esp32_board.json")
     assert readout(report, exit_code=1) is None
     assert readout(report, outcome="timed_out", exit_code=None) is None
-    from ashley.workshop.circuit_report import readout_of
     assert readout_of(Output("ran", 0, "", "", files={})) is None

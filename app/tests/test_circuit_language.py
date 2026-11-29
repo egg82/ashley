@@ -19,8 +19,6 @@ from ashley.settings import Settings, from_env
 from ashley.workshop import rules
 from speech_support import no_whisper
 
-pytestmark = pytest.mark.xfail(strict=True, reason="circuit language not built yet")
-
 CIRCUIT = "registry.example/ashley-circuit@sha256:" + "e" * 64
 CAD = "registry.example/ashley-cad@sha256:" + "c" * 64
 SANDBOX = {"sandbox_token_file": "/token", "sandbox_ca_file": "/ca"}

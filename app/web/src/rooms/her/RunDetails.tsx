@@ -2,7 +2,7 @@
 // script, its input, what it printed and the files it left. Native <details>, so it opens from the keyboard.
 import type { ChatRun } from '../../api/types';
 
-const LANGUAGE: Record<ChatRun['language'], string> = { python: 'Python', build123d: 'build123d' };
+const LANGUAGE: Record<ChatRun['language'], string> = { python: 'Python', build123d: 'build123d', circuit: 'Circuit' };
 
 /** How the run ended, in the words the closed summary uses. */
 export function ending(run: ChatRun): string {

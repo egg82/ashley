@@ -110,6 +110,6 @@ def test_a_carried_run_names_its_language(db_url: str) -> None:
     run(scenario())
 
 
-def test_the_contract_names_both_languages_for_a_run_the_page_shows() -> None:
+def test_the_contract_names_every_language_for_a_run_the_page_shows() -> None:
     schemas = json.loads(OPENAPI.read_text())["components"]["schemas"]
-    assert schemas["ChatRun"]["properties"]["language"]["enum"] == ["python", "build123d"]
+    assert schemas["ChatRun"]["properties"]["language"]["enum"] == ["python", "build123d", "circuit"]

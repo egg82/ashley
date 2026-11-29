@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from ..runs.model import Language
+
 
 class ChatRunFile(BaseModel):
     """A text file a run left in its working directory."""
@@ -22,7 +24,7 @@ class ChatRun(BaseModel):
     limit. `made` are the text files it left, `skipped` the names of those left out."""
 
     id: int
-    language: Literal["python", "build123d"]
+    language: Language
     script: str
     stdin: str
     started_at: datetime

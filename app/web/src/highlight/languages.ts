@@ -20,7 +20,7 @@ export const GRAMMARS: Record<Language, Grammar> = {
 };
 
 const TAGS: Record<Language, readonly string[]> = {
-  python: ['python', 'py', 'python3', 'build123d'],
+  python: ['python', 'py', 'python3', 'build123d', 'circuit'],
   typescript: ['typescript', 'ts', 'tsx'],
   javascript: ['javascript', 'js', 'jsx', 'mjs', 'node'],
   yaml: ['yaml', 'yml'],

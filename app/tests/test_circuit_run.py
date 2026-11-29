@@ -7,7 +7,6 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-import pytest
 from bench_run_support import OK, Box, world
 from ashley import services
 from ashley.api.bench_run_models import piece_run_of
@@ -20,8 +19,6 @@ from ashley.workshop.run_piece import run_piece
 from ashley.workshop.workshop import Workshop
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from contract.conversations_support import household, person, run, scalar
-
-pytestmark = pytest.mark.xfail(strict=True, reason="circuit language not built yet")
 
 READOUTS = Path(__file__).parent / "circuit_readouts"
 UNDRIVEN = replace(OK, files={"out/report.json": (READOUTS / "divider_undriven.json").read_text(), "keep.txt": "1"})
@@ -51,7 +48,7 @@ def test_a_circuit_run_starts_without_the_last_readout_and_is_recorded_as_a_circ
             await run_piece(alana, bench.id, Run(By(alana.person_id), 1, 1, "circuit"))
             assert dict(box.jobs[1].files) == {"keep.txt": "1"}
             assert box.jobs[1].language == "circuit"
-            assert scalar(db_url, "SELECT count(*) FROM code_runs WHERE language = 'circuit'") == 2
+            assert (await services.get(Runs).last_on_bench(alana.household_id, bench.id))[1].language == "circuit"
 
     run(scenario())
 
