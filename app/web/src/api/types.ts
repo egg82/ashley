@@ -123,6 +123,7 @@ export type KioskGlance = components['schemas']['KioskGlance'];
 export type KioskControl = components['schemas']['KioskControl'];
 export type HouseGlance = components['schemas']['HouseGlance'];
 export type HouseAway = components['schemas']['HouseAway'];
+export type HouseFix = components['schemas']['HouseFix'];
 export type HouseAttention = components['schemas']['HouseAttention'];
 export type HousePrinter = components['schemas']['HousePrinter'];
 export type BroughtUp = components['schemas']['BroughtUp'];

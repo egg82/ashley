@@ -83,6 +83,7 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   if (path === '/api/house/glance') return json(glanceOf(q.get('att') ?? 'needs'));
   if (path === '/api/house/controls') return q.get('controls') === 'fail' ? json({ code: 'unavailable' }, 503) : json({ controls: CONTROLS });
   if (path === '/api/house/printers') return q.get('printers') === 'fail' ? json({ code: 'unavailable' }, 503) : json({ printers: PRINTERS });
+  if (path === '/api/house/attention/fix' && method === 'POST') return json({ done: true });
   if (path.startsWith('/api/house/controls/') && method === 'POST') return json({ done: !path.endsWith('all-off') });
   return json({ detail: 'not in the harness' }, 404);
 }

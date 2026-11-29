@@ -4,7 +4,7 @@
 // with it, and after every press.
 import { computed, signal } from '@preact/signals';
 import { ApiError } from '../api/client';
-import { getHouseControls, getHouseGlance, pressHouseControl } from '../api/house';
+import { fixHouseAttention, getHouseControls, getHouseGlance, pressHouseControl } from '../api/house';
 import type { HouseGlance, KioskControl } from '../api/types';
 import { pressWith } from '../components/parts/press';
 import type { AttentionSource, ControlState, ControlsSource, HomeSource } from '../components/parts/sources';
@@ -49,8 +49,20 @@ export const houseControls: ControlsSource = {
 /** The glance as read, for blocks the parts' sources do not cover. */
 export const houseGlance = computed(() => glance.value);
 export const houseHome: HomeSource = { home: computed(() => glance.value?.home), away: computed(() => glance.value?.away) };
+const fixStates = signal<Readonly<Record<string, ControlState>>>({});
+const fixing = pressWith({
+  states: fixStates,
+  run: (entity) => {
+    const fix = glance.value?.needs_attention.fixes?.find((f) => f.entity_id === entity);
+    return fix ? fixHouseAttention(fix) : Promise.resolve(false);
+  },
+  reread: readGlance,
+  handled: signedOut,
+});
 export const houseAttention: AttentionSource = {
   attention: computed(() => (glance.value === undefined ? undefined : glance.value?.needs_attention ?? null)),
+  fix: (f) => fixing(f.entity_id),
+  fixStates,
 };
 
 /** Reads the house now, then on the glance's timer while the page is visible and on each cue above; returns the stop. */

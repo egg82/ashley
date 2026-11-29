@@ -25,9 +25,12 @@ export const WORK: WorkItem[] = [
 ];
 
 const ATTENTION: Record<string, HouseAttention> = {
-  needs: { waiting_on_you: 3, printer_faults: null, house_unreadable: false },
-  zero: { waiting_on_you: 0, printer_faults: 0, house_unreadable: false },
-  unknown: { waiting_on_you: null, printer_faults: null, house_unreadable: null },
+  needs: { waiting_on_you: 3, printer_faults: null, house_unreadable: false, fixes: [
+    { entity_id: 'lock.back_door', name: 'Back door', problem: 'unlocked', action: 'lock.lock' },
+    { entity_id: 'cover.garage', name: 'Garage', problem: 'open', action: 'cover.close_cover' },
+  ] },
+  zero: { waiting_on_you: 0, printer_faults: 0, house_unreadable: false, fixes: [] },
+  unknown: { waiting_on_you: null, printer_faults: null, house_unreadable: null, fixes: null },
 };
 
 export function glanceOf(kind: string): HouseGlance {

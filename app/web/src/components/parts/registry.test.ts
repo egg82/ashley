@@ -117,13 +117,25 @@ function stubAttention(read: AttentionSource['attention']['value']): AttentionSo
 }
 
 test('needs attention shows an unread part as unknown beside its name, and zero as clear', () => {
-  const unread = textOf(parts.Attention({ source: stubAttention({ waiting_on_you: null, printer_faults: 0, house_unreadable: false }) }));
+  const unread = textOf(parts.Attention({ source: stubAttention({ waiting_on_you: null, printer_faults: 0, house_unreadable: false, fixes: [] }) }));
   assert.match(unread, /Waiting on you.*unknown/);
   assert.doesNotMatch(unread, /Nothing needs you/);
-  const clear = textOf(parts.Attention({ source: stubAttention({ waiting_on_you: 0, printer_faults: 0, house_unreadable: false }) }));
+  const clear = textOf(parts.Attention({ source: stubAttention({ waiting_on_you: 0, printer_faults: 0, house_unreadable: false, fixes: [] }) }));
   assert.match(clear, /Nothing needs you/);
   assert.doesNotMatch(clear, /unknown/);
   assert.match(textOf(parts.Attention({ source: stubAttention(undefined) })), /Reading/);
+});
+
+test('a row with a fix has its button only on a screen that can run it, and pressing runs that fix', () => {
+  const fix = { entity_id: 'lock.back', name: 'Back door', problem: 'unlocked', action: 'lock.lock' } as const;
+  const read = { waiting_on_you: 0, printer_faults: 0, house_unreadable: false, fixes: [fix] };
+  assert.doesNotMatch(textOf(parts.Attention({ source: stubAttention(read) })), /Lock/);
+  const ran: unknown[] = [];
+  const source = { ...stubAttention(read), fix: async (f: unknown) => { ran.push(f); } };
+  const shown = parts.Attention({ source });
+  assert.match(textOf(shown), /Back door is unlocked.*Lock/);
+  (find(shown, (n) => n.type === 'button')[0]?.props as { onClick: () => void }).onClick();
+  assert.deepEqual(ran, [fix]);
 });
 
 test('home hands the source\'s names to the list, which says unknown or nobody otherwise', () => {
