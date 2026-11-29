@@ -3,8 +3,8 @@ the circuit runs, which the older constraint refuses."""
 
 from alembic import op
 
-revision: str = "0153"
-down_revision: str | None = "0152"
+revision: str = "0155"
+down_revision: str | None = "0154"
 
 
 def upgrade() -> None:
