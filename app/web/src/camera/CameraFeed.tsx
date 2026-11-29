@@ -7,36 +7,46 @@ import type { Card } from './card';
 import { useInterruptSlot } from './slot';
 import { causeLine } from './cause';
 import { hour, locale } from '../household/format';
-import { swiped } from './swipe';
+import { flicked, swiped } from './swipe';
 
 export function CameraFeed({ card }: { card: Card }) {
   const shown = card.showing.value;
   const video = useRef<HTMLVideoElement>(null);
   const from = useRef<number | null>(null);
   const [drag, setDrag] = useState(0);
+  const [leaving, setLeaving] = useState(false);
   const slot = useInterruptSlot();
+  // a slot that says `top` is laid out over a list (the Pocket, a narrow Desk): the card goes up, not sideways
+  const top = slot?.getAttribute('data-interrupt') === 'top';
   const title = shown?.feed.camera_title;
   const why = shown ? causeLine(shown.feed.raised_by, shown.feed.raised_at, (when) => when.toLocaleTimeString(locale(), { hour: hour(), minute: '2-digit' })) : null;
   // one connection per feed shown (a phase change is not a new feed); a card moved to another slot is a new video element
   useEffect(() => (title && video.current ? card.open(video.current).close : undefined), [title, slot]);
   if (!shown) return null;
+  const away = (): void => {
+    if (top && document.documentElement.dataset.motion !== 'reduced') setLeaving(true);
+    else card.dismiss();
+  };
   const release = (): void => {
     from.current = null;
-    if (swiped(drag)) card.dismiss();
+    if (top ? flicked(drag) : swiped(drag)) away();
     setDrag(0);
   };
+  const dragged = top ? { transform: `translateY(${Math.min(drag, 0)}px)`, opacity: 1 - Math.min(-drag / 160, 0.6) }
+    : { transform: `translateX(${drag}px)`, opacity: 1 - Math.min(Math.abs(drag) / 300, 0.6) };
   const view = (
-    <aside class="cam-feed" role="region" aria-label={`Live camera: ${shown.feed.camera_title}`}
-      style={drag ? { transform: `translateX(${drag}px)`, opacity: 1 - Math.min(Math.abs(drag) / 300, 0.6) } : undefined}
-      onPointerDown={(e) => { from.current = e.clientX; }}
-      onPointerMove={(e) => { if (from.current !== null) setDrag(e.clientX - from.current); }}
+    <aside class={`cam-feed${leaving ? ' leaving' : ''}`} role="region" aria-label={`Live camera: ${shown.feed.camera_title}`}
+      style={drag && !leaving ? dragged : undefined}
+      onAnimationEnd={leaving ? card.dismiss : undefined}
+      onPointerDown={(e) => { from.current = top ? e.clientY : e.clientX; }}
+      onPointerMove={(e) => { if (from.current !== null) setDrag((top ? e.clientY : e.clientX) - from.current); }}
       onPointerUp={release} onPointerCancel={release}>
       <header class="cam-head">
         <span class="cam-title">
           {shown.feed.camera_title}
           {why && <span class="cam-why">{why}</span>}
         </span>
-        <button class="btn sm ghost" type="button" aria-label="Dismiss the camera" onClick={card.dismiss}>✕</button>
+        <button class="btn sm ghost" type="button" aria-label="Dismiss the camera" onClick={away}>✕</button>
       </header>
       <div class="cam-view" data-phase={shown.phase}>
         <video ref={video} muted playsInline autoPlay onPlaying={card.playing} />

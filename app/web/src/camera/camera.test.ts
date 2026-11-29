@@ -104,6 +104,11 @@ beforeEach(() => {
   Object.assign(video, { muted: false, srcObject: null, played: 0 });
 });
 
+test('a drag of 64 pixels or more up is a flick away, a lesser one or any drag down is not', () => {
+  assert.deepEqual([0, -63, 64, 400].map(lib.flicked), [false, false, false, false]);
+  assert.deepEqual([-64, -400].map(lib.flicked), [true, true]);
+});
+
 test('a drag of 96 pixels or more either way is a swipe away, a lesser one is not', () => {
   assert.deepEqual([0, 95, -95].map(lib.swiped), [false, false, false]);
   assert.deepEqual([96, -96, 400].map(lib.swiped), [true, true, true]);

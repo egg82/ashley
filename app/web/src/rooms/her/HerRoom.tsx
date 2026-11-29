@@ -84,6 +84,7 @@ export function HerRoom() {
           <span class={`her-word${her === 'unreachable' ? ' unreachable' : ''}`}>{herWord.value}</span>
           <Vis v="private" />
         </div>
+        {!wide && <div class="her-interrupt" data-interrupt="top" />}
         {phone ? <Pocket open={open} thread={pane} composer={composer} /> : (
           <>
             {!wide && <Folds open={open} />}
@@ -92,7 +93,10 @@ export function HerRoom() {
           </>
         )}
       </div>
-      {wide && <aside class="desk-col desk-house" aria-label="House"><House /></aside>}
+      {wide && <aside class="desk-col desk-house" aria-label="House">
+        <div class="desk-interrupt" data-interrupt />
+        <House />
+      </aside>}
     </div>
   );
 }
