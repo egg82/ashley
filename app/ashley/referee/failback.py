@@ -1,6 +1,7 @@
 """The fail-back singleton: after a failover, hand the primary back to the preferred site once it has streamed with no
-lag for the wait `failback_policy` sets (`docs/decisions.md`, "One Postgres, managed by Patroni"). It runs under the
-lease, so only on the active site, which is the one a fail-back moves the primary away from."""
+lag for the wait `failback_policy` sets (`docs/decisions.md`, "One Postgres across both sites, run by the Postgres
+operator"). It runs under the lease, so only on the active site, which is the one a fail-back moves the primary away
+from."""
 
 import asyncio
 import logging

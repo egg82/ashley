@@ -22,7 +22,7 @@ mention of `decisions.md`: the title is an entry below, or a `###` heading or bo
 - [Active/standby with one writer, not active/active](decisions/two-sites.md): every pod in both clusters serves requests; there is exactly one writable database and one site running singletons.
 - [Work in flight survives its pod](decisions/two-sites.md): a rollout, a failover or a move between sites carries on whatever she was in the middle of, and nobody notices.
 - [Failover is automatic, refereed by a 3-site etcd](decisions/two-sites.md): no MR, kubectl or other human step at failover time; a third site's vote breaks the tie.
-- [One Postgres, managed by Patroni, with the house's site preferred](decisions/two-sites.md): Patroni on each cluster elects the primary through the same etcd; asynchronous streaming replication between sites.
+- [One Postgres across both sites, run by the Postgres operator](decisions/two-sites.md): the operator's multisite mode has the sites compete for one leader key in the shared etcd; asynchronous streaming between sites, nothing moves the primary back, pgBackRest backs up to both sites' NAS.
 - [Singletons hold an etcd lease](decisions/two-sites.md): a singleton runs only while its process holds a lease in the same etcd.
 
 ## Channels and conversations
