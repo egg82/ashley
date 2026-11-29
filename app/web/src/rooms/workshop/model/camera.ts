@@ -129,5 +129,15 @@ export function onScreen(cam: Cam, v: View, box: Box, edge = 40): boolean {
 
 /** The CSS transform that draws the bench through `cam`, for an element whose origin is its top-left. */
 export function worldTransform(cam: Cam, v: View): string {
-  return `translate(${v.w / 2 - cam.x * cam.z}px, ${v.h / 2 - cam.y * cam.z}px) scale(${cam.z})`;
+  return `${panTransform(cam, v)} ${zoomTransform(cam)}`;
+}
+
+/** The translate half of `worldTransform`, for the layer a pan moves: nothing in it is drawn at the zoom. */
+export function panTransform(cam: Cam, v: View): string {
+  return `translate(${v.w / 2 - cam.x * cam.z}px, ${v.h / 2 - cam.y * cam.z}px)`;
+}
+
+/** The scale half of `worldTransform`, for the element inside that layer. */
+export function zoomTransform(cam: Cam): string {
+  return `scale(${cam.z})`;
 }
