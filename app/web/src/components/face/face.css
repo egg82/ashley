@@ -1,0 +1,14 @@
+/* Her face fills its box. It grows in from the bottom (her mark sits there) and shrinks back; under reduced motion it
+   only fades. The lengths come from face.json through the element's custom properties. */
+.face { position: relative; width: 100%; height: 100%; }
+.face-mark { position: absolute; inset: 0; display: grid; place-items: center; }
+.face-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  transform-origin: 50% 100%; transform: scale(.25); opacity: 0;
+  transition: transform var(--face-shrink) ease-in, opacity var(--face-shrink) ease-in;
+}
+.face-canvas[data-shown] {
+  transform: none; opacity: 1;
+  transition: transform var(--face-grow) ease-out, opacity var(--face-grow) ease-out;
+}
+.face-canvas[data-reduced], .face-canvas[data-reduced][data-shown] { transform: none; transition: opacity var(--face-fade) linear; }
