@@ -51,3 +51,13 @@ test('the camera does not go back when the person moved it meanwhile', () => {
 test('with no glide taken there is nothing to go back to', () => {
   assert.equal(glideBack(cam, null), null);
 });
+
+test('on a phone a piece under the top card glides down, if it still clears the voice bar', () => {
+  const phone: View = { w: 390, h: 700 };
+  const s = slotRect(phone);
+  const box = { x: 20 - phone.w / 2, y: s.y + 20 - phone.h / 2, w: 300, h: 120 };
+  const to = clearOfSlot(cam, phone, box)!;
+  assert.ok(to.y < cam.y, 'the camera moves up so the piece goes down');
+  assert.ok((box.y - to.y) + phone.h / 2 >= s.y + s.h);
+  assert.equal(clearOfSlot(cam, phone, { ...box, h: 400 }), null);
+});

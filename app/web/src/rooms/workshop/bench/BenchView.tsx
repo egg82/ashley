@@ -7,8 +7,8 @@ import { loadRules, rules } from '../model/benches';
 import { enterTalk, leaveTalk } from '../model/talk';
 import { clearMarks } from '../pieces/marks';
 import { BenchCanvas } from '../canvas/BenchCanvas';
-import { INTERRUPT } from '../canvas/inset';
-import { useOccupied } from '../canvas/useOccupied';
+import { slotStyle } from '../canvas/inset';
+import { useOccupied, useWidth } from '../canvas/useOccupied';
 import type { Locate } from '../canvas/drop';
 import { DropFiles } from './Upload';
 import { whyNot } from '../pieces/why';
@@ -62,6 +62,7 @@ export function BenchView({ id }: { id: number }) {
   const plate = useRef<HTMLDivElement>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const interrupt = useOccupied(slot);
+  const floorW = useWidth(slot?.parentElement ?? null);
   useLayoutEffect(() => growFromCard(plate.current, id), [id]);
   const bench = detail.value?.bench.id === id ? detail.value : null;
   const said = notice.value;
@@ -80,7 +81,7 @@ export function BenchView({ id }: { id: number }) {
             <StageLog bench={bench} />
             <Away bench={bench} />
             <div class="wb-interrupt" data-interrupt ref={setSlot}
-              style={{ right: `${INTERRUPT.right}px`, bottom: `${INTERRUPT.bottom}px`, width: `min(${INTERRUPT.w}px, calc(100% - ${2 * INTERRUPT.right}px))` }} />
+              style={slotStyle(floorW)} />
           </div>
         </>
       )}

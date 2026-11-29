@@ -2,7 +2,7 @@
 // glides clear once, and glides back when the card goes unless the person moved the camera meanwhile. Pure.
 import type { Cam, View } from '../model/camera';
 import type { Box } from '../model/mindmap';
-import { INTERRUPT, slotRect, TOOLBAR_H, type Rect } from './inset.ts';
+import { CANVAS_INSET, INTERRUPT, PHONE_W, slotRect, TOOLBAR_H, type Rect } from './inset.ts';
 
 export interface Glide {
   from: Cam;
@@ -17,11 +17,15 @@ const drawn = (cam: Cam, view: View, b: Box): Rect => ({
 });
 
 /** The camera that moves `box` (the focused piece's drawn rect) clear of the slot by the shorter of left or up that
- *  keeps it on screen, or null when it is already clear or neither way keeps it on screen. */
+ *  keeps it on screen (on a phone, where the slot is along the top, down), or null when it is already clear or neither way keeps it on screen. */
 export function clearOfSlot(cam: Cam, view: View, box: Box): Cam | null {
   const p = drawn(cam, view, box);
   const s = slotRect(view);
   if (p.x >= s.x + s.w || p.x + p.w <= s.x || p.y >= s.y + s.h || p.y + p.h <= s.y) return null;
+  if (view.w < PHONE_W) {
+    const down = s.y + s.h + INTERRUPT.gap - p.y;
+    return p.y + p.h + down <= view.h - CANVAS_INSET.bottom ? { ...cam, y: cam.y - down / cam.z } : null;
+  }
   const left = p.x + p.w - s.x + INTERRUPT.gap;
   const up = p.y + p.h - s.y + INTERRUPT.gap;
   const ways = [
