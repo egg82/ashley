@@ -2,6 +2,8 @@
 tag, so CI builds the image again instead of reusing the old one."""
 from pathlib import Path
 
+import pytest
+
 from tools import ci_image_hash
 
 
@@ -25,6 +27,19 @@ def test_a_changed_helper_changes_the_cad_hash(tmp_path: Path) -> None:
     assert ci_image_hash.cad_hash(copies) == ci_image_hash.cad_hash()
     copies[1].write_text(copies[1].read_text() + "\n")
     assert ci_image_hash.cad_hash(copies) != ci_image_hash.cad_hash()
+
+
+@pytest.mark.xfail(strict=True, reason="no circuit image yet")
+def test_a_changed_helper_changes_the_circuit_hash(tmp_path: Path) -> None:
+    names = [f.name for f in ci_image_hash.CIRCUIT_FILES]
+    assert names == ["Containerfile", "ashley_circuit.py"]
+    assert "ashley_circuit.py" in ci_image_hash.CIRCUIT_FILES[0].read_text(), "a helper the image does not copy"
+    copies = tuple(tmp_path / name for name in names)
+    for src, dst in zip(ci_image_hash.CIRCUIT_FILES, copies):
+        dst.write_bytes(src.read_bytes())
+    assert ci_image_hash.circuit_hash(copies) == ci_image_hash.circuit_hash()
+    copies[1].write_text(copies[1].read_text() + "\n")
+    assert ci_image_hash.circuit_hash(copies) != ci_image_hash.circuit_hash()
 
 
 def test_the_media_image_pins_the_wyoming_version_the_app_does() -> None:
