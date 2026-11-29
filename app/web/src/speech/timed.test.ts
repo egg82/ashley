@@ -92,13 +92,27 @@ test('a browser with no MediaSource plays the plain route at once, with no spans
   assert.deepEqual(timed.spans, []);
 });
 
-test('a media type the browser cannot buffer plays the plain route', async () => {
+test('a browser that cannot buffer mpeg fetches the plain route only, once', async () => {
   FakeMedia.supported = false;
   serve(ndjson([media, audio(1)]));
   const { srcs, attach } = attacher();
   playTimed('/chat/1', attach);
   await settle();
   assert.deepEqual(srcs, ['/chat/1']);
+  assert.deepEqual(asked, [], 'the timed route is never fetched, so nothing is synthesised for it');
+});
+
+test('a media type that turns out unbufferable plays a blob of what arrived, with no second fetch', async () => {
+  serve(ndjson([{ type: 'media', media_type: 'audio/wav' }, audio(1, 2), span(0, 0), audio(3)]));
+  const blobs: Blob[] = [];
+  (g.URL as { createObjectURL: (b: Blob) => string }).createObjectURL = (b) => (blobs.push(b), 'blob:whole');
+  const { srcs, attach } = attacher();
+  playTimed('/chat/1', attach);
+  await settle();
+  assert.deepEqual(srcs, ['blob:whole']);
+  assert.equal(asked.length, 1);
+  assert.equal(blobs[0]!.type, 'audio/wav');
+  assert.deepEqual([...new Uint8Array(await blobs[0]!.arrayBuffer())], [1, 2, 3]);
 });
 
 test('a route that fails, or answers with no timings, plays the plain route', async () => {

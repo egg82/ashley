@@ -9,6 +9,9 @@ export interface Timed {
   cancel(): void;
 }
 
+/** What the speakers send when they send timings (`audio/mpeg`; a `pcm` stream is `audio/wav`, which can't be buffered). */
+const SPEECH_TYPE = 'audio/mpeg';
+
 function bytes(base64: string): Uint8Array<ArrayBuffer> {
   const raw = atob(base64);
   const out = new Uint8Array(raw.length);
@@ -58,15 +61,25 @@ function withTimings(url: string): string {
   return `${url}${url.includes('?') ? '&' : '?'}timings=1`;
 }
 
-/** Whether the timed route was taken: false when it answered without timings or with a media type the browser can't buffer. */
+/** Whether the timed route's audio was handed to the element: false when it failed or sent no `media` line first. */
 async function stream(url: string, attach: (src: string) => void, timed: Timed, signal: AbortSignal): Promise<boolean> {
   const response = await fetch(withTimings(url), { signal });
   if (!response.ok || response.body === null) return false;
   const reader = lines(response.body);
   const head = (await reader.next()).value;
-  if (head?.type !== 'media' || !MediaSource.isTypeSupported(head.media_type)) {
+  if (head?.type !== 'media') {
     void reader.return(undefined);
     return false;
+  }
+  if (!MediaSource.isTypeSupported(head.media_type)) {
+    // Already synthesised and paid for: play what arrived, whole, rather than fetch it again.
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    for await (const line of reader) if (line.type === 'audio') chunks.push(bytes(line.audio_base64));
+    if (signal.aborted) return true;
+    const blobUrl = URL.createObjectURL(new Blob(chunks, { type: head.media_type }));
+    signal.addEventListener('abort', () => URL.revokeObjectURL(blobUrl));
+    attach(blobUrl);
+    return true;
   }
   const media = new MediaSource();
   const objectUrl = URL.createObjectURL(media);
@@ -91,13 +104,14 @@ async function stream(url: string, attach: (src: string) => void, timed: Timed, 
   return true;
 }
 
-/** Starts the voice at `url`: `attach` is called once with what the element should play, which is a `MediaSource`
- * fed from the timed route, or `url` itself when the browser can't take that. The returned spans fill in as the audio
+/** Starts the voice at `url`: `attach` is called once with what the element should play: a `MediaSource` fed from the
+ * timed route, a blob of the audio when the type turns out not to be bufferable, or `url` itself when the browser can't
+ * take mpeg (decided before any fetch, so no line is synthesised twice). The returned spans fill in as the audio
  * arrives and stay empty for the plain route, whose pacing is even. */
 export function playTimed(url: string, attach: (src: string) => void): Timed {
   const control = new AbortController();
   const timed: Timed = { spans: [], cancel: () => control.abort() };
-  if (typeof MediaSource === 'undefined') {
+  if (typeof MediaSource === 'undefined' || !MediaSource.isTypeSupported(SPEECH_TYPE)) {
     attach(url);
     return timed;
   }
