@@ -27,7 +27,7 @@ from fastapi.testclient import TestClient
 
 PUBLIC = "https://ashley.test"
 READABLE = ("id", "household_id", "name", "place", "audience", "medium", "kind", "remembers", "revoked_at",
-            "esphome_host", "discord_guild_id", "house", "capabilities")
+            "esphome_host", "discord_guild_id", "house", "capabilities", "created_at")
 
 
 def device(url: str, household_id: int, name: str, extra: str = "", values: str = "") -> int:
