@@ -1,0 +1,100 @@
+{
+  "kind": "circuit",
+  "name": "board",
+  "tools": {
+    "kicad": "10.0.8",
+    "skidl": "3.0.0",
+    "ngspice": "44.2"
+  },
+  "erc": {
+    "errors": 0,
+    "warnings": 0,
+    "rules": [],
+    "ignored": [
+      "footprint_filter",
+      "four_way_junction",
+      "lib_symbol_mismatch",
+      "simulation_model_issue",
+      "single_global_label"
+    ]
+  },
+  "connectivity": {
+    "nets": 4,
+    "only_in_script": 0,
+    "only_in_schematic": 0
+  },
+  "bom": [
+    {
+      "references": [
+        "C1"
+      ],
+      "value": "10u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "part": "Device:C",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "C2"
+      ],
+      "value": "22u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "part": "Device:C",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "C3"
+      ],
+      "value": "100n",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "part": "Device:C",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "C4"
+      ],
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "part": "Device:C",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "R1"
+      ],
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "part": "Device:R",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "U1"
+      ],
+      "value": "AMS1117-3.3",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "part": "Regulator_Linear:AMS1117-3.3",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "U2"
+      ],
+      "value": "ESP32-WROOM-32E",
+      "footprint": "RF_Module:ESP32-WROOM-32",
+      "part": "RF_Module:ESP32-WROOM-32E",
+      "quantity": 1
+    }
+  ],
+  "spice": null,
+  "files": {
+    "schematic": "out/board.kicad_sch",
+    "project": "out/board.kicad_pro",
+    "netlist": "out/board.net",
+    "svg": [
+      "out/board.svg"
+    ]
+  }
+}
