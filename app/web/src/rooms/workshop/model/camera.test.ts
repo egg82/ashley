@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CANVAS_INSET } from '../canvas/inset.ts';
-import { framing, lookAt, onScreen, openingZoom, panBy, tallFraming, toBench, visibleBox, panTransform, worldTransform, zoomTransform, Z_MAX, zoomAt, type Cam } from './camera.ts';
+import { framing, lookAt, onScreen, openingFit, openingZoom, revealed, panBy, tallFraming, toBench, visibleBox, panTransform, worldTransform, zoomTransform, Z_MAX, zoomAt, type Cam } from './camera.ts';
 
 const V = { w: 1200, h: 700 };
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} vs ${b}`);
@@ -107,4 +107,58 @@ test('when no set of neighbours fits, a piece below the goal is still kept whole
     assert.ok(top >= CANVAS_INSET.top, `top ${top} in ${v.w} wide`);
     assert.ok(top + piece.h * z <= v.h - CANVAS_INSET.bottom, `bottom ${top + piece.h * z} in ${v.w} wide`);
   }
+});
+
+const IN = { top: 58, right: 24, bottom: 78, left: 24 };
+const GOAL = { x: -160, y: -48, w: 320, h: 96 };
+
+test('a bench opens on the whole of it when it fits at or above the floor, capped at the opening zoom', () => {
+  const v = { w: 1440, h: 900 };
+  const small = [GOAL, { x: 300, y: -100, w: 300, h: 200 }];
+  const cam = openingFit(small, v, 0.4, IN)!;
+  assert.equal(cam.z, openingZoom(v), 'a small bench opens no closer than the opening zoom');
+  const wide = [GOAL, { x: -1000, y: -300, w: 300, h: 200 }, { x: 700, y: 200, w: 300, h: 200 }];
+  const far = openingFit(wide, v, 0.4, IN)!;
+  assert.ok(far.z < 1 && far.z >= 0.4, `zoom ${far.z}`);
+  const box = visibleBox(far, v, IN);
+  assert.ok(box.x <= -1000 && box.x + box.w >= 1000 && box.y <= -300 && box.y + box.h >= 400, 'every box is inside what the inset leaves');
+});
+
+test('a bench that does not fit at the floor has no whole-bench opening', () => {
+  const v = { w: 1440, h: 900 };
+  const huge = [GOAL, { x: -2000, y: -1000, w: 300, h: 200 }, { x: 1700, y: 800, w: 300, h: 200 }];
+  assert.equal(openingFit(huge, v, 0.4, IN), null);
+});
+
+const BOX = { x: 500, y: 0, w: 300, h: 200 };
+
+test('a click keeps the zoom whatever it is, below 1 too', () => {
+  for (const z of [0.4, 0.7, 1, 1.8]) {
+    const cam = revealed({ x: 0, y: 0, z }, V, [[BOX]], BOX, IN);
+    assert.equal(cam.z, z);
+  }
+});
+
+test('a click on a piece already wholly on screen does not move the camera', () => {
+  const cam: Cam = { x: 600, y: 100, z: 0.6 };
+  assert.deepEqual(revealed(cam, V, [[BOX]], BOX, IN), cam);
+});
+
+test('a click on a piece off screen pans just far enough to bring it inside the inset', () => {
+  const cam: Cam = { x: 0, y: 0, z: 0.8 };
+  const next = revealed(cam, V, [[BOX]], BOX, IN);
+  const seen = visibleBox(next, V, IN);
+  assert.ok(seen.x <= BOX.x && seen.x + seen.w >= BOX.x + BOX.w && seen.y <= BOX.y && seen.y + seen.h >= BOX.y + BOX.h);
+  assert.equal(next.y, cam.y, 'it did not pan the axis that was already fine');
+  const edge = (BOX.x + BOX.w - next.x) * next.z + V.w / 2;
+  assert.ok(Math.abs(edge - (V.w - IN.right)) < 1e-6, 'the piece ends flush with the inset, not centred');
+});
+
+test('a click on a piece off screen brings its neighbours too when they fit at that zoom', () => {
+  const cam: Cam = { x: 0, y: 0, z: 0.8 };
+  const next = revealed(cam, V, [[BOX, { x: 850, y: 0, w: 300, h: 200 }], [BOX]], BOX, IN);
+  const seen = visibleBox(next, V, IN);
+  assert.ok(seen.x + seen.w >= 1150, 'the neighbour is inside');
+  const alone = revealed(cam, V, [[BOX, { x: 3000, y: 0, w: 300, h: 200 }], [BOX]], BOX, IN);
+  assert.ok(visibleBox(alone, V, IN).x + visibleBox(alone, V, IN).w >= BOX.x + BOX.w, 'neighbours too far to fit are left out');
 });

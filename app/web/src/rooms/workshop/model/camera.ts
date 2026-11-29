@@ -96,6 +96,27 @@ export function tallFraming(boxes: readonly Box[], width: number, minH: number, 
   return { view, cam: framing(boxes, view, z, z, inset) };
 }
 
+/** The camera a bench opens at when all of `boxes` fit inside `inset` at `zFloor` or closer (and no closer than
+ *  `openingZoom`); null when they do not, and the opening frames a piece instead. */
+export function openingFit(boxes: readonly Box[], v: View, zFloor: number, inset: Inset = AROUND): Cam | null {
+  const cam = framing(boxes, v, 0, openingZoom(v), inset);
+  return cam.z >= zFloor - 1e-9 ? cam : null;
+}
+
+/** The camera that brings the focus `must` inside `inset` after a person's click, at the zoom it already has: unmoved
+ *  when `must` is wholly inside, else panned as little as it takes to show the first of `wants` that fits at that zoom
+ *  (the focus with its neighbours), or `must` alone. */
+export function revealed(cam: Cam, v: View, wants: readonly (readonly Box[])[], must: Box, inset: Inset = AROUND): Cam {
+  const seen = visibleBox(cam, v, inset);
+  const inside = (b: Box) => b.x >= seen.x && b.y >= seen.y && b.x + b.w <= seen.x + seen.w && b.y + b.h <= seen.y + seen.h;
+  if (inside(must)) return cam;
+  const boxes = wants.map(extent).filter((e): e is Box => e !== null);
+  const fits = (e: Box) => e.w <= seen.w && e.h <= seen.h;
+  const target = boxes.find(fits) ?? must;
+  const shift = (lo: number, size: number, from: number, room: number) => (size > room || lo < from ? lo - from : Math.max(0, lo + size - (from + room)));
+  return { ...cam, x: cam.x + shift(target.x, target.w, seen.x, seen.w), y: cam.y + shift(target.y, target.h, seen.y, seen.h) };
+}
+
 /** The camera at zoom `z` centring, inside `inset`, the first of `wants` that fits there: a focus change flies to the
  *  focus with its neighbours (and the goal, when the bench opens). When none fits, it keeps `must` (the focus) inside
  *  and leans as far toward the last of `wants` as that allows. */
