@@ -3,12 +3,13 @@ answer is NDJSON of a `media` line, then `audio` lines each followed by the `spa
 mapped back onto the text the page holds; without it the response is the plain audio, byte for byte."""
 
 import base64
+import copy
 import json
 from collections.abc import Generator
 from typing import Any
 
 import pytest
-from ashley import services
+from ashley import logs, services
 from ashley.channels.lexicon import Lexicon
 from ashley.channels.lexicons import Lexicons, NullLexicons
 from ashley.channels.voice.clips import Clip, Clips
@@ -19,6 +20,7 @@ from ashley.api import voice_clips
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from test_speech_elevenlabs_timings import LINES, pieces, wire
+from contract.conversations_support import events
 from test_voice_clips import OneClip
 from test_voice_turns_routes import ALANA, CHAT, KIOSK, Voices, app, unwired as unwired
 from voice_support import FakeSpeech
@@ -38,6 +40,7 @@ class Spoken(FakeSpeech):
     """Answers the captured response through the real `Timed` when asked for timings, and the same audio plain."""
 
     asked: list[bool]
+    lines: list[dict[str, Any]] = LINES
 
     async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
                     timings: bool = False) -> Speech:
@@ -45,7 +48,7 @@ class Spoken(FakeSpeech):
         self.asked.append(timings)
         if not timings:
             return await super().speak(task, text, conversation_id=conversation_id)
-        timed = Timed(pieces(wire(LINES), 1000))
+        timed = Timed(pieces(wire(self.lines), 1000))
         return Speech("audio/mpeg", timed.audio(), "fake", "fake-tts", timed.alignment)
 
 
@@ -147,3 +150,54 @@ def test_a_clip_without_timings_stays_plain(speech: Spoken) -> None:
     assert got.content == AUDIO and speech.asked == [False]
     services.unregister(Inference)
     services.unregister(Clips)
+
+
+ALTERED = copy.deepcopy(LINES)
+ALTERED[2]["alignment"]["characters"][9] = "q"
+MISMATCH = pytest.mark.xfail(strict=True, reason="the routes do not check the provider's characters yet")
+
+
+@MISMATCH
+def test_characters_that_differ_from_the_text_sent_end_the_spans_and_log_the_index(
+        speech: Spoken, said: Said, capsys: pytest.CaptureFixture[str]) -> None:
+    logs.setup()
+    capsys.readouterr()
+    speech.lines = ALTERED
+    got = client(speech, said).get("/api/chat/turns/5/voice", params={"timings": "1"})
+    lines = lines_of(got.content)
+    assert [line["type"] for line in lines] == ["media", "audio", "spans", "audio", "audio", "audio", "audio", "audio"]
+    assert len(lines[2]["spans"]) == 17 and b"".join(
+        base64.b64decode(line["audio_base64"]) for line in lines if line["type"] == "audio") == AUDIO
+    out = capsys.readouterr().out
+    [mismatch] = events(out, "voice.timings.mismatch")
+    assert (mismatch["turn"], mismatch["index"]) == ("5", "26")
+    assert "kettle" not in out and "porch" not in out
+
+
+def clipped(speech: Spoken, clip: Clip) -> Any:
+    services.register(Inference, speech)
+    services.register(Clips, OneClip(clip))
+    services.register(Lexicons, Lamp())
+    made = FastAPI()
+    made.include_router(voice_clips.router)
+    got = TestClient(made).get("/api/voice/clips/tok-en_1", params={"timings": "1"})
+    services.unregister(Inference)
+    services.unregister(Clips)
+    services.unregister(Lexicons)
+    return got
+
+
+@MISMATCH
+def test_a_clip_a_screen_shows_maps_its_spans_onto_the_line_the_page_holds(speech: Spoken) -> None:
+    got = clipped(speech, Clip(7, 3, SAID, 0, PAGE, household_id=ALANA.household_id))
+    assert speech.spoken == [SAID] and speech.asked == [True]
+    spans = [s for line in lines_of(got.content) if line["type"] == "spans" for s in line["spans"]]
+    assert (spans[26]["start"], spans[30]["end"]) == (26, 30) and spans[-1]["end"] == len(PAGE)
+
+
+@MISMATCH
+def test_a_clip_whose_line_no_longer_respells_to_its_body_sends_no_spans(speech: Spoken) -> None:
+    got = clipped(speech, Clip(7, 3, SAID, 0, "The kettle is on, and the lantern light is off.",
+                               household_id=ALANA.household_id))
+    assert [line["type"] for line in lines_of(got.content)] == ["media", "audio", "audio"]
+    assert speech.asked == [False]
