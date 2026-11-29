@@ -132,7 +132,7 @@ def test_her_tools_set_the_kind_of_work_load_its_skill_edit_and_roll_it_back(db_
             before = (await hers.catalogue()).instructions or ""
             assert "Method for" not in before
             set_ = await hers.call(ToolCall("w", "bench_work", {"work": "code"}))
-            assert not set_.is_error and (await shop.read(alana, bench.id)).bench.work == "code"
+            assert not set_.is_error and (await shop.read(alana, bench.id)).bench.work == ("code",)
             assert json.loads(set_.content)["method"] == {"version": 0, "text": SEED.body}
             loaded = (await hers.catalogue()).instructions or ""
             assert "skill code, version 0" in loaded and SEED.body in loaded
@@ -147,7 +147,7 @@ def test_her_tools_set_the_kind_of_work_load_its_skill_edit_and_roll_it_back(db_
             read = json.loads((await hers.call(ToolCall("d", "skill_read", {}))).content)
             assert (read["version"], read["edits"]) == (2, 2) and [c["version"] for c in read["changelog"]] == [2, 1]
             cleared = await hers.call(ToolCall("n", "bench_work", {"work": "none"}))
-            assert not cleared.is_error and (await shop.read(alana, bench.id)).bench.work is None
+            assert not cleared.is_error and (await shop.read(alana, bench.id)).bench.work == ()
         finally:
             await database.close()
 
@@ -195,8 +195,8 @@ def test_she_starts_a_kind_of_work_on_a_bench_with_a_label_and_writes_its_first_
             bare = await hers.call(ToolCall("w", "bench_work", {"work": "electronics"}))
             assert bare.is_error and bare.content.startswith("bad_arguments:")
             made = await hers.call(ToolCall("w", "bench_work", {"work": "electronics", "label": "Electronics"}))
-            assert not made.is_error and json.loads(made.content) == {"work": "electronics"}
-            assert (await shop.read(alana, bench.id)).bench.work == "electronics"
+            assert not made.is_error and json.loads(made.content) == {"work": ["electronics"]}
+            assert (await shop.read(alana, bench.id)).bench.work == ("electronics",)
             assert "electronics (Electronics)" in ((await hers.catalogue()).instructions or "")
             wrote = await hers.call(ToolCall("e", "skill_edit", {"body": "Check polarity first.", "base_version": 0,
                                                                   "what": "first", "why": "new kind"}))

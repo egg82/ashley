@@ -15,20 +15,20 @@ from test_workshop_routes import signed_in as signed_in
 def test_a_bench_takes_a_kind_of_work_and_gives_it_up(signed_in: As, wired: Fakes) -> None:
     alana = signed_in(ALANA)
     bench = opened(alana)
-    assert bench.work is None
+    assert bench.work == []
     seeded = {("3d", "3D"), ("code", "Code"), ("engineering", "Engineering"), ("research", "Research"), ("writing", "Writing")}
     first = WorkshopKinds.model_validate(alana.get("/api/workshop/kinds").json())
     assert {(k.name, k.label) for k in first.work_kinds} == seeded
-    assert alana.put(f"/api/benches/{bench.id}/work", json={"work": "knitting"}).status_code == 422
-    set_ = alana.put(f"/api/benches/{bench.id}/work", json={"work": "code", "label": "Code"})
-    assert set_.status_code == 200 and BenchSummary.model_validate(set_.json()).work == "code"
-    assert alana.get(f"/api/benches/{bench.id}").json()["bench"]["work"] == "code"
-    assert alana.put(f"/api/benches/{bench.id}/work", json={"work": "code"}).json()["work"] == "code"
+    assert alana.put(f"/api/benches/{bench.id}/work", json={"work": ["knitting"]}).status_code == 422
+    set_ = alana.put(f"/api/benches/{bench.id}/work", json={"work": ["code"], "label": "Code"})
+    assert set_.status_code == 200 and BenchSummary.model_validate(set_.json()).work == ["code"]
+    assert alana.get(f"/api/benches/{bench.id}").json()["bench"]["work"] == ["code"]
+    assert alana.put(f"/api/benches/{bench.id}/work", json={"work": ["code"]}).json()["work"] == ["code"]
     kinds = WorkshopKinds.model_validate(alana.get("/api/workshop/kinds").json())
     assert {(k.name, k.label) for k in kinds.work_kinds} == seeded
-    assert alana.put(f"/api/benches/{bench.id}/work", json={"work": None}).json()["work"] is None
-    assert alana.put(f"/api/benches/{bench.id}/work", json={"work": "Knit Ting", "label": "x"}).status_code == 422
-    assert signed_in(SAM).put(f"/api/benches/{bench.id}/work", json={"work": "code"}).status_code == 404
+    assert alana.put(f"/api/benches/{bench.id}/work", json={"work": []}).json()["work"] == []
+    assert alana.put(f"/api/benches/{bench.id}/work", json={"work": ["Knit Ting"], "label": "x"}).status_code == 422
+    assert signed_in(SAM).put(f"/api/benches/{bench.id}/work", json={"work": ["code"]}).status_code == 404
 
 
 def test_a_skill_is_read_pinned_rolled_back_and_her_waiting_edit_decided(signed_in: As, wired: Fakes) -> None:

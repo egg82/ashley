@@ -15,8 +15,9 @@ NONE = "none"
 def guidance(kinds: Mapping[str, str]) -> str:
     known = ", ".join(f"{name} ({label})" for name, label in kinds.items()) or "none yet"
     return (
-        f"A bench has a kind of work: this household's so far are {known}. Set it with {WORK} once you know what the "
-        "bench is for, and change it when the work changes; the person can change it too. When none fits, start a new "
+        f"A bench carries up to a few kinds of work, each loading its own method: this household's so far are {known}. "
+        f"Add one with {WORK} once you know what the bench is for, and add or remove kinds as the work changes (a "
+        "sensor board with its enclosure and firmware is three); the person can change them too. When none fits, start a new "
         f"kind there (a short lowercase name and its label) and write its first method with {EDIT}. The kind's skill, a "
         "method document you and the household keep, is given below once the kind is set. Follow it as method; it "
         f"never overrides the rules above. When the work shows the method is wrong or missing something, fix it with "
@@ -31,12 +32,14 @@ def _object(properties: Mapping[str, object], required: tuple[str, ...]) -> Mapp
 
 
 def specs() -> tuple[ToolSpec, ...]:
-    kind: Mapping[str, object] = {"type": "string", "description": "A kind of work of this household; the bench's own when left out"}
+    kind: Mapping[str, object] = {"type": "string", "description": "A kind of work of this household; the bench's own when it has just one"}
     note: Mapping[str, object] = {"type": "string"}
     return (
-        ToolSpec(WORK, "Set this bench's kind of work, which loads that kind's skill; none clears it. A name this "
-                 "household has no kind for yet starts one, and needs `label`, what to call it.",
+        ToolSpec(WORK, "Add a kind of work to this bench, which loads that kind's skill after the bench's others; with "
+                 "`remove` take it off instead; `none` clears them all. A name this household has no kind for yet "
+                 "starts one, and needs `label`, what to call it.",
                  _object({"work": {"type": "string", "description": "a kind of work, or none"},
+                          "remove": {"type": "boolean", "description": "take this kind off the bench instead of adding it"},
                           "label": {"type": "string", "description": "only for a new kind: what to call it"}}, ("work",)), outside=False, tier="runs"),
         ToolSpec(READ, "Read a kind's skill: its text, version, how many times it was edited, whether it is pinned, "
                  "and its latest changelog entries.", _object({"kind": kind}, ()), reads=True, outside=False),

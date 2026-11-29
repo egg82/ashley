@@ -35,7 +35,7 @@ def test_the_catalogue_offers_bench_work_and_the_skill_tools(db_url: str) -> Non
             assert specs["skill_edit"].reads is False and specs["bench_work"].reads is False
             work, edit_spec = specs["bench_work"].parameters, specs["skill_edit"].parameters
             assert json.dumps(work["properties"], sort_keys=True).count('"description"') >= 1
-            assert sorted(json.loads(json.dumps(work["properties"]))) == ["label", "work"]
+            assert sorted(json.loads(json.dumps(work["properties"]))) == ["label", "remove", "work"]
             assert work["required"] == ["work"]
             assert sorted(json.loads(json.dumps(edit_spec["required"]))) == ["base_version", "body", "what", "why"]
 
@@ -157,9 +157,9 @@ def test_bench_work_sets_the_kind_and_hands_back_the_method(db_url: str) -> None
         async with tools_env(db_url) as (_, workshop):
             bench = await bench_with(workshop, w.alana)
             got = data(await tools_of(w.alana, bench).call(call("bench_work", work="code")))
-            assert got["work"] == "code"
+            assert got["work"] == ["code"]
             assert got["method"]["version"] == 0 and got["method"]["text"] == CODE.body
-            assert (await workshop.read(w.alana, bench)).bench.work == "code"
+            assert (await workshop.read(w.alana, bench)).bench.work == ("code",)
 
     run(scenario())
 
@@ -171,8 +171,8 @@ def test_bench_work_with_a_label_starts_a_new_kind_and_sets_it(db_url: str) -> N
         async with tools_env(db_url) as (s, workshop):
             bench = await bench_with(workshop, w.alana)
             got = data(await tools_of(w.alana, bench).call(call("bench_work", work="electronics", label="Electronics")))
-            assert got["work"] == "electronics" and "method" not in got
-            assert (await workshop.read(w.alana, bench)).bench.work == "electronics"
+            assert got["work"] == ["electronics"] and "method" not in got
+            assert (await workshop.read(w.alana, bench)).bench.work == ("electronics",)
             assert {k.kind: k.label for k in await s.kinds(w.alana.household_id)}["electronics"] == "Electronics"
             assert "electronics" not in {k.kind for k in await s.kinds(w.zed.household_id)}
 
@@ -187,7 +187,7 @@ def test_bench_work_of_an_unknown_kind_without_a_label_changes_nothing(db_url: s
             bench = await bench_with(workshop, w.alana, "code")
             result = await tools_of(w.alana, bench).call(call("bench_work", work="electronics"))
             assert result.is_error
-            assert (await workshop.read(w.alana, bench)).bench.work == "code"
+            assert (await workshop.read(w.alana, bench)).bench.work == ("code",)
             assert "electronics" not in {k.kind for k in await s.kinds(w.alana.household_id)}
 
     run(scenario())
@@ -202,7 +202,7 @@ def test_bench_work_of_a_name_that_is_not_a_slug_is_an_error_result(db_url: str,
             bench = await bench_with(workshop, w.alana)
             result = await tools_of(w.alana, bench).call(call("bench_work", work=work, label="Label"))
             assert result.is_error
-            assert (await workshop.read(w.alana, bench)).bench.work is None
+            assert (await workshop.read(w.alana, bench)).bench.work == ()
             assert {k.kind for k in await s.kinds(w.alana.household_id)} == {"code"}
 
     run(scenario())
@@ -215,8 +215,8 @@ def test_bench_work_none_clears_the_kind(db_url: str) -> None:
         async with tools_env(db_url) as (_, workshop):
             bench = await bench_with(workshop, w.alana, "code")
             got = data(await tools_of(w.alana, bench).call(call("bench_work", work="none")))
-            assert got["work"] is None and "method" not in got
-            assert (await workshop.read(w.alana, bench)).bench.work is None
+            assert got["work"] == [] and "method" not in got
+            assert (await workshop.read(w.alana, bench)).bench.work == ()
 
     run(scenario())
 
@@ -242,7 +242,7 @@ def test_bench_work_on_a_bench_that_is_not_theirs_is_an_error_result(db_url: str
             bench = await bench_with(workshop, w.alana)
             result = await tools_of(w.zed, bench).call(call("bench_work", work="code"))
             assert result.is_error
-            assert (await workshop.read(w.alana, bench)).bench.work is None
+            assert (await workshop.read(w.alana, bench)).bench.work == ()
 
     run(scenario())
 

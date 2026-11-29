@@ -2,8 +2,8 @@
 import { answer } from './client';
 import type { BenchSummary, SkillDetail, SkillRefusal } from './types';
 
-/** Sets bench `id`'s kind of work (null clears it); `label` names a kind the household has not started. Answers the bench. */
-export async function putWork(id: number, work: string | null, label?: string): Promise<BenchSummary> {
+/** Sets bench `id`'s kinds of work, in the order they load (none clears them); `label` names the one kind the household has not started. Answers the bench. */
+export async function putWork(id: number, work: string[], label?: string): Promise<BenchSummary> {
   const response = await fetch(`/api/benches/${id}/work`, {
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ work, label }) });
   return answer(response, 200, 'PUT /api/benches/{id}/work');

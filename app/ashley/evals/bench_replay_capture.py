@@ -33,7 +33,7 @@ async def capture(conn: AsyncConnection[Any], bench_id: int, from_turn: int, dir
         raise ValueError(f"no bench {bench_id} with turn {from_turn} on its thread")
     household, title, work, zone, person, conversation = head
     commands = await rows.commands(conn, bench_id)
-    snapshot = Snapshot(zone, person, _first_title(commands, title), work, conversation, from_turn, commands,
+    snapshot = Snapshot(zone, person, _first_title(commands, title), tuple(work), conversation, from_turn, commands,
                         await rows.turns(conn, household, bench_id, 0, conversation),
                         await rows.looks(conn, bench_id, conversation),
                         {"bench_id": bench_id, "household_id": household})

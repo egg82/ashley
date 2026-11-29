@@ -35,7 +35,7 @@ def bench(rig: Rig, title: str = "b") -> int:
 def start(rig: Rig, kind: str, label: str = "Label") -> int:
     """A bench whose kind of work is `kind`, started with `label` when the household has none."""
     b = bench(rig)
-    assert rig.put(f"/api/benches/{b}/work", {"work": kind, "label": label}).status_code == 200
+    assert rig.put(f"/api/benches/{b}/work", {"work": [kind], "label": label}).status_code == 200
     return b
 
 
@@ -65,7 +65,7 @@ def refusal(got: Any) -> str:
 def test_every_route_needs_a_signed_in_person(db_url: str, wired: Fakes) -> None:
     rig = build(db_url, wired, signed_in=False)
     with rig.client:
-        assert rig.put("/api/benches/1/work", {"work": None}).status_code == 401
+        assert rig.put("/api/benches/1/work", {"work": []}).status_code == 401
         assert rig.get(f"{TARGET}/code").status_code == 401
         assert rig.put(f"{TARGET}/code/pin", {"pinned": True}).status_code == 401
         assert rig.post(f"{TARGET}/code/rollback", {"to_version": 0}).status_code == 401
@@ -79,21 +79,21 @@ def test_every_route_needs_a_signed_in_person(db_url: str, wired: Fakes) -> None
 
 def test_a_new_slug_with_a_label_starts_a_kind_and_is_the_benchs_work(rig: Rig) -> None:
     b = bench(rig)
-    got = rig.put(f"/api/benches/{b}/work", {"work": "electronics", "label": "Electronics"})
+    got = rig.put(f"/api/benches/{b}/work", {"work": ["electronics"], "label": "Electronics"})
     assert got.status_code == 200
-    assert BenchSummary.model_validate(got.json()).work == "electronics"
+    assert BenchSummary.model_validate(got.json()).work == ["electronics"]
     kinds = WorkshopKinds.model_validate(rig.get("/api/workshop/kinds").json())
     assert {k.name: k.label for k in kinds.work_kinds}["electronics"] == "Electronics"
     listed = rig.get("/api/benches").json()["benches"]
-    assert [x["work"] for x in listed if x["id"] == b] == ["electronics"]
+    assert [x["work"] for x in listed if x["id"] == b] == [["electronics"]]
 
 
 def test_an_existing_kind_needs_no_label_and_keeps_its_own(rig: Rig) -> None:
     start(rig, "garden", "Garden")
     b = bench(rig)
-    got = rig.put(f"/api/benches/{b}/work", {"work": "garden", "label": "Different"})
-    assert got.status_code == 200 and BenchSummary.model_validate(got.json()).work == "garden"
-    again = rig.put(f"/api/benches/{b}/work", {"work": "garden"})
+    got = rig.put(f"/api/benches/{b}/work", {"work": ["garden"], "label": "Different"})
+    assert got.status_code == 200 and BenchSummary.model_validate(got.json()).work == ["garden"]
+    again = rig.put(f"/api/benches/{b}/work", {"work": ["garden"]})
     assert again.status_code == 200
     kinds = WorkshopKinds.model_validate(rig.get("/api/workshop/kinds").json())
     assert {k.name: k.label for k in kinds.work_kinds}["garden"] == "Garden"
@@ -101,9 +101,9 @@ def test_an_existing_kind_needs_no_label_and_keeps_its_own(rig: Rig) -> None:
 
 def test_an_unknown_slug_without_a_label_is_422_and_changes_nothing(rig: Rig) -> None:
     b = bench(rig)
-    got = rig.put(f"/api/benches/{b}/work", {"work": "electronics"})
+    got = rig.put(f"/api/benches/{b}/work", {"work": ["electronics"]})
     assert got.status_code == 422 and got.json()["code"] == "refused"
-    assert rig.get(f"/api/benches/{b}").json()["bench"]["work"] is None
+    assert rig.get(f"/api/benches/{b}").json()["bench"]["work"] == []
     kinds = WorkshopKinds.model_validate(rig.get("/api/workshop/kinds").json())
     assert "electronics" not in {k.name for k in kinds.work_kinds}
 
@@ -111,7 +111,7 @@ def test_an_unknown_slug_without_a_label_is_422_and_changes_nothing(rig: Rig) ->
 @pytest.mark.parametrize("work", ["Not A Slug", "-lead", "under_score", "x" * 41, "", "a/b"])
 def test_a_slug_of_the_wrong_shape_is_422_even_with_a_label(rig: Rig, work: str) -> None:
     b = bench(rig)
-    got = rig.put(f"/api/benches/{b}/work", {"work": work, "label": "Label"})
+    got = rig.put(f"/api/benches/{b}/work", {"work": [work], "label": "Label"})
     assert got.status_code == 422
     kinds = WorkshopKinds.model_validate(rig.get("/api/workshop/kinds").json())
     assert work not in {k.name for k in kinds.work_kinds}
@@ -120,35 +120,35 @@ def test_a_slug_of_the_wrong_shape_is_422_even_with_a_label(rig: Rig, work: str)
 def test_the_longest_slug_is_accepted(rig: Rig) -> None:
     b = bench(rig)
     slug = "a" * CONFIG.max_slug_chars
-    assert rig.put(f"/api/benches/{b}/work", {"work": slug, "label": "L"}).status_code == 200
+    assert rig.put(f"/api/benches/{b}/work", {"work": [slug], "label": "L"}).status_code == 200
 
 
 @pytest.mark.parametrize("label", ["", "   ", "x" * 61])
 def test_a_bad_label_for_a_new_kind_is_422(rig: Rig, label: str) -> None:
     b = bench(rig)
-    assert rig.put(f"/api/benches/{b}/work", {"work": "electronics", "label": label}).status_code == 422
-    assert rig.get(f"/api/benches/{b}").json()["bench"]["work"] is None
+    assert rig.put(f"/api/benches/{b}/work", {"work": ["electronics"], "label": label}).status_code == 422
+    assert rig.get(f"/api/benches/{b}").json()["bench"]["work"] == []
 
 
 def test_null_clears_the_kind(rig: Rig) -> None:
     b = start(rig, "garden")
-    got = rig.put(f"/api/benches/{b}/work", {"work": None})
-    assert got.status_code == 200 and BenchSummary.model_validate(got.json()).work is None
+    got = rig.put(f"/api/benches/{b}/work", {"work": []})
+    assert got.status_code == 200 and BenchSummary.model_validate(got.json()).work == []
 
 
 def test_work_with_an_extra_field_or_a_nul_is_422(rig: Rig) -> None:
     b = bench(rig)
-    assert rig.put(f"/api/benches/{b}/work", {"work": "code", "junk": 1}).status_code == 422
-    assert rig.put(f"/api/benches/{b}/work", {"work": "new-kind", "label": "a\x00b"}).status_code == 422
+    assert rig.put(f"/api/benches/{b}/work", {"work": ["code"], "junk": 1}).status_code == 422
+    assert rig.put(f"/api/benches/{b}/work", {"work": ["new-kind"], "label": "a\x00b"}).status_code == 422
 
 
 def test_another_persons_bench_is_404_and_a_missing_bench_too(rig: Rig) -> None:
     b = bench(rig)
     rig.as_("sam")
-    assert rig.put(f"/api/benches/{b}/work", {"work": "x-kind", "label": "X"}).status_code == 404
-    assert rig.put("/api/benches/999999/work", {"work": None}).status_code == 404
+    assert rig.put(f"/api/benches/{b}/work", {"work": ["x-kind"], "label": "X"}).status_code == 404
+    assert rig.put("/api/benches/999999/work", {"work": []}).status_code == 404
     rig.as_("alana")
-    assert rig.get(f"/api/benches/{b}").json()["bench"]["work"] is None
+    assert rig.get(f"/api/benches/{b}").json()["bench"]["work"] == []
 
 
 # --- the kinds a screen offers -----------------------------------------------------------------------------------
@@ -367,7 +367,7 @@ def test_the_routes_answer_503_while_the_skills_cannot_be_reached(rig: Rig, db_u
     assert rig.post(f"{TARGET}/garden/rollback", {"to_version": 0}).status_code == 503
     assert rig.post(f"{TARGET}/garden/proposals/1/approve").status_code == 503
     b = bench(rig)
-    assert rig.put(f"/api/benches/{b}/work", {"work": "x-kind", "label": "X"}).status_code == 503
+    assert rig.put(f"/api/benches/{b}/work", {"work": ["x-kind"], "label": "X"}).status_code == 503
 
 
 def test_a_pinned_kind_with_no_live_skill_shows_her_first_proposal_and_can_be_approved(rig: Rig, db_url: str) -> None:

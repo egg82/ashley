@@ -184,7 +184,7 @@ def data(result: ToolResult) -> dict[str, Any]:
 async def bench_with(workshop: Workshop, owner: Owner, work: str | None = None) -> int:
     bench = (await workshop.open(owner, "b")).id
     if work is not None:
-        await workshop.set_work(owner, bench, work)
+        await workshop.set_work(owner, bench, [work])
     return bench
 
 

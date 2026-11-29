@@ -3,7 +3,7 @@ A command locks its bench's row, so commands on one bench are decided one at a t
 
 import logging
 import time
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
 from typing import get_args
@@ -142,9 +142,10 @@ class PostgresWorkshop(Workshop):
         logs.info(log, "workshop.closed" if closing else "workshop.reopened", bench=bench_id)
         return changed
 
-    async def set_work(self, owner: Owner, bench_id: int, work: str | None) -> Bench:
-        if work is not None and (not work.strip() or has_nul(work)):
+    async def set_work(self, owner: Owner, bench_id: int, work: Sequence[str]) -> Bench:
+        if any(not k.strip() or has_nul(k) for k in work):
             raise ValueError("a bench's kind of work is not blank")
+        work = tuple(dict.fromkeys(work))
         with _translated():
             async with self._database.connection() as conn:
                 found = await rows.bench(conn, owner, bench_id, lock=True)
@@ -154,7 +155,7 @@ class PostgresWorkshop(Workshop):
                 if bench.work == work:
                     return bench
                 await rows.write_work(conn, bench_id, work)
-        logs.info(log, "workshop.work", bench=bench_id, kind=work)
+        logs.info(log, "workshop.work", bench=bench_id, kinds=",".join(work))
         services.get(Live).publish(BenchChanged(Shown(owner.household_id, owner.person_id), bench_id, next_seq - 1))
         return replace(bench, work=work)
 

@@ -2803,9 +2803,9 @@ export interface paths {
         get?: never;
         /**
          * Set Work
-         * @description 200 `BenchSummary` with its kind of work set (null clears it); 401 `unauthorized`; 403 `forbidden`; 404
-         *     `not_found`; 422 for a slug that is not of the shape, or a new kind with no label; 503 `unavailable`. A slug the
-         *     household has no kind for starts one, named by `label`.
+         * @description 200 `BenchSummary` with its kinds of work set (an empty list clears them); 401 `unauthorized`; 403 `forbidden`;
+         *     404 `not_found`; 422 for more kinds than a bench carries, a slug that is not of the shape, or a new kind with no
+         *     label; 503 `unavailable`. One slug the household has no kind for starts one, named by `label`.
          */
         put: operations["set_work"];
         post?: never;
@@ -3515,7 +3515,7 @@ export interface components {
             /** Closed At */
             closed_at: string | null;
             /** Work */
-            work: string | null;
+            work: string[];
             /** Piece Count */
             piece_count: number;
             /** Last Changed At */
@@ -8293,7 +8293,7 @@ export interface components {
         };
         /**
          * WorkKind
-         * @description A kind of work a bench can have, from the skills config: its `name` (what `BenchSummary.work` holds) and the
+         * @description A kind of work a bench can have, from the skills config: its `name` (what `BenchSummary.work` lists) and the
          *     `label` a screen shows.
          */
         WorkKind: {
@@ -8304,13 +8304,13 @@ export interface components {
         };
         /**
          * WorkRequest
-         * @description A bench's kind of work: the `work` slug of one of `WorkshopKinds.work_kinds`, or null for none. A slug the
-         *     household has no kind for starts one, and then needs `label` (what to call it); a slug is lowercase letters, digits
-         *     and hyphens.
+         * @description A bench's kinds of work, in the order they load: the `work` slugs of `WorkshopKinds.work_kinds` (none: an empty
+         *     list), at most the skills config's `max_kinds_per_bench`. One slug the household has no kind for starts one, and
+         *     then needs `label` (what to call it); a slug is lowercase letters, digits and hyphens.
          */
         WorkRequest: {
             /** Work */
-            work: string | null;
+            work: string[];
             /** Label */
             label?: string | null;
         };
@@ -8328,7 +8328,8 @@ export interface components {
          * @description What a bench allows, so the client hard-codes none of it: the piece kinds, the most pieces a bench holds and
          *     the longest title of a bench or a piece; the languages a code piece can be run in
          *     (`run_languages`, empty while nothing can be run) and the longest body that can be run (`run_max_chars`); and the
-         *     kinds of link between pieces (`link_kinds`).
+         *     kinds of link between pieces (`link_kinds`); the kinds of work a household has (`work_kinds`) and how many one bench
+         *     carries (`max_work_kinds`).
          */
         WorkshopKinds: {
             /** Kinds */
@@ -8345,6 +8346,8 @@ export interface components {
             run_max_chars: number;
             /** Work Kinds */
             work_kinds: components["schemas"]["WorkKind"][];
+            /** Max Work Kinds */
+            max_work_kinds: number;
         };
         /**
          * Written

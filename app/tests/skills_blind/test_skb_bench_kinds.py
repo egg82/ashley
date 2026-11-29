@@ -38,15 +38,12 @@ def bench(rig: Rig) -> int:
     return int(BenchSummary.model_validate(rig.post("/api/benches", {"title": "b"}).json()).id)
 
 
-XFAIL = pytest.mark.xfail(strict=True, reason="a bench carries several kinds of work")
 
 
-@XFAIL
 def test_the_cap_is_a_number_in_the_skills_config() -> None:
-    assert CONFIG.max_kinds_per_bench == 3  # type: ignore[attr-defined]
+    assert CONFIG.max_kinds_per_bench == 3
 
 
-@XFAIL
 def test_the_migration_makes_each_bench_a_list_of_its_one_kind(empty_database: str) -> None:
     this, before = revision_named("bench_kinds")
     command.upgrade(alembic_config(empty_database), before)
@@ -62,22 +59,20 @@ def test_the_migration_makes_each_bench_a_list_of_its_one_kind(empty_database: s
     assert got == [("a", ["code"]), ("b", [])]
 
 
-@XFAIL
 def test_a_bench_keeps_its_kinds_in_the_order_they_were_set(db_url: str) -> None:
     w = world(db_url)
 
     async def scenario() -> None:
         async with tools_env(db_url, SEEDS) as (_, workshop):
             b = (await workshop.open(w.alana, "b")).id
-            await workshop.set_work(w.alana, b, ["electronics", "code", "electronics"])  # type: ignore[arg-type]
+            await workshop.set_work(w.alana, b, ["electronics", "code", "electronics"])
             assert (await workshop.read(w.alana, b)).bench.work == ("electronics", "code")
-            await workshop.set_work(w.alana, b, [])  # type: ignore[arg-type]
+            await workshop.set_work(w.alana, b, [])
             assert (await workshop.read(w.alana, b)).bench.work == ()
 
     run(scenario())
 
 
-@XFAIL
 def test_bench_work_adds_a_kind_beside_the_others_and_removes_one(db_url: str) -> None:
     w = world(db_url)
 
@@ -99,7 +94,6 @@ def test_bench_work_adds_a_kind_beside_the_others_and_removes_one(db_url: str) -
     run(scenario())
 
 
-@XFAIL
 def test_bench_work_refuses_a_kind_past_the_cap_and_changes_nothing(db_url: str) -> None:
     w = world(db_url)
 
@@ -116,7 +110,6 @@ def test_bench_work_refuses_a_kind_past_the_cap_and_changes_nothing(db_url: str)
     run(scenario())
 
 
-@XFAIL
 def test_every_kinds_skill_loads_in_list_order_and_each_is_logged_without_its_body(
         db_url: str, caplog: pytest.LogCaptureFixture) -> None:
     at_info(caplog)
@@ -125,7 +118,7 @@ def test_every_kinds_skill_loads_in_list_order_and_each_is_logged_without_its_bo
     async def scenario() -> None:
         async with tools_env(db_url, SEEDS) as (_, workshop):
             b = (await workshop.open(w.alana, "b")).id
-            await workshop.set_work(w.alana, b, ["electronics", "3d"])  # type: ignore[arg-type]
+            await workshop.set_work(w.alana, b, ["electronics", "3d"])
             text = await instructions(tools_of(w.alana, b))
             assert text.index("SEED-ELEC-BODY") < text.index("SEED-3D-BODY") and CODE.body not in text
 
@@ -134,7 +127,6 @@ def test_every_kinds_skill_loads_in_list_order_and_each_is_logged_without_its_bo
     assert "SEED-" not in everything_logged(caplog)
 
 
-@XFAIL
 def test_the_route_takes_the_list_and_refuses_one_past_the_cap(db_url: str, wired: Fakes) -> None:
     rig: Rig = build(db_url, wired)
     with rig.client:

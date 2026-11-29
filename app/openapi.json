@@ -10265,7 +10265,7 @@
     "/api/benches/{bench_id}/work": {
       "put": {
         "summary": "Set Work",
-        "description": "200 `BenchSummary` with its kind of work set (null clears it); 401 `unauthorized`; 403 `forbidden`; 404\n`not_found`; 422 for a slug that is not of the shape, or a new kind with no label; 503 `unavailable`. A slug the\nhousehold has no kind for starts one, named by `label`.",
+        "description": "200 `BenchSummary` with its kinds of work set (an empty list clears them); 401 `unauthorized`; 403 `forbidden`;\n404 `not_found`; 422 for more kinds than a bench carries, a slug that is not of the shape, or a new kind with no\nlabel; 503 `unavailable`. One slug the household has no kind for starts one, named by `label`.",
         "operationId": "set_work",
         "parameters": [
           {
@@ -12430,14 +12430,10 @@
             "title": "Closed At"
           },
           "work": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "title": "Work"
           },
           "piece_count": {
@@ -23597,20 +23593,16 @@
           "label"
         ],
         "title": "WorkKind",
-        "description": "A kind of work a bench can have, from the skills config: its `name` (what `BenchSummary.work` holds) and the\n`label` a screen shows."
+        "description": "A kind of work a bench can have, from the skills config: its `name` (what `BenchSummary.work` lists) and the\n`label` a screen shows."
       },
       "WorkRequest": {
         "properties": {
           "work": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 40
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "type": "array",
             "title": "Work"
           },
           "label": {
@@ -23632,7 +23624,7 @@
           "work"
         ],
         "title": "WorkRequest",
-        "description": "A bench's kind of work: the `work` slug of one of `WorkshopKinds.work_kinds`, or null for none. A slug the\nhousehold has no kind for starts one, and then needs `label` (what to call it); a slug is lowercase letters, digits\nand hyphens."
+        "description": "A bench's kinds of work, in the order they load: the `work` slugs of `WorkshopKinds.work_kinds` (none: an empty\nlist), at most the skills config's `max_kinds_per_bench`. One slug the household has no kind for starts one, and\nthen needs `label` (what to call it); a slug is lowercase letters, digits and hyphens."
       },
       "WorkResponse": {
         "properties": {
@@ -23692,6 +23684,10 @@
             },
             "type": "array",
             "title": "Work Kinds"
+          },
+          "max_work_kinds": {
+            "type": "integer",
+            "title": "Max Work Kinds"
           }
         },
         "type": "object",
@@ -23702,10 +23698,11 @@
           "title_max_chars",
           "run_languages",
           "run_max_chars",
-          "work_kinds"
+          "work_kinds",
+          "max_work_kinds"
         ],
         "title": "WorkshopKinds",
-        "description": "What a bench allows, so the client hard-codes none of it: the piece kinds, the most pieces a bench holds and\nthe longest title of a bench or a piece; the languages a code piece can be run in\n(`run_languages`, empty while nothing can be run) and the longest body that can be run (`run_max_chars`); and the\nkinds of link between pieces (`link_kinds`)."
+        "description": "What a bench allows, so the client hard-codes none of it: the piece kinds, the most pieces a bench holds and\nthe longest title of a bench or a piece; the languages a code piece can be run in\n(`run_languages`, empty while nothing can be run) and the longest body that can be run (`run_max_chars`); and the\nkinds of link between pieces (`link_kinds`); the kinds of work a household has (`work_kinds`) and how many one bench\ncarries (`max_work_kinds`)."
       },
       "Written": {
         "properties": {

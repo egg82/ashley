@@ -56,7 +56,8 @@ class WorkshopKinds(BaseModel):
     """What a bench allows, so the client hard-codes none of it: the piece kinds, the most pieces a bench holds and
     the longest title of a bench or a piece; the languages a code piece can be run in
     (`run_languages`, empty while nothing can be run) and the longest body that can be run (`run_max_chars`); and the
-    kinds of link between pieces (`link_kinds`)."""
+    kinds of link between pieces (`link_kinds`); the kinds of work a household has (`work_kinds`) and how many one bench
+    carries (`max_work_kinds`)."""
 
     kinds: list[PieceKind]
     link_kinds: list[LinkKind]
@@ -65,6 +66,7 @@ class WorkshopKinds(BaseModel):
     run_languages: list[str]
     run_max_chars: int
     work_kinds: list[WorkKind]
+    max_work_kinds: int
 
 
 class BenchRequest(BaseModel):
@@ -95,7 +97,7 @@ class BenchSummary(BaseModel):
     title: str
     opened_at: datetime
     closed_at: datetime | None
-    work: str | None
+    work: list[str]
     piece_count: int
     last_changed_at: datetime | None
     thread: str

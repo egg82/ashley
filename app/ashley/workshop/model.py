@@ -137,8 +137,8 @@ class Match:
 class Bench:
     """A bench, without its pieces. `closed_at` is None while it is open; a closed bench is kept, listed among the
     closed ones, and can be reopened. `piece_count` is how many pieces its layout holds now (not its shelf); `last_changed_at` is when its last accepted command was decided,
-    not counting a Cue or a Point, which change nothing; None while it has none. `work` is its kind of work (a kind of
-    `ashley.skills.config`), None until she or the person sets one."""
+    not counting a Cue or a Point, which change nothing; None while it has none. `work` is its kinds of work in the order they load
+    (kinds of the household's `Skills`), empty until she or the person sets one."""
 
     id: int
     household_id: int
@@ -148,7 +148,7 @@ class Bench:
     closed_at: datetime | None
     piece_count: int = 0
     last_changed_at: datetime | None = None
-    work: str | None = None
+    work: tuple[str, ...] = ()
 
     @property
     def thread(self) -> str:

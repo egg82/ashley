@@ -73,9 +73,9 @@ def test_the_method_loads_on_a_3d_bench_turn_and_on_no_other(db_url: str) -> Non
     async def scenario() -> None:
         async with wired(db_url) as workshop:
             three = (await workshop.open(owner, "case")).id
-            await workshop.set_work(owner, three, "3d")
+            await workshop.set_work(owner, three, ["3d"])
             other = (await workshop.open(owner, "notes")).id
-            await workshop.set_work(owner, other, "code")
+            await workshop.set_work(owner, other, ["code"])
             bare = (await workshop.open(owner, "bare")).id
             loaded = await instructions(for_turn(inbound(owner, three)))
             assert MARK in loaded and "build123d" in loaded

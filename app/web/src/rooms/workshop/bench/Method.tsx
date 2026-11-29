@@ -1,9 +1,10 @@
-// A bench's kind of work, which she sets and the person may change, and the method (skill) that kind loads: its text,
-// how often it was edited, the changelog with a rollback to any live version, the pin that makes her edits wait for
+// A bench's kinds of work as chips, which she sets and the person may add to or take off, and the method (skill) of the
+// kind on show: its text, how often it was edited, the changelog with a rollback to any live version, the pin that makes her edits wait for
 // approval, and her edit waiting when it does.
 import { useEffect, useState } from 'preact/hooks';
 import type { BenchDetail, SkillDetail, SkillVersion, WorkshopKinds } from '../../../api/types';
 import { day } from '../../memory/facts';
+import { added, offered, removed } from '../model/kinds';
 import { change, loadSkill, setWork, skill, slugOf, trouble } from '../model/method';
 
 function who(v: SkillVersion): string {
@@ -57,11 +58,11 @@ function Panel({ s }: { s: SkillDetail }) {
 
 const NEW = '\u0000new';
 
-function Start({ id, done }: { id: number; done: () => void }) {
+function Start({ id, work, done }: { id: number; work: string[]; done: () => void }) {
   const [label, setLabel] = useState('');
   const slug = slugOf(label);
   const go = async () => {
-    if (await setWork(id, slug, label.trim())) done();
+    if (await setWork(id, [...work, slug], label.trim())) done();
   };
   return (
     <span class="ws-ask" role="group" aria-label="Start a kind of work">
@@ -82,23 +83,44 @@ export function Method({ bench, rules }: Props) {
   const b = bench.bench;
   const [open, setOpen] = useState(false);
   const [starting, setStarting] = useState(false);
-  useEffect(() => void loadSkill(b.work), [b.work, bench]);
-  const s = skill.value;
-  const here = s && s.kind === b.work ? s : null;
+  const [picked, setPicked] = useState<string | null>(null);
   const kinds = rules?.work_kinds ?? [];
+  const cap = rules?.max_work_kinds ?? 1;
+  const shown = picked !== null && b.work.includes(picked) ? picked : (b.work[0] ?? null);
+  useEffect(() => void loadSkill(shown), [shown, bench]);
+  const s = skill.value;
+  const here = s && s.kind === shown ? s : null;
+  const closed = b.closed_at !== null;
+  const label = (name: string) => kinds.find((k) => k.name === name)?.label ?? name;
+  const next = (name: string) => added(b.work, name, cap);
   return (
     <div class="ws-method">
-      <label class="ws-m-kind">
-        <span class="meta">Kind of work</span>
-        <select value={b.work ?? ''} disabled={b.closed_at !== null}
-                onChange={(e) => (e.currentTarget.value === NEW ? setStarting(true) : void setWork(b.id, e.currentTarget.value || null))}>
-          <option value="">Not set yet</option>
-          {kinds.map((k) => <option key={k.name} value={k.name}>{k.label}</option>)}
-          <option value={NEW}>Another kind…</option>
-        </select>
-      </label>
-      {starting && <Start id={b.id} done={() => setStarting(false)} />}
-      {b.work && (
+      <span class="ws-m-kind">
+        <span class="meta">Kinds of work</span>
+        {b.work.length === 0 && <span class="meta">Not set yet</span>}
+        {b.work.map((name) => (
+          <span key={name} class="ws-m-chip" data-on={name === shown}>
+            <button class="ws-m-pick" type="button" aria-pressed={name === shown} onClick={() => setPicked(name)}>{label(name)}</button>
+            {!closed && (
+              <button class="ws-m-x" type="button" aria-label={`Take off ${label(name)}`} onClick={() => void setWork(b.id, removed(b.work, name))}>×</button>
+            )}
+          </span>
+        ))}
+        {!closed && b.work.length < cap && (
+          <select aria-label="Add a kind of work" value=""
+                  onChange={(e) => {
+                    const v = e.currentTarget.value;
+                    if (v === NEW) setStarting(true);
+                    else if (v && next(v)) void setWork(b.id, next(v) ?? []);
+                  }}>
+            <option value="">Add a kind…</option>
+            {offered(kinds, b.work).map((k) => <option key={k.name} value={k.name}>{k.label}</option>)}
+            <option value={NEW}>Another kind…</option>
+          </select>
+        )}
+      </span>
+      {starting && <Start id={b.id} work={b.work} done={() => setStarting(false)} />}
+      {shown && (
         <span class="ws-m-sum">
           {here ? <>Method v{here.skill_version} · {here.edits === 1 ? '1 edit' : `${here.edits} edits`}{here.pinned ? ' · held for you' : ''}{here.seeded_from ? ` · from ${here.seeded_from}` : ''}</>
             : <span class="meta">No method written for this yet. She writes one as she learns what works.</span>}
