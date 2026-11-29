@@ -55,12 +55,12 @@ async def _voice(household_id: int, thread: str, turn_id: int, by: Literal["pers
                  caller: int, timings: bool) -> StreamingResponse | JSONResponse:
     asked = time.perf_counter()
     try:
-        got = await aloud.timed_speech_of(household_id, thread, turn_id, timings)
+        got = await aloud.voiced_of(household_id, thread, turn_id, timings)
     except aloud.AloudUnavailable:
         return _error(503, "unavailable", "try again shortly")
     if got is None:
         return _error(404, "not_found", "no such voice")
-    return played(*got, timings, asked, "voice.turn", {"turn": turn_id, "by": by, by: caller})
+    return played(got, timings, asked, "voice.turn", {"turn": turn_id, "by": by, by: caller})
 
 
 def _error(status: int, code: Literal["not_found", "unavailable"], detail: str) -> JSONResponse:

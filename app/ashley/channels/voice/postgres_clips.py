@@ -43,11 +43,11 @@ class PostgresClips(Clips):
             async with self._database.connection() as conn:
                 cur = await conn.execute(
                     "SELECT id, device_id, body, "
-                    "(extract(epoch FROM clock_timestamp() - woke_at) * 1000)::bigint, line FROM voice_clips "
+                    "(extract(epoch FROM clock_timestamp() - woke_at) * 1000)::bigint, line, household_id FROM voice_clips "
                     "WHERE token_sha256 = %s AND created_at >= clock_timestamp() - make_interval(secs => %s)",
                     (_sha256(token), self._retention_s),
                 )
                 row = await cur.fetchone()
         except (DatabaseUnavailable, psycopg.Error) as e:
             raise ClipsUnavailable("database unreachable") from e
-        return None if row is None else Clip(row[0], row[1], row[2], row[3], row[4])
+        return None if row is None else Clip(row[0], row[1], row[2], row[3], row[4], row[5])

@@ -154,10 +154,8 @@ def test_a_clip_without_timings_stays_plain(speech: Spoken) -> None:
 
 ALTERED = copy.deepcopy(LINES)
 ALTERED[2]["alignment"]["characters"][9] = "q"
-MISMATCH = pytest.mark.xfail(strict=True, reason="the routes do not check the provider's characters yet")
 
 
-@MISMATCH
 def test_characters_that_differ_from_the_text_sent_end_the_spans_and_log_the_index(
         speech: Spoken, said: Said, capsys: pytest.CaptureFixture[str]) -> None:
     logs.setup()
@@ -165,8 +163,9 @@ def test_characters_that_differ_from_the_text_sent_end_the_spans_and_log_the_ind
     speech.lines = ALTERED
     got = client(speech, said).get("/api/chat/turns/5/voice", params={"timings": "1"})
     lines = lines_of(got.content)
-    assert [line["type"] for line in lines] == ["media", "audio", "spans", "audio", "audio", "audio", "audio", "audio"]
-    assert len(lines[2]["spans"]) == 17 and b"".join(
+    assert [line["type"] for line in lines] == SEQUENCE
+    assert [len(line["spans"]) for line in lines if line["type"] == "spans"] == [17, 9], "up to the altered character"
+    assert b"".join(
         base64.b64decode(line["audio_base64"]) for line in lines if line["type"] == "audio") == AUDIO
     out = capsys.readouterr().out
     [mismatch] = events(out, "voice.timings.mismatch")
@@ -187,7 +186,6 @@ def clipped(speech: Spoken, clip: Clip) -> Any:
     return got
 
 
-@MISMATCH
 def test_a_clip_a_screen_shows_maps_its_spans_onto_the_line_the_page_holds(speech: Spoken) -> None:
     got = clipped(speech, Clip(7, 3, SAID, 0, PAGE, household_id=ALANA.household_id))
     assert speech.spoken == [SAID] and speech.asked == [True]
@@ -195,7 +193,6 @@ def test_a_clip_a_screen_shows_maps_its_spans_onto_the_line_the_page_holds(speec
     assert (spans[26]["start"], spans[30]["end"]) == (26, 30) and spans[-1]["end"] == len(PAGE)
 
 
-@MISMATCH
 def test_a_clip_whose_line_no_longer_respells_to_its_body_sends_no_spans(speech: Spoken) -> None:
     got = clipped(speech, Clip(7, 3, SAID, 0, "The kettle is on, and the lantern light is off.",
                                household_id=ALANA.household_id))
