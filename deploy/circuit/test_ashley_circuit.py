@@ -10,6 +10,7 @@ only PATH, HOME (the working directory) and LANG."""
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -18,7 +19,7 @@ from pathlib import Path
 
 DIVIDER = """
 import ashley_circuit as ac
-from skidl import Net, Part
+from skidl import *
 vin, vout, gnd = Net("VIN"), Net("VOUT"), Net("GND")
 r1 = Part("Device", "R", value="10k", footprint="Resistor_SMD:R_0603_1608Metric")
 r2 = Part("Device", "R", value="10k", footprint="Resistor_SMD:R_0603_1608Metric")
@@ -34,7 +35,7 @@ for net in (vin, gnd):
 
 ESP32 = """
 import ashley_circuit as ac
-from skidl import NC, Net, Part
+from skidl import *
 vin, v33, gnd, en = Net("VIN"), Net("+3V3"), Net("GND"), Net("EN")
 reg = Part("Regulator_Linear", "AMS1117-3.3", footprint="Package_TO_SOT_SMD:SOT-223-3_TabPin2")
 esp = Part("RF_Module", "ESP32-WROOM-32E", footprint="RF_Module:ESP32-WROOM-32")
@@ -92,7 +93,7 @@ class BareDivider(unittest.TestCase):
 
     def test_files_are_written_and_named(self) -> None:
         out = self.work / "out"
-        for name in ("divider.kicad_sch", "divider.kicad_pro", "divider.net", "divider.svg", "report.json"):
+        for name in ("divider.kicad_sch", "divider.kicad_pro", "sym-lib-table", "divider.net", "divider.svg", "report.json"):
             self.assertTrue((out / name).is_file(), name)
         self.assertIn("<svg", (out / "divider.svg").read_text()[:2000])
         self.assertTrue((out / "divider.kicad_sch").read_text().startswith("(kicad_sch"))
@@ -146,6 +147,16 @@ class FlaggedDivider(unittest.TestCase):
         self.assertEqual(self.found["spice"]["failed"], {"nothing": "no_value"})
 
 
+class OwnDeck(unittest.TestCase):
+    def test_a_measure_over_a_given_deck_comes_back_as_a_number(self) -> None:
+        deck = "V1 in 0 AC 1\nR1 in out 1k\nC1 out 0 1u"
+        spice = (f', spice=ac.spice({{}}, analysis="ac dec 50 1 100k", deck={deck!r}, '
+                 'measures={"f3db": "ac WHEN vdb(out)=-3 FALL=1"})')
+        done, work = run(DIVIDER.format(extra=FLAGS, spice=spice))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertAlmostEqual(report(work)["spice"]["values"]["f3db"], 1 / (2 * 3.14159265 * 1e3 * 1e-6), delta=2.0)
+
+
 class Esp32Board(unittest.TestCase):
     """A 3.3 V regulator feeding an ESP32 module, decoupled, with its enable pulled up: a clean ERC."""
 
@@ -162,6 +173,10 @@ class Esp32Board(unittest.TestCase):
         self.assertEqual((self.found["connectivity"]["only_in_script"], self.found["connectivity"]["only_in_schematic"]),
                          (0, 0))
         self.assertEqual(self.found["connectivity"]["nets"], 4)
+
+    def test_the_project_names_only_the_libraries_it_uses(self) -> None:
+        table = (self.work / "out" / "sym-lib-table").read_text()
+        self.assertEqual(sorted(re.findall(r'\(name "([^"]+)"\)', table)), ["Device", "RF_Module", "Regulator_Linear", "power"])
 
     def test_the_bom_lists_every_part_once(self) -> None:
         parts = {r["part"]: r for r in self.found["bom"]}
