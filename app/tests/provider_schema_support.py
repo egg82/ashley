@@ -29,6 +29,7 @@ from ashley.senses.deposits import Deposits, NullDeposits
 from ashley.senses.proposal_payloads import REMINDERS, Payload, ReminderSchedule, Topic, encode
 from ashley.senses.proposals import NullProposals, Proposal, Proposals
 from ashley.senses.wakes import Reminder
+from ashley.tidy.link_pointer import Proposed
 from ashley.tidy.pointer import Pointed
 from ashley.tools.bench_agent import JobResult
 from ashley.tools.look_up import LookedUp
@@ -47,7 +48,7 @@ from test_reminder_turn import Home
 RULES = Path(__file__).with_name("provider_schema_rejects.json")
 APP = Path(__file__).resolve().parents[1] / "ashley"
 HOUSEHOLD, ALANA, SAM, CONVERSATION, TURN = 10, 1, 2, 20, 30
-RESPONSE_FORMATS: tuple[type[BaseModel], ...] = (Reply, writer_output.Written, Verdict, LookedUp, Pointed, Answer, JobResult,
+RESPONSE_FORMATS: tuple[type[BaseModel], ...] = (Reply, writer_output.Written, Verdict, LookedUp, Pointed, Proposed, Answer, JobResult,
                                                    ReaderReport)
 """The structured response formats the app sends. `unlisted_formats` fails when a call site names one not here."""
 
