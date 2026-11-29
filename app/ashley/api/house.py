@@ -21,15 +21,12 @@ from fastapi.responses import JSONResponse
 
 from .. import logs, services
 from ..channels.kiosk import controls, house_controls
+from ..channels.kiosk.attention_fix import FixUnavailable, fix
 from ..channels.kiosk.glance import glance
 from ..channels.kiosk.controls import lights_on
 from ..connections.connections import ConnectionsUnavailable
-from ..home_assistant.homes import HomesUnavailable
-from ..home_assistant.house import HouseUnavailable
 from ..connections.kinds import CatalogueUnavailable
 from ..signin.sessions import Sessions, SessionsUnavailable
-from ..tools import attention_fix
-from ..tools.tools import ToolsUnavailable
 from .benches import owner_of
 from .house_attention import attention
 from .house_models import AttentionFixRequest, HouseAway, HouseGlance, HousePrinters
@@ -123,8 +120,8 @@ async def house_attention_fixed(signed_in: Person, body: AttentionFixRequest) ->
         return JSONResponse(status_code=429, content=ErrorResponse(
             code="rate_limited", detail="too many requests; slow down").model_dump())
     try:
-        done = await attention_fix.run(me.household_id, me.id, body.entity_id, body.action)
-    except (HomesUnavailable, HouseUnavailable, ToolsUnavailable):
+        done = await fix(me.household_id, me.id, body.entity_id, body.action)
+    except FixUnavailable:
         return _unavailable()
     if done is None:
         return JSONResponse(status_code=404, content=ErrorResponse(code="not_found", detail="no such thing").model_dump())
