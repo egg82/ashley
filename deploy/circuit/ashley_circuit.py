@@ -65,6 +65,8 @@ schematic generator also writes `<name>-erc.rpt`, which `finish` removes."""
 
 _SCRATCH = Path(tempfile.mkdtemp(prefix=".ashley-circuit-", dir="."))
 _WORK = Path.cwd()
+TMP_NAME = ".ashley-tmp"
+"""The directory in the working directory that the image's `/tmp` points at, for ngspice's `tmpfile()`."""
 
 
 def _environment() -> None:
@@ -77,10 +79,12 @@ def _environment() -> None:
     for where in (tables, tables.parent):
         shutil.copy(TEMPLATES / "fp-lib-table", where / "fp-lib-table")
     (tables / "sym-lib-table").write_text(EMPTY_SYMBOL_TABLE)
+    (_WORK / TMP_NAME).mkdir(exist_ok=True)
 
 
 def _tidy() -> None:
     shutil.rmtree(_SCRATCH, ignore_errors=True)
+    shutil.rmtree(_WORK / TMP_NAME, ignore_errors=True)
     for name in SKIDL_LEFTOVERS:
         (_WORK / name).unlink(missing_ok=True)
 
