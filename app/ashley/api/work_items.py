@@ -62,7 +62,7 @@ def one_per_errand(items: list[WorkItem]) -> list[WorkItem]:
             rest.append(item)
             continue
         earlier = by.get((item.kind, item.errand_id))
-        state = item.state if earlier is None else min(earlier.state, item.state, key=_RANK.__getitem__)
+        state: WorkState = item.state if earlier is None else min(earlier.state, item.state, key=_RANK.__getitem__)
         by[(item.kind, item.errand_id)] = item.model_copy(update={"state": state, "lane": _LANE[state]})
     return rest + list(by.values())
 
