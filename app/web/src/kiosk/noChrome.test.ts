@@ -8,7 +8,7 @@ import { build } from 'esbuild';
 Object.assign(globalThis, {
   matchMedia: () => ({ matches: false }),
   location: { search: '', pathname: '/kiosk', hash: '' },
-  document: { documentElement: { dataset: {} } },
+  document: { documentElement: { dataset: {} }, querySelector: () => null },
 });
 const built = await build({
   stdin: {
