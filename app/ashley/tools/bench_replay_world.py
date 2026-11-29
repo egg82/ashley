@@ -22,6 +22,7 @@ from ..workshop import commands
 from ..workshop.codec import decode_command
 from ..workshop.model import By, Owner
 from ..workshop.model_inputs import InputRefused
+from ..workshop.circuit_report import VERDICTS, readout_of
 from ..workshop.model_report import report_of
 from ..workshop.reactions import Unseen
 from ..workshop.run_piece import CannotRun, run_piece
@@ -105,7 +106,9 @@ async def reacted(unseen: Unseen) -> None:
 
 @dataclass(frozen=True)
 class Finished:
-    """One finished bench run as its report judged it: None counts when it left no report it could read."""
+    """One finished bench run as its report judged it: None counts when it left no report it could read. A circuit run's
+    readout counts as one check per verdict it can fail (`circuit_report.VERDICTS`), those in `not_done` failed, and no
+    overlaps."""
 
     seq: int
     piece_id: int
@@ -154,8 +157,14 @@ class RecordingRuns(Runs):
 
 def _finished(run: Run, output: Output) -> Finished:
     assert run.bench is not None
-    report = report_of(output, run.files)
     ended = run.finished_at or run.started_at
+    if run.language == "circuit":
+        readout = readout_of(output)
+        return Finished(run.bench.seq, run.bench.piece_id, run.bench.piece_version, run.started_at.timestamp(),
+                        ended.timestamp(), output.outcome, output.exit_code,
+                        None if readout is None else len(VERDICTS), None if readout is None else len(readout.not_done),
+                        None if readout is None else 0, run.turn_id)
+    report = report_of(output, run.files)
     return Finished(run.bench.seq, run.bench.piece_id, run.bench.piece_version, run.started_at.timestamp(),
                     ended.timestamp(), output.outcome, output.exit_code,
                     None if report is None else len(report.checks),
