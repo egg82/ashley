@@ -4,8 +4,6 @@ replaces a household's own edit."""
 import re
 from collections.abc import Mapping
 
-import pytest
-
 from ashley import services
 from ashley.db.pool import PoolDatabase
 from ashley.skills import config as skills_config
@@ -35,14 +33,12 @@ def leaks(body: str) -> list[str]:
     return [name for name, pattern in LEAKS.items() if pattern.search(body)]
 
 
-@pytest.mark.xfail(strict=True, reason="electronics ships as a seed")
 def test_every_kind_ships_a_seed_naming_its_source() -> None:
     found = seeds.load(CONFIG)
     assert {k: s.seeded_from for k, s in found.items()} == EXPECTED
     assert all(s.body for s in found.values())
 
 
-@pytest.mark.xfail(strict=True, reason="electronics ships as a seed")
 def test_the_electronics_seed_is_the_design_method_and_leaves_circuit_mechanics_to_the_tool() -> None:
     body = seeds.load(CONFIG)["electronics"].body
     for step in ("## Requirements", "## Schematic", "## Simulate", "## Parts", "## Layout", "## Test plan"):
