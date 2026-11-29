@@ -4,6 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { getSatellite, putSatellite, type Refusal } from '../../api/deviceWrites';
 import type { ListedDevice } from '../../api/types';
 import { AdminTag } from '../../components/AdminTag';
+import { loadWork } from '../../session/work';
 import { speakers } from './controls';
 import { loadDevices } from './devices';
 import { said } from './says';
@@ -34,7 +35,7 @@ export function Satellite({ d, admin }: { d: ListedDevice; admin: boolean }) {
     if (typeof got === 'string') return setNote({ tone: 'bad', text: said(got as Refusal) });
     setRead({ state: 'ready', host: got.host ?? '', speaker: got.room_speaker ?? '' });
     setNote({ tone: 'ok', text: 'Saved.' });
-    await loadDevices();
+    await Promise.all([loadDevices(), loadWork()]);
   };
   const entities = speakers.value.state === 'ready' ? speakers.value.lights : [];
   const known = entities.some((e) => e.entity_id === speaker);

@@ -5,6 +5,7 @@ import type { ComponentChildren } from 'preact';
 import { useLocation } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
 import { person } from '../../session/session';
+import { loadWork } from '../../session/work';
 import { CATALOGUE_PATH, roomForPath, YOU } from '../rooms';
 import { facts, loadFacts } from './facts';
 import { type AreaId, areaStatus, herLine, type Need, needsYou } from './needs';
@@ -85,6 +86,7 @@ export function SetupFrame({ children }: { children: ComponentChildren }) {
   useEffect(() => {
     chosen = false;
     void loadFacts();
+    void loadWork();
   }, []);
   const current = AREA_OF[roomForPath(path).id];
   return (
