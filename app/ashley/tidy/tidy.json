@@ -8,5 +8,12 @@
   "max_quote_chars": 400,
   "max_why_chars": 160,
   "lock_s": 180,
-  "keep_s": 2592000
+  "keep_s": 2592000,
+  "link_min_pieces": 5,
+  "link_unlinked_share": 0.5,
+  "link_idle_s": 21600,
+  "link_tick_s": 1800,
+  "link_per_tick": 2,
+  "link_excerpt_chars": 600,
+  "link_max_proposals": 12
 }

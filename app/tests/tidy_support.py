@@ -11,19 +11,21 @@ from typing import TypeVar
 from pydantic import BaseModel
 
 from ashley import services
+from ashley.conversations.conversations import Conversations
+from ashley.conversations.postgres import PostgresConversations
 from ashley.db.pool import PoolDatabase
 from ashley.inference.inference import Inference, InferenceRejected, InferenceUnavailable, NullInference
 from ashley.inference.model import Prompt, Task
 from ashley.live.live import Live
 from ashley.tidy.pointer import Found, Pointed
 from ashley.tidy.postgres import PostgresTidy
-from ashley.tidy.tidy import Finding, NewFinding, Tidy, TidyUnavailable
+from ashley.tidy.tidy import Finding, LinkCandidate, NewFinding, Tidy, TidyUnavailable
 from ashley.workshop import rules as workshop_rules
 from ashley.workshop.commands import Add
 from ashley.workshop.model import By, Owner, Text
 from ashley.workshop.postgres import PostgresWorkshop
 from ashley.workshop.workshop import Workshop
-from contract.conversations_support import household, person
+from contract.conversations_support import POLICY, household, person
 from live_support import FakeLive
 
 T = TypeVar("T", bound=BaseModel)
@@ -84,6 +86,7 @@ async def benches(url: str, household_id: int, person_id: int) -> AsyncGenerator
     services.register(Live, FakeLive())
     services.register(Workshop, PostgresWorkshop(database, workshop_rules.load()))
     services.register(Tidy, tidy)
+    services.register(Conversations, PostgresConversations(database, POLICY))
     services.register(Inference, inference)
     try:
         owner = Owner(household_id, person_id)
@@ -141,6 +144,19 @@ class RecordingTidy(Tidy):
 
     async def finish(self, household_id: int, bench_id: int, versions: dict[int, int], found: tuple[NewFinding, ...],
                      keep_s: int) -> None:
+        raise NotImplementedError
+
+    async def link_candidates(self, kinds: tuple[str, ...], min_pieces: int, unlinked_share: float, idle_s: int,
+                              limit: int) -> tuple[LinkCandidate, ...]:
+        raise NotImplementedError
+
+    async def propose(self, household_id: int, bench_id: int, found: tuple[NewFinding, ...]) -> None:
+        raise NotImplementedError
+
+    async def take_links(self, bench_id: int) -> tuple[Finding, ...]:
+        raise NotImplementedError
+
+    async def return_links(self, bench_id: int, finding_ids: tuple[int, ...]) -> None:
         raise NotImplementedError
 
     async def release(self, bench_id: int) -> None:

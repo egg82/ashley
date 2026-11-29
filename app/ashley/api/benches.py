@@ -18,6 +18,7 @@ from ..runs.model import Run
 from ..runs.runs import Runs, RunsUnavailable
 from ..runs.sandbox import Sandbox
 from ..skills.skills import Skills, SkillsUnavailable
+from ..channels import link_apply
 from ..workshop import embed, reader
 from ..workshop.bench_file import needs_bytes
 from ..workshop import rules as workshop_rules
@@ -207,6 +208,7 @@ async def open_bench(signed_in: Person, body: BenchRequest) -> BenchSummary | JS
 async def read_bench(signed_in: Person, bench_id: int, request: Request) -> BenchDetail | JSONResponse:
     """200 `BenchDetail`, open or closed; 401 `unauthorized`; 404 `not_found`; 503 `unavailable`."""
     try:
+        await link_apply.apply_held(owner_of(signed_in), bench_id)
         settings = request.app.state.settings
         return await detail_of(owner_of(signed_in), bench_id, services.get(DeploymentSecrets).link_key().encode(), settings.public_url)
     except BenchNotFound:

@@ -460,8 +460,18 @@ treats the symptom.
   recorded (`bench_tidy.versions`), so a move, a resize, a site piece or an unchanged bench costs no call; a person's edit
   counts at the end of the next turn. One pass holds a bench at a time (`Tidy.begin`, `lock_s`, across pods and sites); the
   versions are recorded only when a pass finishes, so a pass lost to a restart, a model out of reach or a pass already running
-  is simply made up by the next turn's end. Rejected: a sweep singleton, because the end of the turn already marks the moment
-  and a bench nobody talks on gains nothing from being checked; running before her reply, which would delay it.
+  is simply made up by the next turn's end. Rejected: a sweep singleton for these pointers, because the end of the turn already marks the moment and
+  a pointer she must verify gains nothing from being found on a bench nobody talks on; running before her reply, which would delay it.
+- **Links on an idle bench are proposed by a sweep and made when the bench is opened** (`ashley.channels.link_sweep`, lease
+  `bench_links`). A bench nobody has used for `link_idle_s`, with at least `link_min_pieces` text pieces and
+  `link_unlinked_share` or more of them in no link, is read once after each use by the model of her bench turns (task
+  `bench_links`, routes `like` `brainstorm`: nobody reviews what it proposes, so it is not the pointer's cheap model). Each
+  proposal (`piece_id`, `other_piece_id`, link kind, `why`) is a durable `bench_findings` row of kind `link` and the bench is
+  not changed. Opening the bench (`GET /api/benches/{id}`) runs `ashley.channels.link_apply`: the unsettled proposals are claimed by one
+  statement, so two openers make them once; a household turn on the bench's talk says what was linked and why
+  (`Cause("bench")`), and each link is made as hers in that turn, so the stage log shows one change and `undo_turn` takes
+  it back whole. A claimed proposal stays, settled, so a link the person undid is not proposed again. They are never in `to_check`.
+  The sweep does the reading while the bench is idle and opening is the moment that counts; a turn is not waited for.
 - **Findings are durable** (`bench_findings`, keyed to the bench) and wait for a next turn that may be days away. A finished
   pass replaces the bench's open findings; a dismissed one stays, unseen, so the same passage is not pointed at again while
   it stands. Findings older than `keep_s` are deleted when the next pass writes.

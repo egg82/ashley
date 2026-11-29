@@ -4695,7 +4695,8 @@
                 "errand",
                 "action_judge",
                 "bench_job",
-                "eval_judge"
+                "eval_judge",
+                "bench_links"
               ],
               "type": "string",
               "title": "Task"
@@ -21894,7 +21895,8 @@
               "errand",
               "action_judge",
               "bench_job",
-              "eval_judge"
+              "eval_judge",
+              "bench_links"
             ],
             "title": "Task"
           },

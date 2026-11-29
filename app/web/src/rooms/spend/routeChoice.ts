@@ -14,6 +14,7 @@ const TASK: Record<string, string> = {
   errand: 'Errand',
   action_judge: 'Action judge',
   bench_job: 'Bench job',
+  bench_links: 'Bench links',
   eval_judge: 'Eval judge',
   speak: 'Speak',
   embed: 'Embed',

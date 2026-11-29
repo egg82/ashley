@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..inference.model import DEFAULT_VARIANT, Message, Prompt, SystemPrompt
 from ..workshop.model import Piece
 from .config import TidyConfig
-from .tidy import Kind, NewFinding
+from .tidy import NewFinding, Pointing
 
 SYSTEM = (
     "You read the text pieces of a working bench and point at passages that have gone wrong, for the person who owns "
@@ -40,7 +40,7 @@ class Found(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     piece_id: int
-    kind: Kind
+    kind: Pointing
     quote: str = Field(description="Copied exactly from the piece named by piece_id.")
     by_piece_id: int | None = Field(description="The other piece involved, or null.")
     why: str = Field(description="A few words saying how the passage is wrong.")
