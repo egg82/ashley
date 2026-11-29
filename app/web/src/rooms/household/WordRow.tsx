@@ -22,7 +22,7 @@ export function WordRow({ word }: { word: LexiconWord }) {
       </label>
       <span class="meta hh-by">{word.edited_by ? `${word.edited_by.name}, ${on}` : <span class="unk">not recorded</span>}</span>
       <span class="hh-word-acts">
-        {changed && <button class="btn sm primary" type="submit">Save</button>}
+        {changed && <button class="btn sm" type="submit">Save</button>}
         <button class="btn sm ghost" type="button" aria-label={`Remove ${word.real}`} onClick={() => void removeWord(word.real)}>Remove</button>
       </span>
     </form>

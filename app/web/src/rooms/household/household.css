@@ -36,7 +36,6 @@ select.hh-slot option { font: 14px var(--f-body); color: var(--text); background
 /* her manner */
 .hh-manner { display: grid; gap: 12px; }
 .hh-sec-head { display: grid; gap: 4px; padding: 0 2px; }
-.hh-sec-head h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
 .hh-card { padding: 14px 16px; display: grid; gap: 10px; border-left: 3px solid var(--blue-glow); }
 .hh-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .hh-card h3 { font-size: 15px; }

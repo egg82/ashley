@@ -21,7 +21,7 @@ export function AddWord() {
         <span class="meta">Say it as</span>
         <input type="text" value={spoken} maxLength={64} autocomplete="off" onInput={(e) => setSpoken(e.currentTarget.value)} />
       </label>
-      <button class="btn primary" type="submit" disabled={!real.trim() || !spoken.trim()}>Add</button>
+      <button class="btn" type="submit" disabled={!real.trim() || !spoken.trim()}>Add</button>
     </form>
   );
 }

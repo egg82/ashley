@@ -34,7 +34,7 @@ function Form({ clock, zone }: { clock: '12h' | '24h'; zone: string }) {
         <input type="text" value={timezone} maxLength={64} autocomplete="off" onInput={(e) => setTimezone(e.currentTarget.value)} />
       </label>
       <div class="hh-quiet-acts">
-        <button class="btn primary" type="submit" disabled={same || !timezone.trim()}>{now ? 'Save' : 'Turn on'}</button>
+        <button class="btn" type="submit" disabled={same || !timezone.trim()}>{now ? 'Save' : 'Turn on'}</button>
         {now && <button class="btn ghost" type="button" onClick={() => void saveQuiet(null)}>Turn off</button>}
       </div>
     </form>
