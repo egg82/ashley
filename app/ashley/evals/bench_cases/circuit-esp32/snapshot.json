@@ -2,7 +2,7 @@
  "zone": "UTC",
  "person": "Sam",
  "bench_title": "ESP32 board",
- "work": "electronics",
+ "work": ["electronics"],
  "conversation_id": 1,
  "from_turn": 1,
  "commands": [],
