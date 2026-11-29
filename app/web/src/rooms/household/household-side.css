@@ -97,3 +97,19 @@
 .hh-trust-why { grid-column: 1 / -1; }
 .hh-trustp .dc-note { margin-top: 2px; }
 @media (max-width: 520px) { .hh-trust-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* her sentence in the You panels: brass is hers */
+.hh-say-her { margin: 0; border-left: 2px solid var(--brass); padding: 1px 0 1px 10px; }
+.hh-quiet-top { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; align-items: center; }
+.hh-quiet-top .hh-dial svg { width: 110px; }
+.dial-quiet { fill: none; stroke: var(--blue); stroke-width: 8; stroke-linecap: round; opacity: .85; }
+/* trust rows: one per kind, a segmented choice and whose it is */
+.hh-tr-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.hh-tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.hh-tr-what { overflow-wrap: anywhere; }
+.hh-tr .seg { padding: 2px; border-radius: 8px; }
+.hh-tr .seg button { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+.hh-tr .seg.locked { background: var(--unk-hatch); }
+.hh-tr .seg.locked button { cursor: not-allowed; }
+.hh-tr-why { grid-column: 1 / -1; color: var(--text-3); font-size: 11.5px; }
+.hh-tr-why.you { color: var(--blue-hi); }

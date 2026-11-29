@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { household } from '../../household/household';
 import { loadQuiet, quiet, quietSaid, quietState, saveQuiet } from './quiet';
-import { hourLabel, windowLine } from './quietLine';
+import { Dial } from './Dial';
+import { hourLabel, quietSentence } from './quietLine';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const SAID: Record<NonNullable<typeof quietSaid.value>, string> = {
@@ -58,8 +59,11 @@ export function QuietPanel() {
         {quietState.value === 'loading' && <span class="meta">Reading your quiet hours…</span>}
         {quietState.value === 'ready' && h && (
           <>
-            <p>{quiet.value ? <>She keeps to herself from <b>{windowLine(quiet.value, h.clock)}</b>.</> : 'None set. She may speak up at any hour.'}</p>
-            <Form key={quiet.value ? windowLine(quiet.value, h.clock) : 'none'} clock={h.clock} zone={h.timezone} />
+            <div class="hh-quiet-top">
+              <Dial timezone={quiet.value?.timezone ?? h.timezone} writing={{ locale: h.locale, clock: h.clock }} quiet={quiet.value} caption={false} />
+              <p class="hh-say-her">{quietSentence(quiet.value, h.clock)}</p>
+            </div>
+            <Form key={quiet.value ? `${quiet.value.start}-${quiet.value.end}-${quiet.value.timezone}` : 'none'} clock={h.clock} zone={h.timezone} />
             {said && <div class={said === 'saved' ? 'dc-note' : 'dc-note bad'} role={said === 'saved' ? 'status' : 'alert'}><span>{SAID[said]}</span></div>}
             <p class="meta">Inside them nothing she does on her own reaches you: remarks, greetings, house and watch notices. An answer to something you said still comes.</p>
           </>
