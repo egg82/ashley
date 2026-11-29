@@ -1,0 +1,7 @@
+{
+  "added": "Added {pieces} to {title}",
+  "changed": "Made {changes} on {title}",
+  "both": "Added {pieces} and made {changes} on {title}",
+  "piece": ["piece", "pieces"],
+  "change": ["change", "changes"]
+}

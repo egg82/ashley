@@ -27,7 +27,7 @@ from .decide import Accepted, Decision
 from .model import Bench, By, Match, Owner
 from .postgres_apply import decided
 from .postgres_turn import undo_all
-from .postgres_turn_pieces import pieces_by_turn
+from .postgres_turn_pieces import changes_of_turn, pieces_by_turn
 from .postgres_screen import PostgresScreens
 from .proposals import pending
 from . import screen_seed
@@ -35,7 +35,7 @@ from .rules import Rules, load_screen
 from .reactions import Unseen
 from .undo_walk import next_undo
 from .workshop import (Applied, BenchClosed, BenchNotFound, BenchView, Logged, Placed, ScreenView, SiteFrame,
-                       TurnUndone, UnknownOwner, Workshop, WorkshopUnavailable)
+                       TurnChanges, TurnUndone, UnknownOwner, Workshop, WorkshopUnavailable)
 
 log = logging.getLogger("ashley.workshop")
 READ_ONLY_TRANSACTION = "25006"
@@ -198,6 +198,14 @@ class PostgresWorkshop(Workshop):
                 if await rows.bench(conn, owner, bench_id) is None:
                     raise BenchNotFound(str(bench_id))
                 return await pieces_by_turn(conn, bench_id, turns)
+
+    async def turn_changes(self, owner: Owner, bench_id: int, turn: int) -> TurnChanges:
+        with _translated():
+            async with self._database.connection() as conn:
+                bench = await rows.bench(conn, owner, bench_id)
+                if bench is None:
+                    raise BenchNotFound(str(bench_id))
+                return TurnChanges(bench[0].title, await changes_of_turn(conn, bench_id, turn))
 
     async def unseen(self, pause_s: float, limit: int, listed: int) -> tuple[Unseen, ...]:
         with _translated():

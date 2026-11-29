@@ -152,6 +152,8 @@ class Outside(Tools):
             got = self._explained(got, sorted_)
         elif self._unasked_change(spec) and not got.is_error:
             await self._done(call, spec, _Cleared("runs"), got)
+        if got.changed and not got.is_error and (sorted_ is None or sorted_.tier != "judged"):
+            got = replace(got, receipt=outside_done.changed(call, spec, self._standing, self._config))
         return await self._recorded(call.name, got, got.taints(spec is None or spec.outside))
 
     async def _asks(self, call: ToolCall, spec: ToolSpec) -> bool:
@@ -170,8 +172,9 @@ class Outside(Tools):
     async def receipts(self) -> Receipts | None:
         """What code shows beside her reply (`conversations.model.Receipts`): the changes the action judge let run this
         turn, from the record and from memory for one that could not be recorded, then each call held in the turn's
-        proposal in full. A `runs`-tier change is recorded but not shown. None when the turn is neither tainted nor
-        offered an `asks` change, or showed and held nothing; an untainted turn no person's message started is read for
+        proposal in full. A `runs`-tier change is recorded but not shown here: a change whose result says it changed
+        something carries its own receipt instead (`ToolResult.receipt`, set in `call`). None when the turn is neither
+        tainted nor offered an `asks` change, or showed and held nothing; an untainted turn no person's message started is read for
         what it held, since its person's setting may hold any change. Counts `held` and keeps the proposal's id (`agree`)."""
         offers_asks = any(s.tier == "asks" for s in (self._specs or {}).values())
         unasked = self._standing is not None and self._standing.unasked

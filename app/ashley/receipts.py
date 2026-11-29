@@ -100,30 +100,40 @@ class Fact:
 class Receipts:
     """What code shows beside her answer, kept with her turn and never part of her words: after a tainted turn, `done`
     the changes the action judge let run and `held` the calls waiting for the person's OK, in the order made; on a
-    bench, `facts`, the rows shown to the person this turn. At least one is non-empty; `proposal_id` is the held
-    proposal, set exactly when `held` is non-empty. Raises ValueError otherwise."""
+    bench, `facts`, the rows shown to the person this turn; after any turn, `changed` what its own calls changed, each
+    set by code from a tool's result or a bench's commands (`ToolResult.receipt`, `channels.bench_changes`), shown with
+    what ran but never sent to a phone on its own, as a judged change is. At least one is non-empty; `proposal_id` is
+    the held proposal, set exactly when `held` is non-empty. Raises ValueError otherwise."""
 
     done: tuple[Receipt, ...] = ()
     held: tuple[Receipt, ...] = ()
     proposal_id: int | None = None
     facts: tuple[Fact, ...] = ()
+    changed: tuple[Receipt, ...] = ()
+
+    @property
+    def ran(self) -> tuple[Receipt, ...]:
+        """Everything shown as done: what the judge let run, then what the turn's calls changed."""
+        return (*self.done, *self.changed)
 
     def __post_init__(self) -> None:
-        if not self.done and not self.held and not self.facts:
+        if not self.done and not self.held and not self.facts and not self.changed:
             raise ValueError("receipts show something")
         if bool(self.held) != (self.proposal_id is not None):
             raise ValueError("a proposal is named exactly when something is held")
 
     def to_json(self) -> dict[str, object]:
         return {"done": [r.to_json() for r in self.done], "held": [r.to_json() for r in self.held],
-                "proposal_id": self.proposal_id, "facts": [f.to_json() for f in self.facts]}
+                "proposal_id": self.proposal_id, "facts": [f.to_json() for f in self.facts],
+                "changed": [r.to_json() for r in self.changed]}
 
     @staticmethod
     def from_json(raw: Mapping[str, Any]) -> "Receipts":
-        """The inverse of `to_json`; receipts stored before `facts` read with none. Raises KeyError for a missing key,
-        ValueError for receipts that show nothing."""
+        """The inverse of `to_json`; receipts stored before `facts` or `changed` read with none. Raises KeyError for a
+        missing key, ValueError for receipts that show nothing."""
         return Receipts(tuple(Receipt.from_json(r) for r in raw["done"]), tuple(Receipt.from_json(r) for r in raw["held"]),
-                        raw["proposal_id"], tuple(Fact.from_json(f) for f in raw.get("facts", ())))
+                        raw["proposal_id"], tuple(Fact.from_json(f) for f in raw.get("facts", ())),
+                        tuple(Receipt.from_json(r) for r in raw.get("changed", ())))
 
 
 @dataclass(frozen=True)

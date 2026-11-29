@@ -147,6 +147,16 @@ class TurnUndone:
 
 
 @dataclass(frozen=True)
+class TurnChanges:
+    """What her commands of one turn did to a bench and still stand: the bench's `title` now, and how many accepted
+    commands of each type (`commands.type_of`) the turn made there that change something (no Run, Cue, Point or the
+    like), leaving out an Undo and each command one took back."""
+
+    title: str
+    counts: Mapping[str, int]
+
+
+@dataclass(frozen=True)
 class Placed:
     """A piece's body where it stands: on bench `bench_id` of `owner_id`, at `version`."""
 
@@ -241,6 +251,11 @@ class Workshop(Service):
         no entry. Raises BenchNotFound; WorkshopUnavailable. Reads only."""
 
     @abstractmethod
+    async def turn_changes(self, owner: Owner, bench_id: int, turn: int) -> TurnChanges:
+        """What the commands made in person turn `turn` (as `By.turn` holds it) did to the bench (`TurnChanges`). Raises
+        BenchNotFound; WorkshopUnavailable. Reads only."""
+
+    @abstractmethod
     async def log(self, owner: Owner, bench_id: int) -> list[Logged]:
         """Every command of bench `bench_id`, in `seq` order from 1: replayed from empty through `decide` with the
         service's rules, it reproduces `read`'s pieces, shelf and links (those of the replayed state with both ends on
@@ -333,6 +348,9 @@ class NullWorkshop(Workshop):
         raise WorkshopUnavailable("no workshop is wired")
 
     async def turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
+        raise WorkshopUnavailable("no workshop is wired")
+
+    async def turn_changes(self, owner: Owner, bench_id: int, turn: int) -> TurnChanges:
         raise WorkshopUnavailable("no workshop is wired")
 
     async def log(self, owner: Owner, bench_id: int) -> list[Logged]:

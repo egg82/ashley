@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from ashley.workshop.commands import Command
 from ashley.workshop.model import Bench, By, Change, Match, Owner, Piece
 from ashley.workshop.reactions import Unseen
-from ashley.workshop.workshop import Applied, BenchView, Logged, Placed, TurnUndone, Workshop
+from ashley.workshop.workshop import Applied, BenchView, Logged, Placed, TurnChanges, TurnUndone, Workshop
 
 EPOCH = datetime(2026, 10, 29, tzinfo=UTC)
 
@@ -62,6 +62,9 @@ class FakeWorkshop(Workshop):
 
     async def turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
         raise NotImplementedError
+
+    async def turn_changes(self, owner: Owner, bench_id: int, turn: int) -> TurnChanges:
+        return TurnChanges("", {})
 
     async def log(self, owner: Owner, bench_id: int) -> list[Logged]:
         raise NotImplementedError

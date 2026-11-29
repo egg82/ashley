@@ -1,4 +1,5 @@
-"""The pieces a turn touched, read from the command log by `By.turn`: nothing is stored beside the commands."""
+"""The pieces a turn touched and what it changed, read from the command log by `By.turn`: nothing is stored beside the
+commands."""
 
 from typing import Any
 
@@ -6,6 +7,7 @@ from psycopg import AsyncConnection
 
 from .codec import decode_effect
 from .commands import Linked, Unlinked, piece_of
+from .postgres_turn import NOT_UNDONE
 
 Conn = AsyncConnection[tuple[Any, ...]]
 
@@ -26,3 +28,14 @@ async def pieces_by_turn(conn: Conn, bench_id: int, turns: frozenset[int]) -> di
         ids = [effect.link.from_id, effect.link.to_id] if isinstance(effect, (Linked, Unlinked)) else [piece_of(effect)]
         found.setdefault(int(turn), set()).update(i for i in ids if i is not None)
     return {t: tuple(sorted(ids)) for t, ids in found.items() if ids}
+
+
+async def changes_of_turn(conn: Conn, bench_id: int, turn: int) -> dict[str, int]:
+    """How many accepted commands of each type turn `turn` made on the bench that still stand: none no Undo names
+    (`NOT_UNDONE`: an Undo, a Run, a Cue and the like), and none an accepted Undo took back. One statement."""
+    cur = await conn.execute(
+        "SELECT c.command->>'type', count(*) FROM bench_commands c WHERE c.bench_id = %s AND c.outcome = 'accepted' "
+        "AND (c.command->>'turn')::int = %s AND NOT c.command->>'type' = ANY(%s) AND NOT EXISTS (SELECT 1 "
+        "FROM bench_commands u WHERE u.bench_id = c.bench_id AND u.outcome = 'accepted' AND u.command->>'type' = 'undo' "
+        "AND u.seq > c.seq AND (u.command->>'seq')::int = c.seq) GROUP BY 1", (bench_id, turn, list(NOT_UNDONE)))
+    return {str(kind): int(n) for kind, n in await cur.fetchall()}

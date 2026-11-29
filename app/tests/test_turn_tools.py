@@ -22,7 +22,8 @@ from ashley.tools.tools import Catalogue, Tools, ToolsUnavailable
 from ashley.workshop.commands import Command
 from ashley.workshop.model import Bench, Match, Owner
 from ashley.workshop.reactions import Unseen
-from ashley.workshop.workshop import Applied, BenchView, Logged, Placed, UnknownOwner, Workshop, WorkshopUnavailable
+from ashley.workshop.workshop import (Applied, BenchView, Logged, Placed, TurnChanges, UnknownOwner, Workshop,
+                                     WorkshopUnavailable)
 from money_support import HeldConnections
 
 EPOCH = datetime(2026, 10, 29, tzinfo=UTC)
@@ -87,6 +88,9 @@ class Opening(Workshop):
 
     async def turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
         raise NotImplementedError
+
+    async def turn_changes(self, owner: Owner, bench_id: int, turn: int) -> TurnChanges:
+        return TurnChanges("", {})
 
     async def log(self, owner: Owner, bench_id: int) -> list[Logged]:
         raise NotImplementedError

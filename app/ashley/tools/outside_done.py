@@ -33,6 +33,14 @@ class Standing:
     cause: Cause | None = None
 
 
+def changed(call: ToolCall, spec: ToolSpec | None, st: Standing | None, config: OutsideConfig) -> Receipt:
+    """What is shown beside her reply for the change `call` made (`ToolResult.changed`): the tool's label, and as detail
+    code's summary of it where the reply reaches the speaker alone and it says more than the label."""
+    label = config.unlabelled if spec is None or spec.label is None else spec.label
+    shown = outside_summary.done_summary(label, call.arguments, config.summary_arguments.get(call.name, ()))
+    return Receipt(label, shown if st is not None and st.private and shown != label else None)
+
+
 async def record(call: ToolCall, spec: ToolSpec | None, st: Standing, turn: tuple[int, int], tier: Tier,
                  verdict: Verdict | None, got: ToolResult, config: OutsideConfig) -> Receipt | None:
     """Record the change `call` made, which ran at `tier` (`runs` for any change of an untainted turn), with what started

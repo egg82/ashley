@@ -47,7 +47,7 @@ def in_chat(owner: Owner, bench: int) -> Inbound:
 async def done(inbound: Inbound, turn: int) -> tuple[Receipt, ...] | None:
     landing = Landing(inbound, (1, turn), LIMITS)
     await landing.closing(SAID)
-    return None if landing.receipts is None else landing.receipts.done
+    return None if landing.receipts is None else landing.receipts.changed
 
 
 async def add(shop: Workshop, owner: Owner, bench: int, by: By, title: str = "n") -> int:
@@ -75,7 +75,6 @@ def bench_world(db_url: str, scenario: Callable[[Owner, int, Workshop], Awaitabl
     run(go())
 
 
-@XFAIL
 def test_a_turn_that_added_and_edited_shows_one_line_counting_them_and_naming_the_bench(db_url: str) -> None:
     async def scenario(alana: Owner, bench: int, shop: Workshop) -> None:
         hers = By(None, turn=5)
@@ -92,7 +91,6 @@ def test_a_turn_that_added_and_edited_shows_one_line_counting_them_and_naming_th
     bench_world(db_url, scenario)
 
 
-@XFAIL
 def test_an_undone_command_and_the_undo_count_for_nothing_and_an_edit_alone_is_a_change(db_url: str) -> None:
     async def scenario(alana: Owner, bench: int, shop: Workshop) -> None:
         hers = By(None, turn=7)
