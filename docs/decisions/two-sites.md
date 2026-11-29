@@ -169,30 +169,24 @@ link is down", so a third vote breaks the tie: etcd members on the two sites' cl
   decides rather than a quorum, and the monitor is a full Postgres), **Consul and ZooKeeper** (the same quorum
   with more weight), **CockroachDB** (the witness would hold a full data replica, and it isn't Postgres).
 
-## One Postgres, managed by Patroni, with the house's site preferred
+## One Postgres across both sites, run by the Postgres operator
 
-Patroni on each cluster, using the etcd above to elect the primary; asynchronous streaming replication between
-sites. The site the house is at is preferred.
+The Cybertec Postgres operator runs a Patroni cluster of two members on each site, joined by its multisite mode. The
+two sites compete for one leader key in the etcd above (`/multisite/ashley/pg/leader`). The site that holds it has the
+primary, and the other site's standby leader streams from it asynchronously. Losing the leading site moves the key
+and the primary with no person involved. Operating it: the cluster repo's `kustomization/postgres-ha/README.md`.
 
 - **Clients find the primary themselves:** the connection string lists both sites and asks for a writable
   session (libpq `target_session_attrs=read-write`). No DNS or Service change on failover.
-- **The primary comes back to the preferred site on its own.** The fail-back singleton, running under the lease on
-  whichever site leads, calls Patroni's switchover once the preferred site has been a streaming replica on the leader's
-  timeline, at most 1 MiB behind, for 5 minutes without a break. Each further failover away from it in the last 6
-  hours doubles that wait, up to an hour, so a flapping preferred site gets the primary back ever more slowly instead of ping-ponging.
-  The thresholds are data (`app/ashley/referee/failback.json`). A maintenance switch holds it for a while (a key
-  in the referee's etcd that expires on its own); failover itself is never held. Drilled on production both ways: failover
-  in 14 to 31 s with writes unavailable 14 to 16 s, fail-back writes unavailable 4 to 8 s, no acknowledged write lost
-  (per drill: the cluster repo's `kustomization/ashley-postgres/README.md`).
-- **`FAILBACK=off` turns fail-back off** (default `on`), for a Postgres whose own operator decides the preferred site;
-  every other singleton still runs under the lease.
+- **Nothing moves the primary back after a failover.** A planned move is `patronictl site-switchover`. The app's own
+  fail-back singleton (`app/ashley/referee/failback.json` holds its thresholds) knows only a single Patroni cluster's
+  switchover, so this deployment runs with `FAILBACK=off`, and every other singleton still runs under the lease.
 - **Asynchronous on purpose:** an unplanned failover can lose the last few seconds of writes. Synchronous
   replication would stall every write whenever the other site is down.
-- **Backed up to both sites' NAS.** WAL-G on the primary pushes every WAL segment to both sites' MinIO and
-  counts it archived only when both took it, with nightly base backups to each, so either NAS restores alone. A NAS
-  down stops archiving and alerts instead of leaving a gap. Rejected: one bucket (a failover leaves the backups at
-  the primary's own site), each site to its own NAS (a failover splits the chain), MinIO bucket replication (its lag
-  shows only at restore). Operating it: the cluster repo's `kustomization/ashley-postgres/README.md`.
+- **Backed up to both sites' NAS.** The leading site archives every WAL segment to both sites' MinIO, and a nightly
+  pgBackRest run takes a base backup to each, so either NAS can restore alone. The run happens on both sites, and the
+  standby site's run skips itself. Rejected: one bucket (a failover leaves the backups at the primary's own site), each
+  site to its own NAS (a failover splits the chain), MinIO bucket replication (its lag shows only at restore).
 - This is an exception to the cluster repo's "CNPG for Postgres" rule, because automatic cross-cluster
   failover is the requirement CNPG doesn't meet.
 

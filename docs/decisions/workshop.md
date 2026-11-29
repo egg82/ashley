@@ -182,7 +182,7 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   closed talk included, since each was private to the owner. Rejected: a second history route for benches, and
   never closing a bench's conversation.
 - **Large pieces live in S3 on both sites' NAS** (family `large`, kinds `image` and `file`; `ashley.files`; each
-  site's NAS S3 endpoint, the ones WAL-G writes to). The piece's body is a JSON
+  site's NAS S3 endpoint, the ones the database backups use). The piece's body is a JSON
   descriptor of its bytes (`ashley.workshop.stored_file`: `sha256`, `size`, `media_type`, `name`), capped by the kind's
   `max_chars`; the bytes are one object, `bench/<household id>/<sha256>`, in one bucket. A write goes to every endpoint
   of the file storage connection's address at once (this site's first) and counts when one took it; a read takes the first endpoint that has
@@ -209,7 +209,7 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   - Rejected: an NFS PVC per site. It is two unreplicated filesystems, and mounting both sites' exports from each means
     `hard` mounts that hang a surviving site's pods in D state when the other site goes, or `soft` mounts that trade the
     hang for corruption. Rejected: MinIO bucket replication as the mechanism, whose lag shows only when a site is read
-    (as WAL-G's record says). Rejected: refusing an upload unless both sites took it, which stops uploads exactly when
+    (as the database backups' design notes). Rejected: refusing an upload unless both sites took it, which stops uploads exactly when
     a site is down; the repair closes the gap. Rejected: Postgres `bytea` or large objects, which put files through
     WAL and both sites' replication. Rejected: a table of which site holds which object, which the listings answer.
 - **Her tools on a bench are the person's Commands, made by her** (`ashley.tools.bench_tools.BenchTools`, offered only
