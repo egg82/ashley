@@ -308,4 +308,4 @@ def test_the_feed_route_returns_what_raised_the_feed_and_when(world: World) -> N
     raised = NOW - timedelta(seconds=5)
     world.screens.shown[TOKEN] = (("device", DEVICE.id), ScreenFeed(PORCH, NOW + timedelta(seconds=90), "ring", raised))
     got = ScreenFeedRead.model_validate(kiosk().get("/api/kiosk/feed", params={"screen": TOKEN}).json()).feed
-    assert got is not None and got.cause == "ring" and got.at == raised
+    assert got is not None and got.raised_by == "ring" and got.raised_at == raised
