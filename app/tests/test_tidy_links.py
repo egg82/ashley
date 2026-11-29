@@ -5,16 +5,18 @@ changes until the bench is opened, when they are made for her as one undoable st
 from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
+import pytest
 from ashley import services
+from ashley.conversations.conversations import Conversations
 from ashley.inference.inference import Inference, NullInference
 from ashley.inference.model import Prompt, Task
 from ashley.settings import Settings
 from ashley.channels import link_apply, link_sweep
 from ashley.tidy import config
 from ashley.tidy.offer import to_check
-from ashley.workshop.commands import Link
-from ashley.workshop.model import By, Text
-from ashley.workshop.workshop import Workshop
+from ashley.workshop.commands import Command, Link
+from ashley.workshop.model import By, Owner, Text, thread_of
+from ashley.workshop.workshop import Applied, Workshop
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from pydantic import BaseModel
 from test_postgres_lease_wiring import URL, clean as clean, started
@@ -122,3 +124,38 @@ def test_a_linked_or_recently_used_bench_gets_none(db_url: str) -> None:
 def test_the_sweep_runs_only_under_its_lease() -> None:
     assert link_sweep.NAME == "bench_links"
     assert "bench_links" in started(Settings(database_url=URL, build_version="t"))
+
+
+def test_a_failure_while_making_them_never_fails_the_opening_and_the_next_opening_makes_only_the_missing_links(
+        db_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def body(bench: Bench) -> None:
+        ids = await notes(bench, 6)
+        reply = {"links": [{"piece_id": ids[1], "other_piece_id": ids[0], "kind": "part_of", "why": "the cuts belong"},
+                           {"piece_id": ids[3], "other_piece_id": ids[2], "kind": "depends_on", "why": "it needs it"}]}
+        services.register(Inference, ScriptedLinks(reply=reply))
+        shop = services.get(Workshop)
+        await link_sweep.tick(idle(0))
+        real, calls = shop.apply, list[Command]()
+
+        async def second_fails(owner: Owner, bench_id: int, command: Command) -> Applied:
+            calls.append(command)
+            if len(calls) == 2:
+                raise RuntimeError("the database went away")
+            return await real(owner, bench_id, command)
+
+        monkeypatch.setattr(shop, "apply", second_fails)
+        assert await link_apply.apply_held(bench.owner, bench.id) == 0   # raises nothing: the bench still opens
+        assert len((await shop.read(bench.owner, bench.id)).links) == 1  # the first link was made
+        assert [f.dismissed for f in await bench.tidy.findings(bench.id)] == [False, False]   # both put back
+        monkeypatch.setattr(shop, "apply", real)
+        assert await link_apply.apply_held(bench.owner, bench.id) == 1   # only the missing one
+        assert {(k.from_id, k.to_id) for k in (await shop.read(bench.owner, bench.id)).links} == {
+            (ids[1], ids[0]), (ids[3], ids[2])}
+        assert [f.dismissed for f in await bench.tidy.findings(bench.id)] == [True, True]
+        talk = await services.get(Conversations).on_thread(bench.owner.household_id, thread_of(bench.id))
+        assert talk is not None
+        said = [t.text for t in talk.turns if t.author == "household"]
+        assert "note 1, part of note 0 (the cuts belong)" in said[0] and "piece " not in said[0] + said[1]
+        assert "note 3, depends on note 2 (it needs it)" in said[1] and "note 1" not in said[1]
+
+    scenario(db_url, body)

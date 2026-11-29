@@ -11,59 +11,76 @@ import time
 from dataclasses import replace
 
 from .. import logs, services
-from ..conversations.conversations import ConversationError, Conversations
+from ..conversations.conversations import Conversations
 from ..conversations.model import NewTurn
 from ..senses.outside_record import Cause
-from ..tidy.tidy import Finding, Tidy, TidyUnavailable
+from ..tidy.tidy import Finding, Tidy
 from ..workshop.commands import Link
+from ..workshop import rules as workshop_rules
 from ..workshop.model import HER, Owner, thread_of
-from ..workshop.workshop import Workshop, WorkshopError
+from ..workshop.workshop import BenchView, Workshop
 
 log = logging.getLogger("ashley.tidy")
+KINDS = dict(workshop_rules.load().link_kinds)
 
 
 async def apply_held(owner: Owner, bench_id: int) -> int:
-    """How many links were made. Nothing for a closed bench or one with none held. Raises BenchNotFound; any other failure
-    puts the proposals back to be tried at the next opening and is logged `tidy.links_applied` with `outcome=failed`."""
+    """How many links were made. Nothing for a closed bench or one with none held. Raises BenchNotFound from the read; for
+    any other failure it raises nothing: the proposals are put back to be tried at the next opening, and it is logged
+    `tidy.links_applied` with `outcome=failed` and the exception's type and traceback. Links a failed try made stay made
+    and the next try skips them."""
     started = time.monotonic()
-    shop, tidy = services.get(Workshop), services.get(Tidy)
-    if (await shop.read(owner, bench_id)).bench.closed_at is not None:
+    view = await services.get(Workshop).read(owner, bench_id)
+    if view.bench.closed_at is not None:
         return 0
-    try:
-        taken = await tidy.take_links(bench_id)
-    except TidyUnavailable:
-        return 0
-    if not taken:
-        return 0
+    tidy = services.get(Tidy)
+    taken: tuple[Finding, ...] = ()
     made, outcome = 0, "ok"
     try:
-        made = await _make(owner, bench_id, taken)
-    except (WorkshopError, ConversationError):
+        taken = await tidy.take_links(bench_id)
+        if taken:
+            made = await _make(owner, bench_id, view, taken)
+    except Exception as e:
         outcome = "failed"
+        logs.error(log, "tidy.links_failed", exc=True, bench=bench_id, error=type(e).__name__)
         await _put_back(tidy, bench_id, taken)
-    logs.info(log, "tidy.links_applied", bench=bench_id, outcome=outcome, taken=len(taken), made=made,
-              duration_ms=round((time.monotonic() - started) * 1000))
+    if taken or outcome == "failed":
+        logs.info(log, "tidy.links_applied", bench=bench_id, outcome=outcome, taken=len(taken), made=made,
+                  duration_ms=round((time.monotonic() - started) * 1000))
     return made
 
 
-async def _make(owner: Owner, bench_id: int, taken: tuple[Finding, ...]) -> int:
-    said = "; ".join(f"piece {f.piece_id} {f.link_kind} piece {f.by_piece_id} ({f.why})" for f in taken)
+def _sentence(f: Finding, titles: dict[int, str]) -> str:
+    """"Wiring diagram, part of Pump bracket (why)", in the pieces' titles and the kind's label."""
+    kind = KINDS[f.link_kind or ""].lower()
+    return f"{titles[f.piece_id]}, {kind} {titles[f.by_piece_id or 0]} ({f.why.rstrip('.')})"
+
+
+async def _make(owner: Owner, bench_id: int, view: BenchView, taken: tuple[Finding, ...]) -> int:
+    titles = {p.id: p.text.title.strip() or f"an untitled {p.kind}" for p in view.pieces}
+    held = {frozenset((k.from_id, k.to_id)) for k in view.links}
+    todo = [f for f in taken if f.link_kind in KINDS and f.by_piece_id is not None and f.piece_id in titles
+            and f.by_piece_id in titles and frozenset((f.piece_id, f.by_piece_id)) not in held]
+    if not todo:
+        return 0
+    said = "; ".join(_sentence(f, titles) for f in todo)
     talk = await services.get(Conversations).for_thread(owner.household_id, thread_of(bench_id), "brainstorm",
                                                         [owner.person_id], channel="web")
     turn = await services.get(Conversations).add_turn(talk.id, NewTurn(
-        author="household", text=f"While the bench was idle, linked pieces that belong together: {said}.",
+        author="household", text=f"While the bench was idle, linked pieces that belong together. {said}.",
         heard="private", owner_id=owner.person_id, cause=Cause("bench", bench_id)))
     by = replace(HER, turn=turn.id)
     made = 0
-    for f in taken:
-        assert f.link_kind is not None and f.by_piece_id is not None
-        applied = await services.get(Workshop).apply(owner, bench_id, Link(by, f.piece_id, f.link_kind, f.by_piece_id))
+    for f in todo:
+        applied = await services.get(Workshop).apply(owner, bench_id,
+                                                     Link(by, f.piece_id, f.link_kind or "", f.by_piece_id or 0))
         made += applied.outcome == "accepted"
     return made
 
 
 async def _put_back(tidy: Tidy, bench_id: int, taken: tuple[Finding, ...]) -> None:
     try:
-        await tidy.return_links(bench_id, tuple(f.id for f in taken))
-    except TidyUnavailable:
-        pass
+        if taken:
+            await tidy.return_links(bench_id, tuple(f.id for f in taken))
+    except Exception:
+        logs.error(log, "tidy.links_failed", exc=True, bench=bench_id, error="put_back")
