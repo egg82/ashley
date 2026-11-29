@@ -99,6 +99,19 @@ test('a link added to a piece on a sparse bench puts it right beside its parent'
   for (const id of [1, 2, 3, 5, 6]) assert.deepEqual(after.get(id), before.get(id));
 });
 
+test('a piece whose parent is placed again follows it, and an unrelated piece stays', () => {
+  const pieces = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => piece(i, 300, 200));
+  const tree: MapLink[] = [3, 4, 5, 6].map((i) => ({ from: i, kind: 'part_of', to: 2 }));
+  const before = layoutMindmap({ pieces, links: tree, previous: null, goal: GOAL });
+  const links: MapLink[] = [...tree, { from: 2, kind: 'depends_on', to: 1 }];
+  const after = layoutMindmap({ pieces, links, previous: before, goal: GOAL });
+  const fresh = layoutMindmap({ pieces, links, previous: null, goal: GOAL });
+  assert.ok(edgeGap(after.get(2)!, after.get(1)!) <= 4 * GAP);
+  for (const id of [3, 4, 5, 6]) assert.deepEqual(after.get(id), fresh.get(id), `child ${id} is not where a reload puts it`);
+  assert.deepEqual(after.get(9), before.get(9));
+  assert.deepEqual(faults({ pieces, links }, after), []);
+});
+
 test('a link taken off a laid-out bench places that piece again and moves no other piece', () => {
   const b = makeBench(4, 30);
   const before = lay(b);
