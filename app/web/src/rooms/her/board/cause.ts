@@ -21,11 +21,14 @@ const KIND_WORDS: Record<Cause['kind'], string> = {
   turn: 'your message, which read words from outside the household',
 };
 
+/** An errand's cause names its errand (`errand_id`); every other cause names the item's own id. */
+const errandCause = (cause: Cause): boolean => cause.kind === 'open_errand' || cause.kind === 'standing_errand';
+
 /** The cause in words, or null when the item has none. */
 export function causeLine(item: WorkItem, all: readonly WorkItem[]): string | null {
   const cause = item.cause;
   if (!cause) return null;
   const kinds = POINTS_AT[cause.kind];
-  const named = kinds && all.find((i) => i.id === cause.id && kinds.includes(i.kind));
+  const named = kinds && all.find((i) => (errandCause(cause) ? i.errand_id : i.id) === cause.id && kinds.includes(i.kind));
   return named ? named.title : KIND_WORDS[cause.kind] ?? null;
 }

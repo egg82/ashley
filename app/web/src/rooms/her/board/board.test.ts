@@ -134,14 +134,14 @@ test('a cause is named by the item it points at when that is on the board, else 
   assert.equal(causeLine(item(), [watch]), null);
 });
 
-// Strict xfail: passes while an open errand offers nothing, fails (and must be removed) once it offers Cancel on its live check.
 test('an open errand offers Cancel, which takes its live check', () => {
-  assert.throws(() => assert.deepEqual(offers(item({ kind: 'open_errand', id: 62, state: 'running' }), null), [{ kind: 'cancel_reminder', reminder: 62, fired: false }]));
+  assert.deepEqual(offers(item({ kind: 'open_errand', id: 62, state: 'running' }), null), [{ kind: 'cancel_reminder', reminder: 62, fired: false }]);
+  assert.deepEqual(offers(item({ kind: 'open_errand', id: 62, state: 'waiting_on_you' }), null), [{ kind: 'cancel_reminder', reminder: 62, fired: false }]);
 });
 
-// Strict xfail: passes while the line looks an errand up by its live check's id, fails (and must be removed) once it uses `errand_id`.
 test('an action names its errand by the errand id, whichever check is live', () => {
-  const live = item({ kind: 'open_errand', id: 62, title: 'Wake me gently', ...({ errand_id: 50 } as Partial<WorkItem>) });
-  const did = item({ kind: 'action', lane: 'on_her_own', cause: { kind: 'open_errand', id: 50 } });
-  assert.throws(() => assert.equal(causeLine(did, [live]), 'Wake me gently'));
+  const live = item({ kind: 'open_errand', id: 62, title: 'Wake me gently', errand_id: 50 });
+  const did = (id: number) => item({ kind: 'action', lane: 'on_her_own', cause: { kind: 'open_errand', id } });
+  assert.equal(causeLine(did(50), [live]), 'Wake me gently');
+  assert.equal(causeLine(did(62), [live]), 'an errand', 'a check id is not an errand id');
 });

@@ -52,6 +52,21 @@ def standing_errand_item(s: Scheduled) -> WorkItem | None:
                     lane=_LANE[_CHECK_STATE[s.state]], at=r.due_at, repeats=True, method=r.method, errand_id=s.first_check)
 
 
+def one_per_errand(items: list[WorkItem]) -> list[WorkItem]:
+    """A row per errand: the newest of its listed checks (the live one, which Cancel takes), standing in at the most
+    urgent state among them, so a check whose words have not reached the person still waits on them."""
+    by: dict[tuple[str, int], WorkItem] = {}
+    rest: list[WorkItem] = []
+    for item in sorted(items, key=lambda i: i.id):
+        if item.errand_id is None:
+            rest.append(item)
+            continue
+        earlier = by.get((item.kind, item.errand_id))
+        state = item.state if earlier is None else min(earlier.state, item.state, key=_RANK.__getitem__)
+        by[(item.kind, item.errand_id)] = item.model_copy(update={"state": state, "lane": _LANE[state]})
+    return rest + list(by.values())
+
+
 def reminder_item(s: Scheduled) -> WorkItem | None:
     r = s.reminder
     if r.ends_at is not None or r.method is not None:
@@ -101,8 +116,8 @@ async def open_work(owner: Owner) -> list[WorkItem]:
     for j in jobs:
         on_bench[j.bench_id].append(j.state)
     items = [errand_item(h) for h in held]
-    items += [i for i in (open_errand_item(s, zone) for s in scheduled) if i is not None]
-    items += [i for i in (standing_errand_item(s) for s in scheduled) if i is not None]
+    items += one_per_errand([i for i in (open_errand_item(s, zone) for s in scheduled) if i is not None])
+    items += one_per_errand([i for i in (standing_errand_item(s) for s in scheduled) if i is not None])
     items += [i for i in (reminder_item(s) for s in scheduled) if i is not None]
     items += [bench_item(b, on_bench[b.id], a) for b, a in zip(benches, approving)]
     items += await pending_and_kept(owner.household_id, owner.person_id)
