@@ -325,8 +325,8 @@ def receipt_strings(receipts: Receipts | None) -> list[str]:
     return fixed
 
 
-def _wire(r: Receipt) -> dict[str, str | None]:
-    return {"headline": r.headline, "detail": r.detail, "why": r.why}
+def _wire(r: Receipt) -> dict[str, str | int | None]:
+    return {"headline": r.headline, "detail": r.detail, "why": r.why, "bench_id": r.bench_id}
 
 
 WIRE_RAN = "ran"
@@ -341,7 +341,8 @@ def json_receipts(receipts: Receipts | None) -> dict[str, Any] | None:
     return {WIRE_RAN: [_wire(r) for r in receipts.done], "held": [_wire(r) for r in receipts.held],
             "proposal_id": receipts.proposal_id,
             "choice_rows": [{"bench_id": f.bench_id, "piece_id": f.piece_id, "name": f.name, "label": f.label,
-                             "value": f.value, "option_values": list(f.options)} for f in receipts.facts]}
+                             "value": f.value, "option_values": list(f.options)} for f in receipts.facts],
+            "changed": [_wire(r) for r in receipts.changed]}
 
 
 def same_json(a: object, b: object) -> bool:
