@@ -34,7 +34,7 @@ pytestmark = pytest.mark.usefixtures("every_group")
 
 
 def bench(bid: int, owner: Owner, closed: bool = False) -> Bench:
-    return Bench(bid, owner.household_id, owner.person_id, TITLES[bid], EPOCH, EPOCH if closed else None, work="3d")
+    return Bench(bid, owner.household_id, owner.person_id, TITLES[bid], EPOCH, EPOCH if closed else None, work=("3d",))
 
 
 @dataclass

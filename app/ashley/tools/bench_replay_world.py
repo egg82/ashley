@@ -58,10 +58,10 @@ def no_screens() -> None:
     services.unregister(Looker)
 
 
-async def open_bench(household_id: int, person_id: int, title: str, work: str | None) -> int:
+async def open_bench(household_id: int, person_id: int, title: str, work: Sequence[str]) -> int:
     owner = Owner(household_id, person_id)
     bench = await services.get(Workshop).open(owner, title)
-    if work is not None:
+    if work:
         await services.get(Workshop).set_work(owner, bench.id, work)
     return bench.id
 

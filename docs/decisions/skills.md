@@ -10,9 +10,12 @@ Her method documents per kind of work, and what a household may override.
   shape (`app/ashley/skills/skills.json`: pattern and length), never against a list, so she is never handed a gap
   ("electronics", "garden planning") to give back.
   Rejected: a fixed list of kinds in `skills.json` (a kind a bench needs and the list lacks would be hers to ask a
-  person for). A bench carries its kind, `benches.work`; she sets it with `bench_work` (a new kind needs its `label`)
-  and the person may change it in the bench's bar, which can also start a kind. It is a bench field changed by an operation outside
-  the command log, as closing is, not a Command: a label the person overwrites needs no replay or undo.
+  person for). **A bench carries its kinds**, `benches.work`, an ordered list of at most `max_kinds_per_bench` (in
+  `skills.json`), since a real project crosses kinds: a sensor board, its printed enclosure and its firmware are
+  electronics, 3d and code at once. She adds or removes one with `bench_work` (a new kind needs its `label`) and the
+  person does the same with the chips in the bench's bar, which can also start a kind; a kind past the cap is refused
+  and nothing changes. It is a bench field changed by an operation outside the command log, as closing is, not a
+  Command: a list the person overwrites needs no replay or undo.
   Rejected: a Command (a dozen files of codec, decide and effects, for a label replay and undo have nothing to do with), a `skill`
   piece kind (a piece is bench-scoped and a person's; a skill outlives the bench and serves every bench of that kind).
 - **A household's skills are the household's.** Versions are stored per household and kind
@@ -31,7 +34,7 @@ Her method documents per kind of work, and what a household may override.
   puts the bench's skill in its catalogue's instructions, which `persona.system` places in `stable`, before the moment
   and the history (the cache layers in "Every channel shares one turn loop"). It is read when a turn's tools are built, so a kind she
   sets or a skill she edits reaches the prompt of the person's next message (setting the kind gives her the skill as
-  the tool's result meanwhile), and a conversation pays one cache write when a skill changes, which is rare. Each load logs `skills.loaded` with the bench, kind and version. Rules that must always hold
+  the tool's result meanwhile), and a conversation pays one cache write when a skill changes, which is rare. Each kind of the bench loads its skill in list order, one section each, and each load logs `skills.loaded` with the bench, kind and version. Edits, rollbacks, pins and approvals stay per skill. Rules that must always hold
   stay in her fixed guidance, never in a skill; the tool guidance says a skill never overrides them.
 - **She edits skills freely and an edit is live at once.** `skill_edit` replaces the whole body from the version she
   read (`stale` otherwise) with a line each of what and why; `skill_rollback` makes an earlier body (0 is the seed)

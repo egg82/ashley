@@ -6,7 +6,7 @@ Every call names the `Owner` asking. A bench belongs to its household and the pe
 does not exist. Titles and bodies are people's data: stored, never logged."""
 
 from abc import abstractmethod
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
@@ -198,13 +198,13 @@ class Workshop(Service):
         listed by `open_benches` and takes commands. Reopening an open bench changes nothing and returns it as it is.
         Raises BenchNotFound; WorkshopUnavailable. Logs `workshop.reopened` with the bench id when it reopens."""
 
-    async def set_work(self, owner: Owner, bench_id: int, work: str | None) -> Bench:
-        """Set bench `bench_id`'s kind of work to `work` (None: no kind), open or closed. Which kinds
-        exist is `ashley.skills.config`'s, checked by the caller. It is no Command: a label the person overwrites needs no
+    async def set_work(self, owner: Owner, bench_id: int, work: Sequence[str]) -> Bench:
+        """Set bench `bench_id`'s kinds of work to `work`, in order and each once (a repeat is dropped; empty: no
+        kind), open or closed. Which kinds exist and how many a bench carries is the callers' to check (`ashley.skills`). It is no Command: a label the person overwrites needs no
         replay or undo. Setting what it already is changes nothing; otherwise publishes
         `ashley.live.events.BenchChanged` to the owner. Raises ValueError (before touching the database) for a blank
         kind or one holding a NUL; BenchNotFound; WorkshopUnavailable. Logs `workshop.work`
-        with the bench id and kind when it changes. Not abstract: an implementation that keeps no kind of work raises
+        with the bench id and kinds when it changes. Not abstract: an implementation that keeps no kind of work raises
         WorkshopUnavailable."""
         raise WorkshopUnavailable("this workshop keeps no kind of work")
 

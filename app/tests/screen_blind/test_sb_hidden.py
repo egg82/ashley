@@ -50,7 +50,7 @@ def test_k15_a_screen_bench_is_not_found_by_read_log_close_reopen_set_work_or_ap
             for owner in (w.alana, w.sam, w.zed):
                 for call in (lambda o=owner: e.workshop.read(o, screen), lambda o=owner: e.workshop.log(o, screen),
                              lambda o=owner: e.workshop.close(o, screen), lambda o=owner: e.workshop.reopen(o, screen),
-                             lambda o=owner: e.workshop.set_work(o, screen, "x"),
+                             lambda o=owner: e.workshop.set_work(o, screen, ["x"]),
                              lambda o=owner: e.workshop.apply(o, screen, Remove(By(o.person_id), 1)),
                              lambda o=owner: e.workshop.apply(o, screen, Add(By(o.person_id), "note", Text("n", ""), "small"))):
                     with pytest.raises(BenchNotFound):

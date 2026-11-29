@@ -4,5 +4,6 @@
   "max_label_chars": 60,
   "max_body_chars": 16000,
   "max_note_chars": 300,
-  "changelog_read": 20
+  "changelog_read": 20,
+  "max_kinds_per_bench": 3
 }

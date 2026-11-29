@@ -65,7 +65,7 @@ class Snapshot:
     zone: str
     person: str
     bench_title: str
-    work: str | None
+    work: tuple[str, ...]
     conversation_id: int
     from_turn: int
     commands: tuple[Command, ...]
@@ -85,11 +85,18 @@ class Snapshot:
         return next(t.at for t in self.turns if t.id == self.from_turn)
 
 
+def _kinds(raw: object) -> tuple[str, ...]:
+    """The kinds of work a snapshot names: a list, or the one kind (or none) a snapshot taken before a bench carried
+    several holds."""
+    loose: Any = raw
+    return tuple(loose) if isinstance(raw, list) else () if raw is None else (str(raw),)
+
+
 def load(directory: Path) -> tuple[Snapshot, dict[str, bytes]]:
     """The snapshot in `directory` and the bytes of its files by sha256. Raises FileNotFoundError when it has none."""
     raw: dict[str, Any] = json.loads((directory / FILE).read_text())
     snapshot = Snapshot(
-        raw["zone"], raw["person"], raw["bench_title"], raw.get("work"), raw["conversation_id"], raw["from_turn"],
+        raw["zone"], raw["person"], raw["bench_title"], _kinds(raw.get("work")), raw["conversation_id"], raw["from_turn"],
         tuple(Command(**c) for c in raw["commands"]), tuple(Said(**t) for t in raw["turns"]),
         tuple(Look(**k) for k in raw["looks"]), raw.get("provenance", {}))
     files = {p.name: p.read_bytes() for p in (directory / "files").iterdir()} if (directory / "files").is_dir() else {}

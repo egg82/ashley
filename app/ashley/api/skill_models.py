@@ -1,7 +1,7 @@
 """Wire models for a bench's kind of work and the household's skills (`api.skills`)."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -10,7 +10,7 @@ from ..text import NoNul
 
 
 class WorkKind(BaseModel):
-    """A kind of work a bench can have, from the skills config: its `name` (what `BenchSummary.work` holds) and the
+    """A kind of work a bench can have, from the skills config: its `name` (what `BenchSummary.work` lists) and the
     `label` a screen shows."""
 
     name: str
@@ -18,13 +18,13 @@ class WorkKind(BaseModel):
 
 
 class WorkRequest(BaseModel):
-    """A bench's kind of work: the `work` slug of one of `WorkshopKinds.work_kinds`, or null for none. A slug the
-    household has no kind for starts one, and then needs `label` (what to call it); a slug is lowercase letters, digits
-    and hyphens."""
+    """A bench's kinds of work, in the order they load: the `work` slugs of `WorkshopKinds.work_kinds` (none: an empty
+    list), at most the skills config's `max_kinds_per_bench`. One slug the household has no kind for starts one, and
+    then needs `label` (what to call it); a slug is lowercase letters, digits and hyphens."""
 
     model_config = ConfigDict(extra="forbid")
 
-    work: NoNul | None = Field(max_length=40)
+    work: list[Annotated[NoNul, Field(max_length=40)]]
     label: NoNul | None = Field(default=None, max_length=60)
 
 

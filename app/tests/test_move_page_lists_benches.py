@@ -30,11 +30,11 @@ def listed() -> str | None:
 
 
 def test_main_chat_lists_each_open_bench_with_id_and_title_the_latest_change_first() -> None:
-    old = Bench(4, 10, 1, "Holder", NOW - timedelta(days=3), None, last_changed_at=NOW - timedelta(days=2), work="3d")
+    old = Bench(4, 10, 1, "Holder", NOW - timedelta(days=3), None, last_changed_at=NOW - timedelta(days=2), work=("3d",))
     new = Bench(9, 10, 1, "Shelves", NOW - timedelta(days=2), None, last_changed_at=NOW - timedelta(hours=1))
     services.register(Workshop, Benches(benches=[old, new]))
     text = listed()
-    assert text is not None and '"bench_id": 4' in text and "Holder" in text and '"kind": "3d"' in text
+    assert text is not None and '"bench_id": 4' in text and "Holder" in text and '"kinds": ["3d"]' in text
     assert text.index("Shelves") < text.index("Holder")
 
 

@@ -12,7 +12,8 @@ from ashley.skills import seeds
 from ashley.skills.config import SkillsConfig, config_from
 
 RAW: dict[str, object] = {"slug_pattern": "^[a-z0-9][a-z0-9-]*$", "max_slug_chars": 10, "max_label_chars": 8,
-                          "max_body_chars": 50, "max_note_chars": 5, "changelog_read": 3}
+                          "max_body_chars": 50, "max_note_chars": 5, "changelog_read": 3,
+                          "max_kinds_per_bench": 2}
 
 
 def small() -> SkillsConfig:
@@ -57,14 +58,14 @@ def test_a_config_that_is_not_an_object_is_refused(raw: object) -> None:
         config_from(raw)
 
 
-@pytest.mark.parametrize("key", ["max_slug_chars", "max_label_chars", "max_body_chars", "max_note_chars", "changelog_read"])
+@pytest.mark.parametrize("key", ["max_slug_chars", "max_label_chars", "max_body_chars", "max_note_chars", "changelog_read", "max_kinds_per_bench"])
 @pytest.mark.parametrize("bad", [0, -1, 1.5, 2.0, "3", True, None, [3]])
 def test_a_limit_that_is_not_an_integer_of_at_least_one_is_refused(key: str, bad: object) -> None:
     with pytest.raises(ValueError):
         config_from({**RAW, key: bad})
 
 
-@pytest.mark.parametrize("key", ["max_slug_chars", "max_label_chars", "max_body_chars", "max_note_chars", "changelog_read"])
+@pytest.mark.parametrize("key", ["max_slug_chars", "max_label_chars", "max_body_chars", "max_note_chars", "changelog_read", "max_kinds_per_bench"])
 def test_a_limit_of_exactly_one_is_accepted(key: str) -> None:
     assert config_from({**RAW, key: 1}) is not None
 

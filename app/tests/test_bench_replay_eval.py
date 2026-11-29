@@ -68,7 +68,7 @@ def snapshot() -> Snapshot:
              Said(7, 2, "household", T0 + 100, False, None, "1 changes", "bench_react:9:5"),
              Said(8, 2, "ashley", T0 + 110, False, 7, "Seen."), Said(9, 2, "person", T0 + 200, False, None, "again"),
              Said(10, 2, "ashley", T0 + 260, False, 9, "Again."))
-    return Snapshot("UTC", "Ann", "Clip", "3d", 2, 5, commands, turns, ())
+    return Snapshot("UTC", "Ann", "Clip", ("3d",), 2, 5, commands, turns, ())
 
 
 @pytest.fixture

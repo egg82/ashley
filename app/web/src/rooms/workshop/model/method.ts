@@ -7,7 +7,7 @@ import type { SkillDetail, SkillRefusal } from '../../../api/types';
 import { refresh } from './bench';
 import { unreachable } from './benches';
 
-/** The skill of the open bench's kind; null while none is read, or when the kind has no skill yet. */
+/** The skill of the open bench's kind on show; null while none is read, or when the kind has no skill yet. */
 export const skill = signal<SkillDetail | null>(null);
 /** What the last change to it said, when it did not go through. */
 export const trouble = signal<string | null>(null);
@@ -35,8 +35,8 @@ export function slugOf(label: string): string {
   return label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
 }
 
-/** Sets bench `id`'s kind of work, then reads the bench back; false when it did not go through. */
-export async function setWork(id: number, work: string | null, label?: string): Promise<boolean> {
+/** Sets bench `id`'s kinds of work, then reads the bench back; false when it did not go through. */
+export async function setWork(id: number, work: string[], label?: string): Promise<boolean> {
   trouble.value = null;
   try {
     await putWork(id, work, label);

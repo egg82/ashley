@@ -46,14 +46,14 @@ class MovePageTools(Tools):
         return Catalogue((SPEC,), INSTRUCTIONS, now=await self._open())
 
     async def _open(self) -> str | None:
-        """One line of JSON per open bench, the one changed most recently first: its id, title and kind of work (null
+        """One line of JSON per open bench, the one changed most recently first: its id, title and kinds of work (empty
         until one is set). Nothing, None, when there is none open or the Workshop is unavailable."""
         try:
             benches = await services.get(Workshop).open_benches(self._owner)
         except WorkshopUnavailable:
             return None
         recent = sorted(benches, key=lambda b: (b.last_changed_at or b.opened_at, b.id), reverse=True)
-        lines = [json.dumps({"bench_id": b.id, "title": b.title, "kind": b.work}, ensure_ascii=False) for b in recent]
+        lines = [json.dumps({"bench_id": b.id, "title": b.title, "kinds": list(b.work)}, ensure_ascii=False) for b in recent]
         return "\n".join(["# Their open benches", "", *lines]) if lines else None
 
     async def call(self, call: ToolCall) -> ToolResult:

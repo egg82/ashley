@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from .. import services
+from ..skills import config as skills_config
 from ..skills.skills import Edited, SkillRefused, Skills, SkillsUnavailable
 from ..text import NoNul
 from ..workshop.workshop import BenchNotFound, Workshop, WorkshopUnavailable
@@ -57,19 +58,24 @@ async def _after(household_id: int, kind: str, change: Coroutine[Any, Any, Edite
 @router.put("/api/benches/{bench_id}/work", response_model=BenchSummary, responses={
     **WRITE_ERRORS, **BENCH_ERRORS})
 async def set_work(signed_in: Person, bench_id: int, body: WorkRequest) -> BenchSummary | JSONResponse:
-    """200 `BenchSummary` with its kind of work set (null clears it); 401 `unauthorized`; 403 `forbidden`; 404
-    `not_found`; 422 for a slug that is not of the shape, or a new kind with no label; 503 `unavailable`. A slug the
-    household has no kind for starts one, named by `label`."""
+    """200 `BenchSummary` with its kinds of work set (an empty list clears them); 401 `unauthorized`; 403 `forbidden`;
+    404 `not_found`; 422 for more kinds than a bench carries, a slug that is not of the shape, or a new kind with no
+    label; 503 `unavailable`. One slug the household has no kind for starts one, named by `label`."""
     owner = owner_of(signed_in)
+    work = list(dict.fromkeys(body.work))
+    if len(work) > skills_config.load().max_kinds_per_bench:
+        return JSONResponse(status_code=422, content=ErrorResponse(code="refused", detail="too many kinds of work").model_dump())
     try:
-        if body.work is not None:
-            await _start(owner.household_id, body.work, body.label)
+        label = body.label
+        for kind in work:
+            if await _start(owner.household_id, kind, label):
+                label = None
     except SkillRefused:
         return JSONResponse(status_code=422, content=ErrorResponse(code="refused", detail="not a kind of work").model_dump())
     except SkillsUnavailable:
         return unavailable()
     try:
-        bench = await services.get(Workshop).set_work(owner, bench_id, body.work)
+        bench = await services.get(Workshop).set_work(owner, bench_id, work)
     except BenchNotFound:
         return not_found()
     except WorkshopUnavailable:
@@ -117,14 +123,16 @@ async def decline_proposal(signed_in: Person, kind: NoNul, version: int) -> Skil
     return await _after(household, kind, services.get(Skills).decide(household, kind, version, False))
 
 
-async def _start(household_id: int, kind: str, label: str | None) -> None:
-    """Makes `kind` the household's when it is not; raises SkillRefused (`unknown_kind`) for a new one with no label."""
+async def _start(household_id: int, kind: str, label: str | None) -> bool:
+    """Makes `kind` the household's when it is not, true when it did; raises SkillRefused (`unknown_kind`) for a new
+    one with no label."""
     skills = services.get(Skills)
     if kind in {k.kind for k in await skills.kinds(household_id)}:
-        return
+        return False
     if label is None:
         raise SkillRefused("unknown_kind")
     await skills.add_kind(household_id, kind, label)
+    return True
 
 
 async def _pinned(household_id: int, kind: str, pinned: bool) -> None:

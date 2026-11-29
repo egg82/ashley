@@ -11,6 +11,7 @@ from collections.abc import Mapping
 
 from .. import logs, services
 from ..inference.model import ToolCall, ToolResult
+from ..skills import config as skills_config
 from ..skills.skills import Skill, SkillRefused, Skills, SkillsUnavailable, Version
 from ..workshop.model import Owner
 from ..workshop.workshop import BenchNotFound, Workshop, WorkshopUnavailable
@@ -54,20 +55,22 @@ class BenchSkillTools(Tools):
         self._specs = specs()
 
     async def catalogue(self) -> Catalogue:
-        """The tools, and their guidance followed by the bench's skill when it has a kind of work with a skill. When
+        """The tools, and their guidance followed by the skill of each of the bench's kinds of work that has one, in the
+        bench's order. When
         the bench or the skills cannot be read, the guidance alone, logged `skills.unavailable`."""
         try:
             skills = services.get(Skills)
             labels = {k.kind: k.label for k in await skills.kinds(self._owner.household_id)}
             text = guidance(labels)
-            kind = (await services.get(Workshop).read(self._owner, self._bench)).bench.work
-            skill = None if kind is None else await skills.current(self._owner.household_id, kind)
+            kinds = (await services.get(Workshop).read(self._owner, self._bench)).bench.work
+            loaded = [(k, await skills.current(self._owner.household_id, k)) for k in kinds]
         except (WorkshopUnavailable, SkillsUnavailable, BenchNotFound, SkillRefused):
             logs.warning(log, "skills.unavailable", bench=self._bench)
             return Catalogue(self._specs, guidance({}))
-        if kind is not None and skill is not None and skill.body:
-            logs.info(log, "skills.loaded", bench=self._bench, kind=kind, version=skill.version, chars=len(skill.body))
-            text = f"{text}\n\n{self._loaded(skill, labels.get(kind, kind))}"
+        for kind, skill in loaded:
+            if skill is not None and skill.body:
+                logs.info(log, "skills.loaded", bench=self._bench, kind=kind, version=skill.version, chars=len(skill.body))
+                text = f"{text}\n\n{self._loaded(skill, labels.get(kind, kind))}"
         return Catalogue(self._specs, text)
 
     def _loaded(self, skill: Skill, label: str) -> str:
@@ -108,25 +111,36 @@ class BenchSkillTools(Tools):
         return await self._rollback(call, started, kind)
 
     async def _kind(self, args: Mapping[str, object]) -> str:
-        """The `kind` argument, else the bench's kind of work."""
+        """The `kind` argument, else the bench's kind of work when it has just one."""
         if "kind" in args:
             return _text(args, "kind")
         work = (await services.get(Workshop).read(self._owner, self._bench)).bench.work
-        if work is None:
-            raise BadArguments("kind is a kind of work; this bench has none, so name one")
-        return work
+        if len(work) != 1:
+            raise BadArguments("kind is a kind of work; this bench has " + ("none" if not work else "several")
+                               + ", so name one")
+        return work[0]
 
     async def _work(self, call: ToolCall, started: float) -> ToolResult:
         work = _text(call.arguments, "work")
-        kind = None if work == NONE else work
-        if kind is not None:
-            await self._start(kind, call.arguments.get("label"))
-        await services.get(Workshop).set_work(self._owner, self._bench, kind)
-        skill = await self._method(kind)
-        body: dict[str, object] = {"work": kind}
+        workshop = services.get(Workshop)
+        have = (await workshop.read(self._owner, self._bench)).bench.work
+        remove = call.arguments.get("remove") is True
+        if work == NONE:
+            kinds: tuple[str, ...] = ()
+        elif remove:
+            kinds = tuple(k for k in have if k != work)
+        else:
+            cap = skills_config.load().max_kinds_per_bench
+            if work not in have and len(have) >= cap:
+                raise BadArguments(f"a bench carries at most {cap} kinds of work; remove one first (remove: true)")
+            await self._start(work, call.arguments.get("label"))
+            kinds = have if work in have else (*have, work)
+        await workshop.set_work(self._owner, self._bench, kinds)
+        skill = None if work == NONE or remove else await self._method(work)
+        body: dict[str, object] = {"work": list(kinds)}
         if skill is not None:
             body["method"] = {"version": skill.version, "text": skill.body}
-        return bench_results.ok(call, started, body, bench=self._bench, kind=work,
+        return bench_results.ok(call, started, body, bench=self._bench, kind=work, removed=remove,
                                 version=None if skill is None else skill.version)
 
     async def _start(self, kind: str, label: object) -> None:
@@ -138,10 +152,10 @@ class BenchSkillTools(Tools):
             raise BadArguments("work is not a kind of this household's; label names a new one")
         await skills.add_kind(self._owner.household_id, kind, label)
 
-    async def _method(self, kind: str | None) -> Skill | None:
-        """The skill of `kind` for the result of setting it; None when there is none or it cannot be read now."""
+    async def _method(self, kind: str) -> Skill | None:
+        """The skill of `kind` for the result of adding it; None when there is none or it cannot be read now."""
         try:
-            return None if kind is None else await services.get(Skills).current(self._owner.household_id, kind)
+            return await services.get(Skills).current(self._owner.household_id, kind)
         except SkillsUnavailable:
             return None
 

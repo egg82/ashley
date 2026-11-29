@@ -239,6 +239,13 @@
 .ws-m-kind { display: inline-flex; align-items: center; gap: 8px; }
 .ws-m-kind select { height: 28px; padding: 0 8px; border-radius: var(--r-1); border: 1px solid var(--line-hi); background: var(--ink-1); color: var(--text); font: inherit; max-width: 100%; }
 .ws-m-kind select:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 1px; }
+.ws-m-kind { flex-wrap: wrap; }
+.ws-m-chip { display: inline-flex; align-items: center; height: 24px; border-radius: 12px; border: 1px solid var(--line-hi); background: var(--ink-1); color: var(--text-2); }
+.ws-m-chip[data-on="true"] { border-color: var(--blue-hi); color: var(--text); }
+.ws-m-chip button { height: 100%; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ws-m-pick { border-radius: 12px 0 0 12px; }
+.ws-m-x { border-radius: 0 12px 12px 0; color: var(--text-3); }
+.ws-m-chip button:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 1px; }
 .ws-m-sum { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--text-2); min-width: 0; }
 .ws-m-panel { flex-basis: 100%; display: grid; gap: 10px; max-height: 50vh; overflow: auto; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-1); }
 .ws-method input[type="text"] { height: 28px; padding: 0 8px; border-radius: var(--r-1); border: 1px solid var(--line-hi); background: var(--ink-1); color: var(--text); font: inherit; min-width: 0; }

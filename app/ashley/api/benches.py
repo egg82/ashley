@@ -17,6 +17,7 @@ from ..runs import config as runs_config
 from ..runs.model import Run
 from ..runs.runs import Runs, RunsUnavailable
 from ..runs.sandbox import Sandbox
+from ..skills import config as skills_config
 from ..skills.skills import Skills, SkillsUnavailable
 from ..channels import link_apply
 from ..workshop import embed, reader
@@ -82,7 +83,7 @@ def not_found() -> JSONResponse:
 
 def summary(bench: Bench) -> BenchSummary:
     return BenchSummary(id=bench.id, title=bench.title, opened_at=bench.opened_at, closed_at=bench.closed_at,
-                        work=bench.work, piece_count=bench.piece_count, last_changed_at=bench.last_changed_at, thread=bench.thread)
+                        work=list(bench.work), piece_count=bench.piece_count, last_changed_at=bench.last_changed_at, thread=bench.thread)
 
 
 def _placement(place: Place) -> PiecePlace:
@@ -166,7 +167,8 @@ async def kinds_of(household_id: int) -> WorkshopKinds:
     return WorkshopKinds(kinds=kinds, link_kinds=link_kinds, max_pieces=RULES.max_pieces,
                          title_max_chars=RULES.title_max_chars, run_languages=list(services.get(Sandbox).languages()),
                          run_max_chars=RUNS.max_script_chars,
-                         work_kinds=await _work_kinds(household_id))
+                         work_kinds=await _work_kinds(household_id),
+                         max_work_kinds=skills_config.load().max_kinds_per_bench)
 
 
 @router.get("/api/benches", response_model=BenchList, responses=_SIGNED_IN)

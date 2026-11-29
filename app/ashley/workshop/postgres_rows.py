@@ -28,7 +28,7 @@ def _utc(moment: datetime) -> datetime:
 
 def _bench(row: tuple[Any, ...]) -> Bench:
     return Bench(row[0], row[1], row[2], row[3], _utc(row[4]), None if row[5] is None else _utc(row[5]),
-                 int(row[7]), None if row[8] is None else _utc(row[8]), row[9])
+                 int(row[7]), None if row[8] is None else _utc(row[8]), tuple(row[9]))
 
 
 async def insert_bench(conn: Conn, owner: Owner, title: str) -> Bench:
@@ -74,8 +74,8 @@ async def write_title(conn: Conn, bench_id: int, title: str) -> None:
     await conn.execute("UPDATE benches SET title = %s WHERE id = %s", (title, bench_id))
 
 
-async def write_work(conn: Conn, bench_id: int, work: str | None) -> None:
-    await conn.execute("UPDATE benches SET work = %s WHERE id = %s", (work, bench_id))
+async def write_work(conn: Conn, bench_id: int, work: tuple[str, ...]) -> None:
+    await conn.execute("UPDATE benches SET work = %s WHERE id = %s", (list(work), bench_id))
 
 
 async def reopen_bench(conn: Conn, bench_id: int) -> Bench | None:
