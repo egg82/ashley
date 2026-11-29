@@ -5,7 +5,7 @@
 import type { WireAgreed, WireReceipt, WireReceipts } from '../../api/types';
 import { AgreeButton } from './AgreeButton';
 import { copy } from './receiptCopy.ts';
-import { agreedLines, doneLine, hasMore, heldCard, opens } from './receipts.ts';
+import { agreedLines, doneLine, hasMore, heldCard, opens, placeOf } from './receipts.ts';
 
 function Detail({ receipt }: { receipt: WireReceipt }) {
   return (
@@ -26,6 +26,25 @@ export function Done({ receipts }: { receipts: WireReceipts }) {
       <summary>{line}</summary>
       <ul class="receipt-list">{receipts.ran.map((r, i) => (hasMore(r) ? <Detail key={i} receipt={r} /> : <li key={i}><span class="receipt-head">{r.headline}</span></li>))}</ul>
     </details>
+  );
+}
+
+/** What her turn's own calls changed, each a line under her reply and never folded away, so a claim of hers with no
+ * line under it is one no tool backs; a change on a bench links to it. */
+export function Changed({ receipts }: { receipts: WireReceipts }) {
+  if (!receipts.changed.length) return null;
+  return (
+    <ul class="receipt receipt-changed" aria-label={copy.changed}>
+      {receipts.changed.map((r, i) => {
+        const place = placeOf(r);
+        return (
+          <li key={i}>
+            {place ? <a href={place}>{r.headline}</a> : <span>{r.headline}</span>}
+            {r.detail && <span class="receipt-detail">{r.detail}</span>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

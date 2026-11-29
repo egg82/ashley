@@ -170,6 +170,11 @@
 p.receipt-done { font: 12px/1.6 var(--f-mono); }
 .receipt-agreed { font: 12px/1.6 var(--f-mono); }
 .receipt-agreed > span { display: block; overflow-wrap: anywhere; }
+.receipt-changed { list-style: none; padding: 0; display: grid; gap: 2px; font: 12px/1.6 var(--f-mono); }
+.receipt-changed > li::before { content: "\2713"; margin-right: 6px; color: var(--text-3); }
+.receipt-changed a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
+.receipt-changed a:hover { text-decoration-color: currentColor; }
+.receipt-changed .receipt-detail { display: block; margin-left: 18px; }
 .receipt-held { border: 1px solid var(--brass); border-radius: 10px; padding: 8px 12px; background: var(--panel); }
 .receipt-held.gone { border-color: var(--line); opacity: 0.7; }
 .receipt-title { font: 11px/1.6 var(--f-mono); color: var(--brass); }

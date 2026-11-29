@@ -9,12 +9,14 @@ from ..conversations.model import AgreedCall, AgreedOutcome, Fact, Receipt, Rece
 
 
 class WireReceipt(BaseModel):
-    """One change: `headline` is the tool's plain label, `detail` code's own summary of the call (null where the reply
-    was shared), `why` the reason it ran or waits, when there is one."""
+    """One change: `headline` is the tool's plain label (for a bench, code's count of what her commands did there),
+    `detail` code's own summary of the call (null where the reply was shared), `why` the reason it ran or waits, when
+    there is one, and `bench_id` the bench it is on (`/workshop/{bench_id}`), null off a bench."""
 
     headline: str
     detail: str | None
     why: str | None
+    bench_id: int | None
 
 
 class WireFact(BaseModel):
@@ -35,18 +37,20 @@ class WireReceipts(BaseModel):
     """The changes that ran without asking (`ran`) and the calls waiting for the person's OK (`held`, each with its
     summary in full: the person agrees to what code wrote). `proposal_id` is the held proposal, null when nothing is
     held; whether it can still be agreed to is `ChatConversationTurn.agree`. `choice_rows` the rows of a bench shown to
-    the person this turn, as they stood then."""
+    the person this turn, as they stood then. `changed` what the turn's own calls changed, set by code from what the
+    tools did and never from her words, so a claim of hers with nothing here is one no tool backs."""
 
     ran: list[WireReceipt]
     held: list[WireReceipt]
     proposal_id: int | None
     choice_rows: list[WireFact]
+    changed: list[WireReceipt]
 
 
 def wire_receipts(receipts: Receipts | None) -> WireReceipts | None:
     return None if receipts is None else WireReceipts(
         ran=[_wire(r) for r in receipts.done], held=[_wire(r) for r in receipts.held], proposal_id=receipts.proposal_id,
-        choice_rows=[_wire_fact(f) for f in receipts.facts])
+        choice_rows=[_wire_fact(f) for f in receipts.facts], changed=[_wire(r) for r in receipts.changed])
 
 
 def _wire_fact(fact: Fact) -> WireFact:
@@ -55,7 +59,7 @@ def _wire_fact(fact: Fact) -> WireFact:
 
 
 def _wire(receipt: Receipt) -> WireReceipt:
-    return WireReceipt(headline=receipt.headline, detail=receipt.detail, why=receipt.why)
+    return WireReceipt(headline=receipt.headline, detail=receipt.detail, why=receipt.why, bench_id=receipt.bench_id)
 
 
 class WireAgreedCall(BaseModel):

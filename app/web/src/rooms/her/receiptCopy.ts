@@ -3,6 +3,7 @@
 export const copy = {
   done: 'Done',
   held: 'Waiting for your OK',
+  changed: 'What changed',
   facts: 'Her choices and guesses',
   gone: 'No longer waiting for your OK.',
   why: 'Why',

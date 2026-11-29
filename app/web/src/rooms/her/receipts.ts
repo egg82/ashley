@@ -7,6 +7,11 @@ export function doneLine(receipts: WireReceipts): string | null {
   return receipts.ran.length ? `${copy.done}: ${receipts.ran.map((r) => r.headline).join(', ')}` : null;
 }
 
+/** Where a change her turn made can be seen, the bench it is on; null for a change no page of its own shows. */
+export function placeOf(receipt: WireReceipt): string | null {
+  return receipt.bench_id == null ? null : `/workshop/${receipt.bench_id}`;
+}
+
 /** Whether a receipt has more to show than its headline. */
 export function hasMore(receipt: WireReceipt): boolean {
   return receipt.detail != null || receipt.why != null;

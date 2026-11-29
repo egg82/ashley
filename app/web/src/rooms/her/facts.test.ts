@@ -5,7 +5,7 @@ import { factRows, keyOf, whyNotSet } from './facts.ts';
 
 const form: WireFact = { bench_id: 3, piece_id: 2, name: 'form', label: 'The lanyard', value: 'flat strap', option_values: ['flat strap', 'round cord'] };
 const colour: WireFact = { bench_id: 3, piece_id: 2, name: 'colour', label: 'Colour', value: 'red', option_values: [] };
-const shown: WireReceipts = { ran: [], held: [], proposal_id: null, choice_rows: [form, colour] };
+const shown: WireReceipts = { ran: [], held: [], proposal_id: null, choice_rows: [form, colour], changed: [] };
 
 test('each choice is a row in the order she set them, hers picked until the person taps another', () => {
   assert.deepEqual(factRows(shown, new Map()).map((r) => [r.fact.label, r.picked, r.options]),
