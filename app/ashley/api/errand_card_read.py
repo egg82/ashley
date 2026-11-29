@@ -21,10 +21,6 @@ from .history import heard_by
 from .receipt_models import wire_brought_up
 from .work_models import ActionUndone
 
-STEPS_SCANNED = 500
-"""How many of the person's newest actions are searched for an open errand's steps."""
-
-
 async def _words(me: PersonRecord, made_in: tuple[int, int] | None) -> str | None:
     """The person turn that asked, when it is kept and they may hear it."""
     if made_in is None:
@@ -71,8 +67,8 @@ async def open_errand(me: PersonRecord, first_check: int) -> ErrandCard | None:
     answers = await _answers(me.household_id, checks)
     ids = {c.id for c in checks}
     steps: dict[int, list[board.Did]] = defaultdict(list)
-    for d in await board.did(me.household_id, me.id, STEPS_SCANNED):
-        if d.cause is not None and d.cause.kind == "open_errand" and d.cause.id in ids:
+    for d in await board.did_for(me.household_id, me.id, "open_errand", ids):
+        if d.cause is not None:
             steps[d.cause.id].append(d)
     first = checks[0].reminder
     ends = first.ends_at

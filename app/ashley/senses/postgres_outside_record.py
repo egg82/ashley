@@ -11,7 +11,7 @@ import psycopg
 
 from ..db.database import Database, DatabaseUnavailable
 from ..undo import undo_of
-from .outside_record import (DoneAction, OutsideRecord, OutsideRecordUnavailable, QuietEntry, QuietLately, Recorded, Settled,
+from .outside_record import (CauseKind, DoneAction, OutsideRecord, OutsideRecordUnavailable, QuietEntry, QuietLately, Recorded, Settled,
                              Why, cause_of, undone_of)
 
 _COLUMNS: LiteralString = ("household_id, person_id, conversation_id, turn_id, tool, summary, tier, reason, explanation, at, label, "
@@ -49,6 +49,12 @@ class PostgresOutsideRecord(OutsideRecord):
         rows = await self._rows(
             "SELECT " + _KEPT + " FROM outside_actions WHERE household_id = %s AND person_id = %s "
             "ORDER BY at DESC, id DESC LIMIT %s", (household_id, person_id, limit))
+        return tuple(_recorded(r) for r in rows)
+
+    async def of_causes(self, household_id: int, person_id: int, kind: CauseKind, ids: Sequence[int]) -> tuple[Recorded, ...]:
+        rows = await self._rows(
+            "SELECT " + _KEPT + " FROM outside_actions WHERE household_id = %s AND person_id = %s AND cause_kind = %s "
+            "AND cause_id = ANY(%s) ORDER BY at DESC, id DESC", (household_id, person_id, kind, list(ids)))
         return tuple(_recorded(r) for r in rows)
 
     async def one(self, household_id: int, person_id: int, action_id: int) -> Recorded | None:

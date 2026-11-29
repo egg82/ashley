@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 import psycopg
 import pytest
 from ashley.db.pool import PoolDatabase
-from ashley.senses.outside_record import Cause, DoneAction
+from ashley.senses.outside_record import Cause, CauseKind, DoneAction
 from ashley.senses.postgres_outside_record import PostgresOutsideRecord
 from ashley.undo import Undo
 from contract.conversations_support import db_url as db_url, household, migrated_template as migrated_template
@@ -218,3 +218,24 @@ def test_an_undone_mark_must_be_whole_known_and_on_a_row_with_an_undo(db_url: st
               f"decision, at, {columns}) VALUES (%s, %s, 1, 1, 't', 's', 'runs', 'run', now(), {values})")
     with pytest.raises(psycopg.errors.CheckViolation):
         execute(db_url, insert, (home, alana))
+
+
+def test_actions_by_cause_are_every_one_of_that_cause_for_that_person_only(db_url: str) -> None:
+    home, other = household(db_url), household(db_url)
+    alana, sam, stranger = person(db_url, home, "Alana"), person(db_url, home, "Sam"), person(db_url, other, "Alana")
+
+    async def go() -> None:
+        async with record(db_url) as rec:
+            made: list[tuple[int, CauseKind, int]] = [(alana, "open_errand", 5), (alana, "open_errand", 6),
+                                                      (alana, "open_errand", 7), (alana, "wake", 5),
+                                                      (sam, "open_errand", 5), (stranger, "open_errand", 5)]
+            for who, kind, cause in made:
+                await rec.done(replace(action(home if who != stranger else other, who), cause=Cause(kind, cause)))
+            for _ in range(3):
+                await rec.done(action(home, alana))
+            got = await rec.of_causes(home, alana, "open_errand", [5, 6])
+            assert [(r.action.cause.kind, r.action.cause.id) for r in got if r.action.cause] == [("open_errand", 6), ("open_errand", 5)]
+            assert {r.action.person_id for r in got} == {alana} and {r.action.household_id for r in got} == {home}
+            assert await rec.of_causes(home, alana, "open_errand", []) == ()
+
+    run(go())

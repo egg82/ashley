@@ -136,6 +136,12 @@ class OutsideRecord(Service):
         or household's. Raises OutsideRecordUnavailable."""
 
     @abstractmethod
+    async def of_causes(self, household_id: int, person_id: int, kind: CauseKind, ids: Sequence[int]) -> tuple[Recorded, ...]:
+        """Every kept action made for `person_id` of `household_id` whose cause is `kind` with one of `ids`, newest
+        first, however many newer actions there are. Never another person's or household's. Raises
+        OutsideRecordUnavailable."""
+
+    @abstractmethod
     async def one(self, household_id: int, person_id: int, action_id: int) -> Recorded | None:
         """The action `action_id` when it was made for `person_id` of `household_id` and is still kept; None otherwise.
         Raises OutsideRecordUnavailable."""
@@ -181,6 +187,9 @@ class NullOutsideRecord(OutsideRecord):
         raise OutsideRecordUnavailable("the outside record is not wired")
 
     async def of_person(self, household_id: int, person_id: int, limit: int) -> tuple[Recorded, ...]:
+        raise OutsideRecordUnavailable("the outside record is not wired")
+
+    async def of_causes(self, household_id: int, person_id: int, kind: CauseKind, ids: Sequence[int]) -> tuple[Recorded, ...]:
         raise OutsideRecordUnavailable("the outside record is not wired")
 
     async def one(self, household_id: int, person_id: int, action_id: int) -> Recorded | None:
