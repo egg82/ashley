@@ -1,9 +1,12 @@
-// Her answer played aloud on the page a person spoke to her from: the one owner of audio playback for a page (the web
-// chat, the kiosk). Audio is unlocked inside the record button's tap (`primeVoice`), since phone browsers refuse what a
+// Her answer played aloud on the page a person spoke to her from (the web chat, the kiosk), through the page's one
+// element (`player.ts`), which an announcement's clip shares. Audio is unlocked inside the record button's tap (`primeVoice`), since phone browsers refuse what a
 // page starts later; a window opens when a message said aloud is sent (`awaitVoice`) and plays her voiced turns that
 // arrive in it (`offer`), in this tab only.
 import { signal, type ReadonlySignal } from '@preact/signals';
 import { chatVoiceUrl, getSpokenLimits } from '../api/speech';
+import { play, stop, unlock, type Source } from './player';
+
+export { voiceNow } from './player';
 
 /** A turn as the conversation read-back lists it: the fields playback decides on. */
 export interface VoiceTurn {
@@ -35,11 +38,11 @@ const heard = signal(false);
 export const sounding: ReadonlySignal<boolean> = heard;
 
 let route: (turn: number) => string = chatVoiceUrl;
-let audio: HTMLAudioElement | null = null;
 let context: AudioContext | null = null;
 let open: Listening | null = null;
 let queue: number[] = [];
 let playing: number | null = null;
+let source: Source | null = null;
 const taken = new Set<number>();
 
 /** Says which GET route her voice for a turn is read from; the room that owns playback calls it on entering. */
@@ -47,16 +50,9 @@ export function voiceRoute(urlOf: (turn: number) => string): void {
   route = urlOf;
 }
 
-function player(): HTMLAudioElement {
-  audio ??= new Audio();
-  return audio;
-}
-
 /** Unlocks audio for later playback. Called synchronously inside the record button's tap, before any await. */
 export function primeVoice(): void {
-  const element = player();
-  element.src = SILENCE;
-  void element.play()?.catch(() => undefined);
+  unlock(SILENCE);
   if (typeof AudioContext !== 'function') return;
   context ??= new AudioContext();
   void context.resume().catch(() => undefined);
@@ -88,6 +84,7 @@ export function awaitVoice(seen: ReadonlySet<number>): void {
 }
 
 function finished(): void {
+  source = null;
   playing = null;
   heard.value = false;
   const next = queue.shift();
@@ -96,20 +93,24 @@ function finished(): void {
 }
 
 function begin(turn: number): void {
-  const element = player();
+  if (source !== null) stop(source);
   playing = turn;
   current.value = { turn, phase: 'playing' };
   heard.value = false;
-  element.onended = element.onerror = () => finished();
-  element.onplaying = () => {
-    if (playing === turn) heard.value = true;
+  const mine: Source = {
+    kind: 'turn', id: turn, url: route(turn), text: null,
+    playing: () => {
+      if (playing === turn) heard.value = true;
+    },
+    ended: () => {
+      if (source === mine && playing === turn) finished();
+    },
+    blocked: () => {
+      if (source === mine && playing === turn) current.value = { turn, phase: 'blocked' };
+    },
   };
-  element.src = route(turn);
-  void element.play()?.catch((error: unknown) => {
-    if (playing !== turn) return;
-    if (error instanceof DOMException && error.name === 'NotAllowedError') current.value = { turn, phase: 'blocked' };
-    else finished();
-  });
+  source = mine;
+  play(mine);
 }
 
 /** Plays turn `turn` now, from a tap on its play control; the turns queued behind it follow. */
@@ -145,7 +146,7 @@ export function stopVoice(): void {
   playing = null;
   current.value = null;
   heard.value = false;
-  if (audio === null) return;
-  audio.onended = audio.onerror = audio.onplaying = null;
-  audio.pause();
+  const was = source;
+  source = null;
+  stop(was);
 }
