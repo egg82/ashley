@@ -48,6 +48,9 @@ conversation (DIR, written by `bench-replay-capture`, outside the repository) as
 loop on a bench rebuilt in a throwaway database beside DATABASE_URL, her runs run in the sandbox (`SANDBOX_*`, `CAD_IMAGE`;
 `--cad-image` runs them in podman on this machine instead, `runs.podman`),
 scored by mechanics per ask (`bench_replay`); `--records` measures the captured production conversation the same way.
+Cases written by hand, with no household's data, are in `ashley/evals/bench_cases/`: `circuit-esp32` asks for an ESP32
+module's 3.3 V supply on an empty electronics bench, and passes when her last circuit run's `failed_checks_final` is 0
+(it needs `CIRCUIT_IMAGE`; nothing runs it locally).
 Needs the model keys (the grader too). With no DIR it says so and exits.
 
 `python -m ashley.evals bench-replay-capture --bench N --from-turn T DIR`: write that snapshot of bench N from the
