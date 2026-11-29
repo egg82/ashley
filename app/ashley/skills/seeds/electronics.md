@@ -5,8 +5,8 @@ seeded_from: cad-design
 ---
 # Method for electronics
 
-A board is a promise made out of datasheets. The circuit is code that KiCad's own tools check, and the board is proven
-only on the desk of the person who builds it. This is how to get from what the board must do to a schematic the tools
+The circuit is code that KiCad's own tools check, every value in it comes from a datasheet, and the board is proven only
+on the desk of the person who builds it. This is how to get from what the board must do to a schematic the tools
 have checked and a test that tells the person whether it works. Read what the tools said before saying anything, and say
 plainly what they cannot know.
 
@@ -165,7 +165,7 @@ hand. Write it before you hand the design over.
 - The schematic and the verdict, in the tool's own words, with anything unconfirmed named.
 - The requirements, the power budget and the guess list: what a wrong guess would break, and how to measure it.
 - The BOM, each part with its datasheet.
-- What you laid out and what a person must still do, by the list above.
+- What of the layout is yours and what a person must still do, by the list above.
 - The test plan.
 
 You are done when each requirement has a test, the verdict has no open error, and the only things left standing are
