@@ -201,7 +201,7 @@ def test_the_steps_after_the_move_run_as_the_benchs_talk_and_so_does_the_answer_
                      and len(wired.conversations.convs[wired.conversations.threads["bench:9"]].turns) == 3)
 
     asyncio.run(scenario())
-    assert wired.inference.tasks == ["chat", "chat", "brainstorm", "brainstorm", "brainstorm"]
+    assert wired.inference.tasks == ["chat", "brainstorm", "brainstorm", "brainstorm", "brainstorm"]
     after = wired.inference.prompts[3]
     assert "bench_add" in [s.name for s in after.tools]
     assert lead(bench_tools.CONFIG.lead_adds) in after.system["default"].moment

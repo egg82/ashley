@@ -30,9 +30,20 @@ INSTRUCTIONS = ("The person is talking with you from their page, and you can mov
                 "somewhere helps what you are doing together: to a bench you just opened or are about to work on, "
                 "back to chat when the work is done. Say where you took them. Once you have "
                 "taken them to a bench, the rest of this turn is a turn on that bench: you have its tools, and what you "
-                "answer is said there, where they are now. When their message is about the work on one of these "
+                "answer is said there, where they are now. Only on a bench do you have the tools that change it, so "
+                "adding to or changing one of these benches means taking them there with move_page first, then doing "
+                "the work in this turn. When their message is about the work on one of these "
                 "benches, take them there with move_page and do the work in this turn. Never tell them to go "
-                "there themselves.")
+                "there themselves. Never say a bench holds something it does not: if you could not reach it or put "
+                "the thing there, say so.")
+
+
+def take_page(owner: Owner, arrival: Arrival | None, room: PageRoom, bench_id: int | None) -> None:
+    """Move the owner's page: publish `PageMoved` to their screens and tell the turn's `arrival`. Shared by `move_page`
+    and `open_bench`, the one place a move is made."""
+    services.get(Live).publish(PageMoved(Shown(owner.household_id, owner.person_id), room, bench_id))
+    if arrival is not None:
+        arrival.moved(bench_id)
 
 
 class MovePageTools(Tools):
@@ -79,8 +90,5 @@ class MovePageTools(Tools):
         return self._moved(call, started, "workshop", bench_id)
 
     def _moved(self, call: ToolCall, started: float, room: PageRoom, bench_id: int | None) -> ToolResult:
-        shown = Shown(self._owner.household_id, self._owner.person_id)
-        services.get(Live).publish(PageMoved(shown, room, bench_id))
-        if self._arrival is not None:
-            self._arrival.moved(bench_id)
+        take_page(self._owner, self._arrival, room, bench_id)
         return bench_results.ok(call, started, {"moved_to": room, "bench_id": bench_id}, room=room, bench=bench_id)

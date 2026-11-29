@@ -69,7 +69,8 @@ to another room, as going to the workbench and back to chat, rather than asking 
 
 - **A tool, offered only there** (`ashley.tools.move_page.MovePageTools`, through `channels.turn_tools.for_turn`):
   `move_page` with `to` one of `chat`, `workshop`, `bench`, `devices`, and `bench_id` for a bench, which must
-  be one of the speaker's open benches, else a tool error and nothing moves.
+  be one of the speaker's open benches, else a tool error and nothing moves. It is also how she changes a bench from
+  chat: a chat turn has none of a bench's tools, so she moves the page there and the turn has them.
 - **A Live event of ids only**, `PageMoved` (the room, and the bench when there is one), shown to that person's own
   screens alone: never another person's, never a device's. Every open tab of theirs hears it and decides for itself.
 - **Never move the page under the person.** A page follows at once with the shell's own flight (a fade under reduced
@@ -98,7 +99,8 @@ A turn that takes the speaker's page to a bench is that bench's turn from the ne
 there, so the person is not left on an empty bench while her answer sits in chat.
 
 - **The rest of the turn is the bench's.** `Inbound.moved_to` is the bench the turn has moved the page to
-  (`ashley.tools.arrival.Arrival`, told by `open_bench` and `move_page` as they succeed). `ashley.channels.landing.Landing`
+  (`ashley.tools.arrival.Arrival`, told by `open_bench`, which takes the page to the bench it opens, and `move_page`, as they succeed, both through
+  `ashley.tools.move_page.take_page`). `ashley.channels.landing.Landing`
   is the turn's tool source: after a round that moved the page it rebuilds `turn_tools.for_turn` for the bench (its tools,
   its automation tools, `bench_run`; the same owner and open-bench checks as `move_page`), appends the bench's guidance to
   the system prompt's `moment` (the cached `stable` part is untouched), and switches the turn to the `brainstorm` limits.
