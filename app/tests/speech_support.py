@@ -150,7 +150,8 @@ class ScriptedSpeaker(Speaker):
     def check_speak_params(self, params: Any) -> None:
         return None
 
-    async def speak(self, model: str, params: Any, text: str, timeout_s: float) -> SpeechStream:
+    async def speak(self, model: str, params: Any, text: str, timeout_s: float,
+                    timings: bool = False) -> SpeechStream:
         if self.error is not None:
             raise self.error
         return SpeechStream("audio/mpeg", self._chunks(), self._close)

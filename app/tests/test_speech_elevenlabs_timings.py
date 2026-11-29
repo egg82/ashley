@@ -3,7 +3,7 @@
 
 import base64
 import json
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +29,7 @@ def wire(lines: list[dict[str, Any]]) -> bytes:
     return out
 
 
-def pieces(body: bytes, size: int) -> Iterator[bytes]:
+async def pieces(body: bytes, size: int) -> AsyncIterator[bytes]:
     for i in range(0, len(body), size):
         yield body[i:i + size]
 
@@ -53,7 +53,6 @@ async def audio_of(stream: Any) -> bytes:
 
 
 @pytest.mark.parametrize("size", [1000, 7, 1 << 20])
-@pytest.mark.xfail(strict=True, reason="timings not built yet")
 def test_the_timed_stream_yields_the_audio_and_the_alignment_in_order(size: int) -> None:
     async def scenario() -> None:
         s, _ = speaker(wire(LINES), size)
@@ -71,7 +70,6 @@ def test_the_timed_stream_yields_the_audio_and_the_alignment_in_order(size: int)
     run(scenario())
 
 
-@pytest.mark.xfail(strict=True, reason="timings not built yet")
 def test_timings_ask_the_with_timestamps_endpoint_with_the_same_body() -> None:
     s, seen = speaker(wire(LINES))
     run(s.speak("m", PARAMS, "Hi.", 5.0, timings=True))
@@ -80,7 +78,6 @@ def test_timings_ask_the_with_timestamps_endpoint_with_the_same_body() -> None:
     assert json.loads(seen[0].content) == {"text": "Hi.", "model_id": "m"}
 
 
-@pytest.mark.xfail(strict=True, reason="timings not built yet")
 def test_the_plain_path_keeps_its_endpoint_and_body_and_has_no_alignment() -> None:
     async def scenario() -> None:
         s, seen = speaker(b"abcd")
@@ -94,7 +91,6 @@ def test_the_plain_path_keeps_its_endpoint_and_body_and_has_no_alignment() -> No
     run(scenario())
 
 
-@pytest.mark.xfail(strict=True, reason="timings not built yet")
 def test_a_timed_response_that_is_not_json_lines_is_invalid_output() -> None:
     s, _ = speaker(b"not json\n")
     with pytest.raises(ProviderFailed) as e:
@@ -102,7 +98,6 @@ def test_a_timed_response_that_is_not_json_lines_is_invalid_output() -> None:
     assert e.value.failure == "invalid_output"
 
 
-@pytest.mark.xfail(strict=True, reason="timings not built yet")
 def test_a_provider_without_timings_returns_no_alignment() -> None:
     async def scenario() -> None:
         r, _ = router("speak", ScriptedSpeaker("plain"))
