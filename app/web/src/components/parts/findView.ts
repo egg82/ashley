@@ -1,6 +1,6 @@
 // What the Find part lists and where following a record goes: pure, so the grouping and each kind's destination are
 // checked without a screen.
-import type { FindResults, FoundRecord } from '../../api/types';
+import type { BenchSummary, FindResults, FoundRecord } from '../../api/types';
 import { locale } from '../../household/format.ts';
 import type { Destination } from './sources.ts';
 
@@ -79,3 +79,20 @@ export function day(when: string | null, dated: string | null, now = new Date())
 }
 
 export const dayOf = (record: FoundRecord): string | null => day(record.when, record.dated);
+
+/** Whether the box asks for the benches: empty, or the word bench or benches alone. */
+export function wantsBenches(q: string): boolean {
+  return ['', 'bench', 'benches'].includes(q.trim().toLowerCase());
+}
+
+export interface BenchRows {
+  open: readonly BenchSummary[];
+  closed: readonly BenchSummary[];
+}
+
+const byOpened = (a: BenchSummary, b: BenchSummary): number => Date.parse(b.opened_at) - Date.parse(a.opened_at);
+
+/** Every bench, the most recently opened first, the closed ones apart. */
+export function benchRows(open: readonly BenchSummary[], closed: readonly BenchSummary[]): BenchRows {
+  return { open: [...open].sort(byOpened), closed: [...closed].sort(byOpened) };
+}

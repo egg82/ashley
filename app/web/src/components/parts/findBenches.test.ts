@@ -64,7 +64,7 @@ test('an empty box, or the word bench or benches alone, asks for the benches; ot
 });
 
 test('each open bench is a row with its pieces and when it was opened; the closed ones are under their own heading', () => {
-  const tree = parts.FindBenches({ benches: { open: [OLD, NEW], closed: [SHUT] }, onOpen: () => undefined, onReopen: () => undefined, failed: null });
+  const tree = parts.FindBenches({ benches: benchRows([OLD, NEW], [SHUT]), onOpen: () => undefined, onReopen: () => undefined, failed: null });
   const text = textOf(tree);
   assert.match(text, /Benches.*Balcony watering.*1 piece.*opened Nov 20.*Pump bracket.*2 pieces.*opened Nov 1/);
   assert.match(text, /Closed benches.*Spare key box.*no pieces.*closed Oct 9.*Reopen/);
