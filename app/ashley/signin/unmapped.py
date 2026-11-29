@@ -7,34 +7,18 @@ sub itself is never handed out. Its `username` is the provider's name for it and
 household, never logged. `python -m ashley.signin unmapped` lists the same rows."""
 
 from abc import abstractmethod
-from dataclasses import dataclass
-from datetime import datetime
 
 from ..people.model import Person
-from ..services import Service
 from .sessions import SessionsUnavailable
+from .waiting_reads import Refused, UnmappedReads
+
+__all__ = ["NullUnmapped", "Refused", "Unmapped"]
 
 
-@dataclass(frozen=True)
-class Refused:
-    """One refused account: `id` is the 12-hex prefix of its sub's hash, `dismissed` whether an admin said it is not the
-    household's (it stays hidden from the waiting list when it tries again)."""
-
-    id: str
-    username: str
-    last_tried: datetime
-    dismissed: bool
-
-
-class Unmapped(Service):
+class Unmapped(UnmappedReads):
     @classmethod
     def null(cls) -> "Unmapped":
         return NullUnmapped()
-
-    @abstractmethod
-    async def waiting(self, include_dismissed: bool) -> tuple[Refused, ...]:
-        """The refused accounts no person has yet, most recently tried first; the dismissed ones only when asked for.
-        Raises SessionsUnavailable."""
 
     @abstractmethod
     async def dismiss(self, refused_id: str, dismissed: bool, by: int) -> bool:

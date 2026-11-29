@@ -1,5 +1,5 @@
 """What waits on an admin in Set up, as `WorkItem`s derived from current state on each read: a sign-in waiting to be let
-in (`ashley.signin.unmapped`) and a spoken device with no host (`ashley.channels.devices`). Nothing is stored, so each
+in (`ashley.signin.waiting_reads`) and a spoken device with no host (`ashley.channels.devices`). Nothing is stored, so each
 clears when the person acts or its target goes away."""
 
 from datetime import UTC, datetime
@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from .. import services
 from ..channels.devices import Devices
 from ..channels.model import Listed
-from ..signin.unmapped import Refused, Unmapped
+from ..signin.waiting_reads import Refused, UnmappedReads
 from .work_models import WorkItem
 
 
@@ -24,7 +24,7 @@ def satellite_item(l: Listed) -> WorkItem:
 
 async def setup_needs(household_id: int) -> list[WorkItem]:
     """Raises SessionsUnavailable and DevicesUnavailable."""
-    waiting = await services.get(Unmapped).waiting(False)
+    waiting = await services.get(UnmappedReads).waiting(False)
     listed = await services.get(Devices).of_household(household_id)
     return ([signin_item(r) for r in waiting]
             + [satellite_item(l) for l in listed

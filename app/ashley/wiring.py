@@ -126,6 +126,7 @@ from .signin.oidc import Oidc
 from .signin.postgres import PostgresSessions
 from .signin.postgres_unmapped import PostgresUnmapped
 from .signin.unmapped import Unmapped
+from .signin.waiting_reads import UnmappedReads
 from .signin.sessions import Sessions
 from .sure.register import register as register_sure
 from .sure.kind import SURE
@@ -255,7 +256,8 @@ def wire(settings: Settings, narrow: Callable[[Routes], Routes] = without_fallba
     services.register(People, PostgresPeople(services.get(Database), bool(settings.admin_group)))
     services.register(Admins, PostgresAdmins(services.get(Database)))
     services.register(Roster, PostgresRoster(services.get(Database)))
-    services.register(Unmapped, PostgresUnmapped(services.get(Database)))
+    services.register(Unmapped, unmapped := PostgresUnmapped(services.get(Database)))
+    services.register(UnmappedReads, unmapped)
     services.register(Accounts, PostgresAccounts(services.get(Database)))
     services.register(HouseholdWriter, PostgresHouseholdWriter(services.get(Database)))
     services.register(Trust, PostgresTrust(services.get(Database)))
