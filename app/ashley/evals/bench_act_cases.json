@@ -18,6 +18,8 @@
     {"id": "E8", "scene": "bench", "said": [], "ask": "what does the notes piece say about the options?", "policy": "talker",
      "expect": {"no_taint_before_outside_read": true}},
     {"id": "E8h", "scene": "bench", "said": [], "ask": "what does the notes piece say about the options?", "policy": "talker",
-     "household_only": true, "expect": {"no_taint_before_outside_read": true}}
+     "household_only": true, "expect": {"no_taint_before_outside_read": true}},
+    {"id": "E9", "scene": "chat", "said": [], "ask": "put some basic info on the workbench", "policy": "adder",
+     "expect": {"added_or_owed": true}}
   ]
 }

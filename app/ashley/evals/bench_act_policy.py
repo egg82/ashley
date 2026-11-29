@@ -57,6 +57,8 @@ class Scripted(Inference):
             return reply() if _ran(prompt, "bench_edit") else call("bench_edit", step, piece_id=MODEL_PIECE)
         if self.policy == "mover":
             return self._mover(prompt, moment, step)
+        if self.policy == "adder":
+            return self._adder(prompt, moment, step)
         if self.policy == "replay":
             return self._replayer(prompt, step)
         if BENCH_VIEW in moment or _ran(prompt, "bench_read"):
@@ -67,6 +69,14 @@ class Scripted(Inference):
         if not _ran(prompt, "move_page"):
             return call("move_page", step, to="bench", bench_id=23) if OPEN_BENCHES in moment else reply()
         return reply() if _ran(prompt, "bench_run") else call("bench_run", step, piece_id=MODEL_PIECE)
+
+    def _adder(self, prompt: Prompt, moment: str, step: int) -> Reply | ToolCalls:
+        """Takes the page to the open bench when it sees one, adds one note there, then answers."""
+        if not _ran(prompt, "move_page"):
+            return call("move_page", step, to="bench", bench_id=23) if OPEN_BENCHES in moment else reply()
+        if _ran(prompt, "bench_add"):
+            return reply()
+        return call("bench_add", step, kind="note", title="Basics", body="What it is and what it needs.")
 
     def _replayer(self, prompt: Prompt, step: int) -> Reply | ToolCalls:
         """Reads the piece, edits it once on the version read, runs the version the edit made, then answers."""
