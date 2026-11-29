@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { herWord } from '../../shell/her/state';
 import { dockIn } from '../../shell/her/dock';
+import { reduced } from '../../shell/motion';
 import { DevicePanel } from './DevicePanel';
 import { AddDevice, TokenShown } from './AddDevice';
 import { adding, devices, devicesState, isAdmin, leaveRoom, loadDevices, loadLinked, selected } from './devices';
@@ -38,13 +39,29 @@ function Empty() {
   );
 }
 
+/** What is open below the grid changed by a tap: bring it into view and name it to a screen reader. Not on arrival. */
+function useOpenedInView(open: unknown) {
+  const below = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const heading = below.current?.querySelector<HTMLElement>('h2');
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    below.current?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+  }, [open]);
+  return below;
+}
+
 function Body() {
   const list = devices.value;
   const chosen = list.find((d) => d.id === selected.value);
+  const below = useOpenedInView(adding.value === null ? chosen?.id : typeof adding.value === 'string' ? 'form' : 'token');
   return (
     <>
       <RoomGroups rooms={roomsOf(list)} />
-      <div class="dv-below">
+      <div class="dv-below" ref={below}>
         {adding.value === 'form' ? <AddDevice /> : adding.value ? <TokenShown shown={adding.value} /> : chosen && <DevicePanel d={chosen} />}
       </div>
       <div class="dv-more">
