@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 import psycopg
-from ashley.senses.wakes import Delivery, DetectionWake, Due, Outcome, Received, Reminder, Route, SaidBefore, Scheduled, Wake, Wakes
+from ashley.senses.wakes import Check, Delivery, DetectionWake, Due, Outcome, Received, Reminder, Route, SaidBefore, Scheduled, Wake, Wakes
 
 NOW = datetime(2026, 10, 31, 12, 0, tzinfo=UTC)
 
@@ -78,6 +78,9 @@ class MemoryWakes(Wakes):
 
     async def first_checks(self, household_id: int, wake_ids: tuple[int, ...]) -> dict[int, int]:
         return {}
+
+    async def errand_checks(self, household_id: int, person_id: int, first_check: int) -> tuple[Check, ...]:
+        return ()
 
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:
         return False

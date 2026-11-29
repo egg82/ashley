@@ -26,7 +26,7 @@ from ashley.people.model import Account, Household, Person
 from ashley.people.people import People
 from ashley.senses.postgres_wakes import PostgresWakes
 from ashley.senses.repeat import Repeat
-from ashley.senses.wakes import DetectionWake, Outcome, Received, Reminder, Route, SaidBefore, Wakes
+from ashley.senses.wakes import Check, DetectionWake, Outcome, Received, Reminder, Route, SaidBefore, Wakes
 from ashley.tools.tools import Catalogue, Tools
 from ashley.workshop import rules as workshop_rules
 from ashley.workshop.postgres import PostgresWorkshop
@@ -180,6 +180,9 @@ class KillableWakes(Wakes):
 
     async def first_checks(self, household_id: int, wake_ids: tuple[int, ...]) -> dict[int, int]:
         return {}
+
+    async def errand_checks(self, household_id: int, person_id: int, first_check: int) -> tuple[Check, ...]:
+        return ()
 
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:
         return await self.inner.cancel(household_id, person_id, wake_id)

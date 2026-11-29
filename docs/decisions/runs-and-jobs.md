@@ -310,6 +310,13 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   integer, not a key, so pruning an old check does not erase the errand), set to its own id when a reminder is stored
   and copied by `follow_up` and by a standing errand's next round. It is the errand's identity: the board lists one row
   per `first_check` (`errand_id`), the live check's id being what cancels it, and an action's cause names the errand by it.
+- **An errand's card is one more read of those records.** `GET /api/work/errands/{kind}/{id}` (`errand`, by the errand's
+  id; `open_errand`, by its `first_check`) returns the person's words, her own wording of the ask, its end, each check
+  still stored (what she noted at it, held on the next check's `plan`; the changes its turn made, from `outside_actions`
+  by the check's cause, with Undo as that record says; what her answer to it cited, `Turn.shown`), the proposals made in
+  those turns that wait for a yes, and whether it was told. A pruned first check sets `earlier_pruned`, so the card
+  says earlier checks are not kept rather than showing nothing. Only the asker reads it: another person's, an unknown id
+  and a standing errand are the same 404, and the words are shown only when that turn is kept and they may hear it.
 - **Logs:** `tools.call` for `check_again` with its outcome and the next check's wake id; `wakes.settled` per check.
   Never the ask or the plan.
 - **Measured by** `app/tests/test_errand_store.py` (the store's contract) and

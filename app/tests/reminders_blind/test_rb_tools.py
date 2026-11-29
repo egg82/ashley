@@ -12,7 +12,7 @@ from ashley.inference.model import ToolCall, ToolResult, ToolSpec
 from ashley.people.model import Household, Person
 from ashley.people.people import People
 from ashley.senses.repeat import Repeat
-from ashley.senses.wakes import Delivery, DetectionWake, Due, Outcome, State, Received, Reminder, Route, SaidBefore, Scheduled, Wake, Wakes, WakesUnavailable
+from ashley.senses.wakes import Check, Delivery, DetectionWake, Due, Outcome, State, Received, Reminder, Route, SaidBefore, Scheduled, Wake, Wakes, WakesUnavailable
 from ashley.tools.reminders import ReminderTools
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template, run
 from datetime import datetime
@@ -54,6 +54,9 @@ class Memory(Wakes):
 
     async def first_checks(self, household_id: int, wake_ids: tuple[int, ...]) -> dict[int, int]:
         return {}
+
+    async def errand_checks(self, household_id: int, person_id: int, first_check: int) -> tuple[Check, ...]:
+        return ()
 
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:
         found = [s.id for s in await self.reminders(household_id, person_id)]

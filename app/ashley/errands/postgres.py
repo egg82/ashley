@@ -8,7 +8,7 @@ import psycopg
 from ..db.database import Database, DatabaseUnavailable
 from ..hearing import MAY_HEAR
 from .errands import Errands, ErrandsUnavailable
-from .model import Counts, Done, Errand, Held, Reason, State, Visibility
+from .model import Card, Counts, Done, Errand, Held, Reason, State, Visibility
 
 _OWE = """
 INSERT INTO errands (household_id, asker_id, conversation_id, turn_id, source, visibility)
@@ -72,6 +72,12 @@ WHERE e.asker_id = %s AND e.source <> 'outbox' AND (e.state IN ('due', 'running'
 ORDER BY at DESC, e.id DESC LIMIT %s"""
 
 
+_CARD = f"""
+SELECT id, state, conversation_id, turn_id, created_at, told_at
+FROM (SELECT *, asker_id AS owner_id FROM errands) e
+WHERE id = %(id)s AND asker_id = %(speaker)s AND source <> 'outbox' AND {MAY_HEAR}"""
+
+
 class PostgresErrands(Errands):
     def __init__(self, database: Database) -> None:
         self._database = database
@@ -130,6 +136,13 @@ class PostgresErrands(Errands):
     async def held(self, asker_id: int, limit: int) -> tuple[Held, ...]:
         rows = await self._run(_HELD, (asker_id, limit))
         return tuple(Held(int(r[0]), str(r[1]), _open_state(r[2]), str(r[3]), r[4]) for r in rows)
+
+    async def card(self, asker_id: int, errand_id: int, owner_only: bool = True) -> Card | None:
+        rows = await self._run(_CARD, {"id": errand_id, "speaker": asker_id, "owner_only": owner_only})
+        if not rows:
+            return None
+        r = rows[0]
+        return Card(int(r[0]), _state(r[1]), int(r[2]), int(r[3]), r[4], r[5])
 
     async def _run(self, query: LiteralString, params: tuple[Any, ...] | dict[str, Any]) -> list[tuple[Any, ...]]:
         try:
