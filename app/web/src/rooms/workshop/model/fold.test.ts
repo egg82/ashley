@@ -70,7 +70,7 @@ test('the camera stops pulling back where the narrowest chip still holds a title
     assert.ok(r.w * z >= CHIP.minW - 1e-9, 'wide enough on screen');
     assert.ok(r.h * z >= CHIP.h - 1e-9, 'tall enough on screen');
   }
-  assert.equal(minZoom([{ w: 100, h: 80 }]), 1, 'never past 1');
+  assert.equal(minZoom([{ w: 50, h: 40 }]), 1, 'never past 1');
   assert.equal(minZoom([]), 0.2);
 });
 

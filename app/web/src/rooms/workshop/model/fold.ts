@@ -16,7 +16,7 @@ export const CARD_TEXT_PX = 12;
 /** A chip's title, in px at zoom 1. */
 export const CHIP_TEXT_PX = 12;
 /** A chip on screen: as wide as `w` at most (narrower when its box is), never narrower than `minW`, `h` high. */
-export const CHIP = { w: 220, minW: 120, h: 30 };
+export const CHIP = { w: 220, minW: 90, h: 30 };
 /** A ghost's header, in px at zoom 1. */
 export const GHOST_H = 38;
 /** The furthest a camera may pull back whatever the pieces. */
