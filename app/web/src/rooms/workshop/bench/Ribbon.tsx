@@ -46,7 +46,7 @@ function InOrder({ closed, at }: { closed: boolean; at: number | null }) {
 function useDismiss(open: boolean, close: () => void): void {
   useEffect(() => {
     if (!open) return;
-    const away = (e: Event) => !(e.target instanceof Element && e.target.closest('.ribbon')) && close();
+    const away = (e: Event) => !(e.target instanceof Element && e.target.closest('.ribbon, .vbar')) && close();
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && close();
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', esc);
