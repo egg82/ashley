@@ -13,3 +13,17 @@ export function useOccupied(el: Element | null): boolean {
   }, [el]);
   return on;
 }
+
+/** `el`'s width in px, 0 until it is laid out. */
+export function useWidth(el: Element | null): number {
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    if (!el) return;
+    const read = () => setW(el.clientWidth);
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [el]);
+  return w;
+}
