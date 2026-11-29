@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Literal
 
-from ..receipts import Citable, Shown
+from ..receipts import Citable, Receipt, Shown
 from ..undo import Undo
 from .embedding import EmbedTask
 from .image import ImageTask
@@ -142,7 +142,11 @@ class ToolResult:
     It is code's alone: the model never reads it. `shown` is what the result brings up beside her words, set only by a
     tool whose whole purpose is to put a card up (`show_card`); code's alone too. `citable` is each record a read
     numbered for her reply to cite (`Reply.cites`), whose card goes up only if she cites it, set by `find` and the
-    printers reads; code's alone, though the numbers are in `content`."""
+    printers reads; code's alone, though the numbers are in `content`. `changed` is set by a tool whose call changed
+    something the person can go and see (a reminder set, the house changed, a list item, a print queued); a bench's
+    changes are read from its commands instead (`channels.bench_changes`). `receipt` is what is shown beside her reply
+    for that change, set from a `changed` result by `tools.outside.Outside`, which knows the tool's label. Both code's
+    alone."""
 
     call_id: str
     content: str
@@ -152,6 +156,8 @@ class ToolResult:
     undo: Undo | None = None
     shown: tuple[Shown, ...] = ()
     citable: tuple[Citable, ...] = ()
+    changed: bool = False
+    receipt: Receipt | None = None
 
     def taints(self, spec_outside: bool) -> bool:
         """Whether this result can carry text written outside the household: `outside` when set, else `spec_outside`."""
