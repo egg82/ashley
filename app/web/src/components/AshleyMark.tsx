@@ -1,5 +1,7 @@
 import { useId } from 'preact/hooks';
+import { SPARKS } from './ashleyMarkOrbit';
 import { ASHLEY_MARK_CSS } from './ashleyMarkStyle';
+
 
 export type MarkState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'unreachable';
 
@@ -13,6 +15,20 @@ export interface AshleyMarkProps {
   away?: boolean;
   /** How many things wait on this person: a dashed ring and the count. Drawn over any activity state. */
   waiting?: number;
+}
+
+/** A spark on an ellipse, driven by transforms only: scaleY(b/a) around a rotating arm carrying a counter-rotating, un-squashed dot. Rotation is compositor-animatable; the offset-path it replaces repainted the mark every frame. */
+function Spark({ cls, a, b, r }: { cls: string; a: number; b: number; r: number }) {
+  const k = b / a;
+  return (
+    <g class={cls} transform={`scale(1 ${k})`}>
+      <g class="am-sr">
+        <g transform={`translate(${a} 0)`}>
+          <g class="am-sc"><ellipse class="am-spark" rx={r} ry={r / k} /></g>
+        </g>
+      </g>
+    </g>
+  );
 }
 
 /** Ashley's animated mark: a brass gyroscope around a lamp with eyes. `state` sets its motion; `unreachable` is grey and still and drops `away` and `waiting`. */
@@ -70,11 +86,11 @@ export function AshleyMark({ state = 'idle', size = 96, away = false, waiting = 
       <circle class="am-ripple am-r2" r="16" />
       <g class="am-tilt-b">
         <path class="am-front am-b" d="M33 0A33 8 0 0 1 -33 0" />
-        <circle class="am-spark am-sb" r="1.6" />
+        <Spark cls="am-sb" {...SPARKS.b} />
       </g>
       <g class="am-tilt-a" filter={url('soft')}>
         <path class="am-front am-a" d="M38 0A38 11.5 0 0 1 -38 0" />
-        <circle class="am-spark am-sa" r="2.3" />
+        <Spark cls="am-sa" {...SPARKS.a} />
       </g>
       {isAway && <circle class="am-satellite" cx="38" cy="-38" r="4.2" />}
       {count > 0 && <circle class="am-wait-ring" r="45" />}
