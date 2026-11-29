@@ -100,7 +100,7 @@ async def house_glance(signed_in: Person) -> HouseGlance:
     agenda = seen.calendar
     return HouseGlance(home=None if seen.home is None else list(seen.home),
                        away=None if seen.away is None else [HouseAway(name=a.name, place=a.place) for a in seen.away],
-                       needs_attention=await attention(owner_of(signed_in)),
+                       needs_attention=await attention(owner_of(signed_in), me.admin),
                        calendar=None if isinstance(agenda, str) else [KioskEvent(title=e.title, day=e.day, time=e.at) for e in agenda],
                        calendar_connected=agenda != "not_connected")
 
