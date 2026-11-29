@@ -90,6 +90,8 @@ function stubSource(calls: string[] = []): FindSource {
     find: async () => ALL,
     openBench: (bench, piece) => { calls.push(`bench ${bench} ${piece}`); },
     conversation: async () => { throw new Error('unused'); },
+    benches: async () => ({ open: [], closed: [] }),
+    reopen: async () => true,
     me: () => '3',
     ask: (words) => { calls.push(`ask ${words}`); },
   };
