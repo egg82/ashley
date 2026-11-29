@@ -10,10 +10,11 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .. import logs, services
-from ..home_assistant.homes import Homes
-from ..home_assistant.house import State
+from ..home_assistant.homes import Homes, HomesUnavailable
+from ..home_assistant.house import HouseUnavailable, State
 from ..inference.model import ToolCall
 from .everyday import HouseholdTools
+from .tools import ToolsUnavailable
 
 Action = Literal["lock.lock", "cover.close_cover"]
 Problem = Literal["unlocked", "open"]
@@ -42,9 +43,13 @@ def of_state(thing: State) -> Fix | None:
 
 async def run(household_id: int, person_id: int, entity_id: str, action: Action) -> bool | None:
     """Carry out `action` on `entity_id` for the person; whether the house reported success, None when the household's
-    house has no such thing of the action's domain. Raises HomesUnavailable, HouseUnavailable, ToolsUnavailable."""
-    home = await services.get(Homes).of(household_id)
-    if home is None or not any(s.id == entity_id and s.domain == action.partition(".")[0] for s in await home.house.states()):
+    house has no such thing of the action's domain. Raises ToolsUnavailable."""
+    try:
+        home = await services.get(Homes).of(household_id)
+        states: list[State] = list(await home.house.states()) if home is not None else []
+    except (HomesUnavailable, HouseUnavailable) as e:
+        raise ToolsUnavailable(type(e).__name__) from e
+    if not any(s.id == entity_id and s.domain == action.partition(".")[0] for s in states):
         return None
     call = ToolCall("house-fix", "house_do", {"action": action, "ids": [entity_id]})
     result = await HouseholdTools(household_id).call(call)
