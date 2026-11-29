@@ -1,6 +1,8 @@
 // The page's one `<audio>` element and the order its sources play in: a spoken turn (`voice.ts`) or an announcement's
 // clip (`announce.ts`). One element cannot play two, so a source that arrives while another plays waits for it.
 import { signal, type ReadonlySignal } from '@preact/signals';
+import type { VoiceSpan } from '../api/types';
+import { playTimed, type Timed } from './timed';
 
 /** Something that plays through the element. `ended` covers the element finishing and failing alike; `blocked` is the
  * browser refusing to start it, which frees the element for the next source. */
@@ -15,12 +17,14 @@ export interface Source {
   blocked(): void;
 }
 
-/** What plays now: its text and the element, so a reader can follow `currentTime`. */
+/** What plays now: its text, the element, so a reader can follow `currentTime`, and the character timings gathered so
+ * far (none when the plain route plays, which paces evenly). */
 export interface VoiceNow {
   kind: Source['kind'];
   id: Source['id'];
   text: string | null;
   element: HTMLAudioElement;
+  spans: readonly VoiceSpan[];
 }
 
 const now = signal<VoiceNow | null>(null);
@@ -28,6 +32,7 @@ export const voiceNow: ReadonlySignal<VoiceNow | null> = now;
 
 let audio: HTMLAudioElement | null = null;
 let active: Source | null = null;
+let feed: Timed | null = null;
 const waiting: Source[] = [];
 
 /** The page's element, made on first use. */
@@ -37,6 +42,8 @@ export function element(): HTMLAudioElement {
 }
 
 function release(): void {
+  feed?.cancel();
+  feed = null;
   active = null;
   now.value = null;
   const next = waiting.shift();
@@ -45,6 +52,8 @@ function release(): void {
 
 /** `source` is over: it is told, which may add a source to the line, and the next one starts. */
 function finish(source: Source): void {
+  feed?.cancel();
+  feed = null;
   active = null;
   now.value = null;
   source.ended();
@@ -54,21 +63,25 @@ function finish(source: Source): void {
 function start(source: Source): void {
   const el = element();
   active = source;
-  now.value = { kind: source.kind, id: source.id, text: source.text, element: el };
   el.onended = el.onerror = () => {
     if (active === source) finish(source);
   };
   el.onplaying = () => {
     if (active === source) source.playing();
   };
-  el.src = source.url;
-  void el.play()?.catch((error: unknown) => {
+  const timed = playTimed(source.url, (src) => {
     if (active !== source) return;
-    if (error instanceof DOMException && error.name === 'NotAllowedError') {
-      release();
-      source.blocked();
-    } else finish(source);
+    el.src = src;
+    void el.play()?.catch((error: unknown) => {
+      if (active !== source) return;
+      if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        release();
+        source.blocked();
+      } else finish(source);
+    });
   });
+  feed = timed;
+  now.value = { kind: source.kind, id: source.id, text: source.text, element: el, spans: timed.spans };
 }
 
 /** Plays `source` now, or after the sources ahead of it. */
@@ -83,6 +96,8 @@ export function stop(source: Source | null): void {
   if (at >= 0) waiting.splice(at, 1);
   if (audio === null || (active !== null && active !== source)) return;
   audio.onended = audio.onerror = audio.onplaying = null;
+  feed?.cancel();
+  feed = null;
   audio.pause();
   if (active !== null) release();
 }

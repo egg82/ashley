@@ -79,7 +79,7 @@ test('an announcement that arrives while a turn plays waits for it, and one that
 
 test('voiceNow names what plays, with its element, and is empty between sources', async () => {
   await announce.announced('a');
-  assert.deepEqual({ ...voice.voiceNow.value, element: undefined }, { kind: 'clip', id: 'a', text: 'line a', element: undefined });
+  assert.deepEqual({ ...voice.voiceNow.value, element: undefined }, { kind: 'clip', id: 'a', text: 'line a', element: undefined, spans: [] });
   assert.equal(voice.voiceNow.value?.element, FakeAudio.made[0] as unknown);
   FakeAudio.made[0]!.onended!();
   assert.equal(voice.voiceNow.value, null);
@@ -90,4 +90,45 @@ test('a clip that is playing does not make `sounding` true', async () => {
   await settle();
   FakeAudio.made[0]!.onplaying?.();
   assert.equal(voice.sounding.value, false);
+});
+
+test('with a MediaSource, a turn plays from the timed route into the element, its spans on voiceNow, and Stop ends the stream', async () => {
+  const g = globalThis as Record<string, unknown>;
+  const real = { MediaSource: g.MediaSource, fetch: g.fetch, URL: g.URL };
+  const sources: EventTarget[] = [];
+  class Media extends EventTarget {
+    static isTypeSupported = () => true;
+    readyState = 'open';
+    constructor() {
+      super();
+      sources.push(this);
+    }
+    addSourceBuffer = () => Object.assign(new EventTarget(), { updating: false, appendBuffer() {} });
+    endOfStream() {}
+  }
+  const lines = [
+    { type: 'media', media_type: 'audio/mpeg' },
+    { type: 'audio', audio_base64: 'AAEC' },
+    { type: 'spans', spans: [{ start: 0, end: 1, from_s: 0, to_s: 0.1 }] },
+  ];
+  const asked: string[] = [];
+  Object.assign(g, {
+    MediaSource: Media,
+    fetch: async (url: string) => (asked.push(url), new Response(lines.map((l) => JSON.stringify(l)).join('\n') + '\n')),
+    URL: Object.assign(function () {}, { createObjectURL: () => 'blob:turn', revokeObjectURL() {} }),
+  });
+  try {
+    voice.awaitVoice(new Set());
+    voice.offer([{ id: 7, author: 'ashley', follows: false, voiced: true }]);
+    await settle();
+    sources[0]!.dispatchEvent(new Event('sourceopen'));
+    await settle();
+    assert.deepEqual(asked, ['/chat/7?timings=1']);
+    assert.equal(FakeAudio.made[0]!.played.at(-1), 'blob:turn');
+    assert.equal(voice.voiceNow.value?.spans.length, 1);
+    voice.stopVoice();
+    assert.equal(voice.voiceNow.value, null);
+  } finally {
+    Object.assign(g, real);
+  }
 });
