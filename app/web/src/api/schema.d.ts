@@ -3075,6 +3075,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/work/errands/{kind}/{errand_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Errand Card
+         * @description 200 `ErrandCard`: `errand_id` is a one-shot errand's id (`WorkItem.id` of an `errand`) or an open-ended one's first
+         *     check (`WorkItem.errand_id` of an `open_errand`); 401 `unauthorized`; 404 `not_found`; 503 `unavailable`.
+         */
+        get: operations["errand_card"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4235,6 +4256,110 @@ export interface components {
             for_actions: string[];
             /** Domains */
             domains: string[];
+        };
+        /**
+         * ErrandCard
+         * @description One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried
+         *     out over checks, `id` its `WorkItem.errand_id`). `words` is the person's own words that asked for it, null when that turn
+         *     was not kept for it or they may not hear it. `understood` is her own wording of the ask, null for a one-shot errand;
+         *     `until_local` is when an open-ended one ends as the household's wall clock (`YYYY-MM-DDTHH:MM`), null for any
+         *     other. `checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been
+         *     pruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is
+         *     when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `checks[].told`).
+         *     `state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one.
+         */
+        ErrandCard: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "errand" | "open_errand";
+            /** Id */
+            id: number;
+            /** Words */
+            words?: string | null;
+            /** Understood */
+            understood?: string | null;
+            /** Until Local */
+            until_local?: string | null;
+            /** State */
+            state?: ("due" | "running" | "done" | "given_up") | null;
+            /** Checks */
+            checks: components["schemas"]["ErrandCheck"][];
+            /** Earlier Pruned */
+            earlier_pruned: boolean;
+            /** For You */
+            for_you: components["schemas"]["ErrandForYou"][];
+            /** Told At */
+            told_at?: string | null;
+        };
+        /**
+         * ErrandCheck
+         * @description One check of an open-ended errand: `id` its wake, `at` when it was due. `notes` is what she noted for the next
+         *     check at the end of this one (stored on the next check's row), null on the latest check and when she noted none.
+         *     `quiet` is that she judged it not worth saying; `told` that its words reached the person. `steps` are the changes it
+         *     made, oldest first, and `shown` what her answer to it cited (drawn as cards, as beside any of her lines).
+         */
+        ErrandCheck: {
+            /** Id */
+            id: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Quiet
+             * @default false
+             */
+            quiet: boolean;
+            /**
+             * Told
+             * @default false
+             */
+            told: boolean;
+            /** Steps */
+            steps: components["schemas"]["ErrandStep"][];
+            /** Shown */
+            shown: components["schemas"]["BroughtUp"][];
+        };
+        /**
+         * ErrandForYou
+         * @description A proposal made in one of the errand's check turns that waits for the person's yes: `id` is the one
+         *     `POST /api/chat/agree` takes, `summary` code's line for what agreeing would do, `conversation_id` where to answer it
+         *     when `can_tap` is false.
+         */
+        ErrandForYou: {
+            /** Id */
+            id: number;
+            /** Summary */
+            summary: string;
+            /** Conversation Id */
+            conversation_id: number;
+            /** Can Tap */
+            can_tap: boolean;
+        };
+        /**
+         * ErrandStep
+         * @description One change a check made, from `outside_actions` (what `GET /api/outside-actions` lists as `id`): `summary` is
+         *     code's own line for it, `at` when. `can_undo` is whether Undo is offered (`POST /api/work/actions/{id}/undo`): it has an
+         *     inverse and it was not taken. `undone` is that it was taken and how it stands.
+         */
+        ErrandStep: {
+            /** Id */
+            id: number;
+            /** Summary */
+            summary: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Can Undo */
+            can_undo: boolean;
+            undone?: components["schemas"]["ActionUndone"] | null;
         };
         /**
          * ErrorResponse
@@ -17811,6 +17936,63 @@ export interface operations {
                 };
             };
             /** @description FastAPI's validation error: an id below 1 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unavailable`: a store holding part of it could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    errand_card: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "errand" | "open_errand";
+                errand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrandCard"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no errand of yours of that kind has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description FastAPI's validation error: an unknown kind, or an id below 1 */
             422: {
                 headers: {
                     [name: string]: unknown;

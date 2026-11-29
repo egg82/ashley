@@ -11448,6 +11448,83 @@
           }
         }
       }
+    },
+    "/api/work/errands/{kind}/{errand_id}": {
+      "get": {
+        "summary": "Errand Card",
+        "description": "200 `ErrandCard`: `errand_id` is a one-shot errand's id (`WorkItem.id` of an `errand`) or an open-ended one's first\ncheck (`WorkItem.errand_id` of an `open_errand`); 401 `unauthorized`; 404 `not_found`; 503 `unavailable`.",
+        "operationId": "errand_card",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "errand",
+                "open_errand"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "errand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Errand Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrandCard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no errand of yours of that kind has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "FastAPI's validation error: an unknown kind, or an id below 1"
+          },
+          "503": {
+            "description": "`unavailable`: a store holding part of it could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -14057,6 +14134,238 @@
         ],
         "title": "EntityPerActionField",
         "description": "For each of `for_actions`, a list of entities picked from those of `domains`."
+      },
+      "ErrandCard": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "errand",
+              "open_errand"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words"
+          },
+          "understood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Understood"
+          },
+          "until_local": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until Local"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "due",
+                  "running",
+                  "done",
+                  "given_up"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ErrandCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "earlier_pruned": {
+            "type": "boolean",
+            "title": "Earlier Pruned"
+          },
+          "for_you": {
+            "items": {
+              "$ref": "#/components/schemas/ErrandForYou"
+            },
+            "type": "array",
+            "title": "For You"
+          },
+          "told_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Told At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "checks",
+          "earlier_pruned",
+          "for_you"
+        ],
+        "title": "ErrandCard",
+        "description": "One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried\nout over checks, `id` its `WorkItem.errand_id`). `words` is the person's own words that asked for it, null when that turn\nwas not kept for it or they may not hear it. `understood` is her own wording of the ask, null for a one-shot errand;\n`until_local` is when an open-ended one ends as the household's wall clock (`YYYY-MM-DDTHH:MM`), null for any\nother. `checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been\npruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is\nwhen a one-shot errand's result was told, null while it has not been and for an open-ended one (see `checks[].told`).\n`state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one."
+      },
+      "ErrandCheck": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "quiet": {
+            "type": "boolean",
+            "title": "Quiet",
+            "default": false
+          },
+          "told": {
+            "type": "boolean",
+            "title": "Told",
+            "default": false
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/ErrandStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "shown": {
+            "items": {
+              "$ref": "#/components/schemas/BroughtUp"
+            },
+            "type": "array",
+            "title": "Shown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "steps",
+          "shown"
+        ],
+        "title": "ErrandCheck",
+        "description": "One check of an open-ended errand: `id` its wake, `at` when it was due. `notes` is what she noted for the next\ncheck at the end of this one (stored on the next check's row), null on the latest check and when she noted none.\n`quiet` is that she judged it not worth saying; `told` that its words reached the person. `steps` are the changes it\nmade, oldest first, and `shown` what her answer to it cited (drawn as cards, as beside any of her lines)."
+      },
+      "ErrandForYou": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "conversation_id": {
+            "type": "integer",
+            "title": "Conversation Id"
+          },
+          "can_tap": {
+            "type": "boolean",
+            "title": "Can Tap"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "summary",
+          "conversation_id",
+          "can_tap"
+        ],
+        "title": "ErrandForYou",
+        "description": "A proposal made in one of the errand's check turns that waits for the person's yes: `id` is the one\n`POST /api/chat/agree` takes, `summary` code's line for what agreeing would do, `conversation_id` where to answer it\nwhen `can_tap` is false."
+      },
+      "ErrandStep": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "can_undo": {
+            "type": "boolean",
+            "title": "Can Undo"
+          },
+          "undone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActionUndone"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "summary",
+          "at",
+          "can_undo"
+        ],
+        "title": "ErrandStep",
+        "description": "One change a check made, from `outside_actions` (what `GET /api/outside-actions` lists as `id`): `summary` is\ncode's own line for it, `at` when. `can_undo` is whether Undo is offered (`POST /api/work/actions/{id}/undo`): it has an\ninverse and it was not taken. `undone` is that it was taken and how it stands."
       },
       "ErrorResponse": {
         "properties": {
