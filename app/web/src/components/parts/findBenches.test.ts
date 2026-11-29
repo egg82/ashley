@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { build, type Plugin } from 'esbuild';
 import type { BenchSummary } from '../../api/types';
-import { benchRows, wantsBenches } from './findView.ts';
+import { benchRows, showsBenches, toggled } from './findView.ts';
 
 const motionStub: Plugin = {
   name: 'motion-stub',
@@ -58,9 +58,17 @@ test('open benches list the most recently opened first, and the closed ones afte
   assert.deepEqual(rows.closed.map((b) => b.id), [4, 3]);
 });
 
-test('an empty box, or the word bench or benches alone, asks for the benches; other words do not', () => {
-  for (const q of ['', '  ', 'benches', 'Bench', ' BENCHES ']) assert.equal(wantsBenches(q), true, JSON.stringify(q));
-  for (const q of ['benchy', 'pump bench', 'glue']) assert.equal(wantsBenches(q), false, q);
+test('the list shows in the benches scope while the box is empty, never in the plain scope, and typing searches instead', () => {
+  assert.equal(showsBenches('benches', ''), true);
+  assert.equal(showsBenches('benches', '  '), true);
+  assert.equal(showsBenches(null, ''), false);
+  assert.equal(showsBenches('benches', 'glue'), false);
+  assert.equal(showsBenches(null, 'benches'), false);
+});
+
+test('the Benches chip switches the scope on and back off', () => {
+  assert.equal(toggled(null), 'benches');
+  assert.equal(toggled('benches'), null);
 });
 
 test('each open bench is a row with its pieces and when it was opened; the closed ones are under their own heading', () => {

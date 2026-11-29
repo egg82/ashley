@@ -2,6 +2,7 @@
 // bench, closed ones too), and `/workshop/<id>` one bench; moving between them stays in the room.
 import { useLocation } from 'preact-iso';
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { Find } from '../../components/parts/Find';
 import { drawPart } from '../../components/parts/registry';
 import { PERSON_SOURCES } from '../../session/parts';
 import { redock } from '../../shell/her/dock';
@@ -27,7 +28,7 @@ function FindBenches() {
         <h1>Workshop</h1>
         <span class="ws-dock" data-dock />
       </div>
-      {drawPart('find', PERSON_SOURCES)}
+      <Find source={PERSON_SOURCES.find!} card={(ref) => drawPart('person', PERSON_SOURCES, ref)} scope="benches" />
     </div>
   );
 }
