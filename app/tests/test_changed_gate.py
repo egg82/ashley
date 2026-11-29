@@ -23,13 +23,21 @@ def test_a_tool_nobody_classified_a_stale_entry_and_a_wired_one_still_held_each_
 
 def test_the_scan_reads_a_name_given_as_a_constant_or_a_module_and_skips_a_read() -> None:
     source = ('A = ToolSpec("one", "d", {}, reads=True)\nB = ToolSpec("two", "d", {})\nC = ToolSpec(NAME, "d", {}, False)\n'
-              'D = ToolSpec(mod.NAME, "d", {}, reads=flag)\n\ndef make(name):\n    return ToolSpec(name, "d", {}, reads=flag)\n')
+              'D = ToolSpec(mod.NAME, "d", {}, reads=flag)\n\ndef read(name):\n    return ToolSpec(name, "d", {}, reads=True)\n')
 
     class Mod:
         NAME = "four"
 
     assert changing(source, {"NAME": "three", "mod": Mod}) == ({"two", "three", "four"}, [])
     assert changing('ToolSpec(unknown, "d", {})', {}) == (set(), ["line 1"])
+
+
+def test_a_changing_spec_named_by_a_helper_nobody_listed_fails_and_a_listed_helper_is_read_at_its_calls() -> None:
+    unlisted = 'def make(name):\n    return ToolSpec(name, "d", {}, reads=flag)\n'
+    assert changing(unlisted, {"name": "shadowed"}) == (set(), ["line 2"])
+    listed = ('def _spec(name, t, p, h, r, reads):\n    return ToolSpec(name, t, {}, reads)\n\n'
+              'A = _spec("five", "d", {}, (), [], False)\nB = _spec("six", "d", {}, (), [], True)\n')
+    assert changing(listed, {}) == ({"five"}, [])
 
 
 def test_a_mark_counts_only_on_a_test_that_reads_changed() -> None:

@@ -8,7 +8,9 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent
 SPECS = {"ToolSpec": (3, 1), "_spec": (5, 6)}
 """The calls that make a spec, each with the position of its `reads` argument when it is not named and how many
-arguments a call has at least (`code_host`'s `_spec` is not the other modules' one-argument ones)."""
+arguments a call has at least (`code_host`'s `_spec` is not the other modules' one-argument ones). A function that
+names a changing spec by its own parameter is a helper, scanned at its call sites only when it is listed here, so a
+helper nobody listed fails the gate instead of hiding its tools."""
 SKIPPED = {"evals"}
 """Packages whose specs are stand-ins for a measurement, never offered to a person."""
 
@@ -31,36 +33,38 @@ def _resolved(node: ast.expr, scope: dict[str, object]) -> str | None:
     return None
 
 
-def _calls(tree: ast.AST) -> list[tuple[ast.Call, set[str]]]:
-    """Each spec-making call with the parameters of the functions around it."""
-    found: list[tuple[ast.Call, set[str]]] = []
+def _calls(tree: ast.AST) -> list[tuple[ast.Call, set[str], str | None]]:
+    """Each spec-making call with the parameters of the functions around it and the name of the innermost one."""
+    found: list[tuple[ast.Call, set[str], str | None]] = []
 
-    def walk(node: ast.AST, params: set[str]) -> None:
+    def walk(node: ast.AST, params: set[str], inside: str | None) -> None:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            params = params | {a.arg for a in (*node.args.args, *node.args.kwonlyargs)}
+            params, inside = params | {a.arg for a in (*node.args.args, *node.args.kwonlyargs)}, node.name
         if isinstance(node, ast.Call) and getattr(node.func, "id", None) in SPECS \
                 and len(node.args) + len(node.keywords) >= SPECS[getattr(node.func, "id")][1]:
-            found.append((node, params))
+            found.append((node, params, inside))
         for child in ast.iter_child_nodes(node):
-            walk(child, params)
+            walk(child, params, inside)
 
-    walk(tree, set())
+    walk(tree, set(), None)
     return found
 
 
 def changing(source: str, scope: dict[str, object]) -> tuple[set[str], list[str]]:
     """The names of the tools `source` makes with a `reads` that is not literally true, and each spec whose name
-    cannot be read from it (one given as a parameter is its callers' to name)."""
+    cannot be read from it. One named by a parameter of a helper in `SPECS` is its callers' to name; one named by a
+    parameter of any other function cannot be read."""
     names: set[str] = set()
     unread: list[str] = []
-    for call, params in _calls(ast.parse(source)):
+    for call, params, inside in _calls(ast.parse(source)):
         reads = _arg(call, "reads", SPECS[getattr(call.func, "id")][0])
         if isinstance(reads, ast.Constant) and reads.value is True:
             continue
         name = _arg(call, "name", 0)
-        if isinstance(name, ast.Name) and name.id in params:
+        parameter = isinstance(name, ast.Name) and name.id in params
+        if parameter and inside in SPECS:
             continue
-        got = None if name is None else _resolved(name, scope)
+        got = None if name is None or parameter else _resolved(name, scope)
         if got is None:
             unread.append(f"line {call.lineno}")
         else:
