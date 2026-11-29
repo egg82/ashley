@@ -139,7 +139,8 @@ class HouseChangeTools(Tools):
             made = await _creates(house, change)
             done = await carry_out(house, change)
             undo = Undo("house_delete", done, change.kind) if made else None
-            return _done(call, "ok", started, ToolResult(call.id, _body(True, change, id=done), undo=undo), op=op, kind=kind)
+            made_it = ToolResult(call.id, _body(True, change, id=done), undo=undo, changed=True)
+            return _done(call, "ok", started, made_it, op=op, kind=kind)
         return await self._propose(call, started, house, change)
 
     async def _targeted(self, house: House, change: Change, arguments: Mapping[str, object]) -> Change:
@@ -172,7 +173,8 @@ class HouseChangeTools(Tools):
             return _done(call, e.reason, started, ToolResult(call.id, _REFUSALS[e.reason], True))
         change = proposal.payload.change
         done = await carry_out(house, change)
-        return _done(call, "ok", started, ToolResult(call.id, _body(True, change, id=done, did=proposal.payload.summary)),
+        return _done(call, "ok", started, ToolResult(call.id, _body(True, change, id=done, did=proposal.payload.summary),
+                                                      changed=True),
                      op=change.op, kind=change.kind)
 
 

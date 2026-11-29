@@ -201,7 +201,6 @@ def test_only_a_write_is_ever_rejected(status: int, write: str, read: str) -> No
     assert reason(client.upload(BASE, KEY, "/api/v1/library/files", "a.stl", b"x")) == write
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 def test_what_she_queued_says_it_changed_something_and_a_file_not_found_does_not(fake: FakeBambuddy) -> None:
     assert queue(**ASK).changed is True
     assert queue(file_id="99", printer_id="1").changed is False

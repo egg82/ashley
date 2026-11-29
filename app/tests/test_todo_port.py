@@ -210,7 +210,6 @@ def test_the_tools_are_offered_to_a_known_speaker_in_any_chat(house: MemoryHouse
     assert "todo" in sources(satellite)
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 @pytest.mark.parametrize("op", ["add", "done", "reopen", "remove"])
 def test_a_change_made_says_it_changed_something_and_a_refused_one_does_not(house: MemoryHouse, op: str) -> None:
     assert run(CHANGE, {"list": GROCERY, "op": op, "item": "Lemons"}).changed is True
