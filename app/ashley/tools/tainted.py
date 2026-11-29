@@ -11,6 +11,7 @@ from ..workshop.model import By
 
 _BOUND: ContextVar[str | None] = ContextVar("ashley_tainted", default=None)
 _MADE_IN: ContextVar[tuple[int, int] | None] = ContextVar("ashley_made_in", default=None)
+_TURN: ContextVar[int | None] = ContextVar("ashley_turn", default=None)
 
 
 def current() -> str | None:
@@ -24,18 +25,26 @@ def made_in() -> tuple[int, int] | None:
     return _MADE_IN.get()
 
 
+def turn() -> int | None:
+    """The person turn this call runs in, tainted or not, which a change of hers to a bench is logged with (`By.turn`);
+    None outside a turn."""
+    return _TURN.get()
+
+
 @contextmanager
 def bound(by: str | None, turn: tuple[int, int] | None = None) -> Generator[None]:
-    """`current` is `by` inside the block, and `made_in` is `turn` when `by` is set."""
+    """`current` is `by` inside the block, `made_in` is `turn` when `by` is set, and `turn` is its person turn."""
     token, turn_token = _BOUND.set(by), _MADE_IN.set(turn if by is not None else None)
+    person_token = _TURN.set(None if turn is None else turn[1])
     try:
         yield
     finally:
+        _TURN.reset(person_token)
         _MADE_IN.reset(turn_token)
         _BOUND.reset(token)
 
 
 def her() -> By:
-    """Her as the author of a change to a bench: `outside` when the turn it is made in has read outside words, which marks
-    the piece it adds or edits (`workshop.model.Piece.outside`)."""
-    return By(None, outside=current() is not None)
+    """Her as the author of a change to a bench, in the turn it is made in (`turn`): `outside` when that turn has read
+    outside words, which marks the piece it adds or edits (`workshop.model.Piece.outside`)."""
+    return By(None, outside=current() is not None, turn=turn())
