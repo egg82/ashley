@@ -124,7 +124,7 @@ class BenchRunTools(Tools):
             return bench_results.failed(call, started, "unavailable", "code cannot be run right now; nothing ran",
                                         bench=self._bench, seq=applied.seq, piece=piece)
         body = {"seq": applied.seq, "piece_id": piece, "version": version, **result(done.run_id, done.output),
-                **extras(done.artifacts, done.output, done.inputs)}
+                **extras(done.artifacts, done.output, done.inputs, language)}
         return bench_results.ok(call, started, body, bench=self._bench, command="run", seq=applied.seq, piece=piece,
                                 run=done.run_id, outcome_of_run=done.output.outcome)
 
@@ -163,4 +163,4 @@ def _last_run(run: Run, zone: tzinfo | None) -> dict[str, object]:
     ran = {**({} if zone is None else {"ran_at": stamp(run.started_at, zone)}), "version": run.bench.piece_version, "by": "you" if run.turn_id is not None else "the person"}
     if run.output is None:
         return {**ran, "run_id": run.id, "outcome": None, "note": LOST}
-    return {**ran, **result(run.id, run.output), **extras(run.artifacts, run.output, run.files)}
+    return {**ran, **result(run.id, run.output), **extras(run.artifacts, run.output, run.files, run.language)}

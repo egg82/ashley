@@ -153,7 +153,7 @@ def test_the_wire_and_her_tool_result_carry_the_overlaps_as_numbers() -> None:
     wire = report_of_wire(parsed)
     assert [(o.a, o.b, o.volume_mm3, o.bbox_min, o.bbox_max) for o in wire.overlaps] == [("holder", "block", 1600.0, [-10.0, -10.0, -9.0], [10.0, 10.0, -5.0])]
     assert wire.overlap_parts_skipped == 1
-    told = extras((), output, {})["report"]
+    told = extras((), output, {}, "build123d")["report"]
     assert isinstance(told, dict) and told["overlaps"][0]["volume_mm3"] == 1600.0
 
 
@@ -247,7 +247,7 @@ def test_the_wire_and_her_tool_result_carry_roles_and_the_print_section_as_numbe
     island = wire.print.printed[0].islands[0]
     assert (island.bbox_min, island.min_gap_mm, island.median_gap_mm) == ([-10.24, -9.0, -4.8], 0.4, 1.2)
     assert wire.print.printed[0].bed_z == -6.0
-    told = extras((), output, {})["report"]
+    told = extras((), output, {}, "build123d")["report"]
     assert isinstance(told, dict)
     assert told["parts"][0]["role"] == "flexure" and told["print"]["printed"][0]["support_area_mm2"] == 1040.471
     skipped = report_of_wire(ModelReport("mm", (), 0, (), print=PrintCheck("no_settings")))

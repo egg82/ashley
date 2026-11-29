@@ -26,6 +26,15 @@
       "log_bytes": 8388608,
       "artifact_bytes": 16777216,
       "input_bytes": 16777216
+    },
+    "circuit": {
+      "script_timeout_s": 60,
+      "pod_deadline_s": 120,
+      "cpu": "1",
+      "cpu_request": "500m",
+      "memory": "1Gi",
+      "work_mib": 32,
+      "log_bytes": 1048576
     }
   }
 }

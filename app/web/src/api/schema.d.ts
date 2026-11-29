@@ -3723,7 +3723,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "python" | "build123d";
+            language: "python" | "build123d" | "circuit";
             /** Script */
             script: string;
             /** Stdin */
@@ -3776,6 +3776,60 @@ export interface components {
         ChoiceSet: {
             /** Seq */
             seq: number | null;
+        };
+        /**
+         * CircuitBomLine
+         * @description Parts alike in value, footprint and symbol (`part`, `Library:Symbol`), by reference.
+         */
+        CircuitBomLine: {
+            /** References */
+            references: string[];
+            /** Value */
+            value: string;
+            /** Footprint */
+            footprint: string;
+            /** Part */
+            part: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * CircuitErcRule
+         * @description KiCad's electrical rules check found `rule` `count` times at `severity` (`error`, `warning` or `exclusion`);
+         *     `found_on` names the first few things it found it on, as KiCad describes them.
+         */
+        CircuitErcRule: {
+            /** Rule */
+            rule: string;
+            /** Severity */
+            severity: string;
+            /** Count */
+            count: number;
+            /** Found On */
+            found_on: string[];
+        };
+        /**
+         * CircuitSpice
+         * @description The SPICE values asked for after `analysis`, by name as `numbers`; `failed` names each that did not come back and
+         *     why; `skip_reason` is `unmodelled_parts` (naming them in `unmodelled`) when nothing was simulated.
+         */
+        CircuitSpice: {
+            /** Analysis */
+            analysis: string;
+            /** Numbers */
+            numbers: {
+                [key: string]: number;
+            };
+            /** Failed */
+            failed: {
+                [key: string]: string;
+            };
+            /** Skip Reason */
+            skip_reason: string | null;
+            /** Unmodelled */
+            unmodelled: string[];
+            /** Errors */
+            errors: string[];
         };
         /**
          * ClearHighlightRequest
@@ -7096,6 +7150,38 @@ export interface components {
             expires_at: number | null;
         };
         /**
+         * RunCircuit
+         * @description A circuit run's readout. `done` only when the ERC found no error, the drawn schematic joins exactly the pins the
+         *     script joined, and every SPICE value asked for came back; `not_done` says which did not. `only_in_script` and
+         *     `only_in_schematic` count the nets one side has that the other lacks, of `nets`. `ignored` are the ERC rules not run.
+         *     Field names differ from the readout's own where the wire already gives that name another type.
+         */
+        RunCircuit: {
+            /** Name */
+            name: string;
+            /** Done */
+            done: boolean;
+            /** Not Done */
+            not_done: ("erc_errors" | "connectivity" | "spice")[];
+            /** Erc Errors */
+            erc_errors: number;
+            /** Erc Warnings */
+            erc_warnings: number;
+            /** Erc Rules */
+            erc_rules: components["schemas"]["CircuitErcRule"][];
+            /** Ignored */
+            ignored: string[];
+            /** Nets */
+            nets: number;
+            /** Only In Script */
+            only_in_script: number;
+            /** Only In Schematic */
+            only_in_schematic: number;
+            /** Bom */
+            bom: components["schemas"]["CircuitBomLine"][];
+            spice: components["schemas"]["CircuitSpice"] | null;
+        };
+        /**
          * RunOutput
          * @description What came out of a run. `run_outcome`: `ran` (to its end; `exit_code` is its status, non-zero included),
          *     `timed_out` (stopped at its deadline; what it printed until then is kept), `out_of_memory`, `failed` (nothing
@@ -7103,7 +7189,8 @@ export interface components {
          *     and `stderr` are cut to the sandbox's limit (`output_cut` says one was); `files` are the text files it left in its
          *     working directory, which the piece's next run starts with when it `ran`; `files_left_out` names the ones not kept.
          *     `artifacts` are the binary files a model run made and kept (empty for any other run), with download links; `report`
-         *     is the report a model script wrote, each check judged by the app, null when the run left none.
+         *     is the report a model script wrote, each check judged by the app, null when the run left none; `circuit` is a circuit
+         *     run's readout with the app's verdict, null for any other run or one that left none.
          */
         RunOutput: {
             /**
@@ -7128,6 +7215,7 @@ export interface components {
             /** Artifacts */
             artifacts: components["schemas"]["RunArtifact"][];
             report: components["schemas"]["RunReport"] | null;
+            circuit: components["schemas"]["RunCircuit"] | null;
         };
         /**
          * RunReport
