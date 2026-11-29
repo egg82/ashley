@@ -9,6 +9,7 @@ export const KINDS: WorkshopKinds = {
     { name: 'note', family: 'stored', label: 'Note', max_chars: 4000, format: 'plain', language: null },
     { name: 'code', family: 'stored', label: 'Code', max_chars: 50000, format: 'code', language: 'python' },
     { name: 'automation', family: 'stored', label: 'Automation', max_chars: 50000, format: 'automation', language: null },
+    { name: 'model', family: 'stored', label: 'Model', max_chars: 50000, format: 'code', language: 'build123d' },
   ],
   link_kinds: [
     { name: 'part_of', label: 'part of' }, { name: 'depends_on', label: 'depends on' }, { name: 'version_of', label: 'version of' },
@@ -138,4 +139,17 @@ export function talkOf(n: number): ChatConversation {
       turn(6, 'ashley', 'Five millimetres at the crack, and the print check passes. Want it printed?', 1_500, [last, 1]),
     ],
   } as ChatConversation;
+}
+
+/** A model piece whose run reported 29 checks (16 pass, 13 unconfirmed, plus `fails` failing), as the RSA holder's does. */
+export function modelPiece(id: number, fails: number): BenchPiece {
+  const verdicts = [...Array(fails).fill('fail'), ...Array(16).fill('pass'), ...Array(13).fill('unconfirmed')] as ('pass' | 'fail' | 'unconfirmed')[];
+  const checks = verdicts.map((verdict, i) => ({
+    name: `${verdict}_check_${i + 1}`, actual: 12 + i, op: '>=', target: 10, tolerance: 0, verdict,
+    rests_on: verdict === 'unconfirmed' ? ['body_width'] : [],
+  }));
+  const report = { parts: [], triangles: 0, checks, overlaps: [], overlap_parts_skipped: 0, print: null };
+  const run_output = { run_outcome: 'ran', exit_code: 0, stdout: '', stderr: '', output_cut: false, files: {}, files_left_out: [], artifacts: [], report };
+  const base = piece(id, { kind: 'model', title: 'RSA holder', body: 'from build123d import *' }, id, 5);
+  return { ...base, last_run: { run_id: 1, piece_version: 1, started_at: base.changed_at, finished_at: base.changed_at, run_output } } as unknown as BenchPiece;
 }
