@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from ashley.senses.wakes import Reminder, Wakes
-from contract.conversations_support import scalar
+from contract.conversations_support import db_url as db_url, migrated_template as migrated_template, scalar
 from fastapi.testclient import TestClient
 from test_wakes_postgres import store
 from test_work_route import BRIEF, World, client as client, got, world as world
