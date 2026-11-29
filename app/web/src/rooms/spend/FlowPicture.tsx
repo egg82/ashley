@@ -2,6 +2,7 @@
 // is cost and the beads running along it are calls. A dashed cable is unpriced, a dotted one reported no usage, and a "?"
 // sits on a cable where only some calls are unknown. Reduced motion freezes the beads and stops the halos.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { beadRun } from './beadRun';
 import { figureText } from './certainty';
 import { layoutOf } from './flowLayout';
 import { beadCount, cableKind, cableWidth, flowsOf, samePick, type FlowGraph, type Pick } from './flowModel';
@@ -24,37 +25,64 @@ function useWidth(): [{ current: HTMLDivElement | null }, number] {
   return [box, width];
 }
 
-/** Moves each flow's beads along its cable, and the "?" to the middle of it; frozen and evenly spaced when `still`. */
-function useBeads(svg: { current: SVGSVGElement | null }, still: boolean, deps: unknown[]): void {
+/** Where a cable is every couple of pixels, read once: a bead's place each frame is then a lookup, not a layout query. */
+function sampled(path: SVGPathElement, len: number): Float32Array {
+  const n = Math.max(2, Math.ceil(len / 2) + 1);
+  const xy = new Float32Array(n * 2);
+  for (let k = 0; k < n; k++) {
+    const at = path.getPointAtLength((k / (n - 1)) * len);
+    xy[k * 2] = at.x;
+    xy[k * 2 + 1] = at.y;
+  }
+  return xy;
+}
+
+/** Moves each flow's beads along its cable, and the "?" to the middle of it; frozen and evenly spaced when `still`.
+ * The loop runs only while the board is on screen in a visible tab. */
+function useBeads(svg: { current: SVGSVGElement | null }, board: { current: HTMLDivElement | null }, still: boolean, deps: unknown[]): void {
   useEffect(() => {
     const root = svg.current;
     if (!root) return;
     const flows = Array.from(root.querySelectorAll<SVGGElement>('.sp-flow')).map((g) => {
       const path = g.querySelector<SVGPathElement>('.sp-cable')!;
-      return { path, len: path.getTotalLength(), beads: Array.from(g.querySelectorAll<SVGCircleElement>('.sp-bead')), pin: g.querySelector<SVGGElement>('.sp-pin') };
+      const len = path.getTotalLength();
+      const pin = g.querySelector<SVGGElement>('.sp-pin');
+      if (pin) {
+        const at = path.getPointAtLength(len / 2);
+        pin.setAttribute('transform', `translate(${at.x} ${at.y})`);
+      }
+      return { xy: sampled(path, len), beads: Array.from(g.querySelectorAll<SVGCircleElement>('.sp-bead')) };
     });
-    for (const f of flows) {
-      if (!f.pin) continue;
-      const at = f.path.getPointAtLength(f.len / 2);
-      f.pin.setAttribute('transform', `translate(${at.x} ${at.y})`);
-    }
     const place = (t: number) => {
       for (const f of flows) {
+        const last = f.xy.length / 2 - 1;
         f.beads.forEach((b, i) => {
           const along = still ? (i + 0.5) / f.beads.length : (t * (0.05 + 0.012 * f.beads.length) + i / f.beads.length) % 1;
-          const at = f.path.getPointAtLength(along * f.len);
-          b.setAttribute('cx', String(at.x));
-          b.setAttribute('cy', String(at.y));
+          const k = Math.min(last - 1, Math.floor(along * last));
+          const u = along * last - k;
+          const [x0, y0, x1, y1] = f.xy.subarray(k * 2, k * 2 + 4);
+          const x = x0! + (x1! - x0!) * u;
+          const y = y0! + (y1! - y0!) * u;
+          b.setAttribute('transform', `translate(${x} ${y})`);
         });
       }
     };
     place(0);
     if (still) return;
-    let frame = requestAnimationFrame(function tick(ms) {
-      place(ms / 1000);
-      frame = requestAnimationFrame(tick);
+    const run = beadRun((ms) => place(ms / 1000), requestAnimationFrame, cancelAnimationFrame);
+    let onScreen = false;
+    const sync = () => run.show(onScreen && !document.hidden);
+    const watch = new IntersectionObserver((seen) => {
+      onScreen = seen[seen.length - 1]!.isIntersecting;
+      sync();
     });
-    return () => cancelAnimationFrame(frame);
+    if (board.current) watch.observe(board.current);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      run.show(false);
+      watch.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+    };
   }, [still, ...deps]);
 }
 
@@ -63,7 +91,7 @@ export function FlowPicture({ g, pick, onPick }: { g: FlowGraph; pick: Pick | nu
   const svg = useRef<SVGSVGElement>(null);
   const still = motion.value === 'reduced';
   const l = layoutOf(g, Math.max(width, 480));
-  useBeads(svg, still, [g, width]);
+  useBeads(svg, box, still, [g, width]);
   const covered = new Set(flowsOf(g, pick).map((f) => f.id));
   const toggle = (p: Pick) => onPick(samePick(pick, p) ? null : p);
   const press = (p: Pick) => (e: KeyboardEvent) => {
