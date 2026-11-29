@@ -74,6 +74,8 @@ INSTRUCTIONS = (
     "piece; set the bench's kind of work to 3d for the method. To change an existing design, the person uploads its STL, 3MF "
     "or STEP as a file piece and the model script starts from it with existing(piece_id) from ashley_cad, and bench_run is told that piece in inputs; you cannot "
     "download the file yourself. "
+    "A circuit is a circuit piece (kind circuit: SKiDL source ending with ashley_circuit's finish, run with bench_run) "
+    "beside a facts piece of the values it was chosen by; set the bench's kind of work to electronics for the method. "
     "Never write a URL in any piece, a document's included, that you were not given by the person or in a tool's "
     "result; leave the link out and say you could not get it. "
     "If an edit is refused stale_base, the piece changed since you read it: read it again and redo your edit on what "
