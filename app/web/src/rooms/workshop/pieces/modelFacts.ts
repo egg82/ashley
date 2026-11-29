@@ -49,6 +49,11 @@ export function tally(checks: readonly ReportCheck[]): Record<ReportCheck['verdi
   return got;
 }
 
+/** The checks a card shows whether or not its fold is open (the fails), and the ones that fold under the tally. */
+export function splitChecks(checks: readonly ReportCheck[]): { fails: ReportCheck[]; folded: ReportCheck[] } {
+  return { fails: checks.filter((c) => c.verdict === 'fail'), folded: checks.filter((c) => c.verdict !== 'fail') };
+}
+
 /** Why the print check did not run, in plain words; null when it ran. `print` null is a run of a helper with no print check. */
 export function printSkipText(print: ReportPrint | null, triangles: number): string | null {
   if (!print) return 'Printing was not checked on this run.';

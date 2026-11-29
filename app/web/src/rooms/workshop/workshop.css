@@ -308,6 +308,8 @@
 .mview-src[open] summary { margin-bottom: 6px; }
 .mchecks { display: grid; gap: 6px; }
 .mchecks-sum { margin: 0; }
+.mchecks-fold summary { cursor: pointer; }
+.mchecks-fold[open] summary { margin-bottom: 6px; }
 .mprint { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
 .mprint-name { font-family: var(--f-mono); overflow-wrap: anywhere; }
 .mchecks ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
