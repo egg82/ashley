@@ -176,6 +176,21 @@ async def test_a_person_at_home_who_asks_on_their_own_page_gets_it_there_and_a_h
         assert hidden.is_error and hidden.content.startswith("no_one_looking")
 
 
+@pytest.mark.xfail(strict=True, reason="her show tool refuses when no kiosk is in reach, though the asker's own page is open")
+@sync
+async def test_a_household_with_no_kiosk_shows_the_feed_on_the_askers_bench_and_everyones_open_page(db_url: str) -> None:
+    async with world(db_url) as w:
+        services.register(Devices, HouseDevices({w.home: []}))
+        w.presence.answer = frozenset({w.ann, w.bea})
+        assert [s.name for s in (await tools(w).catalogue()).specs] == [screen_feed_specs.SHOW, screen_feed_specs.CLEAR]
+        assert screens_of(await call(tools(w), screen_feed_specs.SHOW, camera=PORCH)) == 2
+        assert await shown_on(w, START) == {"ann": PORCH, "bea": PORCH, "kiosk": None}
+        await w.screens.person_visible(w.ann, w.tokens["ann"], False)
+        await w.screens.person_visible(w.bea, w.tokens["bea"], False)
+        nowhere = await call(tools(w, START + timedelta(seconds=1)), screen_feed_specs.SHOW, camera=HALL)
+        assert nowhere.is_error and nowhere.content.startswith("no_one_looking")
+
+
 @sync
 async def test_the_feed_leaves_by_itself_when_the_seconds_held_in_data_are_up(db_url: str) -> None:
     async with world(db_url) as w:
