@@ -142,7 +142,8 @@ def test_the_base_inference_warm_prepares_nothing_and_still_refuses_other_tasks(
         async def transcribe(self, task: Any, heard: Any, *, conversation_id: int | None = None) -> Any:
             raise AssertionError("not used")
 
-        async def speak(self, task: Any, text: str, *, conversation_id: int | None = None) -> Any:
+        async def speak(self, task: Any, text: str, *, conversation_id: int | None = None,
+                        timings: bool = False) -> Any:
             raise AssertionError("warm must not speak")
 
     plain = Plain()

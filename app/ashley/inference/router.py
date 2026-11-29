@@ -67,9 +67,10 @@ class RoutedInference(Inference):
         await self._roster.refresh()
         return await self._speech.transcribe(task, heard, conversation_id)
 
-    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None) -> Speech:
+    async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
+                    timings: bool = False) -> Speech:
         await self._roster.refresh()
-        return await self._speech.speak(task, text, conversation_id)
+        return await self._speech.speak(task, text, conversation_id, timings)
 
     async def warm(self, task: SpeechTask | EmbedTask | VoiceprintTask) -> None:
         await self._roster.refresh()

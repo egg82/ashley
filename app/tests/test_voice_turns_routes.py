@@ -88,7 +88,8 @@ def test_a_person_hears_the_respelled_voice_of_their_own_turn(speech: FakeSpeech
 
 def test_the_media_type_is_the_speechs_own(speech: FakeSpeech, conversations: Voices) -> None:
     class Wav(FakeSpeech):
-        async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None) -> Speech:
+        async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
+                        timings: bool = False) -> Speech:
             made = await super().speak(task, text, conversation_id=conversation_id)
             return Speech("audio/wav", made.chunks, made.provider, made.model)
 
