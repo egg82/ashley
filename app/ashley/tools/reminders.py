@@ -145,7 +145,7 @@ class ReminderTools(Tools):
         except ValueError as e:
             raise BadArguments("what is 1 to 500 characters") from e
         return replace(bench_results.ok(call, started, {"id": made, "at": due_at.astimezone(zone).strftime(LOCAL_FORMAT)},
-                                        wake=made), undo=Undo("reminder_cancel", str(made)))
+                                        wake=made), undo=Undo("reminder_cancel", str(made)), changed=True)
 
     async def _proposed(self, call: ToolCall, started: float, reminder: Reminder, target: int | None,
                         zone: ZoneInfo) -> ToolResult:
@@ -189,8 +189,8 @@ class ReminderTools(Tools):
             return await self._proposed(call, started, changed, wake_id, zone)
         if not await services.get(Wakes).edit(self._household_id, self._speaker_id, wake_id, changed):
             return bench_results.failed(call, started, "not_found", "that reminder has fired or is gone; list them again")
-        return bench_results.ok(call, started, {"changed": wake_id,
-                                                "at": changed.due_at.astimezone(zone).strftime(LOCAL_FORMAT)}, wake=wake_id)
+        return replace(bench_results.ok(call, started, {"changed": wake_id, "at": changed.due_at.astimezone(zone).strftime(
+            LOCAL_FORMAT)}, wake=wake_id), changed=True)
 
     async def _route(self, args: Mapping[str, object], route: Route, device: int | None) -> tuple[Route, int | None]:
         """The route and device the arguments give, `route` and `device` where they leave them out; the device is one
@@ -261,13 +261,13 @@ class ReminderTools(Tools):
                                                              datetime.now(UTC), None, route=r.route, tools=r.tools,
                                                              taint=r.taint, made_in=r.made_in, device_id=r.device_id),
                                                     rule)
-            return bench_results.ok(call, started, {"id": made, "when": describe(rule)}, wake=made)
+            return replace(bench_results.ok(call, started, {"id": made, "when": describe(rule)}, wake=made), changed=True)
         if isinstance(payload, ReminderChange):
             if not await services.get(Wakes).edit(self._household_id, self._speaker_id, payload.target, r):
                 return bench_results.failed(call, started, "not_found", "that reminder has fired or is gone")
-            return bench_results.ok(call, started, {"changed": payload.target}, wake=payload.target)
+            return replace(bench_results.ok(call, started, {"changed": payload.target}, wake=payload.target), changed=True)
         made = await services.get(Wakes).schedule(r)
-        return bench_results.ok(call, started, {"id": made}, wake=made)
+        return replace(bench_results.ok(call, started, {"id": made}, wake=made), changed=True)
 
     async def _list(self, call: ToolCall, started: float, household: Household) -> ToolResult:
         check_names(call.arguments, specs.LIST_SPEC)
@@ -284,7 +284,7 @@ class ReminderTools(Tools):
             raise BadArguments("id is an integer")
         if not await services.get(Wakes).cancel(self._household_id, self._speaker_id, wake_id):
             return bench_results.failed(call, started, "not_found", "no reminder of theirs has that id; list them again")
-        return bench_results.ok(call, started, {"cancelled": wake_id}, wake=wake_id)
+        return replace(bench_results.ok(call, started, {"cancelled": wake_id}, wake=wake_id), changed=True)
 
 
 def _local_at(raw: object) -> datetime:

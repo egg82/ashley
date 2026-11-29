@@ -63,7 +63,7 @@ class PrintQueueTools(Tools):
         except (ToolsUnavailable, PrintingUnavailable, NotConnected, PrintingFailed) as e:
             return self._failed(call, started, e)
         got = bench_results.ok(call, started, printing_render.queued(done), rows=int(done.outcome == "queued"))
-        return got if done.item_id is None else replace(got, undo=Undo("print_cancel", done.item_id))
+        return got if done.item_id is None else replace(got, undo=Undo("print_cancel", done.item_id), changed=True)
 
     async def _cancel(self, call: ToolCall, started: float) -> ToolResult:
         item = cancel_item(dict(call.arguments))
@@ -75,7 +75,8 @@ class PrintQueueTools(Tools):
             done = await services.get(Printing).cancel(self._household_id, item)
         except (ToolsUnavailable, PrintingUnavailable, NotConnected, PrintingFailed) as e:
             return self._failed(call, started, e)
-        return bench_results.ok(call, started, {"outcome": done}, rows=int(done == "cancelled"))
+        return replace(bench_results.ok(call, started, {"outcome": done}, rows=int(done == "cancelled")),
+                       changed=done == "cancelled")
 
     def _failed(self, call: ToolCall, started: float, e: Exception) -> ToolResult:
         if isinstance(e, (ToolsUnavailable, PrintingUnavailable)):

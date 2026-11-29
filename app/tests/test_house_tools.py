@@ -285,7 +285,6 @@ def test_the_tool_description_gives_no_temperature_number_to_copy() -> None:
         assert not any(ch.isdigit() for ch in data[data.index('"temperature"'):data.index("climate.set_temperature")])
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 def test_a_do_that_ran_says_it_changed_the_house_and_one_that_matched_nothing_does_not() -> None:
     h = house()
     assert call(tools(h), "house_do", action="light.turn_on", name="porch light").changed is True

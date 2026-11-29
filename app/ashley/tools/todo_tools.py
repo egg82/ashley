@@ -83,6 +83,7 @@ class TodoTools(Tools):
                                         "list is not a list of the household; todo_lists lists them")
         except TodosFailed as e:
             return bench_results.failed(call, started, e.reason, "the service did not make the change")
-        result = bench_results.ok(call, started, {"done": True, "op": made.change.op}, outside=False, rows=1)
+        result = replace(bench_results.ok(call, started, {"done": True, "op": made.change.op}, outside=False, rows=1),
+                         changed=True)
         inverse = _INVERSE.get(made.change.op)
         return result if inverse is None else replace(result, undo=Undo(inverse, made.change.item, made.list))
