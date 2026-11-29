@@ -5,7 +5,6 @@ cause naming the errand after its own check has left the list."""
 import asyncio
 from datetime import UTC, datetime, timedelta
 
-import pytest
 from ashley.senses.wakes import Reminder, Wakes
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template, scalar
 from fastapi.testclient import TestClient
@@ -63,7 +62,6 @@ def test_an_action_two_checks_back_still_names_its_errand(world: World, client: 
     assert [i.cause.id for i in entries if i.kind == "action" and i.cause is not None] == [first, first]
 
 
-@pytest.mark.xfail(strict=True, reason="two listed checks of one errand are two rows")
 def test_two_listed_checks_of_one_errand_are_one_row(world: World, client: TestClient) -> None:
     async def go() -> int:
         async with store(world.url) as wakes:

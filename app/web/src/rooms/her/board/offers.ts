@@ -1,6 +1,6 @@
 // What a board row offers, by the item's kind and state: pure, so it is tested without a page. A proposal is agreed by a
 // tap when it holds calls (`can_tap`), else by answering her in the conversation it was made in; a live watch can be
-// paused or cancelled and an on-hold one resumed or cancelled; a reminder still to fire can be cancelled, and one that fired
+// paused or cancelled and an on-hold one resumed or cancelled; an open errand is cancelled at its live check, a reminder still to fire can be cancelled, and one that fired
 // and did not reach the person dismissed; a repeating one can be given a method (or lose it); something she did on her own can
 // be undone only while the server offers it (`can_undo`), and a print she queued is offered as Cancel (`stop`), which takes
 // it back the same way while nobody has started it.
@@ -35,6 +35,7 @@ export function offers(item: WorkItem, open: number | null): Offer[] {
     return [{ kind: 'pause', watch: item.id }, { kind: 'cancel', watch: item.id }];
   }
   if (item.kind === 'watch' && item.state === 'on_hold') return [{ kind: 'resume', watch: item.id }, { kind: 'cancel', watch: item.id }];
+  if (item.kind === 'open_errand') return [{ kind: 'cancel_reminder', reminder: item.id, fired: false }];
   if (item.kind === 'reminder' || item.kind === 'standing_errand') {
     const cancel: Offer = { kind: 'cancel_reminder', reminder: item.id, fired: item.state !== 'running' };
     return item.repeats ? [{ kind: 'method', reminder: item.id, current: item.method ?? null }, cancel] : [cancel];

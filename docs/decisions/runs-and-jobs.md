@@ -302,7 +302,8 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
 - **The check reads the ask, its plan and its end.** The stored message is the ask, what she noted at the check before
   (`Reminder.plan`, "first check" when none) and the errand's end in the household's zone; never a model's earlier
   tool results, which are stale by the next check. An errand is listed and cancelled as a reminder is, with its end
-  shown (`errand_until`).
+  shown (`errand_until`), on the board as one row however many of its checks are listed (the newest, standing in at the most
+  urgent state among them) and offering Cancel on that live check.
 - **The tables:** `wakes` gains `ends_at`, `plan` (1 to 500 characters) and `follows` (references `wakes`, set null
   when that occurrence is pruned, unique where set). A check requires every one of them null, or `ends_at` set on a
   `time` reminder with no repeat. It also gains `first_check`, the id of the occurrence the errand began with (a plain
