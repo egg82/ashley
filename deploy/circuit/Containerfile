@@ -1,0 +1,12 @@
+# The image circuit runs use: KiCad's own command-line image (kicad-cli 10.0.8, the stock symbol and footprint
+# libraries, and Debian's ngspice 44.2), SKiDL and the schematic generator it hands off to at exact versions in a
+# virtualenv first on PATH (so `python` is that one), and `ashley_circuit`, the helper a circuit script ends with.
+# Tagged by a hash of this file and the helper (tools/ci_image_hash.py --circuit); the build context is this directory.
+# The pod runs as 65534 on a read-only root with no network.
+FROM docker.io/kicad/kicad:10.0.8-amd64@sha256:05f6ac957e351bbbd9e1f9c996be997f61948ed9f94e0c3cab336bfcaf60161c
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends python3-venv && rm -rf /var/lib/apt/lists/*
+RUN python3 -m venv /opt/circuit && /opt/circuit/bin/pip install --no-cache-dir skidl==3.0.0 schematizer==0.2.0 InSpice==1.7.0.7
+ENV PATH=/opt/circuit/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+COPY ashley_circuit.py /opt/circuit/lib/python3.13/site-packages/
+USER 65534

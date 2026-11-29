@@ -290,7 +290,7 @@ jobs:
           cache-to: type=gha,mode=max
 
   # The images other pods run, each tagged by a hash of what it bakes in (app/tools/ci_image_hash.py). Built only when a
-  # registry lacks that tag; the CAD and mail bridge images run their tests inside the image, as their pods run it,
+  # registry lacks that tag; the CAD, circuit and mail bridge images run their tests inside the image, as their pods run it,
   # before anything is pushed. The cluster repo pins their digests.
   hashed-images:
     needs: changes
@@ -313,6 +313,9 @@ jobs:
           - image: ashley-cad
             flag: --cad
             context: deploy/cad
+          - image: ashley-circuit
+            flag: --circuit
+            context: deploy/circuit
           - image: ashley-python-run
             flag: --python
             context: deploy/python-run
@@ -356,6 +359,14 @@ jobs:
           -v "$PWD/deploy/cad/test_ashley_fea.py:/test/test_ashley_fea.py:ro"
           -v "$PWD/deploy/cad/test_ashley_facts_blind.py:/test/test_ashley_facts_blind.py:ro"
           -v "$PWD/app/tests/cad_models:/test/models:ro" -v "$PWD/app/ashley/workshop/print.json:/test/print.json:ro"
+          "${{ steps.want.outputs.local }}" python -m unittest discover -v -s /test
+
+      # As the sandbox runs it: read-only root, no network, uid 65534, with KiCad's own tools on real circuits.
+      - name: Test the circuit helper in its image
+        if: steps.want.outputs.build == 'true' && matrix.image == 'ashley-circuit'
+        run: >
+          docker run --rm --read-only --network=none --user 65534 --tmpfs /work:rw,mode=1777 -w /work -e HOME=/work
+          -v "$PWD/deploy/circuit/test_ashley_circuit.py:/test/test_ashley_circuit.py:ro"
           "${{ steps.want.outputs.local }}" python -m unittest discover -v -s /test
 
       # As the sandbox runs it: read-only root, no network, uid 65534.
