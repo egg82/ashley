@@ -119,6 +119,18 @@ class Scheduled:
 
 
 @dataclass(frozen=True)
+class Check:
+    """One occurrence of an open-ended errand, by wake id: its `reminder` (the check's `due_at`, the `plan` it carries from
+    the check before, the `brief` and `ends_at`), `outcome` once it has fired (None while it has not), and whether its
+    words were `delivered`."""
+
+    id: int
+    reminder: Reminder
+    outcome: Outcome | None
+    delivered: bool
+
+
+@dataclass(frozen=True)
 class Delivery:
     """A fired reminder whose words are to be tried where its route says: for `person_id` of `household_id`, tried
     `attempts` times so far; `device_id` is the satellite or screen this try is at, None for the phone."""
@@ -259,6 +271,12 @@ class Wakes(Service):
         an id that is not there (pruned, another household's, not a reminder) is left out. Raises WakesUnavailable."""
 
     @abstractmethod
+    async def errand_checks(self, household_id: int, person_id: int, first_check: int) -> tuple[Check, ...]:
+        """The checks still stored of the open-ended errand of `person_id` whose first check is `first_check`, oldest
+        first, settled or not, cancelled included. Empty when there is none: no such errand, another person's or
+        household's, a standing errand or an ordinary reminder, or every check pruned. Raises WakesUnavailable."""
+
+    @abstractmethod
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:
         """Settle the unsettled reminder `wake_id` as `cancelled`, so it and the rest of its repeats never fire, when it
         is the household's and for `person_id` or made by them; False, changing nothing, otherwise. Raises
@@ -339,6 +357,9 @@ class NullWakes(Wakes):
         raise WakesUnavailable("wakes are not wired")
 
     async def first_checks(self, household_id: int, wake_ids: tuple[int, ...]) -> dict[int, int]:
+        raise WakesUnavailable("wakes are not wired")
+
+    async def errand_checks(self, household_id: int, person_id: int, first_check: int) -> tuple[Check, ...]:
         raise WakesUnavailable("wakes are not wired")
 
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:

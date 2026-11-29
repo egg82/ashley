@@ -3,7 +3,7 @@
 import hashlib
 import re
 from datetime import datetime
-from typing import Any, LiteralString
+from typing import Any, LiteralString, get_args
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -13,7 +13,7 @@ from .deposit_rule import from_json as rule_from_json
 from .deposit_rule import landed_from_json
 from .repeat import from_json, to_json
 from ..conversations.quiet import QUIET
-from .wakes import (MAX_BRIEF, MAX_TOOLS, Delivery, DetectionWake, Due, Outcome, Received, Reminder, Route, SaidBefore,
+from .wakes import (MAX_BRIEF, MAX_TOOLS, Check, Delivery, DetectionWake, Due, Outcome, Received, Reminder, Route, SaidBefore,
                     Scheduled, Wake, Wakes, WakesUnavailable, WatchWake, stored_route)
 
 _DUE = ("SELECT id, kind, household_id, event_id, event, who, what, at, person_id, made_by, brief, due_at, repeat, "
@@ -24,6 +24,10 @@ _REMINDER: LiteralString = (
     "SELECT id, household_id, person_id, made_by, brief, due_at, repeat, deposit_rule, CASE WHEN settled_at IS NULL THEN 'scheduled' "
     "WHEN delivery = 'sending' THEN 'sending' WHEN delivery = 'undelivered' THEN 'undelivered' ELSE 'failed' END, "
     "route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, plan, method, first_check FROM wakes ")
+_CHECKS: LiteralString = (
+    "SELECT id, household_id, person_id, made_by, brief, due_at, repeat, route, tools, taint, made_conversation_id, "
+    "made_turn_id, route_device_id, ends_at, plan, outcome, delivery FROM wakes WHERE household_id = %s AND "
+    "kind = 'reminder' AND person_id = %s AND first_check = %s AND ends_at IS NOT NULL ORDER BY id")
 _LISTED: LiteralString = (
     "kind = 'reminder' AND dismissed_at IS NULL AND (settled_at IS NULL OR delivery IN ('sending', 'undelivered') "
     "OR outcome IN ('failed', 'no_person'))")
@@ -102,6 +106,13 @@ def _reminder(household_id: Any, person_id: Any, made_by: Any, brief: Any, due_a
                     None if made_turn is None else (int(made_conversation), int(made_turn)),
                     None if device_id is None else int(device_id), ends_at, None if plan is None else str(plan),
                     None if method is None else str(method))
+
+
+_OUTCOMES: dict[str, Outcome] = {o: o for o in get_args(Outcome)}
+
+
+def _outcome(stored: Any) -> Outcome:
+    return _OUTCOMES[str(stored)]
 
 
 def _made_in(reminder: Reminder) -> tuple[int | None, int | None]:
@@ -245,6 +256,12 @@ class PostgresWakes(Wakes):
         rows = await self._all("SELECT id, first_check FROM wakes WHERE household_id = %s AND kind = 'reminder' "
                                "AND first_check IS NOT NULL AND id = ANY(%s)", (household_id, list(wake_ids)))
         return {int(r[0]): int(r[1]) for r in rows}
+
+    async def errand_checks(self, household_id: int, person_id: int, first_check: int) -> tuple[Check, ...]:
+        rows = await self._all(_CHECKS, (household_id, person_id, first_check))
+        return tuple(Check(int(r[0]), _reminder(*r[1:7], route=r[7], tools=r[8], taint=r[9], made_conversation=r[10],
+                                              made_turn=r[11], device_id=r[12], ends_at=r[13], plan=r[14]),
+                           None if r[15] is None else _outcome(r[15]), r[16] == "delivered") for r in rows)
 
     async def refire(self, wake_id: int, after_s: float) -> int:
         got = await self._one("UPDATE wakes SET fire_attempts = fire_attempts + 1, due_at = now() + make_interval("

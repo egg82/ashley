@@ -8,7 +8,7 @@ from abc import abstractmethod
 from collections.abc import Collection
 
 from ..services import Service
-from .model import Counts, Done, Errand, Held, Reason, State
+from .model import Card, Counts, Done, Errand, Held, Reason, State
 
 
 class ErrandsUnavailable(Exception):
@@ -71,6 +71,12 @@ class Errands(Service):
         """The asker's errands that are `due`, `running`, or `done` and not yet told, newest first, at most `limit`;
         a held answer (source `outbox`) is not an errand and is left out. Raises ErrandsUnavailable."""
 
+    @abstractmethod
+    async def card(self, asker_id: int, errand_id: int, owner_only: bool = True) -> Card | None:
+        """The asker's errand `errand_id`, whatever state it is in, when `ashley.hearing.MAY_HEAR` lets them hear it
+        (`owner_only` as for `untold`); None for one that is unknown, another person's, or a held answer (source
+        `outbox`). Raises ErrandsUnavailable."""
+
 
 class NullErrands(Errands):
     """What an unwired process sees: every call raises, so nothing is owed or told by mistake."""
@@ -103,4 +109,7 @@ class NullErrands(Errands):
         raise ErrandsUnavailable("errands are not wired")
 
     async def held(self, asker_id: int, limit: int) -> tuple[Held, ...]:
+        raise ErrandsUnavailable("errands are not wired")
+
+    async def card(self, asker_id: int, errand_id: int, owner_only: bool = True) -> Card | None:
         raise ErrandsUnavailable("errands are not wired")

@@ -13,7 +13,7 @@ from ashley.conversations.model import NewTurn
 from ashley.errands.config import CONFIG, ErrandsConfig
 from ashley.errands.errands import Errands, ErrandsUnavailable
 from ashley.channels.errand.job import ErrandJob
-from ashley.errands.model import Counts, Done, Errand, Held, Reason, State
+from ashley.errands.model import Card, Counts, Done, Errand, Held, Reason, State
 from ashley.inference.inference import Inference
 from ashley.inference.model import Prompt, Task, ToolCalls
 from ashley.inference.reply import Reply
@@ -96,6 +96,9 @@ class FakeErrands(Errands):
 
     async def held(self, asker_id: int, limit: int) -> tuple[Held, ...]:
         raise AssertionError("the job does not list")
+
+    async def card(self, asker_id: int, errand_id: int, owner_only: bool = True) -> Card | None:
+        raise AssertionError("the job does not read cards")
 
 
 class ScriptedInference(Inference):

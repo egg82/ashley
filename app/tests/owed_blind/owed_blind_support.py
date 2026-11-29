@@ -17,7 +17,7 @@ from ashley.channels.model import Inbound, Outbound
 from ashley.channels.respond import respond
 from ashley.errands.config import CONFIG
 from ashley.errands.errands import Errands, ErrandsUnavailable
-from ashley.errands.model import Counts, Done, Errand, Held, Reason, State
+from ashley.errands.model import Card, Counts, Done, Errand, Held, Reason, State
 from ashley.inference.model import Message, Prompt
 from ashley.inference.reply import Reply
 from ashley.persona import persona
@@ -111,6 +111,9 @@ class FakeErrands(Errands):
         self.waiting = [d for d in self.waiting if d.id not in set(errand_ids)]
 
     async def held(self, asker_id: int, limit: int) -> tuple[Held, ...]:
+        raise AssertionError("not read here")
+
+    async def card(self, asker_id: int, errand_id: int, owner_only: bool = True) -> Card | None:
         raise AssertionError("not read here")
 
     async def claim(self, answering: Collection[str], max_age_s: float) -> Errand | None:

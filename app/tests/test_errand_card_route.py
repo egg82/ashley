@@ -7,7 +7,6 @@ import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 
-import pytest
 from ashley.api.errand_card_models import ErrandCard
 from ashley.senses.proposal_payloads import ReminderSchedule, encode
 from ashley.senses.wakes import Reminder
@@ -17,8 +16,6 @@ from psycopg.types.json import Jsonb
 from test_errand_identity import three_checks
 from test_wakes_postgres import store
 from test_work_route import ASK, BRIEF, World, client as client, errand, world as world
-
-pytestmark = pytest.mark.xfail(strict=True, reason="the errand card route is not built yet (#141 landing step 4)")
 
 
 def card_url(kind: str, errand_id: int) -> str:
@@ -85,7 +82,8 @@ def test_a_step_offers_undo_as_the_actions_record_says(world: World, client: Tes
     taken = did(world, world.alana, second, "Dimmed the bedroom light", undone=True)
     steps = {s.id: s for c in read(client, "open_errand", first).checks for s in c.steps}
     assert {i: s.can_undo for i, s in steps.items()} == {can: True, cannot: False, taken: False}
-    assert steps[taken].undone is not None and steps[taken].undone.how == "undone"
+    undone = steps[taken].undone
+    assert undone is not None and undone.how == "undone"
     assert steps[can].undone is None
 
 

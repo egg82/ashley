@@ -29,13 +29,14 @@ class BoardUnavailable(Exception):
 @dataclass(frozen=True)
 class Pending:
     """A proposal still waiting for the person's OK: `summary` is written by code from its payload, `tap` whether
-    Agree can be a tap (held calls), `conversation_id` where it was made, and `headlines` the held calls' labels, which name
+    Agree can be a tap (held calls), `conversation_id` and `turn_id` where it was made, and `headlines` the held calls' labels, which name
     nothing private (`Receipt.headline`)."""
 
     id: int
     summary: str
     proposed_at: datetime
     conversation_id: int
+    turn_id: int
     tap: bool
     headlines: tuple[str, ...] = ()
 
@@ -116,7 +117,8 @@ async def pending(household_id: int, person_id: int) -> tuple[Pending, ...]:
         found = await services.get(Proposals).of(person_id)
     except ProposalsUnavailable as e:
         raise BoardUnavailable("proposals unavailable") from e
-    return tuple(Pending(p.id, summary(p.payload), p.proposed_at, p.conversation_id, isinstance(p.payload, HeldCalls),
+    return tuple(Pending(p.id, summary(p.payload), p.proposed_at, p.conversation_id, p.turn_id,
+                         isinstance(p.payload, HeldCalls),
                          headlines(p.payload))
                  for p in found
                  if p.id is not None and p.household_id == household_id
@@ -158,11 +160,11 @@ async def hold_watch(household_id: int, person_id: int, watch_id: int, held: boo
         raise BoardUnavailable("watches unavailable") from e
 
 
-async def did(household_id: int, person_id: int) -> tuple[Did, ...]:
-    """The newest `DID_LISTED` changes she made on her own for the person in this household, newest first, within the
+async def did(household_id: int, person_id: int, limit: int = DID_LISTED) -> tuple[Did, ...]:
+    """The newest `limit` changes she made on her own for the person in this household, newest first, within the
     record's keep (`actions_keep_s`). Raises BoardUnavailable."""
     try:
-        found = await services.get(OutsideRecord).of_person(household_id, person_id, DID_LISTED)
+        found = await services.get(OutsideRecord).of_person(household_id, person_id, limit)
     except OutsideRecordUnavailable as e:
         raise BoardUnavailable("the outside record is unavailable") from e
     return tuple(Did(r.id, r.action.summary, r.action.at, r.action.cause, r.action.undo, r.undone) for r in found)

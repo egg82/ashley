@@ -50,6 +50,19 @@ class Held:
 
 
 @dataclass(frozen=True)
+class Card:
+    """A one-shot errand as its asker's card reads it: where it stands (`state`), the person turn that asked (`turn_id`
+    of `conversation_id`), and when it was asked (`at`) and told (`told_at`, None until it is)."""
+
+    id: int
+    state: State
+    conversation_id: int
+    turn_id: int
+    at: datetime
+    told_at: datetime | None
+
+
+@dataclass(frozen=True)
 class Counts:
     """What a sweep gave up on: `interrupted` running errands and `expired` due ones."""
 
