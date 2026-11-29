@@ -6,7 +6,6 @@ import ast
 import re
 from pathlib import Path
 
-import pytest
 from ashley.skills import config as skills_config
 from ashley.skills import seeds
 from ashley.tools.bench_specs import INSTRUCTIONS
@@ -24,7 +23,6 @@ def defined(source: str) -> set[str]:
     return {n.name for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)}
 
 
-@pytest.mark.xfail(strict=True, reason="no electronics method yet")
 def test_every_helper_the_method_calls_exists() -> None:
     body = seeds.load(skills_config.load())["electronics"].body
     assert "import ashley_circuit as ac" in body
@@ -35,7 +33,6 @@ def test_the_name_finder_sees_a_missing_helper() -> None:
     assert called("ac.finish(); ac.ghost(1)") - defined("def finish(): pass") == {"ghost"}
 
 
-@pytest.mark.xfail(strict=True, reason="no electronics method yet")
 def test_the_method_and_the_bench_guidance_name_the_circuit_kind() -> None:
     body = seeds.load(skills_config.load())["electronics"].body
     assert rules.load().kinds["circuit"].language == "circuit"
