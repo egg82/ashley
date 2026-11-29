@@ -31,7 +31,7 @@ from ..workshop import rules as workshop_rules
 from ..workshop.commands import Add, Move
 from ..workshop.model import HER, Owner, Piece, Place, Text
 from ..workshop.workshop import BenchClosed, BenchNotFound, Workshop, WorkshopUnavailable
-from . import bench_picture, bench_results
+from . import bench_picture, bench_results, tainted
 from .bench_args import BadArguments, check_names, piece_id_of
 from .bench_file_text import text_of
 from .tools import Catalogue, Tools
@@ -147,13 +147,14 @@ class BenchMediaTools(Tools):
             raise Cannot("nothing_said", "nothing was heard in it, so there is no transcript to put up")
         title = f"Transcript of {piece.text.title}"[:RULES.title_max_chars].strip()
         body = reader.body_of("", title, lines_of(heard), reader.Recording(piece.id, tuple(round(s.start, 3) for s in heard)))
-        added = await services.get(Workshop).apply(self._owner, self._bench, Add(HER, "reader", Text(title, body), "medium"))
+        by = replace(HER, turn=tainted.turn())
+        added = await services.get(Workshop).apply(self._owner, self._bench, Add(by, "reader", Text(title, body), "medium"))
         if added.outcome != "accepted":
             return bench_results.failed(call, started, added.outcome, bench_results.HINTS[added.outcome],
                                         bench=self._bench, command="add", seq=added.seq)
         assert added.piece_id is not None
         beside = Place(piece.place.order + 1)
-        await services.get(Workshop).apply(self._owner, self._bench, Move(HER, added.piece_id, beside))
+        await services.get(Workshop).apply(self._owner, self._bench, Move(by, added.piece_id, beside))
         result: dict[str, object] = {"piece_id": added.piece_id, "source": how, "segments": len(found), "seconds": seconds}
         return bench_results.ok(call, started, result, bench=self._bench, command="add", seq=added.seq, piece=piece.id,
                                 source=how, segments=len(found))
