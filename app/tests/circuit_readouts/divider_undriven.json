@@ -1,0 +1,64 @@
+{
+  "kind": "circuit",
+  "name": "divider",
+  "tools": {
+    "kicad": "10.0.8",
+    "skidl": "3.0.0",
+    "ngspice": "44.2"
+  },
+  "erc": {
+    "errors": 1,
+    "warnings": 1,
+    "rules": [
+      {
+        "rule": "isolated_pin_label",
+        "severity": "warning",
+        "count": 1,
+        "items": [
+          "Global Label 'VIN'"
+        ]
+      },
+      {
+        "rule": "power_pin_not_driven",
+        "severity": "error",
+        "count": 1,
+        "items": [
+          "Symbol #PWR001 Pin 1 [Power input, Line]"
+        ]
+      }
+    ],
+    "ignored": [
+      "footprint_filter",
+      "four_way_junction",
+      "lib_symbol_mismatch",
+      "simulation_model_issue",
+      "single_global_label"
+    ]
+  },
+  "connectivity": {
+    "nets": 1,
+    "only_in_script": 0,
+    "only_in_schematic": 0
+  },
+  "bom": [
+    {
+      "references": [
+        "R1",
+        "R2"
+      ],
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "part": "Device:R",
+      "quantity": 2
+    }
+  ],
+  "spice": null,
+  "files": {
+    "schematic": "out/divider.kicad_sch",
+    "project": "out/divider.kicad_pro",
+    "netlist": "out/divider.net",
+    "svg": [
+      "out/divider.svg"
+    ]
+  }
+}
