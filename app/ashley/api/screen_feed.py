@@ -93,8 +93,8 @@ def routes(prefix: str, owner_of: Owned, owner: str) -> APIRouter:
             return unavailable()
         logs.info(log, "screen.feed", route="read", outcome="showing", **_owner_id(who))
         return ScreenFeedRead(feed=ScreenFeed.model_validate({
-            "camera_title": showing.title, "remaining_s": showing.remaining_s, "raised_by": showing.cause, "raised_at": showing.at,
-            **showing.config}))
+            "camera_title": showing.title, "remaining_s": showing.remaining_s, "handback_s": CONFIG.handback_s,
+            "raised_by": showing.cause, "raised_at": showing.at, **showing.config}))
 
     @router.post("/dismiss", operation_id=f"{owner}_feed_dismiss", status_code=204, response_class=Response, responses={
         k: v for k, v in _ERRORS.items() if k in (401, 403, 422, 503)})
