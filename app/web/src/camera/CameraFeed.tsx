@@ -46,7 +46,7 @@ export function CameraFeed({ card }: { card: Card }) {
           {shown.feed.camera_title}
           {why && <span class="cam-why">{why}</span>}
         </span>
-        <button class="btn sm ghost" type="button" aria-label="Dismiss the camera" onClick={away}>✕</button>
+        <button class="btn sm ghost" type="button" aria-label="Dismiss the camera" onClick={away}>✕<span class="cam-away"> Put away</span></button>
       </header>
       <div class="cam-view" data-phase={shown.phase}>
         <video ref={video} muted playsInline autoPlay onPlaying={card.playing} />

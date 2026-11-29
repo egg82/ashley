@@ -22,7 +22,7 @@ const built = await build({
 const lib = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as
   typeof Card & typeof Connect & typeof Swipe;
 
-const FEED: ScreenFeed = { camera_title: 'Porch', remaining_s: 90, raised_by: 'ring', raised_at: '2026-11-28T14:02:00Z', data_channel: null, ice_servers: [
+const FEED: ScreenFeed = { camera_title: 'Porch', remaining_s: 90, handback_s: 6, raised_by: 'ring', raised_at: '2026-11-28T14:02:00Z', data_channel: null, ice_servers: [
   { urls: ['stun:stun.example.test:3478'], username: null, credential: null },
   { urls: ['turn:turn.example.test:3478'], username: 'zq-user', credential: 'zq-pass' }] };
 
@@ -85,8 +85,8 @@ const open = (failed: () => void, on = browser) =>
   lib.connect(routes, 'tok', FEED, video as unknown as HTMLVideoElement, failed, on);
 
 const cards: Card.Card[] = [];
-const fresh = (): Card.Card => {
-  const card = lib.createCard(routes, 'tok');
+const fresh = (handsBack = false): Card.Card => {
+  const card = lib.createCard(routes, 'tok', handsBack);
   cards.push(card);
   return card;
 };
@@ -148,6 +148,26 @@ test('the card leaves on its own once the seconds the server gave are up', async
     assert.notEqual(card.showing.value, null);
     mock.timers.tick(1);
     assert.equal(card.showing.value, null);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('the kiosk takeover stays its hand-back delay past the expiry; a person\'s card does not', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const takeover = fresh(true);
+    const plain = fresh();
+    reads = [FEED, FEED];
+    await takeover.read();
+    await plain.read();
+    mock.timers.tick(FEED.remaining_s * 1000);
+    assert.notEqual(takeover.showing.value, null);
+    assert.equal(plain.showing.value, null);
+    mock.timers.tick(FEED.handback_s * 1000 - 1);
+    assert.notEqual(takeover.showing.value, null);
+    mock.timers.tick(1);
+    assert.equal(takeover.showing.value, null);
   } finally {
     mock.timers.reset();
   }
