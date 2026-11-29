@@ -227,6 +227,18 @@ marked as the app's. A woken turn that held a call goes out even when `says` is 
 nobody sees is lost without anyone knowing; one that stays quiet after a judged change sends its receipts alone to
 the speaker's phone, as a voice turn does.
 
+**Every turn shows what its tools changed, so a claim with no line under it is one no tool backs.** Any turn, tainted
+or not, carries `Receipts.changed`: a line for each call whose result says it changed something the person can go and
+see (`ToolResult.changed`, set by the reminder, house, list and print tools only where the change took effect), headed
+by the tool's label with code's summary as detail; and one line for what her commands of the turn did to the bench
+she is on and still stand, counted from the bench's command log ("Added 3 pieces to Christmas Lights",
+`channels.bench_changes`), which the page links to the bench. A judged change keeps its one receipt in `done`. The page
+and Discord show these with what ran, and her history carries them on the same line; they never go to a phone on their
+own, since a light turned on by voice needs no notification.
+
+- **Rejected: checking her reply for words like "I've added".** It keys behaviour on her words and misses every other
+  phrasing.
+
 **Receipts are a snapshot, not a join.** `turns.receipts` is written in the turn's transaction, because
 proposals are deleted when taken or replaced, `outside_actions` is pruned at 90 days, and a judged change whose record
 could not be written (`Outside._unrecorded`) must still be shown. `outside_actions` stays the audit store and the source
