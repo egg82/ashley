@@ -41,5 +41,5 @@ async def errand_card(signed_in: Person, kind: Literal["errand", "open_errand"],
             code="unavailable", detail="that errand is unavailable right now; try again shortly").model_dump())
     if card is None:
         return JSONResponse(status_code=404, content=ErrorResponse(code="not_found", detail="no such errand").model_dump())
-    logs.info(log, "work.errand_card", kind=kind, errand=errand_id, checks=len(card.checks), for_you=len(card.for_you))
+    logs.info(log, "work.errand_card", kind=kind, errand=errand_id, checks=len(card.errand_checks), for_you=len(card.for_you))
     return card

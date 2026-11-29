@@ -37,9 +37,9 @@ def _step(d: board.Did) -> ErrandStep:
 def _check(check: Check, following: Check | None, answer: Turn | None, steps: list[board.Did]) -> ErrandCheck:
     quiet = answer is not None and answer.text == QUIET
     return ErrandCheck(id=check.id, at=check.reminder.due_at, notes=None if following is None else following.reminder.plan,
-                       quiet=quiet, told=check.delivered and not quiet,
-                       steps=[_step(d) for d in sorted(steps, key=lambda d: (d.at, d.id))],
-                       shown=[] if answer is None else wire_brought_up(answer.shown))
+                       judged_quiet=quiet, told=check.delivered and not quiet,
+                       errand_steps=[_step(d) for d in sorted(steps, key=lambda d: (d.at, d.id))],
+                       brought_up=[] if answer is None else wire_brought_up(answer.shown))
 
 
 async def _answers(household_id: int, checks: tuple[Check, ...]) -> dict[int, Turn]:
@@ -73,9 +73,9 @@ async def open_errand(me: PersonRecord, first_check: int) -> ErrandCard | None:
     first = checks[0].reminder
     ends = first.ends_at
     return ErrandCard(
-        kind="open_errand", id=first_check, words=await _words(me, first.made_in), understood=first.brief,
+        kind="open_errand", id=first_check, asked_words=await _words(me, first.made_in), understood=first.brief,
         until_local=None if ends is None else ends.astimezone(zone).strftime(LOCAL_FORMAT),
-        checks=[_check(c, checks[i + 1] if i + 1 < len(checks) else None, answers.get(c.id), steps[c.id])
+        errand_checks=[_check(c, checks[i + 1] if i + 1 < len(checks) else None, answers.get(c.id), steps[c.id])
                 for i, c in enumerate(checks)],
         earlier_pruned=checks[0].id != first_check,
         for_you=await _for_you(me, {a.answers for a in answers.values() if a.answers is not None}))
@@ -87,5 +87,5 @@ async def one_shot(me: PersonRecord, errand_id: int) -> ErrandCard | None:
     found = await services.get(Errands).card(me.id, errand_id)
     if found is None:
         return None
-    return ErrandCard(kind="errand", id=errand_id, words=await _words(me, (found.conversation_id, found.turn_id)),
-                      state=found.state, checks=[], earlier_pruned=False, for_you=[], told_at=found.told_at)
+    return ErrandCard(kind="errand", id=errand_id, asked_words=await _words(me, (found.conversation_id, found.turn_id)),
+                      state=found.state, errand_checks=[], earlier_pruned=False, for_you=[], told_at=found.told_at)

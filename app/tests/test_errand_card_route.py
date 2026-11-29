@@ -66,11 +66,11 @@ def test_the_asker_reads_the_whole_errand_with_each_check_beside_what_it_did(wor
     card = read(client, "open_errand", first)
     assert (card.kind, card.id, card.understood, card.state, card.told_at) == ("open_errand", first, BRIEF, None, None)
     assert card.until_local is not None and len(card.until_local) == len("2026-11-28T09:00")
-    assert [c.id for c in card.checks] == [first, second, third] and not card.earlier_pruned
-    assert [c.notes for c in card.checks] == ["tried the lights", "then the music", None]
-    assert [[s.id for s in c.steps] for c in card.checks] == [[one, two], [three_], []]
-    assert [c.told for c in card.checks] == [True, True, False]
-    assert [[(b.kind, b.ref) for b in c.shown] for c in card.checks] == [
+    assert [c.id for c in card.errand_checks] == [first, second, third] and not card.earlier_pruned
+    assert [c.notes for c in card.errand_checks] == ["tried the lights", "then the music", None]
+    assert [[s.id for s in c.errand_steps] for c in card.errand_checks] == [[one, two], [three_], []]
+    assert [c.told for c in card.errand_checks] == [True, True, False]
+    assert [[(b.kind, b.ref) for b in c.brought_up] for c in card.errand_checks] == [
         [("printer", "p1")], [("fact", "12"), ("person", "3")], []]
     assert card.for_you == []
 
@@ -80,7 +80,7 @@ def test_a_step_offers_undo_as_the_actions_record_says(world: World, client: Tes
     can = did(world, world.alana, first, "Turned on the porch light")
     cannot = did(world, world.alana, first, "Sent the note", undo=False)
     taken = did(world, world.alana, second, "Dimmed the bedroom light", undone=True)
-    steps = {s.id: s for c in read(client, "open_errand", first).checks for s in c.steps}
+    steps = {s.id: s for c in read(client, "open_errand", first).errand_checks for s in c.errand_steps}
     assert {i: s.can_undo for i, s in steps.items()} == {can: True, cannot: False, taken: False}
     undone = steps[taken].undone
     assert undone is not None and undone.how == "undone"
@@ -114,14 +114,14 @@ def test_a_pruned_first_check_is_flagged_and_the_errand_is_still_found_by_its_id
     scalar(world.url, "DELETE FROM wakes WHERE id = %s RETURNING id", (first,))
     card = read(client, "open_errand", first)
     assert card.earlier_pruned
-    assert [c.id for c in card.checks] == [second, third]
+    assert [c.id for c in card.errand_checks] == [second, third]
 
 
 def test_a_one_shot_errand_carries_its_words_and_when_it_was_told(world: World, client: TestClient) -> None:
     told = errand(world, world.alana, "done", told=True)
     waiting = errand(world, world.alana, "running")
     card = read(client, "errand", told)
-    assert (card.kind, card.id, card.words, card.state, card.checks, card.earlier_pruned) == (
+    assert (card.kind, card.id, card.asked_words, card.state, card.errand_checks, card.earlier_pruned) == (
         "errand", told, ASK, "done", [], False)
     assert card.told_at is not None and card.understood is None and card.until_local is None
     running = read(client, "errand", waiting)
@@ -150,4 +150,4 @@ def test_an_errands_step_older_than_five_hundred_newer_actions_is_still_on_its_c
                              "now() + make_interval(secs => n), 'Did it' FROM generate_series(1, 501) AS n RETURNING id) "
                              "SELECT count(*) FROM made", (world.home, world.alana)) == 501
     card = read(client, "open_errand", first)
-    assert [[s.id for s in c.steps] for c in card.checks][0] == [old]
+    assert [[s.id for s in c.errand_steps] for c in card.errand_checks][0] == [old]

@@ -4260,12 +4260,12 @@ export interface components {
         /**
          * ErrandCard
          * @description One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried
-         *     out over checks, `id` its `WorkItem.errand_id`). `words` is the person's own words that asked for it, null when that turn
+         *     out over checks, `id` its `WorkItem.errand_id`). `asked_words` is the person's own words that asked for it, null when that turn
          *     was not kept for it or they may not hear it. `understood` is her own wording of the ask, null for a one-shot errand;
          *     `until_local` is when an open-ended one ends as the household's wall clock (`YYYY-MM-DDTHH:MM`), null for any
-         *     other. `checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been
+         *     other. `errand_checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been
          *     pruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is
-         *     when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `checks[].told`).
+         *     when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).
          *     `state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one.
          */
         ErrandCard: {
@@ -4276,16 +4276,16 @@ export interface components {
             kind: "errand" | "open_errand";
             /** Id */
             id: number;
-            /** Words */
-            words?: string | null;
+            /** Asked Words */
+            asked_words?: string | null;
             /** Understood */
             understood?: string | null;
             /** Until Local */
             until_local?: string | null;
             /** State */
             state?: ("due" | "running" | "done" | "given_up") | null;
-            /** Checks */
-            checks: components["schemas"]["ErrandCheck"][];
+            /** Errand Checks */
+            errand_checks: components["schemas"]["ErrandCheck"][];
             /** Earlier Pruned */
             earlier_pruned: boolean;
             /** For You */
@@ -4297,8 +4297,8 @@ export interface components {
          * ErrandCheck
          * @description One check of an open-ended errand: `id` its wake, `at` when it was due. `notes` is what she noted for the next
          *     check at the end of this one (stored on the next check's row), null on the latest check and when she noted none.
-         *     `quiet` is that she judged it not worth saying; `told` that its words reached the person. `steps` are the changes it
-         *     made, oldest first, and `shown` what her answer to it cited (drawn as cards, as beside any of her lines).
+         *     `judged_quiet` is that she judged it not worth saying; `told` that its words reached the person. `errand_steps` are the
+         *     changes it made, oldest first, and `brought_up` what her answer to it cited (drawn as cards, as beside any of her lines).
          */
         ErrandCheck: {
             /** Id */
@@ -4311,19 +4311,19 @@ export interface components {
             /** Notes */
             notes?: string | null;
             /**
-             * Quiet
+             * Judged Quiet
              * @default false
              */
-            quiet: boolean;
+            judged_quiet: boolean;
             /**
              * Told
              * @default false
              */
             told: boolean;
-            /** Steps */
-            steps: components["schemas"]["ErrandStep"][];
-            /** Shown */
-            shown: components["schemas"]["BroughtUp"][];
+            /** Errand Steps */
+            errand_steps: components["schemas"]["ErrandStep"][];
+            /** Brought Up */
+            brought_up: components["schemas"]["BroughtUp"][];
         };
         /**
          * ErrandForYou
