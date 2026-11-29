@@ -8,7 +8,7 @@ import type { BenchDetail, WorkshopKinds } from '../../../api/types';
 import { redock } from '../../../shell/her/dock';
 import { apply, stamps } from '../model/bench';
 import { under } from '../model/dropPin';
-import { framing, onScreen, openingZoom, toBench, visibleBox, worldTransform, type Cam, type View } from '../model/camera';
+import { framing, onScreen, openingZoom, toBench, visibleBox, panTransform, zoomTransform, type Cam, type View } from '../model/camera';
 import { groupDerived } from '../model/derived';
 import { draftsOn } from '../model/drafts';
 import { placeAsides } from '../model/aside';
@@ -77,6 +77,7 @@ interface Props {
 export function BenchCanvas({ bench, rules, adding, doneAdding, locate }: Props) {
   const vp = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
   const latest = useRef(bench);
   latest.current = bench;
   const id = bench.bench.id;
@@ -84,8 +85,9 @@ export function BenchCanvas({ bench, rules, adding, doneAdding, locate }: Props)
   const kinds = useMemo(() => new Map(rules?.kinds.map((k) => [k.name, k]) ?? []), [rules]);
   const measured = useMeasure(world);
   const place = usePlacement(bench, kinds, measured);
-  const camera = useCamera(vp, minZoom([...place.boxes.values()]), scrolls);
+  const camera = useCamera(vp, layer, minZoom([...place.boxes.values()]), scrolls);
   const { cam, view } = camera;
+  const still = camera.still || dragging.value;
   locate.current = (at) => {
     const r = vp.current?.getBoundingClientRect();
     return r ? under(cam, view, { x: r.left, y: r.top }, at) : null;
@@ -114,8 +116,9 @@ export function BenchCanvas({ bench, rules, adding, doneAdding, locate }: Props)
     <div class="bcanvas">
       <div class={`bc-view${dragging.value ? ' dragging' : ''}`} ref={vp}
         onPointerDown={(e) => !(e.target as Element).closest('.bc-card, .bc-ui') && camera.pan(e)}>
-        <div ref={world} class={`bc-world${camera.still || dragging.value ? ' still' : ''}${ids.size || !place.cards.length ? '' : ' unready'}`}
-          style={{ transform: worldTransform(cam, view) }}>
+        <div ref={layer} class={`bc-pan${still ? ' still' : ''}`} style={{ transform: panTransform(cam, view) }}>
+        <div ref={world} class={`bc-world${still ? ' still' : ''}${ids.size || !place.cards.length ? '' : ' unready'}`}
+          style={{ transform: zoomTransform(cam) }}>
           <Links links={place.links} rects={rects} goal={GOAL_BOX} roots={rootsOf(ids, place.links)} landing={landing} z={cam.z}
             full={new Set([...forms].filter(([, f]) => f === 'card').map(([p]) => p))} />
           <Goal title={bench.bench.title} count={place.cards.length} z={cam.z} />
@@ -125,6 +128,7 @@ export function BenchCanvas({ bench, rules, adding, doneAdding, locate }: Props)
               boxed={!!placeOf(p, pending.value.get(p.id)).box} form={forms.get(p.id) ?? 'card'} z={cam.z} focused={p.id === focus} pinned={place.pinned.has(p.id)}
               landing={landing.has(p.id)} lines={lines.byPiece.get(p.id)} aside={asides.get(p.id)} focus={setFocus} />
           ))}
+        </div>
         </div>
       </div>
       <div class="bc-ui bc-side">

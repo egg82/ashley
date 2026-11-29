@@ -6,6 +6,11 @@
   background: radial-gradient(1200px 700px at 50% 45%, var(--ink-2), transparent 70%); }
 .bc-view { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
 .bc-view:active, .bc-view.dragging { cursor: grabbing; }
+/* the pan layer carries the translate, and is promoted to a layer of its own only while a drag moves it: then a pan moves a
+   kept raster; unpromoted, every pan frame repaints the cards under it. Promoted at rest it would draw a zoom blurred. */
+.bc-pan { position: absolute; left: 0; top: 0; transition: transform var(--t-dock) var(--ease-io); }
+.bc-pan[data-panning] { will-change: transform; }
+.bc-pan.still { transition: none; }
 .bc-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: transform var(--t-dock) var(--ease-io), opacity var(--t-panel); }
 .bc-world.still { transition: opacity var(--t-panel); }
 .bc-world.unready { opacity: 0; }
@@ -108,7 +113,7 @@
 .col.pieces > .wshelf { position: absolute; right: 12px; bottom: 18px; margin: 0; z-index: 34; max-width: min(420px, calc(100% - 24px)); max-height: 60%; overflow: auto; background: var(--ink-1); }
 @media (max-width: 1199px) { .col.pieces > .wshelf { bottom: 72px; } }
 
-:root[data-motion="reduced"] .bc-world, :root[data-motion="reduced"] .bc-card, :root[data-motion="reduced"] .bc-links path,
+:root[data-motion="reduced"] .bc-pan, :root[data-motion="reduced"] .bc-world, :root[data-motion="reduced"] .bc-card, :root[data-motion="reduced"] .bc-links path,
 :root[data-motion="reduced"] .bc-clip { transition: none; }
 :root[data-motion="reduced"] .bc-card.landing, :root[data-motion="reduced"] .bc-links .fresh, :root[data-motion="reduced"] .bc-pin,
 :root[data-motion="reduced"] .bc-badge { animation: none; }

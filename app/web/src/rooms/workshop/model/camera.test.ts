@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CANVAS_INSET } from '../canvas/inset.ts';
-import { framing, lookAt, onScreen, openingZoom, panBy, tallFraming, toBench, visibleBox, worldTransform, Z_MAX, zoomAt, type Cam } from './camera.ts';
+import { framing, lookAt, onScreen, openingZoom, panBy, tallFraming, toBench, visibleBox, panTransform, worldTransform, zoomTransform, Z_MAX, zoomAt, type Cam } from './camera.ts';
 
 const V = { w: 1200, h: 700 };
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} vs ${b}`);
@@ -37,6 +37,8 @@ test('a pan moves the bench with the pointer, at any zoom', () => {
 
 test('the world transform puts the camera point at the middle of the viewport', () => {
   assert.equal(worldTransform({ x: 10, y: 20, z: 2 }, V), 'translate(580px, 310px) scale(2)');
+  assert.equal(panTransform({ x: 10, y: 20, z: 2 }, V), 'translate(580px, 310px)');
+  assert.equal(zoomTransform({ x: 10, y: 20, z: 2 }), 'scale(2)');
 });
 
 test('a framing fits everything with a margin, capped, and centres what is too big at the floor', () => {

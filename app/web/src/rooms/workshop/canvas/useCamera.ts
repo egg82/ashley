@@ -2,7 +2,8 @@
 // pointer, the buttons to zoom about the middle. A camera set by the page (a focus, "whole bench") glides there (the
 // world's transition, `canvas.css`); while the person pans or zooms it follows at once (`still`).
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { panBy, zoomAt, Z_STEP, type Cam, type View } from '../model/camera';
+import { panTransform, zoomAt, Z_STEP, type Cam, type View } from '../model/camera';
+import { panGesture } from './panGesture';
 
 const WHEEL_STEP = 1.1;
 const SETTLE_MS = 160;
@@ -36,7 +37,7 @@ function useView(vp: { current: HTMLElement | null }): View {
 }
 
 /** `scrolls(target)` says whether a wheel over `target` is the content's to scroll rather than the camera's. */
-export function useCamera(vp: { current: HTMLElement | null }, zMin: number, scrolls: (t: Element) => boolean): Camera {
+export function useCamera(vp: { current: HTMLElement | null }, layer: { current: HTMLElement | null }, zMin: number, scrolls: (t: Element) => boolean): Camera {
   const view = useView(vp);
   const [cam, setCam] = useState<Cam>({ x: 0, y: 0, z: 1 });
   const [still, setStill] = useState(false);
@@ -63,26 +64,18 @@ export function useCamera(vp: { current: HTMLElement | null }, zMin: number, scr
   useEffect(() => {
     if (cam.z < zMin) setCam((c) => ({ ...c, z: zMin }));
   }, [zMin]);
+  // A drag writes the pan layer's transform itself and renders once, at the release: the canvas tree is not rebuilt per move.
   const pan = (e: PointerEvent) => {
-    const el = e.currentTarget as HTMLElement;
     if (e.button !== 0) return;
-    el.setPointerCapture(e.pointerId);
-    let last = { x: e.clientX, y: e.clientY };
     setStill(true);
-    const move = (ev: PointerEvent) => {
-      const d = { x: ev.clientX - last.x, y: ev.clientY - last.y };
-      last = { x: ev.clientX, y: ev.clientY };
-      setCam((c) => panBy(c, d));
-    };
-    const up = () => {
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', up);
+    if (layer.current) layer.current.dataset.panning = '';
+    panGesture(e.currentTarget as HTMLElement, e, now.current.cam, (c) => {
+      if (layer.current) layer.current.style.transform = panTransform(c, now.current.view);
+    }, (c) => {
+      if (layer.current) delete layer.current.dataset.panning;
+      setCam(c);
       setStill(false);
-    };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+    });
   };
   return {
     view, cam, still, pan,
