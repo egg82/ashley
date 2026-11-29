@@ -2,6 +2,7 @@
 import { signal } from '@preact/signals';
 import { addPerson, getWaiting, mapWaiting, putDismissed } from '../../api/people';
 import type { WaitingSignin } from '../../api/types';
+import { loadWork } from '../../session/work';
 import { loadPeople, peopleSaid } from './people';
 
 export const waiting = signal<WaitingSignin[]>([]);
@@ -33,7 +34,7 @@ async function change(run: () => Promise<unknown>): Promise<void> {
   } catch {
     peopleSaid.value = 'failed';
   }
-  await Promise.all([loadPeople(), loadWaiting()]);
+  await Promise.all([loadPeople(), loadWaiting(), loadWork()]);
   busy.value = false;
 }
 

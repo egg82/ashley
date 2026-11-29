@@ -5,6 +5,7 @@
 // be undone only while the server offers it (`can_undo`), and a print she queued is offered as Cancel (`stop`), which takes
 // it back the same way while nobody has started it.
 import type { ActionUndone, UndoDone, WorkItem } from '../../../api/types';
+import { SETUP_KINDS, setupKind } from '../../../shell/setup/needs.ts';
 
 type UndoHow = ActionUndone['how'];
 
@@ -17,7 +18,8 @@ export type Offer =
   | { kind: 'undo'; action: number }
   | { kind: 'stop'; action: number }
   | { kind: 'cancel_reminder'; reminder: number; fired: boolean }
-  | { kind: 'method'; reminder: number; current: string | null };
+  | { kind: 'method'; reminder: number; current: string | null }
+  | { kind: 'open'; path: string; act: string };
 
 /** Whether the item's Undo stops something still waiting to happen, which the board words as Cancel. */
 function stops(item: WorkItem): boolean {
@@ -26,6 +28,8 @@ function stops(item: WorkItem): boolean {
 
 /** The actions row `item` offers; `open` is the conversation open on this screen, where a reply can be typed. */
 export function offers(item: WorkItem, open: number | null): Offer[] {
+  const setup = setupKind(item.kind);
+  if (setup) return [{ kind: 'open', path: SETUP_KINDS[setup].path, act: SETUP_KINDS[setup].act }];
   if (item.kind === 'proposal') {
     if (item.can_tap) return [{ kind: 'agree', proposal: item.id }];
     if (item.conversation_id != null) return [{ kind: 'reply', here: item.conversation_id === open }];

@@ -1,13 +1,19 @@
-// What the Set up frame's left and right columns read: a count per area and the sign-ins waiting, each read on its own
-// so one that fails shows as unknown while the others still show.
-import { signal } from '@preact/signals';
+// What the Set up frame's left and right columns read: a count per area, each read on its own so one that fails shows as
+// unknown while the others still show, and the board's rows (the Waiting on you lane), which only an admin sees.
+import { computed, signal } from '@preact/signals';
 import { getConnections } from '../../api/connections';
 import { getDevices } from '../../api/client';
-import { getPeople, getWaiting } from '../../api/people';
+import { getPeople } from '../../api/people';
 import { person } from '../../session/session';
+import { work, workState } from '../../session/work';
 import type { SetupFacts } from './needs';
 
-export const facts = signal<SetupFacts>({ devices: null, people: null, connections: null, signins: null });
+const counts = signal({ devices: null as number | null, people: null as number | null, connections: null as number | null });
+
+export const facts = computed<SetupFacts>(() => ({
+  ...counts.value,
+  waiting: person.value?.admin && workState.value === 'ready' ? work.value : null,
+}));
 
 async function count<T>(read: () => Promise<T>, of: (got: T) => number): Promise<number | null> {
   try {
@@ -18,15 +24,10 @@ async function count<T>(read: () => Promise<T>, of: (got: T) => number): Promise
 }
 
 export async function loadFacts(): Promise<void> {
-  const admin = Boolean(person.value?.admin);
-  const [devices, people, connections, signins] = await Promise.all([
+  const [devices, people, connections] = await Promise.all([
     count(getDevices, (d) => d.devices.length),
     count(getPeople, (p) => p.people.length),
     count(getConnections, (c) => c.connections.length),
-    admin ? getWaiting(false).catch(() => null) : null,
   ]);
-  facts.value = {
-    devices, people, connections,
-    signins: signins?.map((s) => ({ id: s.signin_id, username: s.username, lastTried: s.last_tried_at })) ?? null,
-  };
+  counts.value = { devices, people, connections };
 }

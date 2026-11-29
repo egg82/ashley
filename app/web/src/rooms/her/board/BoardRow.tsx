@@ -64,6 +64,8 @@ function Action({ offer, act, onOpen }: { offer: Offer; act: ReturnType<typeof u
         await cancelWatch(offer.watch);
         return null;
       })}>{busy ? 'Cancelling…' : 'Cancel'}</button>;
+    case 'open':
+      return <a class="btn sm ghost" href={offer.path}>{offer.act}</a>;
     case 'method':
       return <button class="btn sm ghost" type="button" onClick={onOpen}>{offer.current ? 'Method' : 'Make errand'}</button>;
     case 'cancel_reminder':
