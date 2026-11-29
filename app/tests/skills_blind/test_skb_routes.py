@@ -101,11 +101,11 @@ def test_an_existing_kind_needs_no_label_and_keeps_its_own(rig: Rig) -> None:
 
 def test_an_unknown_slug_without_a_label_is_422_and_changes_nothing(rig: Rig) -> None:
     b = bench(rig)
-    got = rig.put(f"/api/benches/{b}/work", {"work": ["electronics"]})
+    got = rig.put(f"/api/benches/{b}/work", {"work": ["sewing"]})
     assert got.status_code == 422 and got.json()["code"] == "refused"
     assert rig.get(f"/api/benches/{b}").json()["bench"]["work"] == []
     kinds = WorkshopKinds.model_validate(rig.get("/api/workshop/kinds").json())
-    assert "electronics" not in {k.name for k in kinds.work_kinds}
+    assert "sewing" not in {k.name for k in kinds.work_kinds}
 
 
 @pytest.mark.parametrize("work", ["Not A Slug", "-lead", "under_score", "x" * 41, "", "a/b"])
@@ -126,7 +126,7 @@ def test_the_longest_slug_is_accepted(rig: Rig) -> None:
 @pytest.mark.parametrize("label", ["", "   ", "x" * 61])
 def test_a_bad_label_for_a_new_kind_is_422(rig: Rig, label: str) -> None:
     b = bench(rig)
-    assert rig.put(f"/api/benches/{b}/work", {"work": ["electronics"], "label": label}).status_code == 422
+    assert rig.put(f"/api/benches/{b}/work", {"work": ["sewing"], "label": label}).status_code == 422
     assert rig.get(f"/api/benches/{b}").json()["bench"]["work"] == []
 
 

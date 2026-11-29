@@ -22,7 +22,7 @@ Her method documents per kind of work, and what a household may override.
   (`skill_versions`), so what she learns in one household never reaches another and any person of the household sees the
   same method. Until the household first edits a kind, the skill is the seed that ships (`ashley.skills.seeds`,
   `app/ashley/skills/seeds/<kind>.md`, whose front matter names the kind, its label and the source skill it was
-  `seeded_from`; a seed's kind exists for every household). The seeds are code, 3d, research and writing, each rewritten
+  `seeded_from`; a seed's kind exists for every household). The seeds are code, 3d, engineering, electronics, research and writing, each rewritten
   for a bench from a personal Claude Code skill with every host, path, name, dated incident and Claude Code mechanic removed
   (`tests/test_skill_seeds.py` scans for those shapes). They are loaded once when the process wires and read at each
   use, never copied into a household's rows, so a household's edit is never touched by a seed that changes later; the

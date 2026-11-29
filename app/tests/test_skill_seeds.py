@@ -40,6 +40,13 @@ def test_every_kind_ships_a_seed_naming_its_source() -> None:
     assert all(s.body for s in found.values())
 
 
+def test_the_electronics_seed_follows_a_design_from_requirements_to_hand_back() -> None:
+    body = seeds.load(CONFIG)["electronics"].body
+    heads = re.findall(r"^## (.+)$", body, re.MULTILINE)
+    order = ["Requirements", "Architecture", "Schematic as code", "Simulate", "Parts", "Layout", "Test plan", "Hand it back"]
+    assert [h for h in heads if h in order] == order
+
+
 def test_the_seed_bodies_carry_no_instance_data() -> None:
     found = seeds.load(CONFIG)
     assert found
