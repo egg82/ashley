@@ -209,3 +209,19 @@ def test_a_reminder_she_sets_carries_its_cancel_as_undo_and_a_change_or_cancel_c
             cancelled = await tools.call(ToolCall("c3", "cancel_reminder", {"id": mine.id}))
             assert not cancelled.is_error and cancelled.undo is None
     run(go())
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+def test_a_reminder_set_changed_or_cancelled_says_it_changed_something_and_a_miss_does_not(db_url: str) -> None:
+    async def go() -> None:
+        async with world(db_url) as w:
+            tools = ReminderTools(w.home, w.alana, private=True)
+            await tools.catalogue()
+            got = await tools.call(ToolCall("c1", "remind", {"for": "Alana", "at": soon(), "what": WHAT}))
+            [mine] = await w.wakes.reminders(w.home, w.alana)
+            changed = await tools.call(ToolCall("c2", "change_reminder", {"id": mine.id, "at": soon(4)}))
+            cancelled = await tools.call(ToolCall("c3", "cancel_reminder", {"id": mine.id}))
+            missed = await tools.call(ToolCall("c4", "cancel_reminder", {"id": mine.id + 99}))
+            assert (got.changed, changed.changed, cancelled.changed) == (True, True, True)
+            assert missed.is_error and missed.changed is False
+    run(go())

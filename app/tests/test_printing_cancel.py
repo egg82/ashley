@@ -167,3 +167,12 @@ def test_a_refused_cancel_changes_nothing_and_is_offered_again(world: World,
     got = c.post(f"/api/work/actions/{made}/undo")
     assert (got.status_code, got.json()["code"]) == (409, "refused") and fake.states[int(item)] == "pending"
     assert board_item(c, made).can_undo
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+def test_a_cancel_that_left_the_queue_says_it_changed_something_and_one_that_found_it_gone_does_not(
+        fake: FakeBambuddy) -> None:
+    item = queued()
+    assert given(QUEUE, ASK).changed is True
+    assert called(CANCEL, item_id=item).changed is True
+    assert called(CANCEL, item_id="999").changed is False

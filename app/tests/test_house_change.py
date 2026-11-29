@@ -296,3 +296,17 @@ def test_a_change_that_makes_a_new_thing_carries_its_delete_as_undo_and_one_that
             assert body(proposed)["done"] is False and proposed.undo is None
 
     run(go())
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+def test_a_change_the_house_made_says_so_and_a_proposed_one_does_not_until_it_is_confirmed(db_url: str) -> None:
+    async def go() -> None:
+        async with world(db_url) as w:
+            made = await w.ask(w.alana, 1, 5, CHANGE, op="update", kind="entity", id="light.hall", data={"aliases": ["f"]})
+            proposed = await w.ask(w.alana, 1, 5, CHANGE, **DELETE)
+            assert not made.is_error and made.changed is True
+            assert body(proposed)["done"] is False and proposed.changed is False
+            confirmed = await w.ask(w.alana, 1, 6, CONFIRM)
+            assert not confirmed.is_error and confirmed.changed is True
+
+    run(go())
