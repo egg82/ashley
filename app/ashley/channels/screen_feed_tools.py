@@ -1,6 +1,6 @@
 """Her tools for a camera's live feed on the screens (`screen_show_camera`, `screen_clear_camera`), for one turn
-(`channels.turn_tools`): a known speaker, or a turn on a screen device's own thread, with a screen in reach and a camera
-source connected. The feed goes where `ashley.channels.kiosk.feed.show` says and is the Cameras port's, so a camera she may
+(`channels.turn_tools`): a known speaker, or a turn on a screen device's own thread, with a camera
+source connected. The feed goes where `ashley.channels.kiosk.feed.show` says and is the Cameras port's (refused `no_one_looking` only when no screen at all would show it), so a camera she may
 not look through is refused. Logged `tools.call` with the tool, outcome and screen count, never a camera's id or name."""
 
 import time
@@ -32,10 +32,10 @@ class ScreenFeedTools(Tools):
         self._clock = clock
 
     async def catalogue(self) -> Catalogue:
-        """The two tools when a screen is in reach and a camera source is connected, else none; none while either cannot be
+        """The two tools for a known speaker or a turn on a screen device's own thread, with a camera source connected, else none; none while either cannot be
         read, which a call says again."""
         try:
-            if not await feed.screens_in_reach(self._household, self._person, self._device):
+            if self._person is None and not await feed.screens_in_reach(self._household, self._person, self._device):
                 return Catalogue((), None)
             served = await camera_feed.served(self._household)
         except (DevicesUnavailable, camera_feed.FeedRefused):
@@ -59,8 +59,6 @@ class ScreenFeedTools(Tools):
         if chosen is None:
             return bench_results.failed(call, started, "bad_arguments", "camera is a camera id as cameras gives it")
         reach = await feed.screens_in_reach(self._household, self._person, self._device)
-        if not reach:
-            return bench_results.failed(call, started, "no_such_screen", "no screen is in reach")
         try:
             await camera_feed.titled(self._household, chosen)
             await camera_feed.config(self._household, chosen)

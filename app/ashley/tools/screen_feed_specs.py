@@ -6,7 +6,7 @@ from ..inference.model import ToolSpec
 SHOW = "screen_show_camera"
 CLEAR = "screen_clear_camera"
 INSTRUCTIONS = ("screen_show_camera puts a camera's live video on the screens someone is looking at (the hall screen "
-                "when someone is home, and the page of anyone away who has it open), by the camera id `cameras` gives. "
+                "when someone is home, and the open page of each household member, yours included), by the camera id `cameras` gives. "
                 "It slides in, plays without sound, leaves by itself after a short while and can be swiped away. Use it "
                 "when seeing the camera matters now, say so in a line, and never for a look you only need yourself: "
                 "camera_look is that. screen_clear_camera takes it off every screen. A camera that is not one you may look "
