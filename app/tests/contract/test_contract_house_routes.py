@@ -248,10 +248,10 @@ def test_the_glance_carries_nothing_but_what_the_model_names(world: World) -> No
 def test_the_glance_carries_the_calendar_as_the_kiosk_does(world: World) -> None:
     from datetime import UTC, datetime
     from ashley import services
-    from ashley.senses.calendar import Calendar, CalendarEvent
+    from ashley.senses.calendar import Calendar, CalendarEvent, CalendarRead
 
     class Today(Calendar):
-        async def events(self, household_id, start, end):  # type: ignore[no-untyped-def]
+        async def events(self, household_id: int, start: datetime, end: datetime) -> CalendarRead:
             return (CalendarEvent("Dentist", datetime.now(UTC).astimezone(start.tzinfo).replace(hour=9, minute=30)),)
 
     seen = glance(world)
