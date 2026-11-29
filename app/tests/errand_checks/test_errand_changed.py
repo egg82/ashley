@@ -30,7 +30,6 @@ def check(wakes: Wakes) -> ToolResult:
     return asyncio.run(ErrandStepTools(1, 7).call(ToolCall("c", "check_again", {"minutes": 10, "plan": "look at six"})))
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 @pytest.mark.changes("check_again")
 @pytest.mark.usefixtures("ended")
 def test_a_next_check_set_says_it_changed_something_and_an_errand_that_has_ended_does_not() -> None:

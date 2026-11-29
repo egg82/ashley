@@ -6,6 +6,7 @@ outbox, so no tool posts. Nothing a tool returns was written by anyone but her (
 messages are never logged; `tools.call` carries the outcome and counts."""
 
 import time
+from dataclasses import replace
 
 from .. import services
 from ..inference.model import ToolCall, ToolResult, ToolSpec
@@ -73,10 +74,10 @@ class HomeTools(Tools):
                     {"id": str(m.id), "at": m.at, "text": m.text, "pinned": m.pinned} for m in mine]}, rows=len(mine))
             if call.name == TOPIC:
                 await home.set_topic(self._channel, _topic(call.arguments.get("topic")))
-                return bench_results.ok(call, started, {"topic": "set"})
+                return replace(bench_results.ok(call, started, {"topic": "set"}), changed=True)
             pinned = _pinned(call.arguments.get("pinned"))
             await home.pin(self._channel, _message(call.arguments.get("message")), pinned)
-            return bench_results.ok(call, started, {"pinned": pinned})
+            return replace(bench_results.ok(call, started, {"pinned": pinned}), changed=True)
         except BadArguments as e:
             return bench_results.failed(call, started, "bad_arguments", str(e))
         except HomeFailed as e:

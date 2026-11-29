@@ -303,7 +303,6 @@ def test_the_machine_report_comes_from_the_real_bridge_over_tls(world: World) ->
     assert isinstance(report["cpu"]["cores"], int) and report["session_busy"] is True
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 @pytest.mark.changes("claude_prompt")
 def test_a_prompt_that_was_sent_says_it_changed_something_and_one_to_a_working_session_does_not(world: World) -> None:
     world.connect()
@@ -312,7 +311,6 @@ def test_a_prompt_that_was_sent_says_it_changed_something_and_one_to_a_working_s
     assert busy.is_error and busy.changed is False
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 @pytest.mark.changes("claude_start", "claude_close")
 def test_a_start_and_a_close_say_they_changed_something_and_a_refused_start_does_not(starting: World) -> None:
     starting.connect()

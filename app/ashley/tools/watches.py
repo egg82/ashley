@@ -7,6 +7,7 @@ Logs `tools.call` with the tool, outcome and watch id, never a target, label or 
 
 import time
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
@@ -134,7 +135,7 @@ class WatchTools(Tools):
         kind, target = _kind(call.arguments.get("kind"), kinds), _target(call.arguments.get("target"))
         if not await services.get(Watches).disarm(self._household_id, self._speaker_id, kind, target):
             return bench_results.failed(call, started, "not_found", "you are not watching that; watches lists them")
-        return bench_results.ok(call, started, {"stopped": True})
+        return replace(bench_results.ok(call, started, {"stopped": True}), changed=True)
 
     async def _list(self, call: ToolCall, started: float) -> ToolResult:
         check_names(call.arguments, specs.WATCHES_SPEC)

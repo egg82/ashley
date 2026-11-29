@@ -13,7 +13,7 @@ connection that must be connected again answers `needs_reconnect`, never an empt
 
 import time
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .. import services
 from ..connections import ports
@@ -227,12 +227,13 @@ class MailTools(Tools):
         if call.name == mail_change_specs.LABEL:
             ids, done = mail_args.targets(args, config), mail_args.change(args)
             changed = await mailbox.change((await self._changeable(args)).account, ids, done)
-            return bench_results.ok(call, started, {"changed": changed}, rows=changed)
+            return replace(bench_results.ok(call, started, {"changed": changed}, rows=changed), changed=changed > 0)
         written = mail_args.draft(args, config)
         account = (await self._changeable(args)).account
         if call.name == mail_change_specs.SEND:
-            return bench_results.ok(call, started, {"sent": await mailbox.send(account, written)}, rows=1)
-        return bench_results.ok(call, started, {"draft": await mailbox.draft(account, written)}, rows=1)
+            return replace(bench_results.ok(call, started, {"sent": await mailbox.send(account, written)}, rows=1),
+                           changed=True)
+        return replace(bench_results.ok(call, started, {"draft": await mailbox.draft(account, written)}, rows=1), changed=True)
 
     async def _changeable(self, args: Mapping[str, object]) -> _Box:
         """The mailbox a change names, which must be one its connection was granted the scope to change."""

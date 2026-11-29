@@ -151,7 +151,6 @@ def test_it_is_judged_returns_no_outside_text_and_is_offered_only_with_a_manager
     run(go())
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 @pytest.mark.changes("printing_upload")
 def test_an_upload_the_library_took_says_so_and_one_it_already_held_or_a_non_model_does_not(db_url: str) -> None:
     async def go() -> None:

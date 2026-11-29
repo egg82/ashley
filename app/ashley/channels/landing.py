@@ -138,7 +138,7 @@ class Landing(Tools):
         before = [r for e in entries if isinstance(e, ToolResults) for r in e.results]
         self._shown = tuple(dict.fromkeys(x for r in (*before, *done.values()) for x in r.shown))
         self._citable = {c.number: c.shown for r in (*before, *done.values()) for c in r.citable}
-        self._changes = tuple(r.receipt for r in (*before, *done.values()) if r.receipt is not None)
+        self._changes = tuple(x for r in (*before, *done.values()) for x in r.receipts)
         self.results.after(max(self._citable, default=0))
 
     def kept(self, reply: Reply) -> tuple[Shown, ...]:
@@ -171,7 +171,7 @@ class Landing(Tools):
         return reply
 
     async def _changed(self, receipts: Receipts | None) -> Receipts | None:
-        """`receipts` with what the turn changed (`Receipts.changed`): each change of its calls (`ToolResult.receipt`),
+        """`receipts` with what the turn changed (`Receipts.changed`): each change of its calls (`ToolResult.receipts`),
         then the one her commands made on the bench she is on (`bench_changes`)."""
         done = (*self._changes, *await bench_changes.made(self._inbound, self._said[1]))
         if not done:
@@ -184,7 +184,7 @@ class Landing(Tools):
         got = await self._outside.call(call)
         self._shown = tuple(dict.fromkeys((*self._shown, *got.shown)))
         self._citable.update((c.number, c.shown) for c in got.citable)
-        self._changes = self._changes if got.receipt is None else (*self._changes, got.receipt)
+        self._changes = (*self._changes, *got.receipts)
         bench = self._arrival.bench
         if bench != self._inbound.moved_to:
             self._inbound = replace(self._inbound, moved_to=bench)

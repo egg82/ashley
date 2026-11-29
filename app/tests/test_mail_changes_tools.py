@@ -127,7 +127,6 @@ def test_two_mailboxes_each_change_names_one_by_address() -> None:
     assert say(tools(), "mail_send", WRITTEN).content.startswith("bad_arguments")
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 @pytest.mark.changes("mail_draft", "mail_send", "mail_label")
 def test_a_draft_a_send_and_a_label_say_they_changed_something_and_a_refused_one_does_not() -> None:
     setup()

@@ -2,6 +2,7 @@
 `arm_reminder` agreeing a watch she proposed. Arguments and results are never logged; `tools.call` carries the outcome
 and the watch id."""
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -69,8 +70,8 @@ async def arm(call: ToolCall, started: float, ask: Ask) -> ToolResult:
         raise BadArguments(str(e)) from e
     except WatchesUnavailable as e:
         raise ToolsUnavailable("watches unavailable") from e
-    return bench_results.ok(call, started, _body(ask, seen, now, zone, armed.new), outside=KINDS.get(ask.kind).outside,
-                            watch=armed.id, new=armed.new)
+    return replace(bench_results.ok(call, started, _body(ask, seen, now, zone, armed.new), outside=KINDS.get(ask.kind).outside,
+                                    watch=armed.id, new=armed.new), changed=True)
 
 
 async def arm_agreed(call: ToolCall, started: float, schedule: WatchSchedule) -> ToolResult:

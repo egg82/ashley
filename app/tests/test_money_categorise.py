@@ -113,7 +113,6 @@ def test_the_rows_logged_are_how_many_were_set(sure: FakeSure, capsys: pytest.Ca
     assert f"tool={CATEGORISE} " in line and "rows=1" in line and "Groceries" not in line
 
 
-@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
 @pytest.mark.changes("money_categorise")
 def test_a_categorise_that_set_something_says_so_and_one_that_set_nothing_does_not(sure: FakeSure) -> None:
     assert run(CATEGORISE, transaction_ids=[T1, T2], category_id=GROCERIES).changed is True

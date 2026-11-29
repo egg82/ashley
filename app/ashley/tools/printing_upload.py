@@ -8,6 +8,7 @@ would not take it), `no_such_piece`, `not_a_model` (not an STL or 3MF file piece
 piece, outcome and size."""
 
 import time
+from dataclasses import replace
 from pathlib import PurePosixPath
 
 from .. import services
@@ -84,8 +85,9 @@ class PrintUploadTools(Tools):
             return bench_results.failed(call, started, "gone", "that file's bytes are no longer in the store",
                                         bench=self._bench, piece=piece_id)
         done = await services.get(Printing).upload(self._owner.household_id, file.name, data)
-        return bench_results.ok(call, started, printing_render.uploaded(done), rows=int(done.outcome == "uploaded"),
-                                bench=self._bench, piece=piece_id, size=len(data))
+        return replace(bench_results.ok(call, started, printing_render.uploaded(done), rows=int(done.outcome == "uploaded"),
+                                        bench=self._bench, piece=piece_id, size=len(data)),
+                       changed=done.outcome == "uploaded" and not done.already_there)
 
     async def _is_connected(self) -> bool:
         if self._connected is None:

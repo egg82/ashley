@@ -153,7 +153,7 @@ class Outside(Tools):
         elif self._unasked_change(spec) and not got.is_error:
             await self._done(call, spec, _Cleared("runs"), got)
         if got.changed and not got.is_error and (sorted_ is None or sorted_.tier != "judged"):
-            got = replace(got, receipt=outside_done.changed(call, spec, self._standing, self._config))
+            got = replace(got, receipts=(outside_done.changed(call, spec, self._standing, self._config),))
         return await self._recorded(call.name, got, got.taints(spec is None or spec.outside))
 
     async def _asks(self, call: ToolCall, spec: ToolSpec) -> bool:
@@ -173,7 +173,7 @@ class Outside(Tools):
         """What code shows beside her reply (`conversations.model.Receipts`): the changes the action judge let run this
         turn, from the record and from memory for one that could not be recorded, then each call held in the turn's
         proposal in full. A `runs`-tier change is recorded but not shown here: a change whose result says it changed
-        something carries its own receipt instead (`ToolResult.receipt`, set in `call`). None when the turn is neither
+        something carries its own receipt instead (`ToolResult.receipts`, set in `call`). None when the turn is neither
         tainted nor offered an `asks` change, or showed and held nothing; an untainted turn no person's message started is read for
         what it held, since its person's setting may hold any change. Counts `held` and keeps the proposal's id (`agree`)."""
         offers_asks = any(s.tier == "asks" for s in (self._specs or {}).values())
@@ -341,7 +341,9 @@ class Outside(Tools):
             return taken
         ran = await self._run_each(call.id, taken.payload.calls)
         got = outside_carry.result(call.id, ran, self._config, self._private())
-        return await self._recorded(call.name, got, got.outside is True)
+        shown = tuple(outside_done.changed(ToolCall(call.id, r.held.tool, r.held.arguments), r.spec, self._standing, self._config)
+                      for r in ran if r.got is not None and r.got.changed and not r.got.is_error)
+        return await self._recorded(call.name, replace(got, receipts=shown), got.outside is True)
 
     async def _decline(self, call: ToolCall) -> ToolResult:
         """The person's no: the held proposal taken as `carry_out` takes it, so nothing of it can run, and nothing run."""
