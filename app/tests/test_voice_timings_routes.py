@@ -82,7 +82,6 @@ def lines_of(body: bytes) -> list[dict[str, Any]]:
     return [json.loads(line) for line in body.splitlines()]
 
 
-@pytest.mark.xfail(strict=True, reason="the routes do not take timings yet")
 @pytest.mark.parametrize("path", ["/api/chat/turns/5/voice", "/api/kiosk/turns/6/voice"])
 def test_timings_answer_ndjson_with_spans_mapped_onto_the_text_the_page_holds(
         speech: Spoken, said: Said, path: str) -> None:
@@ -108,7 +107,6 @@ def test_without_timings_the_response_is_the_plain_audio_byte_for_byte(speech: S
     assert speech.asked == [False, False]
 
 
-@pytest.mark.xfail(strict=True, reason="the routes do not take timings yet")
 def test_a_provider_with_no_timings_gives_the_media_and_audio_lines_only(speech: Spoken, said: Said) -> None:
     class Plain(Spoken):
         async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
@@ -125,7 +123,6 @@ def test_an_error_with_timings_is_the_same_json_error(speech: Spoken, said: Said
     assert got.status_code == 404 and got.json()["code"] == "not_found"
 
 
-@pytest.mark.xfail(strict=True, reason="the routes do not take timings yet")
 def test_the_clip_route_takes_timings_over_the_clips_own_text(speech: Spoken) -> None:
     services.register(Inference, speech)
     services.register(Clips, OneClip(Clip(7, 3, SAID, 0)))

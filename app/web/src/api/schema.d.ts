@@ -97,8 +97,9 @@ export interface paths {
         };
         /**
          * Get Voice Clip
-         * @description 200 the audio; 404 `not_found` for a token that names no clip or an expired one; 503 `unavailable` when the
-         *     clip could not be read or no speech route started.
+         * @description 200 the audio, or with `timings` its NDJSON; 404 `not_found` for a token that names no clip or an expired one;
+         *     503 `unavailable` when the clip could not be read or no speech route started; 422 FastAPI's validation error for a
+         *     `timings` that is not a boolean.
          */
         get: operations["get_voice_clip"];
         put?: never;
@@ -139,8 +140,8 @@ export interface paths {
         };
         /**
          * Chat Turn Voice
-         * @description 200 the audio; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error for a non-integer id; 503
-         *     `unavailable`.
+         * @description 200 the audio, or with `timings` its NDJSON; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error
+         *     for a non-integer id or a `timings` that is not a boolean; 503 `unavailable`.
          */
         get: operations["chat_turn_voice"];
         put?: never;
@@ -160,8 +161,8 @@ export interface paths {
         };
         /**
          * Kiosk Turn Voice
-         * @description 200 the audio; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error for a non-integer id; 503
-         *     `unavailable`.
+         * @description 200 the audio, or with `timings` its NDJSON; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error
+         *     for a non-integer id or a `timings` that is not a boolean; 503 `unavailable`.
          */
         get: operations["kiosk_turn_voice"];
         put?: never;
@@ -7812,6 +7813,19 @@ export interface components {
             keychain: string;
         };
         /**
+         * VoiceAudio
+         * @description The next piece of the audio, base64, to append in the order received.
+         */
+        VoiceAudio: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "audio";
+            /** Audio Base64 */
+            audio_base64: string;
+        };
+        /**
          * VoiceForgotten
          * @description How many of the reader's prints were deleted, and any enrolment armed for them was cancelled; 0 when there were
          *     none.
@@ -7819,6 +7833,56 @@ export interface components {
         VoiceForgotten: {
             /** Deleted */
             deleted: number;
+        };
+        /**
+         * VoiceLine
+         * @description One line of the `application/x-ndjson` body, told apart by `type`: `media`, then `audio` lines each followed by
+         *     the `spans` that arrived with it.
+         */
+        VoiceLine: components["schemas"]["VoiceMedia"] | components["schemas"]["VoiceAudio"] | components["schemas"]["VoiceSpans"];
+        /**
+         * VoiceMedia
+         * @description The first line: the media type of the audio that follows (`audio/mpeg`, `audio/wav`), for the page to open its
+         *     buffer with.
+         */
+        VoiceMedia: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "media";
+            /** Media Type */
+            media_type: string;
+        };
+        /**
+         * VoiceSpan
+         * @description One spoken character: `start` to `end` (exclusive) in the text the page holds, counted in Unicode code points,
+         *     voiced from `from_s` to `to_s` seconds after the start of the audio. A character of a respelled word covers its
+         *     share of the word as she wrote it, so `end` may equal `start`.
+         */
+        VoiceSpan: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** From S */
+            from_s: number;
+            /** To S */
+            to_s: number;
+        };
+        /**
+         * VoiceSpans
+         * @description Timings that arrived with the audio before this line, in order. A provider with no timings sends none; the text
+         *     never has to be re-sent, since it is the one the page already holds.
+         */
+        VoiceSpans: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "spans";
+            /** Spans */
+            spans: components["schemas"]["VoiceSpan"][];
         };
         /**
          * Voiceprint
@@ -8345,7 +8409,9 @@ export interface operations {
     };
     get_voice_clip: {
         parameters: {
-            query?: never;
+            query?: {
+                timings?: boolean;
+            };
             header?: never;
             path: {
                 /** @description The token in the URL her run sent the device */
@@ -8355,12 +8421,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Her voice; the media type is the speech's */
+            /** @description Her voice; the media type is the speech's. With `timings`, `application/x-ndjson`: one `VoiceLine` per line */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/x-ndjson": components["schemas"]["VoiceLine"];
                     "audio/mpeg": unknown;
                     "audio/wav": unknown;
                 };
@@ -8371,8 +8438,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description FastAPI's validation error: a `timings` that is not a boolean */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Service Unavailable */
             503: {
@@ -8380,7 +8454,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -8428,7 +8502,9 @@ export interface operations {
     };
     chat_turn_voice: {
         parameters: {
-            query?: never;
+            query?: {
+                timings?: boolean;
+            };
             header?: never;
             path: {
                 turn_id: number;
@@ -8437,12 +8513,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Her voice; the media type is the speech's */
+            /** @description Her voice; the media type is the speech's. With `timings`, `application/x-ndjson`: one `VoiceLine` per line */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/x-ndjson": components["schemas"]["VoiceLine"];
                     "audio/mpeg": unknown;
                     "audio/wav": unknown;
                 };
@@ -8453,7 +8530,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description `not_found`: not a turn of this thread with a voice, or past `voice_s` */
@@ -8462,16 +8539,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description a non-integer turn id gets FastAPI's own validation error, which is not this schema */
+            /** @description a non-integer turn id or a `timings` that is not a boolean gets FastAPI's own validation error, which is not this schema */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description `unavailable` */
@@ -8480,14 +8557,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
         };
     };
     kiosk_turn_voice: {
         parameters: {
-            query?: never;
+            query?: {
+                timings?: boolean;
+            };
             header?: never;
             path: {
                 turn_id: number;
@@ -8496,12 +8575,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Her voice; the media type is the speech's */
+            /** @description Her voice; the media type is the speech's. With `timings`, `application/x-ndjson`: one `VoiceLine` per line */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/x-ndjson": components["schemas"]["VoiceLine"];
                     "audio/mpeg": unknown;
                     "audio/wav": unknown;
                 };
@@ -8512,7 +8592,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description `not_found`: not a turn of this thread with a voice, or past `voice_s` */
@@ -8521,16 +8601,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description a non-integer turn id gets FastAPI's own validation error, which is not this schema */
+            /** @description a non-integer turn id or a `timings` that is not a boolean gets FastAPI's own validation error, which is not this schema */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description `unavailable` */
@@ -8539,7 +8619,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
         };
