@@ -1,7 +1,7 @@
 // What a part reads and does, handed in by the shell that draws it: a shell backs these with its own signals and routes,
 // so the same part serves the kiosk's cookie routes and a person's session alike.
 import type { ReadonlySignal } from '@preact/signals';
-import type { FindResults, HouseAttention, HouseAway, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
+import type { FindResults, HouseAttention, HouseAway, HouseFix, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
 
 import type { EnrolState } from './enrolView';
 
@@ -25,6 +25,10 @@ export interface HomeSource {
 export interface AttentionSource {
   /** What needs the person: null when none of it could be read, undefined before it is. */
   attention: ReadonlySignal<HouseAttention | null | undefined>;
+  /** Clears a row by its one safe action: only a person's own screens have it. */
+  fix?: (fix: HouseFix) => Promise<void>;
+  /** Each fix's press state by entity id. */
+  fixStates?: ReadonlySignal<Readonly<Record<string, ControlState>>>;
 }
 
 export interface PrinterSource {

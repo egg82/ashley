@@ -2,7 +2,7 @@
 // its printers.
 import { answer } from './client';
 import type { paths } from './schema';
-import type { HouseGlance, HousePrinter, KioskControl } from './types';
+import type { HouseFix, HouseGlance, HousePrinter, KioskControl } from './types';
 
 type ControlDone = paths['/api/house/controls/{name}']['post']['responses'][200]['content']['application/json'];
 
@@ -20,6 +20,16 @@ export async function pressHouseControl(name: string): Promise<boolean> {
 /** Who is home and what needs the person; a part that cannot be read is null. */
 export async function getHouseGlance(): Promise<HouseGlance> {
   return answer(await fetch('/api/house/glance'), 200, 'GET /api/house/glance');
+}
+
+/** Runs the safe action on an attention row (lock or close) as the person; whether her tool reported it done. A 429 is the person's rate. */
+export async function fixHouseAttention(fix: Pick<HouseFix, 'entity_id' | 'action'>): Promise<boolean> {
+  const response = await fetch('/api/house/attention/fix', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ entity_id: fix.entity_id, action: fix.action }),
+  });
+  return (await answer<ControlDone>(response, 200, 'POST /api/house/attention/fix')).done;
 }
 
 /** The household's printers: empty with no printing manager, null when they cannot all be read now. */
