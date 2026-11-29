@@ -1,11 +1,12 @@
-// The workshop, at bearing 180: the benches she and the person make things on. `/workshop` is the benches, and
-// `/workshop/<id>` one bench; moving between them stays in the room, the bench growing out of its card.
+// The workshop, at bearing 180: the benches she and the person make things on. `/workshop` is Find's benches (every
+// bench, closed ones too), and `/workshop/<id>` one bench; moving between them stays in the room.
 import { useLocation } from 'preact-iso';
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { drawPart } from '../../components/parts/registry';
+import { PERSON_SOURCES } from '../../session/parts';
 import { redock } from '../../shell/her/dock';
 import { benchOf } from '../../shell/rooms';
 import { BenchView } from './bench/BenchView';
-import { BenchList } from './list/BenchList';
 
 export function WorkshopRoom() {
   const { path } = useLocation();
@@ -16,5 +17,17 @@ export function WorkshopRoom() {
     if (entered.current) redock(false);
     entered.current = true;
   }, [id]);
-  return <div class="ws" key={id ?? 'list'}>{id === null ? <BenchList /> : <BenchView id={id} />}</div>;
+  return <div class="ws" key={id ?? 'list'}>{id === null ? <FindBenches /> : <BenchView id={id} />}</div>;
+}
+
+function FindBenches() {
+  return (
+    <div class="ws-list">
+      <div class="mem-head">
+        <h1>Workshop</h1>
+        <span class="ws-dock" data-dock />
+      </div>
+      {drawPart('find', PERSON_SOURCES)}
+    </div>
+  );
 }

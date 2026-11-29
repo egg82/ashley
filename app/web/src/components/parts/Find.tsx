@@ -5,7 +5,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FindResults, FoundRecord, PastConversation } from '../../api/types';
-import { day, dayOf, destinationOf, findView } from './findView';
+import { FindBenches } from './FindBenches';
+import { benchRows, day, dayOf, destinationOf, findView, wantsBenches, type BenchRows } from './findView';
 import type { Destination, FindSource } from './sources';
 
 /** The wait after the last keystroke before the box asks. */
@@ -92,6 +93,16 @@ export function Find({ source, card }: { source: FindSource; card: (ref: string)
   const [q, setQ] = useState('');
   const [shown, setShown] = useState<Shown>({ results: undefined, opened: null });
   const asked = useRef(0);
+  const [benches, setBenches] = useState<BenchRows | null | undefined>(undefined);
+  const [failed, setFailed] = useState<number | null>(null);
+  const readBenches = () => source.benches().then((b) => setBenches(benchRows(b.open, b.closed)), () => setBenches(null));
+  const listing = wantsBenches(q);
+  useEffect(() => { if (listing) void readBenches(); }, [listing, source]);
+  const reopen = async (id: number) => {
+    const ok = await source.reopen(id);
+    setFailed(ok ? null : id);
+    if (ok) void readBenches();
+  };
   useEffect(() => {
     const words = q.trim();
     const mine = ++asked.current;
@@ -114,6 +125,7 @@ export function Find({ source, card }: { source: FindSource; card: (ref: string)
           onInput={(e) => setQ(e.currentTarget.value)} />
         {words && <button class="btn sm" type="button" onClick={() => source.ask(words)}>Ask her</button>}
       </div>
+      {listing && !opened && <FindBenches benches={benches} failed={failed} onOpen={(id) => source.openBench(id, null)} onReopen={(id) => void reopen(id)} />}
       {words && results === null && <p class="k-find-down" role="alert"><span class="unk">unknown</span> Couldn't search just now.</p>}
       {words && results && !opened && (
         <FindRecords results={results} onFollow={(r) => follow(r, source, (record, to) => setShown({ results, opened: { record, to } }))} />

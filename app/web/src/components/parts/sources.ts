@@ -1,7 +1,7 @@
 // What a part reads and does, handed in by the shell that draws it: a shell backs these with its own signals and routes,
 // so the same part serves the kiosk's cookie routes and a person's session alike.
 import type { ReadonlySignal } from '@preact/signals';
-import type { FindResults, HouseAttention, HouseAway, HouseFix, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
+import type { BenchSummary, FindResults, HouseAttention, HouseAway, HouseFix, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
 
 import type { EnrolState } from './enrolView';
 
@@ -85,6 +85,10 @@ export interface FindSource {
   find(q: string): Promise<FindResults>;
   /** Opens a bench where it lives, as the app's own route does, and frames `piece` on it. */
   openBench(bench: number, piece: number | null): void;
+  /** Every bench the person has, open and closed; rejects when they cannot be read. */
+  benches(): Promise<{ open: readonly BenchSummary[]; closed: readonly BenchSummary[] }>;
+  /** Reopens a closed bench; whether it did. */
+  reopen(bench: number): Promise<boolean>;
   /** One conversation read whole, to show at a turn. */
   conversation(id: number): Promise<PastConversation>;
   /** The signed-in person's id, the ref their card is drawn by. */

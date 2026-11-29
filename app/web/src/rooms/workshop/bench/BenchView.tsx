@@ -1,7 +1,7 @@
 // One bench, at `/workshop/<id>`: its bar, a line for a change that didn't go through, and the floor: its pieces drawn as
 // a mindmap (`canvas/BenchCanvas.tsx`) that takes dropped files, their shelf, and the talk over the canvas's foot
 // (`BenchTalk.tsx`). Opened from the benches, the plate grows out of the card that was picked (`plate.ts`).
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { benchState, detail, enterBench, leaveBench, loadBench, notice } from '../model/bench';
 import { loadRules, rules } from '../model/benches';
 import { enterTalk, leaveTalk } from '../model/talk';
@@ -15,7 +15,6 @@ import { whyNot } from '../pieces/why';
 import { Away } from './Away';
 import { BenchBar } from './BenchBar';
 import { BenchTalk } from './BenchTalk';
-import { growFromCard } from './plate';
 import { Shelf } from './Shelf';
 import { StageLog } from './StageLog';
 
@@ -63,7 +62,6 @@ export function BenchView({ id }: { id: number }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const interrupt = useOccupied(slot);
   const floorW = useWidth(slot?.parentElement ?? null);
-  useLayoutEffect(() => growFromCard(plate.current, id), [id]);
   const bench = detail.value?.bench.id === id ? detail.value : null;
   const said = notice.value;
   return (
