@@ -211,6 +211,7 @@ def test_the_tools_are_offered_to_a_known_speaker_in_any_chat(house: MemoryHouse
 
 
 @pytest.mark.parametrize("op", ["add", "done", "reopen", "remove"])
+@pytest.mark.changes("todo_change")
 def test_a_change_made_says_it_changed_something_and_a_refused_one_does_not(house: MemoryHouse, op: str) -> None:
     assert run(CHANGE, {"list": GROCERY, "op": op, "item": "Lemons"}).changed is True
     assert run(CHANGE, {"list": "todo.nope", "op": op, "item": "Lemons"}).changed is False

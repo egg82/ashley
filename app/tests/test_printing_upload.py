@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
+import pytest
 from ashley import services
 from ashley.bambuddy.client import Bambuddy
 from ashley.bambuddy.printing import BambuddyPrinting
@@ -147,4 +148,18 @@ def test_it_is_judged_returns_no_outside_text_and_is_offered_only_with_a_manager
             assert (await other.catalogue()).specs == ()
             services.register(ObjectStore, NullStore())
             assert (await PrintUploadTools(b.home, b.owner.person_id, 1).catalogue()).specs == ()
+    run(go())
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+@pytest.mark.changes("printing_upload")
+def test_an_upload_the_library_took_says_so_and_one_it_already_held_or_a_non_model_does_not(db_url: str) -> None:
+    async def go() -> None:
+        async with bench(db_url) as b:
+            async def changed(piece: int) -> bool:
+                return (await b.tools.call(ToolCall("c", UPLOAD, {"piece": piece}))).changed
+
+            assert await changed(b.pieces[STL]) is True
+            assert await changed(b.pieces[STL]) is False
+            assert await changed(b.pieces[STEP]) is False
     run(go())

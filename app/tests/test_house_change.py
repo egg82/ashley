@@ -298,6 +298,7 @@ def test_a_change_that_makes_a_new_thing_carries_its_delete_as_undo_and_one_that
     run(go())
 
 
+@pytest.mark.changes("house_change", "house_confirm")
 def test_a_change_the_house_made_says_so_and_a_proposed_one_does_not_until_it_is_confirmed(db_url: str) -> None:
     async def go() -> None:
         async with world(db_url) as w:

@@ -3,6 +3,7 @@ next model step, with its tools and its lead, and her reply is said there."""
 
 import asyncio
 
+import pytest
 from ashley.channels.landing import Landing
 from ashley.channels.respond import LIMITS, respond
 from ashley.channels.tool_loop import Steps
@@ -54,3 +55,11 @@ def test_the_landing_is_saved_by_open_bench_itself_before_its_result_is_returned
     landing.recording(saves)
     asyncio.run(landing.call(OPEN))
     assert saves.saved == [9] and landing.inbound.moved_to == 9
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+@pytest.mark.changes("open_bench")
+def test_a_bench_opened_says_it_changed_something_and_a_bad_title_does_not(shop: Shop) -> None:
+    assert asyncio.run(OpenBenchTools(HOME.id, ALANA.id, Arrival()).call(OPEN)).changed is True
+    bad = asyncio.run(OpenBenchTools(HOME.id, ALANA.id, Arrival()).call(ToolCall("o", "open_bench", {"title": ""})))
+    assert bad.is_error and bad.changed is False

@@ -211,6 +211,7 @@ def test_a_reminder_she_sets_carries_its_cancel_as_undo_and_a_change_or_cancel_c
     run(go())
 
 
+@pytest.mark.changes("remind", "change_reminder", "cancel_reminder")
 def test_a_reminder_set_changed_or_cancelled_says_it_changed_something_and_a_miss_does_not(db_url: str) -> None:
     async def go() -> None:
         async with world(db_url) as w:

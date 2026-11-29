@@ -186,3 +186,39 @@ def test_a_call_with_an_argument_the_tool_lacks_or_a_bad_one_changes_nothing(db_
         assert not live.published
 
     scenario_of(db_url, body)
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+@pytest.mark.changes("screen_move", "screen_remove", "screen_add", "screen_undo")
+def test_a_screen_change_says_it_changed_something_and_a_refused_one_does_not(db_url: str) -> None:
+    home, (tablet,) = with_screens(db_url, "other")
+
+    async def body(_: object) -> None:
+        tools = ScreenTools(home, None, tablet)
+        made = [await tools.call(call("screen_move", piece_id=4, order=0, size="large")),
+                await tools.call(call("screen_remove", piece_id=1)),
+                await tools.call(call("screen_add", kind="clock", size="small")),
+                await tools.call(call("screen_undo"))]
+        assert [m.changed for m in made] == [True] * 4, [m.content for m in made]
+        refused = await tools.call(call("screen_remove", piece_id=4))
+        assert refused.is_error and refused.changed is False
+
+    scenario_of(db_url, body)
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+@pytest.mark.changes("screen_buttons")
+def test_buttons_saved_say_they_changed_something_and_a_stale_save_does_not(
+        db_url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(screen_tools, "domains", fake_domains)
+    home, (tablet,) = with_screens(db_url, "other")
+    me = person(db_url, home)
+    hall = {"label": "Zq Hall lamp", "action": "light.turn_on", "entity_id": "light.zq_hall"}
+
+    async def body(_: object) -> None:
+        tools = ScreenTools(home, me, tablet)
+        assert (await tools.call(call("screen_buttons", piece_id=3, base_version=1, buttons=[hall]))).changed is True
+        stale = await tools.call(call("screen_buttons", piece_id=3, base_version=1, buttons=[hall]))
+        assert stale.is_error and stale.changed is False
+
+    scenario_of(db_url, body)

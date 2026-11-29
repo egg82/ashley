@@ -218,3 +218,13 @@ def test_every_tool_says_it_carries_no_outside_words() -> None:
     specs = asyncio.run(HomeTools(CHANNEL).catalogue()).specs
     assert {s.name for s in specs} == set(NAMES) and not any(s.outside for s in specs)
     assert [s.name for s in specs if s.reads] == [MINE]
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+@pytest.mark.changes("home_topic", "home_pin")
+def test_a_topic_and_a_pin_say_they_changed_the_channel_and_a_refused_pin_does_not() -> None:
+    wired(FakeRest({CHANNEL: home_channel()}))
+    assert call(TOPIC, {"topic": "plants and puns"}).changed is True
+    assert call(PIN, {"message": "5002", "pinned": True}).changed is True
+    theirs = call(PIN, {"message": "5003", "pinned": True})
+    assert theirs.is_error and theirs.changed is False

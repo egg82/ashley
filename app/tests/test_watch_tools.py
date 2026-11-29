@@ -330,3 +330,24 @@ def test_no_log_line_carries_a_target_label_or_condition_value(db_url: str, capl
     assert "event=tools.call" in text and "event=watches.armed" in text
     assert not {"secret-target-id", "secret-label", "secret-text"} & set(text.replace("=", " ").split())
     assert "secret" not in text
+
+
+@pytest.mark.xfail(strict=True, reason="what a tool changed is shown beside her reply")
+@pytest.mark.changes("watch", "unwatch", "arm_reminder")
+def test_a_watch_set_stopped_or_armed_after_a_yes_says_it_changed_something_and_a_miss_or_a_proposal_does_not(
+        db_url: str) -> None:
+    async def go() -> None:
+        async with world(db_url) as w:
+            got = await call(w.tools(), "watch", {"kind": "claude_session", "target": "s1"})
+            missed = await call(w.tools(), "watch", {"kind": "claude_session", "target": "nope"})
+            assert got.changed is True and missed.is_error and missed.changed is False
+            gone = await call(w.tools(), "unwatch", {"kind": "claude_session", "target": "s1"})
+            again = await call(w.tools(), "unwatch", {"kind": "claude_session", "target": "s1"})
+            assert gone.changed is True and again.is_error and again.changed is False
+            args: dict[str, object] = {"kind": "claude_session", "target": "s2", "tools": ["switch"],
+                                       "until": [[{"kind": "gone"}]], "hours": 5}
+            proposed = await call(w.tools(turn=(1, 5)), "watch", args)
+            assert not proposed.is_error and proposed.changed is False
+            armed = await call(ReminderTools(w.home, w.alana, private=True, turn=(1, 6)), "arm_reminder", {})
+            assert armed.changed is True
+    run(go())
