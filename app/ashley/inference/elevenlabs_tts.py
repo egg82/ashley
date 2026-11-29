@@ -19,6 +19,8 @@ from urllib.parse import quote
 import httpx2
 
 from .provider import ProviderFailed, status_failure
+from .elevenlabs_timed import Timed
+from .speech import no_alignment
 from .speech_provider import Speaker, SpeechStream
 
 _FORMAT = re.compile(r"mp3_\d+_\d+|pcm_(\d+)")
@@ -51,10 +53,12 @@ class ElevenLabsSpeaker(Speaker):
         except httpx2.HTTPError as e:
             raise ProviderFailed("unavailable", type(e).__name__) from e
 
-    async def speak(self, model: str, params: Mapping[str, object], text: str, timeout_s: float) -> SpeechStream:
+    async def speak(self, model: str, params: Mapping[str, object], text: str, timeout_s: float,
+                    timings: bool = False) -> SpeechStream:
         output_format = str(params.get("output_format", _DEFAULT_FORMAT))
+        endpoint = "/stream/with-timestamps" if timings else "/stream"
         request = self._client.build_request(
-            "POST", f"/v1/text-to-speech/{quote(str(params['voice_id']), safe='')}/stream",
+            "POST", f"/v1/text-to-speech/{quote(str(params['voice_id']), safe='')}{endpoint}",
             params={"output_format": output_format},
             json={"text": text, "model_id": model}, timeout=timeout_s)
         try:
@@ -66,7 +70,9 @@ class ElevenLabsSpeaker(Speaker):
         if response.is_error:
             await response.aclose()
             raise ProviderFailed(status_failure(response.status_code), f"HTTP status={response.status_code}")
-        body = response.aiter_bytes()
+        timed = Timed(response.aiter_bytes()) if timings else None
+        body = timed.audio() if timed is not None else response.aiter_bytes()
+        alignment = timed.alignment if timed is not None else no_alignment
         try:
             first = await anext(body)
         except StopAsyncIteration:
@@ -75,10 +81,14 @@ class ElevenLabsSpeaker(Speaker):
         except httpx2.HTTPError as e:
             await response.aclose()
             raise ProviderFailed("unavailable", type(e).__name__) from e
+        except ProviderFailed:
+            await response.aclose()
+            raise
         pcm = _FORMAT.fullmatch(output_format)
         if pcm is not None and pcm.group(1) is not None:
-            return SpeechStream("audio/wav", _rest(wav_header(int(pcm.group(1))) + first, body), response.aclose)
-        return SpeechStream("audio/mpeg", _rest(first, body), response.aclose)
+            return SpeechStream("audio/wav", _rest(wav_header(int(pcm.group(1))) + first, body), response.aclose,
+                                alignment)
+        return SpeechStream("audio/mpeg", _rest(first, body), response.aclose, alignment)
 
 
 def wav_header(rate: int) -> bytes:
