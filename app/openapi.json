@@ -20745,6 +20745,10 @@
             "type": "number",
             "title": "Remaining S"
           },
+          "handback_s": {
+            "type": "number",
+            "title": "Handback S"
+          },
           "raised_by": {
             "anyOf": [
               {
@@ -20791,13 +20795,14 @@
         "required": [
           "camera_title",
           "remaining_s",
+          "handback_s",
           "raised_by",
           "raised_at",
           "ice_servers",
           "data_channel"
         ],
         "title": "ScreenFeed",
-        "description": "The feed this screen shows: the camera's `camera_title`, the seconds it stays (`remaining_s`, after which the page\ntakes it down), and what the page's connection needs (`ice_servers`, and `data_channel`, the channel its offer\ncarries when it is not null). An empty `ice_servers` means the service gave none. `raised_by` is what raised it, the\ndetector's class or `asked` when she put it up, and `raised_at` when; both are null for a feed shown before they were kept."
+        "description": "The feed this screen shows: the camera's `camera_title`, the seconds it stays (`remaining_s`, after which the page\ntakes it down), the seconds more the kiosk's takeover stays after that before it hands the screen back (`handback_s`),\nand what the page's connection needs (`ice_servers`, and `data_channel`, the channel its offer carries when it is\nnot null). An empty `ice_servers` means the service gave none. `raised_by` is what raised it, the detector's class or\n`asked` when she put it up, and `raised_at` when; both are null for a feed shown before they were kept."
       },
       "ScreenFeedRead": {
         "properties": {
