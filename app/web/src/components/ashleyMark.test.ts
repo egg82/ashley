@@ -69,3 +69,9 @@ test('the badge reads a digit, then 9+', () => {
   assert.equal(badgeText(9), '9');
   assert.equal(badgeText(10), '9+');
 });
+
+test('the sparks orbit on transforms: an offset-path animation repaints the whole mark every frame', () => {
+  const svg = draw({ state: 'thinking' });
+  assert.doesNotMatch(svg, /offset-(path|distance)/);
+  assert.equal(svg.match(/class="am-spark"/g)?.length, 2);
+});

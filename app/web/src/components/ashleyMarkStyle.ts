@@ -1,3 +1,10 @@
+import { bezier, orbitEasing, SPARKS, turnAt } from './ashleyMarkOrbit';
+
+const IDLE_A = orbitEasing(SPARKS.a.a, SPARKS.a.b, bezier(0.6, 0, 0.4, 1));
+const LINEAR_A = orbitEasing(SPARKS.a.a, SPARKS.a.b);
+const LINEAR_B = orbitEasing(SPARKS.b.a, SPARKS.b.b);
+const rest = (s: { a: number; b: number; rest: number }) => (turnAt(s.a, s.b, s.rest) * 360).toFixed(2);
+
 // Motion for AshleyMark, keyed on the svg's data-state. Transforms pivot on the user-space origin, the mark's centre.
 export const ASHLEY_MARK_CSS = `
 .am-wire{fill:none;stroke:#B98A4E;stroke-width:.7;opacity:.55}
@@ -12,8 +19,11 @@ export const ASHLEY_MARK_CSS = `
 .am-globe{transform:rotate(-16deg)}
 .am-m1{transform:scaleX(.38)}
 .am-m2{transform:scaleX(.82)}
-.am-sa{offset-path:path('M38 0A38 11.5 0 1 1 -38 0A38 11.5 0 1 1 38 0');offset-rotate:0deg;offset-distance:18%}
-.am-sb{offset-path:path('M33 0A33 8 0 1 1 -33 0A33 8 0 1 1 33 0');offset-rotate:0deg;offset-distance:60%;opacity:0}
+.am-sa .am-sr{transform:rotate(${rest(SPARKS.a)}deg)}
+.am-sa .am-sc{transform:rotate(-${rest(SPARKS.a)}deg)}
+.am-sb .am-sr{transform:rotate(${rest(SPARKS.b)}deg)}
+.am-sb .am-sc{transform:rotate(-${rest(SPARKS.b)}deg)}
+.am-sb{opacity:0}
 .am-eye{transform-box:fill-box;transform-origin:50% 50%}
 .am-eyes{transform-box:fill-box;transform-origin:center;transition:transform .3s}
 [data-state="listening"] .am-eyes{transform:scale(1.15)}
@@ -31,7 +41,8 @@ svg[data-state="unreachable"]{filter:grayscale(1) brightness(.5)}
   .am-tilt-b{animation:am-rock-b 11s ease-in-out infinite alternate}
   .am-m1{animation:am-turn 12s ease-in-out infinite alternate}
   .am-m2{animation:am-turn 12s ease-in-out -6s infinite alternate}
-  .am-sa{animation:am-orbit 16s cubic-bezier(.6,0,.4,1) infinite}
+  .am-sa .am-sr{animation:am-orb 16s ${IDLE_A} infinite}
+  .am-sa .am-sc{animation:am-orb-c 16s ${IDLE_A} infinite}
   .am-core{animation:am-breathe 5.5s ease-in-out infinite}
   .am-eye{animation:am-blink 6.4s infinite}
 
@@ -40,7 +51,8 @@ svg[data-state="unreachable"]{filter:grayscale(1) brightness(.5)}
   [data-state="listening"] .am-tilt-b{animation:am-level-b .7s cubic-bezier(.2,.8,.2,1) forwards}
   [data-state="listening"] .am-m1,
   [data-state="listening"] .am-m2,
-  [data-state="listening"] .am-sa{animation-play-state:paused}
+  [data-state="listening"] .am-sr,
+  [data-state="listening"] .am-sc{animation-play-state:paused}
   [data-state="listening"] .am-core{animation:am-attend 2.4s ease-in-out infinite}
   [data-state="listening"] .am-ripple{animation:am-inward 2.4s ease-in infinite}
   [data-state="listening"] .am-r2{animation-delay:-1.2s}
@@ -49,8 +61,11 @@ svg[data-state="unreachable"]{filter:grayscale(1) brightness(.5)}
   [data-state="thinking"] .am-tilt-b{animation:am-spin-r 4.5s linear infinite}
   [data-state="thinking"] .am-m1{animation:am-turn 1.6s ease-in-out infinite alternate}
   [data-state="thinking"] .am-m2{animation:am-turn 1.6s ease-in-out -.8s infinite alternate}
-  [data-state="thinking"] .am-sa{animation:am-orbit 1.4s linear infinite}
-  [data-state="thinking"] .am-sb{opacity:1;animation:am-orbit 1.9s linear infinite reverse}
+  [data-state="thinking"] .am-sa .am-sr{animation:am-orb 1.4s ${LINEAR_A} infinite}
+  [data-state="thinking"] .am-sa .am-sc{animation:am-orb-c 1.4s ${LINEAR_A} infinite}
+  [data-state="thinking"] .am-sb{opacity:1}
+  [data-state="thinking"] .am-sb .am-sr{animation:am-orb 1.9s ${LINEAR_B} infinite reverse}
+  [data-state="thinking"] .am-sb .am-sc{animation:am-orb-c 1.9s ${LINEAR_B} infinite reverse}
   [data-state="thinking"] .am-core{animation:am-breathe 1.1s ease-in-out infinite}
   [data-state="thinking"] .am-eyes{animation:am-glance 3.2s ease-in-out infinite}
 
@@ -67,7 +82,8 @@ svg[data-state="unreachable"]{filter:grayscale(1) brightness(.5)}
 @keyframes am-spin{from{transform:rotate(-16deg)}to{transform:rotate(344deg)}}
 @keyframes am-spin-r{from{transform:rotate(52deg)}to{transform:rotate(-308deg)}}
 @keyframes am-turn{from{transform:scaleX(1)}to{transform:scaleX(-1)}}
-@keyframes am-orbit{from{offset-distance:0%}to{offset-distance:100%}}
+@keyframes am-orb{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes am-orb-c{from{transform:rotate(0deg)}to{transform:rotate(-360deg)}}
 @keyframes am-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 @keyframes am-attend{0%,100%{transform:scale(1.05)}50%{transform:scale(.95)}}
 @keyframes am-inward{0%{transform:scale(2.4);opacity:0}40%{opacity:.6}100%{transform:scale(1);opacity:0}}
