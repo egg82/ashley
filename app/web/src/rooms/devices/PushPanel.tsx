@@ -86,7 +86,7 @@ function PushControl() {
 export function Notifications() {
   return (
     <div class="panel">
-      <div class="ph"><h3 id="dv-push-h">Notifications on this device</h3></div>
+      <div class="ph"><span class="label" id="dv-push-h">Notifications on this device</span></div>
       <div class="dc-body">
         <PushControl />
         <PushNote />
