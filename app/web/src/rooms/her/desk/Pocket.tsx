@@ -38,7 +38,7 @@ export function Pocket({ open, thread, composer }: { open: number | null; thread
         </div>
         <Composer {...composer} voice={false} />
         <Attach disabled={composer.disabled} onFiles={(files) => void drops.files(files)} />
-        <div class="pocket-find">{drawPart('find', PERSON_SOURCES)}</div>
+        <div class="pocket-find" id="pocket-find">{drawPart('find', PERSON_SOURCES)}</div>
         <div class="pocket-thread">{thread}</div>
         <section class="pocket-board" aria-label="Board">
           <Board open={open} only={full ? undefined : SHORT} extra={extra} />
@@ -46,7 +46,7 @@ export function Pocket({ open, thread, composer }: { open: number | null; thread
             {full ? 'Short list' : 'Full board'}
           </button>
         </section>
-        <section class="house pocket-house" aria-label="House">{drawPart('controls', PERSON_SOURCES)}</section>
+        <section class="house pocket-house" id="pocket-house" aria-label="House">{drawPart('controls', PERSON_SOURCES)}</section>
       </div>
     </div>
   );
