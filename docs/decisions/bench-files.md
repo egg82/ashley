@@ -255,6 +255,23 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     by the same component on one canvas, which the look page's `ready` waits for: it is set after every model on the
     page has drawn its frame, or failed. Headless Chromium draws WebGL with SwiftShader, with no GPU and no new launch
     flag. Rejected: a continuous render loop, which a still photograph and an idle page do not need.
+- **A circuit is her work too, written in code and checked by KiCad**: kind `circuit` (format `code`, language
+  `circuit`), SKiDL source that ends with `ashley_circuit.finish` in the circuit image (`deploy/circuit/`: KiCad's
+  command-line image, SKiDL, ngspice). `finish` writes the netlist, the KiCad schematic and project, the SVG and
+  `out/report.json`: KiCad's ERC counted per rule and severity, a comparison of the drawn schematic's netlist with the
+  script's, the BOM from KiCad, and each SPICE value asked for as a number. `ashley.workshop.circuit_report` reads it
+  and computes `done`: no ERC error, no net one side has that the other lacks, every SPICE value back; `not_done`
+  names what failed and warnings never stop it. Her `bench_run` carries it as `circuit` and the wire as
+  `RunOutput.circuit`; a run in another language that leaves the same file gets none, so a Python script cannot claim
+  a clean circuit. Her method is the `electronics` seed skill, which says what needs a person (layout past simple
+  two-layer boards, RF, high-speed, power stages) and that the person tests a board from her test plan.
+  - **Every net is drawn as labels on its pins.** SKiDL's router drew a wire through a divider that shorted its input
+    to its output and left an ESP32 module's stacked ground pins on no net; a label joins pins by name alone. The
+    netlist comparison stays, so a drawing that disagrees is counted, never trusted.
+  - **`lib_symbol_mismatch` is off in the project**: SKiDL writes its own copy of each symbol, so the rule fired on every
+    part of every schematic. The readout lists it under `ignored`.
+  - Not built yet: carrying the SVG and the KiCad files back as artifacts, the SVG as an image piece, the BOM as a
+    facts table and the files as file pieces, and the piece card that shows the verdict.
 - **Measurements are structured data, each with its source** (kind `facts`, format `facts`,
   `ashley.workshop.facts`). The body is JSON: `{"items": [{"name", "value", "unit", "source", "tolerance",
   "ref", "given"}]}`. `name` is an identifier unique within the piece. `value` is finite. `unit` is `mm`, `deg`,

@@ -54,6 +54,10 @@ recorded in Postgres before and after (`ashley.runs`, "Code runs" in `systems.md
   token, read-only root, gVisor, deleted however it ends. A profile without an image is not offered, so with `CAD_IMAGE`
   unset the Sandbox runs Python only and a `build123d` Run is refused as a language it does not run; it never falls back
   to the Python image. Loose `run_code` stays Python (`tools.run_code.LOOSE`); `code_runs.language` allows both.
+  `circuit` is the same shape (60 s, 1 CPU, 1 Gi, a log of 1 MiB) in the circuit image (`deploy/circuit/`), given as
+  `CIRCUIT_IMAGE`; it carries no binary artifacts yet. Its memory was measured: KiCad's rules check over a schematic
+  whose project names only the libraries it uses stays near 300 MiB, where the stock table of every library takes it
+  past 1 GiB.
   Rejected: a pod kind of its own, as media has, since the job is a script with no network.
 - **The pod is always deleted**, however the run ends; one left by an app pod that stopped mid-run is deleted by a
   later run once older than twice the longest deadline of any language.
