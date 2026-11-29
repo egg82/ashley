@@ -45,7 +45,8 @@ _TOKEN = {"name": "token", "in": "path", "required": True, "schema": {"type": "s
 async def get_voice_clip(request: Request, timings: bool = False) -> StreamingResponse | JSONResponse:
     """200 the audio, or with `timings` its NDJSON; 404 `not_found` for a token that names no clip or an expired one;
     503 `unavailable` when the clip could not be read or no speech route started; 422 FastAPI's validation error for a
-    `timings` that is not a boolean."""
+    `timings` that is not a boolean. With `timings`, spans index the clip's `line` (`GET /api/voice/clips/{token}/line`),
+    the text a screen holds; a clip with no line, or whose line no longer respells to what was stored, has none."""
     asked = time.perf_counter()
     try:
         found = await playback.speech_for(request.path_params["token"], timings)
@@ -53,8 +54,8 @@ async def get_voice_clip(request: Request, timings: bool = False) -> StreamingRe
         return _error(503, "unavailable", "try again shortly")
     if found is None:
         return _error(404, "not_found", "no such clip")
-    clip, speech = found
-    return played(speech, (), timings, asked, "voice.clip", {"clip": clip.id, "device": clip.device_id},
+    clip, voiced = found
+    return played(voiced, timings, asked, "voice.clip", {"clip": clip.id, "device": clip.device_id},
                   clip.since_wake_ms)
 
 
