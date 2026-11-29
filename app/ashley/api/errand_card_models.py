@@ -1,0 +1,68 @@
+"""The wire models of `GET /api/work/errands/{kind}/{id}`, the errand card."""
+
+from typing import Literal
+
+from pydantic import AwareDatetime, BaseModel
+
+from .receipt_models import BroughtUp
+from .work_models import ActionUndone
+
+
+class ErrandStep(BaseModel):
+    """One change a check made, from `outside_actions` (what `GET /api/outside-actions` lists as `id`): `summary` is
+    code's own line for it, `at` when. `can_undo` is whether Undo is offered (`POST /api/work/actions/{id}/undo`): it has an
+    inverse and it was not taken. `undone` is that it was taken and how it stands."""
+
+    id: int
+    summary: str
+    at: AwareDatetime
+    can_undo: bool
+    undone: ActionUndone | None = None
+
+
+class ErrandCheck(BaseModel):
+    """One check of an open-ended errand: `id` its wake, `at` when it was due. `notes` is what she noted for the next
+    check at the end of this one (stored on the next check's row), null on the latest check and when she noted none.
+    `quiet` is that she judged it not worth saying; `told` that its words reached the person. `steps` are the changes it
+    made, oldest first, and `shown` what her answer to it cited (drawn as cards, as beside any of her lines)."""
+
+    id: int
+    at: AwareDatetime
+    notes: str | None = None
+    quiet: bool = False
+    told: bool = False
+    steps: list[ErrandStep]
+    shown: list[BroughtUp]
+
+
+class ErrandForYou(BaseModel):
+    """A proposal made in one of the errand's check turns that waits for the person's yes: `id` is the one
+    `POST /api/chat/agree` takes, `summary` code's line for what agreeing would do, `conversation_id` where to answer it
+    when `can_tap` is false."""
+
+    id: int
+    summary: str
+    conversation_id: int
+    can_tap: bool
+
+
+class ErrandCard(BaseModel):
+    """One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried
+    out over checks, `id` its `WorkItem.errand_id`). `words` is the person's own words that asked for it, null when that turn
+    was not kept for it or they may not hear it. `understood` is her own wording of the ask, null for a one-shot errand;
+    `until_local` is when an open-ended one ends as the household's wall clock (`YYYY-MM-DDTHH:MM`), null for any
+    other. `checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been
+    pruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is
+    when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `checks[].told`).
+    `state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one."""
+
+    kind: Literal["errand", "open_errand"]
+    id: int
+    words: str | None = None
+    understood: str | None = None
+    until_local: str | None = None
+    state: Literal["due", "running", "done", "given_up"] | None = None
+    checks: list[ErrandCheck]
+    earlier_pruned: bool
+    for_you: list[ErrandForYou]
+    told_at: AwareDatetime | None = None
