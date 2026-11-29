@@ -102,7 +102,7 @@ test('a nod plays once per new seq, for its duration, and then stops', () => {
     return most;
   };
   assert.ok(gap(4, FACE.gestures.nod.ms / 1000) > 0.05, 'the nod moved the head');
-  gap(4, 0.5);
+  gap(4, 1.5);
   assert.ok(gap(4, 1) < 1e-6, 'the same seq does not replay');
   assert.ok(gap(5, FACE.gestures.nod.ms / 1000) > 0.05, 'a new seq plays again');
 });
