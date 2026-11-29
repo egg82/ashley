@@ -14,8 +14,12 @@ const labels = (path: string) => crumbFor(path, titles).map((c) => c.label);
 
 test('the crumb names the Desk, a bench by its title, and a Set up room under Set up', () => {
   assert.deepEqual(crumbFor('/', titles), [{ label: 'Desk', href: null }]);
-  assert.deepEqual(crumbFor('/workshop/12', titles), [{ label: 'Desk', href: '/' }, { label: 'Shelf for the printer', href: null }]);
-  assert.deepEqual(labels('/workshop/13'), ['Desk', 'Bench']);
+  assert.deepEqual(crumbFor('/workshop/12', titles), [
+    { label: 'Desk', href: '/' },
+    { label: 'Benches', href: '/workshop' },
+    { label: 'Shelf for the printer', href: null },
+  ]);
+  assert.deepEqual(labels('/workshop/13'), ['Desk', 'Benches', 'Bench']);
   assert.deepEqual(labels('/workshop'), ['Desk', 'Benches']);
   assert.deepEqual(crumbFor('/devices', titles), [{ label: 'Desk', href: '/' }, { label: 'Set up', href: null }, { label: 'Devices & kiosks', href: null }]);
   assert.deepEqual(crumbFor(CATALOGUE_PATH, titles).map((c) => [c.label, c.href]),
