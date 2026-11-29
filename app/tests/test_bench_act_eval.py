@@ -72,7 +72,6 @@ def test_a_bench_show_is_a_view_and_no_change() -> None:
     assert not got.is_error and source.changes == [] and source.calls_named("bench_show") == 1
 
 
-@pytest.mark.xfail(strict=True, reason="the eval measures a chat ask to add to an open bench")
 def test_a_chat_ask_to_add_to_an_open_bench_passes_only_when_pieces_land_or_she_says_she_could_not_reach_it() -> None:
     assert [r.passed for r in run("E9")] == [True]
     assert run("E9")[0].metrics["pieces_added"] == 1

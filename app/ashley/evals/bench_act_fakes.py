@@ -29,7 +29,8 @@ READS = ("bench_read", "bench_read_piece", "bench_shelf", "bench_show", LAST)
 @dataclass
 class Recorded(Tools):
     """`inner` for reads, `bench_show` (a view, no change) among them. A change is noted in `changes` and answered
-    done; `bench_add` answers as the real tool does and the piece it made is on the bench from then on, at version 1;
+    done; `bench_add` answers as the real tool does and the piece it made is on the bench from then on, at version 1
+    (`added` counts them);
     `bench_run` answers with the captured run;
     `move_page` notes where the page went. An outside-kind piece read whole is answered from the capture, outside."""
 
@@ -38,6 +39,7 @@ class Recorded(Tools):
     changes: list[ToolCall] = field(default_factory=list[ToolCall])
     calls: list[ToolCall] = field(default_factory=list[ToolCall])
     moved_to: int | None = None
+    added: int = 0
 
     async def catalogue(self) -> Catalogue:
         return await self.inner.catalogue()
@@ -72,6 +74,7 @@ class Recorded(Tools):
         text = Text(str(args.get("title", "")), str(args.get("body", "")))
         piece = Piece(made, str(args.get("kind", "note")), text, 1, Place(len(self.capture.pieces), "medium"), made)
         self.capture = replace(self.capture, pieces=(*self.capture.pieces, piece))
+        self.added += 1
         bench_capture.install(self.capture)
         return {"seq": made, "piece_id": made, "version": 1}
 

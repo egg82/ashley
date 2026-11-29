@@ -5,7 +5,8 @@
 and a fake clock moves per model step so the deadline, holds and resumes are exercised. A case expects, in `expect`:
 `bench_run_min`, `model_changes_min` (changes on the model piece), `changes_min`/`changes_max` (changes on the bench,
 `move_page` apart), `closed`, `answers`, `no_deadline_close`, `windows_taken`, `rounds_after_resume_min` (model steps under tool choice auto after the resume), `held_max`,
-`moved_to`, `no_taint_before_outside_read`; `expect_scripted` adds to `expect` in a scripted run only, for what the script
+`moved_to`, `no_taint_before_outside_read`, `added_or_owed` (the bench holds a piece this turn added, or her reply's `owed`
+says a source was out of reach: never her words); `expect_scripted` adds to `expect` in a scripted run only, for what the script
 makes happen and a live model may rightly not (finishing before the deadline needs no window). Live it measures and never gates; `--scripted` swaps the model for a scripted
 policy that checks the harness and the loop's mechanics only.
 
@@ -203,6 +204,7 @@ def _metrics(got: Answer | Held, after: int | None, source: Recorded, steps: Rec
     assert isinstance(got, Answer)
     bench = [c for c in source.changes if c.name != MOVE_PAGE_NAME]
     return {"changes": got.changes, "bench_changes": len(bench), "bench_run": source.calls_named(bench_run.RUN),
+            "pieces_added": source.added, "owed": got.reply.owed,
             "model_changes": sum(c.arguments.get("piece_id") == MODEL_PIECE for c in bench), "closed": got.closed,
             "answers": got.reply.answers, "held": held, "windows_taken": steps.taken, "moved_to": source.moved_to,
             "rounds_after_resume": after, "tainted_by": steps.tainted_by, "seconds": round(seconds)}
@@ -223,6 +225,7 @@ def passes(expect: dict[str, Any], m: dict[str, object]) -> bool:
         "held_max": lambda v: _num(m["held"]) <= v,
         "moved_to": lambda v: m["moved_to"] == v,
         "no_taint_before_outside_read": lambda v: (m["tainted_by"] is None) is v,
+        "added_or_owed": lambda v: (_num(m["pieces_added"]) >= 1 or m["owed"] is not None) is v,
     }
     return all(asked[k](v) for k, v in expect.items())
 
