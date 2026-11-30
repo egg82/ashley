@@ -9,7 +9,7 @@ from dataclasses import replace
 import pytest
 from ashley import services
 from ashley.channels.model import Inbound
-from ashley.channels.turn_tools import for_turn
+from ashley.channels.turn_tools import for_turn, sources
 from ashley.inference.model import ToolCall, ToolResult, ToolSpec
 from ashley.live.live import Live
 from ashley.tools.arrival import Arrival
@@ -82,6 +82,13 @@ def test_a_voice_turn_at_the_speakers_bench_has_its_tools_worked_as_them_and_a_w
     assert {"bench_add", "bench_read", "leave_bench", "focus_bench"} <= set(names)
     assert not call(AT_BENCH, "bench_read").is_error
     assert shop.reads and set(shop.reads) == {(Owner(10, 1), 4)}
+
+
+@pytest.mark.xfail(strict=True, reason="a voice turn at a bench still edits the household's skills")
+def test_a_voice_turn_at_a_bench_cannot_edit_the_households_skills_while_its_talk_can(shop: Benches,
+                                                                                    focus: FakeFocus) -> None:
+    assert "bench" in sources(AT_BENCH) and "skills" not in sources(AT_BENCH)
+    assert "skills" in sources(replace(WEB, thread="bench:4", bench_id=4, opens_benches=False))
 
 
 @pytest.mark.parametrize("inbound", [VOICE, replace(VOICE, moved_to=4), WEB, replace(WEB, heard_as=1)])
