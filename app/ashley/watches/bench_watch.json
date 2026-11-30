@@ -1,0 +1,7 @@
+{
+  "grid": 10,
+  "cell_delta": 24,
+  "cells_changed": 3,
+  "min_every_s": 60,
+  "max_every_s": 900
+}

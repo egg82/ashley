@@ -4,7 +4,6 @@ ends it without a wake when the bench closes."""
 
 import asyncio
 
-import pytest
 from ashley.db.pool import PoolDatabase
 from ashley.inference.model import ToolCall
 from ashley.watches import job
@@ -12,8 +11,6 @@ from ashley.watches.postgres import PostgresWatches
 from bench_watch_support import BENCH, CAM, QUARTER, FakeBenches, FakeCameras, picture, wired
 from contract.conversations_support import db_url as db_url, household, migrated_template as migrated_template
 from contract.conversations_support import person, scalar
-
-pytestmark = pytest.mark.xfail(strict=True, reason="the bench watch is not built yet")
 
 
 def due_now(url: str) -> None:
@@ -46,7 +43,7 @@ def test_a_bench_watch_is_a_row_any_pod_checks_waking_her_on_a_change_and_ending
             cameras.stills[CAM] = picture(QUARTER)
             due_now(db_url)
             assert (await job.tick())["woke"] == 1
-            scalar(db_url, "UPDATE wakes SET settled_at = now() WHERE kind = 'watch' RETURNING 1")
+            scalar(db_url, "UPDATE wakes SET settled_at = now(), outcome = 'turn' WHERE kind = 'watch' RETURNING 1")
             benches.open_ids.clear()
             due_now(db_url)
             assert (await job.tick())["ended"] == 1

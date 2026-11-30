@@ -16,8 +16,6 @@ from ashley.watches.judge import judge
 from ashley.watches.model import Baseline, Quiet, Read, ReadFailed, Watch, Woke
 from bench_watch_support import BENCH, CAM, NOW, QUARTER, FakeBenches, FakeCameras, bench_watch, picture, wired
 
-pytestmark = pytest.mark.xfail(strict=True, reason="the bench watch is not built yet")
-
 
 def read(still: bytes, watch: Watch, at_s: float, open_ids: frozenset[int] = frozenset({BENCH})) -> Read:
     """What the kind reads for `watch` with the camera showing `still`, `at_s` after `NOW`."""
@@ -110,7 +108,7 @@ def test_a_camera_switched_off_a_source_gone_or_a_picture_that_is_not_one_fails_
         assert asyncio.run(kind.read([watch])) == {1: ReadFailed("not_connected")}
     with wired(FakeCameras({CAM: b"not a picture"}, {CAM: "Bench cam"}), FakeBenches({BENCH})):
         assert asyncio.run(kind.read([watch])) == {1: ReadFailed("bad_result")}
-    assert asyncio.run(kind.read([replace(watch, target="webcam.3_0")])) == {1: ReadFailed("bad_result")}
+        assert asyncio.run(kind.read([replace(watch, target="webcam.3_0")])) == {1: ReadFailed("bad_result")}
 
 
 def test_the_kind_reads_outside_is_armed_only_by_her_bench_tool_and_its_turn_begins_looking() -> None:
