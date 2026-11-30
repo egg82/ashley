@@ -14,6 +14,7 @@ export type FactKind = MemoryFact['kind'];
 export type Visibility = MemoryFact['visibility'];
 export type WorkItem = components['schemas']['WorkItem'];
 export type ActionUndone = components['schemas']['ActionUndone'];
+export type ErrandAssumed = components['schemas']['ErrandAssumed'];
 export type ErrandCard = components['schemas']['ErrandCard'];
 export type ErrandCheck = components['schemas']['ErrandCheck'];
 export type ErrandForYou = components['schemas']['ErrandForYou'];

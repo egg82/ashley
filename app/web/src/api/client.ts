@@ -104,6 +104,13 @@ export async function getErrandCard(kind: 'errand' | 'open_errand', id: number):
   return answer(await fetch(`/api/work/errands/${kind}/${id}`), 200, 'GET /api/work/errands/{kind}/{id}');
 }
 
+/** The errand's person says what she assumed on open-ended errand `id` is right; answers the card as it now reads. 404 when
+ * it is not theirs, 409 when she assumed nothing on it. */
+export async function confirmAssumed(id: number): Promise<Ok<'/api/work/errands/{kind}/{errand_id}'>> {
+  return answer(await fetch(`/api/work/errands/open_errand/${id}/confirm`, { method: 'POST' }), 200,
+    'POST /api/work/errands/open_errand/{id}/confirm');
+}
+
 /** Cancels reminder `id`; a repeating one fires no more. 404 when it is not theirs or already fired. */
 export async function cancelReminder(id: number): Promise<Cancelled> {
   return answer(await fetch(`/api/reminders/${id}`, { method: 'DELETE' }), 200, 'DELETE /api/reminders/{id}');

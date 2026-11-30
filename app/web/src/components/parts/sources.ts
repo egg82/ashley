@@ -117,4 +117,6 @@ export interface ErrandSource {
   agree(proposal: number): Promise<ActDone>;
   /** Ends the errand at its live check `check`, with no confirm: it can be asked again. */
   cancel(check: number): Promise<ActDone>;
+  /** Says what she assumed on the open-ended errand whose first check is `errand` is right. */
+  confirm(errand: number): Promise<ActDone>;
 }
