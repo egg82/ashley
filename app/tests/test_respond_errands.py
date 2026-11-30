@@ -17,6 +17,7 @@ from ashley.errands.errands import Errands, ErrandsUnavailable, NullErrands
 from ashley.errands.model import Done
 from ashley.inference.model import ToolSpec
 from ashley.inference.reply import Reply
+from ashley.receipts import Shown
 from ashley.tools.tools import Catalogue, Tools
 from later_support import Logged, until
 from respond_support import ALANA, Fakes, FakeTools, calls, inbound, wired as wired
@@ -205,3 +206,23 @@ def test_an_evaluation_turn_owes_no_errand_and_tells_none_done(wired: Fakes, err
     errands.waiting = (DONE,)
     run(wired, OWING, known(eval=True))
     assert errands.owed == [] and errands.asked == [] and errands.told_ids == []
+
+
+def hers(wired: Fakes) -> tuple[Shown, ...]:
+    [answer] = [t for t in wired.conversations.added if t.author == "ashley"]
+    return answer.shown
+
+
+@pytest.mark.xfail(strict=True, reason="an owed turn brings up no errand yet (#141 step 6)")
+def test_her_answer_that_owes_an_errand_brings_that_errand_up(wired: Fakes, errands: FakeErrands) -> None:
+    run(wired, OWING)
+    assert hers(wired) == (Shown("errand", "errand:1"),)  # type: ignore[arg-type]
+
+
+def test_an_answer_that_owes_nothing_or_whose_errand_was_not_stored_brings_none_up(wired: Fakes, tools: OutTools) -> None:
+    services.register(Errands, NullErrands())
+    try:
+        run(wired, OWING)
+    finally:
+        services.unregister(Errands)
+    assert hers(wired) == ()
