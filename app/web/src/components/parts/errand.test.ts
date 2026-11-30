@@ -200,7 +200,7 @@ const choiceButtons = (tree: unknown) => find(tree, (n) => n.type === parts.Choi
 
 test("a check's question waits for the person with her line and a button per answer, and a tap answers her in their words", () => {
   const calls: string[] = [];
-  const tree = view({ ...CARD, question: { text: 'Tue 4:30 or Thu 9:00?', choices: ['Tue 4:30', 'Thu 9:00'] } }, stub(calls));
+  const tree = view({ ...CARD, question: { text: 'Tue 4:30 or Thu 9:00?', answer_choices: ['Tue 4:30', 'Thu 9:00'] } }, stub(calls));
   assert.match(textOf(tree), /FOR YOU.*Tue 4:30 or Thu 9:00\?/);
   const [choices] = choiceButtons(tree);
   assert.deepEqual(choices?.props?.labels, ['Tue 4:30', 'Thu 9:00']);

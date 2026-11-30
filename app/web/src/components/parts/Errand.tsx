@@ -1,11 +1,12 @@
 // An errand's card: the person's words as they said them, what she understood and until when, each check with what it
 // did (every step with the actions record's own Undo, quiet checks folded to a count), what waits on the person, and
-// where it stands. Only the person it is for can read it. `ErrandCardView` holds no hooks; `Errand` keeps it read.
+// where it stands, with a check's question answered by a tap. Only the person it is for can read it. `ErrandCardView` holds no hooks; `Errand` keeps it read.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import type { BroughtUp, ErrandCard, ErrandCheck, ErrandForYou, ErrandStep } from '../../api/types';
+import type { BroughtUp, ErrandCard, ErrandCheck, ErrandForYou, ErrandQuestion, ErrandStep } from '../../api/types';
 import { moment } from '../../rooms/memory/facts';
 import { UNDONE } from '../../rooms/her/board/offers';
+import { Choices } from '../../rooms/her/Choices';
 import { checkRows, footOf, wallClock, type CheckRow } from './errandView';
 import type { ActDone, ErrandSource } from './sources';
 
@@ -100,6 +101,13 @@ function forYou(held: ErrandForYou, source: ErrandSource) {
   </>);
 }
 
+function asked(question: ErrandQuestion, source: ErrandSource) {
+  return step('ask', 'you', 'FOR YOU', <>
+    <span class="e-t">{question.text}</span>
+    <Choices labels={question.answer_choices} answer={(words) => source.ask(words)} />
+  </>);
+}
+
 export function ErrandCardView({ card, source, now = new Date(), brought }: { card: ErrandCard; source: ErrandSource; now?: Date; brought: Brought }) {
   const live = card.kind === 'open_errand' ? source.live(`open_errand:${card.id}`) : null;
   const foot = footOf(card, now);
@@ -120,6 +128,7 @@ export function ErrandCardView({ card, source, now = new Date(), brought }: { ca
       <ul class="e-steps">
         {checkRows(card, now).map((r, i) => row(r, i, source, now, brought))}
         {stepsDone(card.errand_steps, source)}
+        {card.question && asked(card.question, source)}
         {card.for_you.map((held) => forYou(held, source))}
       </ul>
       {foot && <p class="meta e-foot">{foot}</p>}

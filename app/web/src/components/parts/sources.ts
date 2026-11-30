@@ -119,4 +119,6 @@ export interface ErrandSource {
   cancel(check: number): Promise<ActDone>;
   /** Says what she assumed on the open-ended errand whose first check is `errand` is right. */
   confirm(errand: number): Promise<ActDone>;
+  /** Answers her in `words`, as an ordinary turn on the person's own thread: a check's question, tapped. */
+  ask(words: string): void;
 }

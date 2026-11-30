@@ -1,6 +1,6 @@
 // The errand card's source on a signed-in person's screens: the card is read by its ref, and read again whenever the
 // board's list is (`session/work.ts`), since an errand's checks publish no event of their own. Its actions go through the
-// board's own routes and words, and read the list again once they land.
+// board's own routes and words, and read the list again once they land. Where a tapped answer goes is the shell's (`ask`).
 import type { ActDone, ErrandSource } from '../components/parts/sources';
 import { refOf } from '../components/parts/errandView';
 import { agreeTo } from '../api/agree';
@@ -24,7 +24,7 @@ async function acted(act: () => Promise<string | null>, why: (status?: number, c
   }
 }
 
-export const errandSource: ErrandSource = {
+export const errandSource: Omit<ErrandSource, 'ask'> = {
   async read(ref) {
     const named = refOf(ref);
     if (!named) return null;

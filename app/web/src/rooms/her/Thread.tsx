@@ -1,7 +1,8 @@
 // The conversation's lines, oldest first: the person's on the right in blue, hers on the left in brass, each with
 // who and when. A line of theirs she gave no reply to says why; while she works on one, a line of hers says so. A
 // stored line can be kept with its "Remember" action, which says what came of it beside it. What her tools
-// brought up hangs under her words as cards, folded to chips once a later line exists.
+// brought up hangs under her words as cards, folded to chips once a later line exists. Her latest line's choices are
+// buttons that answer for the person, where the shell can send.
 import { moment } from '../memory/facts';
 import type { Line, Missed } from './chat';
 import { HouseholdLine } from './HouseholdLine';
@@ -14,6 +15,8 @@ import { AgreeButton } from './AgreeButton';
 import { Agreed, Changed, Held } from './Receipts';
 import { Facts } from './Facts';
 import { Brought } from './Brought';
+import { Choices } from './Choices';
+import { choicesOn } from './choicesView';
 import { canKeep, keep } from './remember';
 import { VoiceMark } from '../../speech/VoiceMark';
 
@@ -39,7 +42,9 @@ function ContinuedOn({ bench, title, turn }: { bench: number; title: string; tur
   );
 }
 
-function Said({ line, name, conversation, later }: { line: Line; name: string; conversation: number | null; later: boolean }) {
+function Said({ line, name, conversation, later, offered, answer }: {
+  line: Line; name: string; conversation: number | null; later: boolean; offered: readonly string[]; answer?: (words: string) => void;
+}) {
   const hers = line.author === 'ashley';
   const turn = line.turn;
   const keepable = conversation !== null && turn !== undefined;
@@ -62,6 +67,7 @@ function Said({ line, name, conversation, later }: { line: Line; name: string; c
         {hers && line.receipts && <Held receipts={line.receipts} agree={line.agree} />}
         {hers && line.receipts && <Facts receipts={line.receipts} />}
         {hers && line.broughtUp && <Brought items={line.broughtUp} folded={later} />}
+        {answer && offered.length > 0 && <Choices labels={offered} answer={answer} />}
         {hers && !line.receipts && line.agree !== undefined && <AgreeButton proposal={line.agree} />}
         {!hers && line.agreed && <Agreed agreed={line.agreed} />}
         {line.attachment && <Paste attachment={line.attachment} />}
@@ -87,16 +93,18 @@ function Thinking() {
   );
 }
 
-/** `conversation` is the open conversation the lines are of, which a stored line is remembered from; null when none. */
-export function Thread({ lines, name, thinking, conversation }: {
-  lines: readonly Line[]; name: string; thinking: boolean; conversation: number | null;
+/** `conversation` is the open conversation the lines are of, which a stored line is remembered from; null when none.
+ * `answer` sends a tapped choice as the person's message on this thread; without it no choices are drawn. */
+export function Thread({ lines, name, thinking, conversation, answer }: {
+  lines: readonly Line[]; name: string; thinking: boolean; conversation: number | null; answer?: (words: string) => void;
 }) {
   if (!lines.length && !thinking) return null;
   return (
     <>
       {lines.map((l, i) => l.author === 'household'
         ? <HouseholdLine key={l.key} id={l.turn} text={l.text} at={l.at} />
-        : <Said key={l.key} line={l} name={name} conversation={conversation} later={i < lines.length - 1} />)}
+        : <Said key={l.key} line={l} name={name} conversation={conversation} later={i < lines.length - 1}
+            offered={choicesOn(l, i < lines.length - 1, thinking)} answer={answer} />)}
       {thinking && <Thinking />}
     </>
   );

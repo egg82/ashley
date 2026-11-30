@@ -8,7 +8,7 @@ import { Thread } from '../../her/Thread';
 import { useEarlier } from '../../her/useEarlier';
 import { focusAsk } from '../canvas/state';
 import { ribbonOf, type Dot } from '../model/ribbon';
-import { benchEarlier, retryTalk, talkConversation, talkLines, talkStartedAt, talkState, talkThinking } from '../model/talk';
+import { benchEarlier, retryTalk, sendTalk, talkConversation, talkLines, talkStartedAt, talkState, talkThinking } from '../model/talk';
 
 function InOrder({ closed, at }: { closed: boolean; at: number | null }) {
   const box = useRef<HTMLDivElement>(null);
@@ -35,7 +35,8 @@ function InOrder({ closed, at }: { closed: boolean; at: number | null }) {
       )}
       {state === 'ready' && <Earlier open={open} more={more} stream={benchEarlier} />}
       {state === 'ready' && before > 0 && began && shown.length > 0 && <Divider at={began} channel="web" place={null} />}
-      {state === 'ready' && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open} />}
+      {state === 'ready' && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open}
+        answer={closed ? undefined : (words) => void sendTalk(words)} />}
       {state === 'ready' && reading !== 'loading' && before === 0 && !shown.length && !thinking && (
         <p class="chat-quiet meta">{closed ? 'Nothing was said here.' : 'Nothing said yet.'}</p>
       )}
