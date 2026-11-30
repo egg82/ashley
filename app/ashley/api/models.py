@@ -313,7 +313,9 @@ class ChatConversationTurn(ChatTurn):
     talk, the sorted ids of the pieces her commands touched in answering the person's message, on her turn that is the
     final answer to it (as `runs` are); empty on every other turn and on every other conversation. `brought_up` is
     what her tools brought up on her turn, each once, in the order brought up (code sets it from what a tool read or
-    put up, never from her words); empty on every other turn."""
+    put up, never from her words); empty on every other turn. `answer_choices` are the answers her turn offered to its own
+    question, in her order, which a page draws as buttons while it is the conversation's latest turn, a tap sending the
+    label as the person's message; empty on every other turn."""
 
     runs: list[ChatRun]
     looks: list[ChatLook]
@@ -324,6 +326,7 @@ class ChatConversationTurn(ChatTurn):
     agreed: WireAgreed | None = None
     piece_ids: list[int] = []
     brought_up: list[BroughtUp] = []
+    answer_choices: list[str] = []
 
 
 class ChatConversation(BaseModel):

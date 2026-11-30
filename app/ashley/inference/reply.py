@@ -55,6 +55,9 @@ class Reply(BaseModel):
                                         "It ends where the answer ends; an offer of more goes in `offer`.")
     text: Cleaned = Field(description="What she writes in a chat: may use short Markdown and links. It ends where the "
                                       "answer ends; an offer of more goes in `offer`.")
+    choices: tuple[Cleaned, ...] = Field(
+        default=(), description="When your reply asks a question with a few clear answers, each answer in a few words, "
+                                "for the person to tap; still ask it in words. Otherwise empty.")
     to_phone: bool = Field(
         default=False, description="True to send `text` to the speaker's phone, only when `# Now` says you can: for "
                                    "what doesn't work aloud, such as a link, a list or something long to keep, "

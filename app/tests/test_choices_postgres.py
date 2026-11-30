@@ -10,14 +10,12 @@ from contract.conversations_support import person, run, scalar, service
 
 CHOICES = ("Tue 4:30", "Thu 9:00")
 NOT_HERS: tuple[Author, ...] = ("person", "household")
-XFAIL = pytest.mark.xfail(strict=True, reason="turns.choices is not built yet (#403)")
 
 
 def offering(author: Author, text: str, **kw: Any) -> NewTurn:
-    return NewTurn(author, text, **{**kw, "choices": CHOICES})
+    return NewTurn(author, text, **kw, choices=CHOICES)
 
 
-@XFAIL
 def test_her_turn_reads_back_with_the_choices_it_offered_in_order(db_url: str) -> None:
     home = household(db_url)
     who = person(db_url, home)
@@ -30,13 +28,12 @@ def test_her_turn_reads_back_with_the_choices_it_offered_in_order(db_url: str) -
             plain = await conversations.add_turn(started.id, NewTurn("ashley", "Booked.", answers=said.id))
             found = await conversations.get(started.id)
             assert found is not None
-            read = {t.id: getattr(t, "choices") for t in found.turns}
+            read = {t.id: t.choices for t in found.turns}
             assert read == {said.id: (), kept.id: CHOICES, plain.id: ()}
 
     run(scenario())
 
 
-@XFAIL
 def test_a_turn_that_is_not_hers_cannot_offer_choices(db_url: str) -> None:
     home = household(db_url)
     who = person(db_url, home)
@@ -52,7 +49,6 @@ def test_a_turn_that_is_not_hers_cannot_offer_choices(db_url: str) -> None:
     assert scalar(db_url, "SELECT count(*) FROM turns") == 0
 
 
-@XFAIL
 def test_the_database_itself_refuses_choices_on_a_turn_that_is_not_hers(db_url: str) -> None:
     home = household(db_url)
     who = person(db_url, home)

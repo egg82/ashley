@@ -49,11 +49,11 @@ def says(reply: Reply, inbound: Inbound) -> Says:
 
 
 def as_said(reply: Reply, inbound: Inbound) -> Reply:
-    """`reply` as her turn records it: unchanged when it goes out, else `QUIET` in every field a medium delivers and
-    nothing sent to a phone."""
+    """`reply` as her turn records it: unchanged when it goes out, else `QUIET` in every field a medium delivers,
+    nothing sent to a phone and no choices offered."""
     if speaks(reply, inbound):
         return reply
-    return reply.model_copy(update={"spoken": QUIET, "text": QUIET, "to_phone": False})
+    return reply.model_copy(update={"spoken": QUIET, "text": QUIET, "to_phone": False, "choices": ()})
 
 
 async def decided(reply: Reply, inbound: Inbound, conversation_id: int) -> bool:

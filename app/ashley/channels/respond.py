@@ -14,7 +14,7 @@ reply relied on (`used_facts`), the ids offered from each tier in the order offe
 `recalled_facts`; empty when none, `unavailable` when memory was), how many ids it named that were not offered
 (`used_unrecalled`), how many earlier turns it carried (`recent_turns`, `relevant_turns`) and how many the hearing rule
 held back (`turns_filtered`), what tainted the turn (`tainted`, its origin, the first tool whose result carried outside words, or `none`) and how many calls it held for the person's OK (`held`), whether the reply set `Reply.offer` (`offered`; the offer itself is never
-delivered), the source it owes (`owed`, or none), whether it set `owed` and was refused (`owed_dropped`), the errand results it was shown (`told`, ids), and duration_ms; `respond.offered` with the conversation id, the names of the tools the turn begins with, how many they are (`tool_count`) and the keys of the sources they come from (`sources`), each `unavailable` when they could not be reached (a log line cuts a long field; the count and the sources it does not); `respond.held` with the conversation id, why it held (`by`, `not_answer`, `aside_budget` or `escalate`) and duration_ms when a reply that is not the answer is returned first; `respond.deadline`
+delivered), how many answers it offered (`choices`, never their words), the source it owes (`owed`, or none), whether it set `owed` and was refused (`owed_dropped`), the errand results it was shown (`told`, ids), and duration_ms; `respond.offered` with the conversation id, the names of the tools the turn begins with, how many they are (`tool_count`) and the keys of the sources they come from (`sources`), each `unavailable` when they could not be reached (a log line cuts a long field; the count and the sources it does not); `respond.held` with the conversation id, why it held (`by`, `not_answer`, `aside_budget` or `escalate`) and duration_ms when a reply that is not the answer is returned first; `respond.deadline`
 (`tool_loop`) when the turn's deadline forced its answer; `respond.window` and `respond.stood` (`tool_loop`) when a turn took a fresh window, or a closing reply that was not the answer was asked to say where things stand; `respond.escalated` (`tool_loop`, `channels.escalation`) when
 the turn went on to the stronger route; `respond.failed` with the reason (`inflight_unavailable`, `claim_lost` and `unstorable` among them) and `later`, and for `unstorable` the error that refused her turn (`cause`) and the check it failed (`check`, a fixed phrase);
 `respond.pending` with the conversation and person turn ids, the exception's type and duration_ms when a failed turn's
@@ -345,7 +345,7 @@ def _done(turn: _Turn, answer: tool_loop.Answer, later: bool) -> None:
               standing_facts=recall.ids(remembered.standing), recalled_facts=recall.ids(remembered.recalled),
               used_facts=",".join(map(str, used)), used_unrecalled=unrecalled, recent_turns=len(turn.carried.recent),
               relevant_turns=len(turn.carried.relevant), turns_filtered=turn.carried.filtered,
-              offered=answer.reply.offer is not None, ask=answer.reply.ask, duration_ms=_ms(turn.started), held=turn.landing.held,
+              offered=answer.reply.offer is not None, choices=len(answer.reply.choices), ask=answer.reply.ask, duration_ms=_ms(turn.started), held=turn.landing.held,
               tainted=turn.work.taint or "none", **owed.fields(answer.reply, turn.unreachable, who.speaker, turn.away, turn.work.changed))
 
 

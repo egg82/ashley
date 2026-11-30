@@ -175,7 +175,7 @@ async def conversation_on(household_id: int, thread: str, request: Request, held
                                   agree=agree_on(t, held), voiced=t.spoken is not None,
                                   receipts=wire_receipts(t.receipts), 
                                   agreed=None if t.agreed is None else wire_agreed(t.agreed), piece_ids=under.get(t.id, []),
-                                  brought_up=wire_brought_up(t.shown))
+                                  brought_up=wire_brought_up(t.shown), answer_choices=list(t.choices))
              for t in unprompted.shown(found.turns)]
     return ChatConversation(thread=thread, conversation_id=found.id, started_at=found.started_at,
                             turns=turns)
