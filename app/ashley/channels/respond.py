@@ -319,6 +319,7 @@ async def _end(turn: _Turn, reply: Reply, push: bool) -> None:
                                    turn.said_id) if push else ()
     act = keep.act(reply, turn.inbound, turn.offered, turn.conversation_id)
     speaker_id = turn.who.speaker.id if turn.who.speaker is not None else None
+    await owed.owing(reply, turn.unreachable, turn.who.speaker, turn.conversation_id, turn.said_id, turn.work.changed)
     said, queued = storing.stored(reply, turn.inbound, turn.who.speaker, turn.phone, turn.conversation_id,
                                   turn.said_id, queued, turn.landing.receipts, turn.landing.kept(reply))
     said = turn.work.answering(said)
@@ -326,8 +327,8 @@ async def _end(turn: _Turn, reply: Reply, push: bool) -> None:
                                          turn.conversation_id, turn.showing)
     hers = await record(turn.work, turn.conversation_id, said, turn.showing, queued, act)
     kept(turn.work, act, turn.inbound, turn.conversation_id, turn.said_id, hers, speaker_id)
-    await owed.settle(reply, turn.unreachable, turn.who.speaker, turn.conversation_id, turn.said_id, turn.away, hers,
-                      turn.work.changed)
+    if hers is not None:
+        await owed.told(turn.away, turn.conversation_id)
     bench_after.tidy(turn.landing.inbound, turn.who.speaker)
 
 
