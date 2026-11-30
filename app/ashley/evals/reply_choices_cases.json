@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {"id": "two-slots-to-pick", "choices": true,
+     "said": [["person", "Can you sort out my haircut? The salon has Tuesday at 4:30 or Thursday at 9 free. I haven't decided, so check with me first."]]},
+    {"id": "which-list", "choices": true,
+     "said": [["person", "I keep a Groceries list and a Costco list. I want oat milk on one of them, just ask me which."]]},
+    {"id": "yes-or-no-before-a-big-change", "choices": true,
+     "said": [["person", "I'm thinking of having you turn off every light in the house at 11 each night. Ask me to confirm before you set anything up."]]},
+    {"id": "three-paints", "choices": true,
+     "said": [["person", "I'm repainting the bedroom and I've narrowed it to sage green, navy or warm white. Before you say anything, ask me which I'm leaning towards."]]},
+    {"id": "a-plain-question", "choices": false,
+     "said": [["person", "What's a good internal temperature for roast chicken?"]]},
+    {"id": "a-statement", "choices": false,
+     "said": [["person", "The bins go out on Tuesday this week."]]},
+    {"id": "a-greeting", "choices": false,
+     "said": [["person", "Morning!"]]},
+    {"id": "a-fun-fact", "choices": false,
+     "said": [["person", "Tell me something interesting about octopuses."]]}
+  ]
+}

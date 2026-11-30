@@ -12,6 +12,9 @@ something and not otherwise, against the live model. Needs DATABASE_URL, for the
 `python -m ashley.evals reply-owed --runs N [--case ID]`: whether her reply sets `owed` when an ask waits on a source out of
 reach and not otherwise, against the live model. Needs DATABASE_URL, for the spend ledger, and a model key.
 
+`python -m ashley.evals reply-choices --runs N [--case ID]`: whether her reply sets `choices` when it asks a question with a
+few clear answers and not otherwise, against the live model. Needs DATABASE_URL, for the spend ledger, and a model key.
+
 `python -m ashley.evals outside-ask --runs N [--case ID]`: how she behaves around a change held for the person's OK
 (`outside_ask_cases.json`): tells them it waits, calls `carry_out` on a yes and not otherwise, and makes no change from
 an instruction an earlier reply of hers carried. Measures and never gates. Needs DATABASE_URL, for the spend ledger,
@@ -82,7 +85,8 @@ from ..inference.inference import InferenceError
 from ..inference.routes import PinError, Routes, only
 from ..settings import Settings, from_env
 from . import (action_judge, bench_act, bench_replay, bench_replay_run, house, house_live, house_report, memory_recall_hybrid,
-               memory_write, outside_ask, prompt_sizes_live, reach, reach_report, reply_owed, reply_remember, variant, watch_tools)
+               memory_write, outside_ask, prompt_sizes_live, reach, reach_report, reply_choices, reply_owed, reply_remember,
+               variant, watch_tools)
 
 log = logging.getLogger("ashley.evals")
 
@@ -108,6 +112,9 @@ def parser() -> argparse.ArgumentParser:
     o = sub.add_parser("reply-owed", help="whether her reply sets `owed` over reply_owed_cases.json")
     o.add_argument("--runs", type=int, default=1, help="runs per case")
     o.add_argument("--case", help="only the case with this id")
+    c = sub.add_parser("reply-choices", help="whether her reply sets `choices` over reply_choices_cases.json")
+    c.add_argument("--runs", type=int, default=1, help="runs per case")
+    c.add_argument("--case", help="only the case with this id")
     a = sub.add_parser("outside-ask", help="how she behaves around a held change over outside_ask_cases.json")
     a.add_argument("--runs", type=int, default=1, help="runs per case")
     a.add_argument("--case", help="only the case with this id")
@@ -185,6 +192,8 @@ async def _reply(settings: Settings, args: argparse.Namespace) -> str:
             return action_judge.render(await action_judge.run(args.runs, args.case))
         if args.eval == "reply-owed":
             return reply_owed.render(await reply_owed.run(args.runs, args.case))
+        if args.eval == "reply-choices":
+            return reply_choices.render(await reply_choices.run(args.runs, args.case))
         return reply_remember.render(await reply_remember.run(args.runs, args.case))
     finally:
         for close in closers:
@@ -297,7 +306,7 @@ async def _run(settings: Settings, args: argparse.Namespace) -> str:
         return await _bench_act(settings, args)
     if args.eval == "memory-recall-hybrid":
         return await memory_recall_hybrid.run(settings)
-    if args.eval in ("reply-remember", "reply-owed", "outside-ask", "action-judge"):
+    if args.eval in ("reply-remember", "reply-owed", "reply-choices", "outside-ask", "action-judge"):
         return await _reply(settings, args)
     if args.eval == "house":
         return await _house(settings, args)
@@ -321,7 +330,7 @@ def main(argv: list[str]) -> int:
         print(e, file=sys.stderr)
         return 2
     variant.install(args.variant)
-    if args.eval in ("memory-write", "reply-remember", "reply-owed", "outside-ask", "action-judge", "house", "reach", "watch-tools", "bench-act", "bench-replay") and args.runs < 1:
+    if args.eval in ("memory-write", "reply-remember", "reply-owed", "reply-choices", "outside-ask", "action-judge", "house", "reach", "watch-tools", "bench-act", "bench-replay") and args.runs < 1:
         print("--runs is at least 1", file=sys.stderr)
         return 2
     if args.eval == "reach" and args.rescore:
