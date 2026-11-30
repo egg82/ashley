@@ -28,9 +28,9 @@ def decide(provider: Capturing) -> Verdict:
     return asyncio.run(services.get(ActionJudge).decide(WORDS, VIEW))
 
 
-def test_the_task_has_a_sonnet_route_first() -> None:
+def test_the_task_has_a_haiku_route_first() -> None:
     first = routes.load({}).for_task("action_judge")[0]
-    assert (first.provider, first.model) == ("anthropic", "claude-sonnet-5-5")
+    assert (first.provider, first.model) == ("anthropic", "claude-haiku-5-5")
 
 
 def test_the_request_is_the_instructions_the_words_and_the_view_alone() -> None:
