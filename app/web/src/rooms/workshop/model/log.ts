@@ -70,6 +70,7 @@ const WHY: Record<NonNullable<TurnAsk['cause']>['kind'], string> = {
   reminder: 'A reminder came due',
   open_errand: 'An errand came up for a check',
   standing_errand: 'A standing errand came round',
+  errand: 'An errand you asked for ran',
   watch: 'A watch fired',
   bench: 'You stopped changing the bench',
   turn: 'A message that read words from outside',

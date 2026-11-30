@@ -75,16 +75,19 @@ class Outside(Tools):
     def __init__(self, source: Tools, standing: Standing | None, turn: tuple[int, int] | None,
                  steps: Tainting | None = None, tainted: str | None = None,
                  config: OutsideConfig | None = None, words: Words | None = None, heard: int | None = None,
-                 unasked: bool = False) -> None:
+                 unasked: bool = False, clears_tainted: bool = True) -> None:
         """`unasked` is that no person's message started the turn, which a turn that names no person (`standing` None) says
         for itself: its source's `asks` tier is still held, and with no one to ask, refused. `turn` is the conversation and
         the person turn being answered; `tainted` what tainted the turn already (its
         origin, or the tool a resumed checkpoint names); `words` reads what the person said, which the action judge
         judges a call by (`channels.judge_words`): a turn with none holds every judged call. `heard` is the person a voice match
         named on a shared device (`channels.standing.heard`), who may agree to or decline what was held for them. Without a `standing` and a
-        `turn` nothing is held: a change after the taint is refused, as in a shared room."""
+        `turn` nothing is held: a change after the taint is refused, as in a shared room. `clears_tainted` False refuses
+        every change after the taint, whatever its tier, for a turn that has a standing only to record what it did (an
+        errand's run)."""
         self._source, self._standing, self._turn = source, standing, turn
         self._unasked = unasked or (standing is not None and standing.unasked)
+        self._clears_tainted = clears_tainted
         self._steps: Tainting = steps or _Untracked()
         self._saved: Judged = _Untracked()
         self._tainted = tainted
@@ -262,7 +265,7 @@ class Outside(Tools):
         cannot be recorded (no known speaker or turn) is not cleared."""
         tier: Tier = await self._source.tier(call) or (spec.tier if spec is not None else "judged")
         logs.info(log, "outside.tier", conversation=self._conversation(), turn=self._turn_id(), tool=call.name, tier=tier)
-        if self._standing is None or self._turn is None or tier in ("asks", "asks_if_tainted"):
+        if not self._clears_tainted or self._standing is None or self._turn is None or tier in ("asks", "asks_if_tainted"):
             return await self._hold(call)
         if tier == "runs":
             return _Cleared(tier)

@@ -24,7 +24,6 @@ def record(world: World) -> MemoryRecord:
     return made
 
 
-@pytest.mark.xfail(strict=True, reason="an errand's run records no cause yet (#141)")
 def test_a_change_the_run_makes_is_recorded_for_the_asker_with_the_errand_as_its_cause(
         world: World, record: MemoryRecord) -> None:
     world.owe(7)

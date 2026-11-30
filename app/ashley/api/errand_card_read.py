@@ -87,5 +87,7 @@ async def one_shot(me: PersonRecord, errand_id: int) -> ErrandCard | None:
     found = await services.get(Errands).card(me.id, errand_id)
     if found is None:
         return None
+    steps = sorted(await board.did_for(me.household_id, me.id, "errand", {errand_id}), key=lambda d: (d.at, d.id))
     return ErrandCard(kind="errand", id=errand_id, asked_words=await _words(me, (found.conversation_id, found.turn_id)),
-                      state=found.state, errand_checks=[], earlier_pruned=False, for_you=[], told_at=found.told_at)
+                      state=found.state, errand_checks=[], earlier_pruned=False, for_you=[], told_at=found.told_at,
+                      errand_steps=[_step(d) for d in steps])

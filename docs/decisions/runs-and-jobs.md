@@ -213,7 +213,11 @@ and runs up to `batch` errands:
    errand section says who asked, that they asked while the source was out of reach and it answers now, to do it with
    the tools, and that `text` is one sentence of what she did, to tell them later.
 2. `tool_loop.answer` runs under a new task, `errand` (`ashley.inference.model.Task`, its routes in `app/ashley/inference/routes.json`, and
-   the spend ledger's check widened), with its own limits from the data file and no hold.
+   the spend ledger's check widened), with its own limits from the data file and no hold. Its tools are behind
+   `Outside` as a turn no person's message started, for the asker: each change is recorded in `outside_actions` under
+   the person turn that asked, with the cause `errand` (the errand's id), which the errand's card lists with Undo, and
+   the asker's own setting holds a change as in any such turn. Nothing waits for a yes, since the run reaches no one
+   now: a held change is refused, and once a read carries outside words every change is refused, whatever its tier.
 3. A reply with `owed` set (the source went again), or Inference unavailable, means `release`, and the tick claims
    nothing more from that source; Inference unavailable
    also ends the tick. A refusal means `give_up`. Otherwise the outcome is stored as a fact (below), then `finish`.

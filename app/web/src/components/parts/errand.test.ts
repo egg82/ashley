@@ -55,7 +55,7 @@ function check(id: number, over: Partial<ErrandCheck> = {}): ErrandCheck {
 
 const CARD: ErrandCard = {
   kind: 'open_errand', id: 41, asked_words: 'see what you can do to help me wake up', understood: 'Help Maya wake up on time',
-  until_local: '2026-11-28T17:00', earlier_pruned: false,
+  until_local: '2026-11-28T17:00', earlier_pruned: false, errand_steps: [],
   errand_checks: [
     check(41, { judged_quiet: true, at: at(6) }), check(42, { judged_quiet: true, at: at(6, 30) }),
     check(43, { at: at(7), told: true, notes: 'see if the blinds can open too', errand_steps: [
@@ -139,7 +139,7 @@ test('Cancel ends the errand at its live check with no confirm, and an ended or 
   await (cancel[0]?.props?.run as () => Promise<unknown>)();
   assert.deepEqual(calls, ['cancel 44']);
   assert.equal(acts(view(CARD, stub([], null))).filter((a) => a.props?.label === 'Cancel').length, 0);
-  const once: ErrandCard = { kind: 'errand', id: 9, asked_words: 'find the bin day', state: 'done', errand_checks: [], earlier_pruned: false, for_you: [], told_at: null };
+  const once: ErrandCard = { kind: 'errand', id: 9, asked_words: 'find the bin day', state: 'done', errand_checks: [], earlier_pruned: false, for_you: [], told_at: null, errand_steps: [] };
   assert.equal(acts(view(once)).filter((a) => a.props?.label === 'Cancel').length, 0);
   assert.match(textOf(view(once)), /find the bin day.*Done · not told yet/);
 });

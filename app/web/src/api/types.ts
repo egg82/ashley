@@ -17,6 +17,7 @@ export type ActionUndone = components['schemas']['ActionUndone'];
 export type ErrandCard = components['schemas']['ErrandCard'];
 export type ErrandCheck = components['schemas']['ErrandCheck'];
 export type ErrandForYou = components['schemas']['ErrandForYou'];
+export type ErrandStep = components['schemas']['ErrandStep'];
 export type UndoDone = components['schemas']['UndoDone'];
 export type FactSource = components['schemas']['FactSource'];
 export type CorrectionRequest = components['schemas']['CorrectionRequest'];
