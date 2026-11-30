@@ -222,7 +222,8 @@ Her camera tools use `ashley.cameras.cameras.Cameras`, never Home Assistant: neu
 `Camera`, `Still`, `Roster`). Home Assistant's `camera` entities are the first adapter (`ashley.home_assistant.cameras.HaCameras`),
 behind `ashley.cameras.routed.RoutedCameras`, the Calendars' shape. The still comes from HA's camera proxy over the house
 connection (`House.snapshot`, the only code that reads `/api/camera_proxy`). Bambuddy's printer cameras and a bench machine's
-webcam (`ashley.herdr.cameras.HerdrCameras`) are further sources; live video and a bench watch are later slices.
+webcam (`ashley.herdr.cameras.HerdrCameras`) are further sources; live video is a later slice. A bench watch looks through
+the same port (`decisions.md`, "A bench watch keeps her looking at a bench").
 
 - **The `camera` port is `combine`**: every serving, switched-on connection's cameras are listed, each naming its `source`; a
   source that fails is `unread`, not an empty roster. Home Assistant's kind declares it, so it has a switch.
