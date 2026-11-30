@@ -66,5 +66,5 @@ render(
 // Presses the buttons `click` names, one a beat apart, as a person would.
 const labels = (q.get('click') ?? '').split(';').filter(Boolean);
 labels.forEach((label, i) => setTimeout(() => {
-  [...document.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(label))?.click();
+  Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.trim().startsWith(label))?.click();
 }, 600 + i * 700));

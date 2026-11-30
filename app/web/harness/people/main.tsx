@@ -34,7 +34,7 @@ let signins: WaitingSignin[] = [
   ...Array.from({ length: Number(q.get('dismissed') ?? 1) }, (_, i): WaitingSignin =>
     ({ signin_id: `0f9e8d7c6b5${i}`, username: 'ghost' + (i || ''), last_tried_at: ago(60 * 30), dismissed: true })),
 ];
-person.value = people[admin ? 0 : 1];
+person.value = people[admin ? 0 : 1] ?? null;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const later = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -88,7 +88,7 @@ steps.forEach((step, i) => {
     const [kind, rest = ''] = [step.slice(0, step.indexOf(':')), step.slice(step.indexOf(':') + 1)];
     if (kind === 'click') document.querySelector<HTMLElement>(rest)?.click();
     if (kind === 'type') {
-      const [selector, value] = rest.split('=');
+      const [selector = '', value = ''] = rest.split('=');
       const el = document.querySelector<HTMLInputElement>(selector);
       if (el) {
         el.value = value;
@@ -96,7 +96,7 @@ steps.forEach((step, i) => {
       }
     }
     if (kind === 'pick') {
-      const [selector, value] = rest.split('=');
+      const [selector = '', value = ''] = rest.split('=');
       const el = document.querySelector<HTMLSelectElement>(selector);
       if (el) {
         el.value = value;
