@@ -1,6 +1,6 @@
 """A satellite's wake warms the model her turn will ask: `first_step.warm` primes the prefix her turn's first step
-sends (the tools as offered, every variant's stable system prompt), whoever the voice match later names, and a prompt
-that cannot be built primes nothing and does not raise."""
+sends (the tools as offered, every variant's stable system prompt, the reply schema), whoever the voice match later
+names, and a prompt that cannot be built primes nothing and does not raise."""
 
 import asyncio
 import logging
@@ -56,9 +56,10 @@ def test_the_wake_primes_the_prefix_her_first_step_sends(turn: FakeInference, he
     assert asyncio.run(first_step.warm(heard(".", None)))
     turn.script = [Reply(spoken="Noon.", text="Noon.")]
     asyncio.run(respond(heard("what time is it", heard_as)))
-    [(task, primed, household)] = turn.primed
+    [(task, primed, household, output)] = turn.primed
     assert (task, household) == ("command", HOME.id)
     assert prefix(primed) == prefix(turn.prompts[0])
+    assert anthropic_wire.reply_schema(output) == anthropic_wire.reply_schema(turn.outputs[0])
     assert len(primed.tools) == len(turn.prompts[0].tools) >= 2
 
 
