@@ -162,9 +162,9 @@ class Wakes(Service):
 
     @abstractmethod
     async def edit(self, household_id: int, person_id: int, wake_id: int, changed: Reminder) -> bool:
-        """Replace the brief, `due_at`, `repeat`, `route`, `tools` and `method` of the household's reminder `wake_id` with
-        `changed`'s, keeping its id, for `person_id` or made by them, while it is unsettled; its occurrences already
-        fired are untouched, and the next ones follow the new rule. An armed money reminder keeps its time and has no
+        """Replace the brief, `due_at`, `repeat`, `route`, `tools`, `method` and `assumed` of the household's reminder `wake_id`
+        with `changed`'s, keeping its id, for `person_id` or made by them, while it is unsettled; its occurrences already
+        fired are untouched, and the next ones follow the new rule. A changed `assumed` clears its confirmation. An armed money reminder keeps its time and has no
         repeat. False, changing nothing, when it is settled, not theirs or does not exist. Raises ValueError as
         `schedule` does; WakesUnavailable."""
 
@@ -208,8 +208,9 @@ class Wakes(Service):
     @abstractmethod
     async def confirm_assumed(self, household_id: int, person_id: int, first_check: int) -> bool:
         """Record that `person_id` confirmed what she assumed (`Reminder.assumed`) on their open-ended errand whose first
-        check is `first_check`, on every check of it stored, keeping the time of a confirmation already made. False,
-        changing nothing, when they have no such errand or it assumed nothing. Raises WakesUnavailable."""
+        check is `first_check`: the reading its newest stored check holds, on every stored check holding it, keeping the
+        time of a confirmation already made. False, changing nothing, when they have no such errand or its newest check
+        assumed nothing. Raises WakesUnavailable."""
 
     @abstractmethod
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:

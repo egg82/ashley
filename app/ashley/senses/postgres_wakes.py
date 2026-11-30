@@ -148,6 +148,10 @@ def _tools(reminder: Reminder) -> list[str] | None:
     return None if reminder.tools is None else list(reminder.tools)
 
 
+def _assumed(reminder: Reminder) -> Jsonb | None:
+    return Jsonb(assumed_json(reminder.assumed)) if reminder.assumed else None
+
+
 def _repeat(reminder: Reminder) -> Jsonb | None:
     return None if reminder.repeat is None else Jsonb(to_json(reminder.repeat))
 
@@ -217,7 +221,7 @@ class PostgresWakes(Wakes):
             (reminder.household_id, reminder.due_at, reminder.due_at, reminder.person_id, reminder.made_by,
              reminder.brief, _repeat(reminder), reminder.route, _tools(reminder), reminder.taint,
              *_made_in(reminder), reminder.device_id, reminder.ends_at, reminder.method,
-             Jsonb(assumed_json(reminder.assumed)) if reminder.assumed else None))
+             _assumed(reminder)))
         if made is None:
             raise WakesUnavailable("the reminder was not stored")
         return int(made[0])
@@ -226,13 +230,15 @@ class PostgresWakes(Wakes):
         _checked(changed)
         return await self._count(
             "UPDATE wakes SET brief = %s, route = %s, route_device_id = %s, tools = %s, method = %s, taint = COALESCE(%s, taint), "
+            "assumed = %s, assumed_confirmed_at = CASE WHEN assumed IS NOT DISTINCT FROM %s::jsonb THEN assumed_confirmed_at END, "
             "made_conversation_id = COALESCE(%s, made_conversation_id), made_turn_id = COALESCE(%s, made_turn_id), "
             "due_at = CASE WHEN trigger = 'event' THEN due_at ELSE %s END, "
             "at = CASE WHEN trigger = 'event' THEN at ELSE %s END, "
             "repeat = CASE WHEN trigger = 'event' THEN NULL ELSE %s::jsonb END "
             "WHERE id = %s AND household_id = %s AND kind = 'reminder' AND settled_at IS NULL "
             "AND (person_id = %s OR made_by = %s)",
-            (changed.brief, changed.route, changed.device_id, _tools(changed), changed.method, changed.taint, *_made_in(changed), changed.due_at, changed.due_at, _repeat(changed), wake_id,
+            (changed.brief, changed.route, changed.device_id, _tools(changed), changed.method, changed.taint,
+             _assumed(changed), _assumed(changed), *_made_in(changed), changed.due_at, changed.due_at, _repeat(changed), wake_id,
              household_id, person_id, person_id)) == 1
 
     async def follow_up(self, household_id: int, wake_id: int, due_at: datetime, plan: str) -> int | None:
@@ -273,9 +279,11 @@ class PostgresWakes(Wakes):
 
     async def confirm_assumed(self, household_id: int, person_id: int, first_check: int) -> bool:
         return await self._count(
-            "UPDATE wakes SET assumed_confirmed_at = coalesce(assumed_confirmed_at, now()) WHERE household_id = %s "
-            "AND kind = 'reminder' AND person_id = %s AND first_check = %s AND ends_at IS NOT NULL AND assumed IS NOT NULL",
-            (household_id, person_id, first_check)) > 0
+            "UPDATE wakes SET assumed_confirmed_at = coalesce(assumed_confirmed_at, now()) WHERE household_id = %(h)s "
+            "AND kind = 'reminder' AND person_id = %(p)s AND first_check = %(f)s AND ends_at IS NOT NULL "
+            "AND assumed = (SELECT l.assumed FROM wakes l WHERE l.household_id = %(h)s AND l.kind = 'reminder' "
+            "AND l.first_check = %(f)s ORDER BY l.id DESC LIMIT 1)",
+            {"h": household_id, "p": person_id, "f": first_check}) > 0
 
     async def refire(self, wake_id: int, after_s: float) -> int:
         got = await self._one("UPDATE wakes SET fire_attempts = fire_attempts + 1, due_at = now() + make_interval("

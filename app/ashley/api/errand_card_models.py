@@ -57,16 +57,16 @@ class ErrandAssumed(BaseModel):
 class ErrandCard(BaseModel):
     """One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried
     out over checks, `id` its `WorkItem.errand_id`). `asked_words` is the person's own words that asked for it, null when that turn
-    was not kept for it or they may not hear it. `understood` is her own wording of the ask, null for a one-shot errand;
-    `until_local` is when an open-ended one ends as the household's wall clock (`YYYY-MM-DDTHH:MM`), null for any
+    was not kept for it or they may not hear it. `understood` is her own wording of the ask as its newest check holds
+    it, null for a one-shot errand; `until_local` is when an open-ended one ends as the household's wall clock (`YYYY-MM-DDTHH:MM`), null for any
     other. `errand_checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been
     pruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is
     when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).
     `state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one.
     `errand_steps` are the changes a one-shot errand's run made, oldest first, empty for an open-ended one, whose steps
-    are on its checks. `assumed` is what she took each vague part of an open-ended errand's ask to mean, in the order
-    she gave them, empty for a one-shot errand and one that assumed nothing; it is unconfirmed until
-    `assumed_confirmed_at`, when the person confirmed it (`POST /api/work/errands/open_errand/{id}/confirm`), null until
+    are on its checks. `assumed` is what she took each vague part of an open-ended errand's ask to mean as its newest
+    check holds it (a change replaces it), in the order she gave them, empty for a one-shot errand and one that assumed
+    nothing; it is unconfirmed until `assumed_confirmed_at`, when the person confirmed it (`POST /api/work/errands/open_errand/{id}/confirm`), null until
     then."""
 
     kind: Literal["errand", "open_errand"]

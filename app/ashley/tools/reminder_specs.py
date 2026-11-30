@@ -74,6 +74,7 @@ def change_reminder(acting: bool = True) -> ToolSpec:
                             "delivery": _bare(DELIVERY),
                             "device": _bare(DEVICE),
                             **({"tools": _bare(TOOLS)} if acting else {}),
+                            "assumed": {**_bare(ASSUMED), "description": "on an errand, what you assume now; left out, none"},
                         },
                         "required": ["id"],
                     }, outside=False, tier="judged", label="Changed a reminder")
