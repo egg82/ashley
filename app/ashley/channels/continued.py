@@ -8,7 +8,8 @@ often the turn is finished.
 The ask is carried the moment the page lands (`carried`), so the bench shows it while she works, and a held line she
 says after that is said there too (`held_on_bench`); one said before stays in the thread.
 
-Logs `respond.continued` with the chat conversation, the bench and the bench's conversation, and
+Logs `respond.continued` with the chat conversation, the bench and the bench's conversation (on a voice turn at a bench,
+only the conversation and `voiced`, since a device's conversation beside a person's bench says where they were), and
 `respond.continue_failed` with the bench and the reason when the bench could not take the reply and it stays in chat."""
 
 import logging
@@ -86,7 +87,8 @@ async def said_on_bench(inbound: Inbound, speaker: Person | None, chat_said: int
         logs.warning(log, "respond.continue_failed", bench=bench, reason=type(e).__name__)
         return hers
     showing.stored_on_bench(thread_of(bench), speaker.id)
-    logs.info(log, "respond.continued", conversation=chat_conversation, bench=bench, talk=talk)
+    where = {"voiced": True} if inbound.speaker_id is None else {"bench": bench, "talk": talk}
+    logs.info(log, "respond.continued", conversation=chat_conversation, **where)
     return NewTurn("ashley", title, None, hers.heard, hers.owner_id, answers=chat_said, continued_on=bench)
 
 
