@@ -353,9 +353,10 @@ def _changed(args: Mapping[str, object], current: Scheduled, zone: ZoneInfo, usa
     if r.method is not None and repeat is None:
         raise BadArguments("a standing errand keeps repeating; cancel it to stop it")
     tools = shape.tools_of(args["tools"], usable) if "tools" in args else r.tools
+    assumed = shape.assumed_of(args.get("assumed"), r.ends_at is not None)
     return Reminder(r.household_id, r.person_id, r.made_by, _what(args["what"]) if "what" in args else r.brief,
                     due_at, repeat, None, routed[0], tools, tainted.current() or r.taint,
-                    tainted.made_in() if tainted.current() else r.made_in, routed[1], r.ends_at, r.plan, r.method)
+                    tainted.made_in() if tainted.current() else r.made_in, routed[1], r.ends_at, r.plan, r.method, assumed)
 
 
 def _shown(s: Scheduled, names: Mapping[int, str], zone: ZoneInfo) -> dict[str, object]:

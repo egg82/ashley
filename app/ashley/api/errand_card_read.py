@@ -70,18 +70,17 @@ async def open_errand(me: PersonRecord, first_check: int) -> ErrandCard | None:
     for d in await board.did_for(me.household_id, me.id, "open_errand", ids):
         if d.cause is not None:
             steps[d.cause.id].append(d)
-    first = checks[0].reminder
+    first, live = checks[0].reminder, checks[-1]
     ends = first.ends_at
-    confirmed = [c.assumed_confirmed_at for c in checks if c.assumed_confirmed_at is not None]
     return ErrandCard(
-        kind="open_errand", id=first_check, asked_words=await _words(me, first.made_in), understood=first.brief,
+        kind="open_errand", id=first_check, asked_words=await _words(me, first.made_in), understood=live.reminder.brief,
         until_local=None if ends is None else ends.astimezone(zone).strftime(LOCAL_FORMAT),
         errand_checks=[_check(c, checks[i + 1] if i + 1 < len(checks) else None, answers.get(c.id), steps[c.id])
                 for i, c in enumerate(checks)],
         earlier_pruned=checks[0].id != first_check,
         for_you=await _for_you(me, {a.answers for a in answers.values() if a.answers is not None}),
-        assumed=[ErrandAssumed(said=a.said, taken_as=a.taken_as) for a in first.assumed],
-        assumed_confirmed_at=min(confirmed, default=None))
+        assumed=[ErrandAssumed(said=a.said, taken_as=a.taken_as) for a in live.reminder.assumed],
+        assumed_confirmed_at=live.assumed_confirmed_at)
 
 
 async def one_shot(me: PersonRecord, errand_id: int) -> ErrandCard | None:

@@ -346,9 +346,13 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   stored with the first check and copied by `follow_up`, as the brief is; anything that is not an open-ended errand
   refuses it. `POST /api/work/errands/open_errand/{id}/confirm` sets `assumed_confirmed_at` on every stored check of
   the errand (a later check copies it) and answers with the card; only the person it is for can, and an errand that
-  assumed nothing is `nothing_assumed`. To correct her, the person tells her, and she changes or replaces the errand
-  with her own tools. The hatching comes only from these fields: nothing reads her brief or plan to decide it.
-  Measured by `app/tests/test_errand_assumed.py` and `app/tests/test_errand_assumed_route.py`.
+  assumed nothing is `nothing_assumed`. To correct her, the person tells her, and she changes the errand with
+  `change_reminder`, which takes `assumed` too: the change sets the live check's reading to what she gives (none when
+  she gives none) and clears its confirmation when the reading changed, and the next check copies it. The card shows
+  the newest check's reading and wording, so it never shows one she has abandoned, and confirming confirms that
+  reading. The hatching comes only from these fields: nothing reads her brief or plan to decide it.
+  Measured by `app/tests/test_errand_assumed.py`, `app/tests/test_errand_assumed_route.py` and
+  `app/tests/test_errand_assumed_change.py`.
 - **Logs:** `tools.call` for `check_again` with its outcome and the next check's wake id; `wakes.settled` per check.
   Never the ask or the plan.
 - **Measured by** `app/tests/test_errand_store.py` (the store's contract) and
