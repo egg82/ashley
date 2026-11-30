@@ -15,8 +15,6 @@ from ashley.senses.wakes import WatchWake
 from ashley.tools.tools import Tools
 from bench_watch_support import BENCH, CAM, FakeBenches, FakeCameras, Keeping, bench_watch, picture, wired
 
-pytestmark = pytest.mark.xfail(strict=True, reason="the bench watch is not built yet")
-
 
 def tools() -> Tools:
     from ashley.tools.bench_watch import BenchWatchTools
@@ -44,6 +42,7 @@ def test_both_tools_are_offered_on_a_bench_while_a_camera_is_switched_on_and_her
         assert asyncio.run(tools().catalogue()).specs == ()
 
 
+@pytest.mark.changes("bench_watch")
 def test_starting_arms_a_watch_on_this_bench_with_her_reason_her_interval_and_the_picture_now() -> None:
     from ashley.watches.bench_frames import target_of
     from ashley.watches.config import CONFIG
@@ -73,6 +72,7 @@ def test_a_camera_not_switched_on_an_interval_past_the_cap_or_no_reason_arms_not
     assert store.armed == []
 
 
+@pytest.mark.changes("bench_watch_stop")
 def test_starting_again_on_the_same_camera_replaces_the_watch_and_stopping_ends_it_by_camera() -> None:
     from ashley.watches.bench_frames import target_of
 

@@ -26,6 +26,7 @@ from ..tools.bench_run import BenchRunTools
 from ..tools.bench_show import BenchShowTools
 from ..tools.bench_skills import BenchSkillTools
 from ..tools.bench_tidy import BenchTidyTools
+from ..tools.bench_watch import BenchWatchTools
 from ..tools.browser_session import BrowserSessionTools, drives
 from ..tools.bench_tools import BenchTools
 from ..tools.composite import CompositeTools
@@ -211,6 +212,7 @@ def _bench(inbound: Inbound, person: int, bench: int, arrival: Arrival | None, c
     found["skills"] = BenchSkillTools(household, person, bench)
     found["files"] = BenchFileTools(household, person, bench)
     found["printables"] = BenchPrintablesTools(household, person, bench, results)
+    found["bench_watch"] = BenchWatchTools(household, person, bench)
     if turn is not None:
         found["look"] = BenchLookTools(household, person, bench, *turn)
         found["image"] = BenchImageTools(household, person, bench, turn[0])

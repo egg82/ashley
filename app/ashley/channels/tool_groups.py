@@ -19,6 +19,7 @@ SUMMARY: Mapping[str, str] = {
     "image": "draw a picture onto a bench",
     "media": "watch or listen to a recording on a bench",
     "jobs": "hand a bench job to a worker",
+    "bench_watch": "keep looking at a bench through a camera while the person works",
     "open_bench": "open a new bench",
     "page": "move the person's page to a room or a bench",
     "focus": "work on one of the speaker's benches by voice, or stop",

@@ -81,6 +81,16 @@
       "track": ["state"],
       "when": [[{"kind": "changed", "negate": false, "field": "state"}]],
       "handoff_until": [[{"kind": "gone", "negate": false}]]
+    },
+    "bench_watch": {
+      "interval_s": 10,
+      "hours": 4,
+      "max_hours": 4,
+      "handoff_hours": 4,
+      "outside": true,
+      "track": ["look", "moved", "frame"],
+      "when": [[{"kind": "changed", "negate": false, "field": "look"}]],
+      "handoff_until": [[{"kind": "gone", "negate": false}]]
     }
   }
 }

@@ -2,7 +2,7 @@
 watches store that keeps what it is asked to arm and disarm, and the watch a bench watch is."""
 
 import io
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
@@ -88,17 +88,16 @@ class Keeping(FakeWatches):
 
 
 @contextmanager
-def wired(cameras: Cameras, benches: Workshop, store: Watches | None = None) -> Iterator[None]:
+def wired(cameras: Cameras, benches: Workshop, store: Watches | None = None) -> Generator[None]:
     """`cameras`, `benches` and `store` registered for the block."""
-    pairs: list[tuple[type, object]] = [(Cameras, cameras), (Workshop, benches)]
+    services.register(Cameras, cameras)
+    services.register(Workshop, benches)
     if store is not None:
-        pairs.append((Watches, store))
-    for interface, impl in pairs:
-        services.register(interface, impl)
+        services.register(Watches, store)
     try:
         yield
     finally:
-        for interface, _ in pairs:
+        for interface in (Cameras, Workshop, Watches):
             services.unregister(interface)
 
 
