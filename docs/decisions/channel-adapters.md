@@ -285,9 +285,10 @@ names the speaker.
   Postgres, so either site finds it). Each later wake whose voice names them is that bench's turn: the voice adapter
   sets `Inbound.moved_to` to it, so the turn runs as in "Her reply follows the page": both sides go into the bench's
   talk, shown on their open bench page, while her reply still plays in the room. The turn has the bench's own tools,
-  worked as them, and nothing that needs `audience.owner_alone` (bench jobs, print uploads, their code host): a
-  satellite's audience is never `owner`. An automation is still only proposed there; installing it stays the person's
-  tap. The focus is the person's, not the device's, so someone else at the same satellite is not at the bench. It
+  worked as them, running its code included, and nothing that needs `audience.owner_alone` (bench jobs, print
+  uploads, their code host): a satellite's audience is never `owner`. Nor `bench_skills`: a skill is the household's
+  method for a kind of work, so changing it changes her for everyone, which a voice match is not enough for. An
+  automation is still only proposed there; installing it stays the person's tap. The focus is the person's, not the device's, so someone else at the same satellite is not at the bench. It
   ends with `leave_bench` (from their next words; the turn that calls it stays on the bench), when the bench is
   closed, or after `quiet_s` without a voice turn there (`app/ashley/workshop/voice_focus.json`, by the database's
   clock). With `decides` off there is no `heard_as`, so none of this is offered; presence naming the one person home
