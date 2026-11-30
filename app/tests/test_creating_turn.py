@@ -1,5 +1,5 @@
-"""The turn that made a reminder or watch (`made_in`): kept on its row when a tainted turn makes it, carried through
-every copy of the row and a checkpoint, and the words a turn it wakes is judged by. A row made before it was kept has
+"""The turn that made a reminder or watch (`made_in`): kept on its row (an untainted turn's: `test_made_in_untainted`),
+carried through every copy of the row and a checkpoint, and the words a turn it wakes is judged by. A row made before it was kept has
 none, so its woken turn is not judged and waits for the person."""
 
 import asyncio
@@ -117,11 +117,9 @@ def test_a_checkpoint_from_before_the_creating_turn_loads_with_none() -> None:
     assert loads(json.dumps(raw)).inbound.made_in is None
 
 
-def test_a_tainted_turn_binds_its_turn_and_an_untainted_one_binds_none() -> None:
+def test_a_tainted_turn_binds_its_turn() -> None:
     with tainted.bound("look_up", (5, 3)):
         assert tainted.made_in() == (5, 3)
-    with tainted.bound(None, (5, 3)):
-        assert tainted.made_in() is None
     assert tainted.made_in() is None
 
 

@@ -133,8 +133,8 @@ class Inbound:
     lead as on a bench she opened herself. `watched` says the person is on the page the turn's replies are stored on (a
     bench's reaction to what they just did), so an unprompted turn holds as a person's does. `taint` is what outside
     started the turn, None for a turn started by the household itself: a turn with a `taint` is tainted from its first
-    step (`channels.taint`). `made_in` is the conversation and turn that made the reminder or watch whose wake this is, set
-    with the origin `inherited` (`Reminder.made_in`): the action judge's words are read from it (`channels.judge_words`).
+    step (`channels.taint`). `made_in` is the conversation and turn that made the reminder or watch whose wake this is (`Reminder.made_in`),
+    whatever its origin: the action judge's words are read from it only with the origin `inherited` (`channels.judge_words`).
     `agree` is the id of the held proposal a person tapped Agree on: set only by the web adapter's
     agree route, with an empty `text`, it makes the turn a command to carry out what was held (`channels.agree`) with no
     model step, and it never goes through `respond`. `attachment` is the block the person pasted or forwarded with the message, stored on their turn apart from `text`

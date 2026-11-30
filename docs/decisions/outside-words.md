@@ -146,8 +146,9 @@ action, and the risk that it misreads those words is accepted. Code branches onl
   (`ashley.channels.judge_words`): never her replies, a household turn, another person's, or a block stored as pasted
   (`Turn.attachment`), so a `pasted` turn's block is cut by construction and the typed text around it stays. A turn that started tainted from outside (`stranger`, `watch`) has none, so a judged call in it is asked; a `pasted` turn is the person's own message and reads their typed words, which is what lets the judge run a call they asked for beside a paste. A turn a
   reminder or watch woke (`inherited`) has the speaker's person turns of the turn that made it, up to that turn, read
-  from the conversation and turn id stored on the row (`Reminder.made_in`, `Watch.made_in`, set from `Outside`'s turn
-  when a tainted turn's tools make the row, carried by `Inbound.made_in`). A row made before they were stored has none,
+  from the conversation and turn id stored on the row (`Reminder.made_in`, `Watch.made_in`, kept for every reminder
+  and watch from `Outside`'s turn and carried by `Inbound.made_in`, but read for words only on a tainted turn: `taint`
+  alone decides judging, and an errand's card reads the same turn for the words that asked). A row made before they were stored has none,
   so its woken turn asks. The brief never counts: it would count only once the person agreed to it through
   `arm_reminder`, and nothing records that agreement yet.
 - **The view** is built by the source of the tool. `house_do` shows the action when the house offers it and the

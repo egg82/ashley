@@ -107,10 +107,9 @@ async def _arm(owner: Owner, bench_id: int, group: int, jobs: tuple[Job, ...], s
     """Watch the group from the state it is in; False when that could not be recorded, which she tells the person."""
     kind = WATCHES.kinds[WATCH]
     expires = datetime.now(UTC) + timedelta(hours=kind.handoff_hours)
-    taint = tainted.current()
     arm = Arm(owner.household_id, owner.person_id, WATCH, str(group), GROUP_LABEL, bench_id, "handoff", kind.track,
               kind.when, kind.handoff_until, None, kind.interval_s, expires, items_of(str(group), jobs),
-              taint=taint, made_in=said if taint is not None else None)
+              taint=tainted.current(), made_in=said)
     try:
         await services.get(Watches).arm(arm)
     except (WatchesUnavailable, ValueError):
