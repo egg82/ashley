@@ -82,6 +82,21 @@ breaking her.
   - Rejected: delivering the offer when code can tell a next step is real. Nothing in code can tell yet; when
     something can (an errand she owes), that field says so, not this one.
   - Rejected: the prose rule alone (the 18 and 10 above), and any scan of her words for an offer.
+- **A question she asks can offer its answers as a field, and a page draws them as buttons.** `Reply.choices` comes
+  after `text`: when her reply asks a question with a few clear answers, each answer in a few words; her words still ask
+  it, since Discord, a push and the voice show only words. Code keeps them on her turn (`turns.choices`, only hers,
+  `channels.choices`): none on a spoken turn, which says them instead, none on a turn that does not go out, and on a
+  text turn the first `most` labels of at most `label_chars` characters (`choices.json`), since a provider may refuse a
+  schema bound. A page draws them under her line while it is the conversation's latest (`ChatConversationTurn.answer_choices`),
+  and a tap sends the label through the thread's own message route, an ordinary turn. An errand card shows a check's
+  question with its buttons (`ErrandCard.question`) while that answer is the newest turn of any conversation of the
+  person's, and a tap sends it on their web thread, where they answer what a check asked. `respond.done` counts them
+  (`choices`), never their words. The field costs about 100 tokens of the reply schema on every turn. Over
+  `reply_choices_cases.json` (`python -m ashley.evals reply-choices`) she set it on 12 of 12 `chat` replies that asked
+  such a question and on none of 12 that asked none (gemini-3.8-flash); the cases that want choices tell her to ask.
+  - Rejected: a reply schema per medium, leaving the field out of spoken turns. One `Reply` is the type every caller and
+    provider shares; code dropping the field on a spoken turn is one line.
+  - Rejected: reading her words for a question and its options. Behaviour keys on fields.
 - **A provider's rejection of a schema keyword is checked before it ships.** A schema one provider accepts can make
   another answer 400 to every call, and the route list then falls through to the next model, so nothing looks broken.
   Gemini did this once: `remind_on_money.conditions` had `maxItems` on an array and on its array items
