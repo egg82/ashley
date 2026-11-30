@@ -5,6 +5,8 @@ import type { ComponentChildren } from 'preact';
 import { Attention } from './Attention';
 import { Clock } from './Clock';
 import { Controls } from './Controls';
+import { Errand } from './Errand';
+import { refOf } from './errandView';
 import { Fact, factOf } from './Fact';
 import { Find } from './Find';
 import { Home } from './Home';
@@ -13,7 +15,7 @@ import { Person } from './Person';
 import { Printer } from './Printer';
 import { Web, webOf } from './Web';
 import { printerView } from './printerView';
-import type { AttentionSource, ControlsSource, FactSource, FindSource, HomeSource, PersonSource, PrinterSource } from './sources';
+import type { AttentionSource, ControlsSource, ErrandSource, FactSource, FindSource, HomeSource, PersonSource, PrinterSource } from './sources';
 
 /** What a shell hands the parts it draws. The conversation is each shell's own surface, so it supplies it. */
 export interface PartSources {
@@ -27,6 +29,8 @@ export interface PartSources {
   fact?: FactSource;
   /** Only a signed-in person's screens have one; the kiosk draws no find part. */
   find?: FindSource;
+  /** Only a signed-in person's screens have one; the kiosk draws no errand. */
+  errand?: ErrandSource;
   conversation: () => ComponentChildren;
 }
 
@@ -60,6 +64,12 @@ export const PARTS: Record<PartKind, PartType> = {
     },
   },
   find: { draw: (s) => (s.find ? <Find source={s.find} card={(ref) => drawPart('person', s, ref)} /> : null) },
+  errand: {
+    draw: (s, ref) => (s.errand && refOf(ref) ? <Errand source={s.errand} errandRef={ref!} brought={(b) => (
+      <details class="e-cited"><summary class="brought-chip">{chipOf(b.kind, s, b.ref)}</summary>{drawPart(b.kind, s, b.ref)}</details>
+    )} /> : null),
+    chip: () => 'Errand',
+  },
   web: {
     draw: (_s, ref) => <Web url={ref} />,
     chip: (_s, ref) => `Web · ${webOf(ref)?.site ?? 'page'}`,

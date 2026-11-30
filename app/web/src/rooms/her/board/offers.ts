@@ -48,7 +48,8 @@ export function offers(item: WorkItem, open: number | null): Offer[] {
   return [];
 }
 
-const UNDONE: Record<UndoHow, string> = {
+/** How a taken Undo stands, in words. */
+export const UNDONE: Record<UndoHow, string> = {
   undoing: 'Undoing…',
   undone: 'Undone',
   waiting_on_you: 'Undo waits on your yes',

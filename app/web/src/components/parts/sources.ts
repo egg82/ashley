@@ -1,7 +1,7 @@
 // What a part reads and does, handed in by the shell that draws it: a shell backs these with its own signals and routes,
 // so the same part serves the kiosk's cookie routes and a person's session alike.
 import type { ReadonlySignal } from '@preact/signals';
-import type { BenchSummary, FindResults, HouseAttention, HouseAway, HouseFix, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
+import type { BenchSummary, ErrandCard, FindResults, HouseAttention, HouseAway, HouseFix, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
 
 import type { EnrolState } from './enrolView';
 
@@ -95,4 +95,26 @@ export interface FindSource {
   me(): string;
   /** Asks her in the same words, as an ordinary turn on the person's own thread. */
   ask(words: string): void;
+}
+
+/** What a pressed action on a card came to: a line to show under it, `alert` when it did not go through. */
+export interface ActDone {
+  note: string | null;
+  alert: boolean;
+}
+
+export interface ErrandSource {
+  /** The card of the errand `ref` names (`errandView.refOf`): null when it is not the person's or not there; rejects
+   * when it cannot be read. */
+  read(ref: string): Promise<ErrandCard | null>;
+  /** Moves whenever what a card shows may have moved, on the board's own cues; a shown card reads again on it. */
+  moved: ReadonlySignal<unknown>;
+  /** The live check an open-ended errand is cancelled at, as the board lists it; null once it is not listed. */
+  live(ref: string): number | null;
+  /** Takes back step `action` (`POST /api/work/actions/{id}/undo`). */
+  undo(action: number): Promise<ActDone>;
+  /** Agrees to the held proposal `proposal`. */
+  agree(proposal: number): Promise<ActDone>;
+  /** Ends the errand at its live check `check`, with no confirm: it can be asked again. */
+  cancel(check: number): Promise<ActDone>;
 }

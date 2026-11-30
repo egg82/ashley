@@ -98,6 +98,12 @@ export async function getWork(): Promise<Ok<'/api/work'>> {
   return answer(await fetch('/api/work'), 200, 'GET /api/work');
 }
 
+/** One errand's card, for the person it is for: a one-shot errand by its id, an open-ended one by its first check. 404
+ * when it is not theirs or not there. */
+export async function getErrandCard(kind: 'errand' | 'open_errand', id: number): Promise<Ok<'/api/work/errands/{kind}/{errand_id}'>> {
+  return answer(await fetch(`/api/work/errands/${kind}/${id}`), 200, 'GET /api/work/errands/{kind}/{id}');
+}
+
 /** Cancels reminder `id`; a repeating one fires no more. 404 when it is not theirs or already fired. */
 export async function cancelReminder(id: number): Promise<Cancelled> {
   return answer(await fetch(`/api/reminders/${id}`, { method: 'DELETE' }), 200, 'DELETE /api/reminders/{id}');

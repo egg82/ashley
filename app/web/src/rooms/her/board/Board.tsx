@@ -5,7 +5,7 @@ import { useState } from 'preact/hooks';
 import type { WorkItem } from '../../../api/types';
 import { loadWork, work, workState } from '../../../session/work';
 import { waiting } from '../workRows';
-import { BoardRow } from './BoardRow';
+import { BoardRow, type OpenPart } from './BoardRow';
 import { causeLine } from './cause';
 import { lanes } from './lanes';
 import { NewReminder } from './ReminderForms';
@@ -17,8 +17,9 @@ function AddReminder() {
   );
 }
 
-/** `only` limits the board to those lanes; without it every lane shows. `extra` draws more under a row. */
-export function Board({ open, only, extra }: { open: number | null; only?: readonly string[]; extra?: (item: WorkItem) => ComponentChildren }) {
+/** `only` limits the board to those lanes; without it every lane shows. `extra` draws more under a row; `openPart` opens
+ * a row's part elsewhere than under it. */
+export function Board({ open, only, extra, openPart }: { open: number | null; only?: readonly string[]; extra?: (item: WorkItem) => ComponentChildren; openPart?: OpenPart }) {
   const state = workState.value;
   const items = work.value;
   if (state === 'loading' && !items.length) return <p class="meta b-quiet">Reading…</p>;
@@ -38,7 +39,7 @@ export function Board({ open, only, extra }: { open: number | null; only?: reado
         <section key={l.lane} class="b-lane" data-lane={l.lane} aria-label={l.name} tabIndex={-1}>
           <h2 class="label b-lh">{l.name} <span class="b-count">· {l.items.length}</span></h2>
           <ul class="b-rows">
-            {l.items.map((i) => <BoardRow key={`${i.kind}:${i.id}`} item={i} cause={causeLine(i, items)} open={open} extra={extra?.(i)} />)}
+            {l.items.map((i) => <BoardRow key={`${i.kind}:${i.id}`} item={i} cause={causeLine(i, items)} open={open} extra={extra?.(i)} openPart={openPart} />)}
           </ul>
         </section>
       ))}

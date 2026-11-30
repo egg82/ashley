@@ -18,9 +18,10 @@ import '../../src/rooms/her/desk.css';
 import '../../src/rooms/workshop/workshop.css';
 import '../../src/rooms/memory/memory.css';
 import '../../src/components/parts/person.css';
+import '../../src/components/parts/errand.css';
 import { FACTS, PRINTS } from '../person/fixtures';
 import { benchOf, KINDS, talkOf } from '../fixtures';
-import { CONTROLS, CONVERSATION, CONVERSATION_ID, glanceOf, PRINTERS, WORK } from './fixtures';
+import { CONTROLS, CONVERSATION, CONVERSATION_ID, ERRANDS, glanceOf, PRINTERS, WORK } from './fixtures';
 
 const q = new URLSearchParams(location.search);
 let work = WORK;
@@ -47,7 +48,22 @@ function act(path: string, method: string): Response | null {
     return json({ id: Number(undo[1]), how, conversation_id: how === 'waiting_on_you' ? CONVERSATION_ID : null });
   }
   if (path === '/api/chat/agree' && method === 'POST') return json({ detail: 'gone' }, 409);
+  const reminder = /^\/api\/reminders\/(\d+)$/.exec(path);
+  if (reminder && method === 'DELETE') {
+    work = work.filter((i) => !(i.kind === 'open_errand' && i.id === Number(reminder[1])));
+    return json({ id: Number(reminder[1]) });
+  }
   return null;
+}
+
+/** An errand's card by its ref; `errand=fail` fails the read and `errand=pruned` has the prune take its first checks. */
+function errandAnswer(path: string): Response | null {
+  const card = /^\/api\/work\/errands\/(errand|open_errand)\/(\d+)$/.exec(path);
+  if (!card) return null;
+  if (q.get('errand') === 'fail') return json({ code: 'unavailable' }, 503);
+  const found = ERRANDS[`${card[1]}:${card[2]}`];
+  if (!found) return json({ code: 'not_found' }, 404);
+  return json(q.get('errand') === 'pruned' ? { ...found, earlier_pruned: true, errand_checks: found.errand_checks.slice(2) } : found);
 }
 
 /** Bench 5 as the bench fixtures have it, with the pieces and the talk of the workshop harness. */
@@ -72,7 +88,7 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   if (path === '/api/benches/7/files') return q.get('drop') === 'refuse' ? json({}, 415) : json({ applied: { piece_id: 3 } });
   if (path === '/api/benches/7/close' && method === 'POST') return json({ id: 7, title: 'cat.jpg' });
   if (path === '/api/benches/7/messages') { await later(q.get('drop') === 'slow' ? 4000 : 0); return json({ body: 'Got it.', follows: false }); }
-  const onBench = benchAnswer(path, method, init);
+  const onBench = benchAnswer(path, method, init) ?? errandAnswer(path);
   if (onBench) return onBench;
   if (path === '/api/chat/conversation') return json(CONVERSATION);
   if (path.startsWith('/api/chat/conversations')) return json({ conversations: [], next: null });
