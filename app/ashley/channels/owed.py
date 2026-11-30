@@ -27,15 +27,14 @@ def kept(reply: Reply, unreachable: tuple[str, ...] | None, speaker: Person | No
     return reply.owed
 
 
-async def settle(reply: Reply, unreachable: tuple[str, ...] | None, speaker: Person | None, conversation_id: int,
-                 turn_id: int, away: tuple[Done, ...], hers: int | None, changed: bool) -> None:
-    """After her answer to the person turn `turn_id` is stored (`hers`, its id, None when the conversation refused it):
-    the errand it owes (`kept`) stored, and `away`, the results it was shown, marked told."""
+async def owing(reply: Reply, unreachable: tuple[str, ...] | None, speaker: Person | None, conversation_id: int,
+                turn_id: int, changed: bool) -> int | None:
+    """Before her answer to the person turn `turn_id` is stored: the errand it owes (`kept`) stored, and its id; None when
+    it owes none or the errand could not be stored."""
     source = kept(reply, unreachable, speaker, changed)
-    if source is not None and speaker is not None:
-        await owe(source, speaker, conversation_id, turn_id)
-    if hers is not None:
-        await told(away, conversation_id)
+    if source is None or speaker is None:
+        return None
+    return await owe(source, speaker, conversation_id, turn_id)
 
 
 def fields(reply: Reply, unreachable: tuple[str, ...] | None, speaker: Person | None,
@@ -47,13 +46,14 @@ def fields(reply: Reply, unreachable: tuple[str, ...] | None, speaker: Person | 
             "told": ",".join(str(d.id) for d in away)}
 
 
-async def owe(source: str, speaker: Person, conversation_id: int, turn_id: int) -> None:
-    """The errand for the person turn `turn_id`, stored once. A store that cannot be reached or refuses the turn is
-    logged `respond.owed_unrecorded` (the turn id, never the source's request) and the reply goes on."""
+async def owe(source: str, speaker: Person, conversation_id: int, turn_id: int) -> int | None:
+    """The errand for the person turn `turn_id`, stored once, and its id. A store that cannot be reached or refuses the
+    turn is logged `respond.owed_unrecorded` (the turn id, never the source's request), None, and the reply goes on."""
     try:
-        await services.get(Errands).owe(speaker.household_id, speaker.id, conversation_id, turn_id, source)
+        return await services.get(Errands).owe(speaker.household_id, speaker.id, conversation_id, turn_id, source)
     except (ErrandsUnavailable, ValueError) as e:
         logs.warning(log, "respond.owed_unrecorded", conversation=conversation_id, said=turn_id, error=type(e).__name__)
+        return None
 
 
 async def untold(inbound: Inbound, speaker: Person | None) -> tuple[Done, ...]:
