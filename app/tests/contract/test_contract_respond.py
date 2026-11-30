@@ -76,8 +76,12 @@ def test_a_conversation_closing_between_the_two_calls_is_asked_for_once_more(wor
     assert world.conversations.turns_of(first) == []
 
 
+def _every_group() -> dict[Medium, frozenset[str] | None]:
+    return {"text": frozenset(), "spoken": None}
+
+
 def test_the_persona_is_asked_with_the_facts_of_this_moment(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(on_demand, "defaults", lambda: {"text": frozenset(), "spoken": None})  # every group's guidance
+    monkeypatch.setattr(on_demand, "defaults", _every_group)  # every group's guidance
     world.presence.answer = frozenset({ALANA.id, SAM.id})
     settle(respond(inbound(kind="chat", speaker_id=SAM.id, place="hallway")))
     ((kind, context),) = world.persona.asked
