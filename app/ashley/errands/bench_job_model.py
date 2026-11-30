@@ -22,7 +22,8 @@ class Named:
 @dataclass(frozen=True)
 class NewJob:
     """A job to record `due`, or `waiting` when the person's machine was not answering at hand-off: asked in turn `turn` of `conversation` by `person` on `bench`, whose `job` piece is
-    `piece_id`. `title` and `brief` are people's data and are never logged."""
+    `piece_id`. `title` and `brief` are people's data and are never logged. `machine_id` is the herdr connection a Claude
+    Code job runs on, None for the person's default machine."""
 
     household: int
     person: int
@@ -35,6 +36,7 @@ class NewJob:
     pieces: tuple[Named, ...]
     piece_id: int
     waiting: bool = False
+    machine_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -55,7 +57,8 @@ class Job:
     """One job as stored. `attempts` is how many times it has been claimed; `made` the pieces its worker added, across
     attempts. `session_id` and `prompted_at` are a Claude Code job's progress through `starting`, `session_seq` the session's
     state-change count when it was started. `idle_since` is when its session was first seen idle without a result since
-    it last worked, and `nudged_at` when it was prompted to finish, which happens once."""
+    it last worked, and `nudged_at` when it was prompted to finish, which happens once. `machine_id` is the herdr
+    connection a Claude Code job runs on, None for the person's default machine."""
 
     id: int
     household_id: int
@@ -84,6 +87,7 @@ class Job:
     refused: int
     idle_since: datetime | None = None
     nudged_at: datetime | None = None
+    machine_id: int | None = None
 
     @property
     def final(self) -> bool:

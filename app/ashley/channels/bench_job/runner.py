@@ -139,12 +139,13 @@ class BenchJobRunner:
             if job is None:
                 break
             counts["claimed"] += 1
-        listed: dict[int, bench_session.Listed | None] = {}
+        listed: dict[tuple[int, int | None], bench_session.Listed | None] = {}
         for job in await store.active("claude_code"):
             counts["code"] += 1
-            if job.person_id not in listed:
-                listed[job.person_id] = await bench_session.listed_for(job)
-            outcome = await bench_session.step(job, listed[job.person_id], self._now(), self._config)
+            machine = (job.person_id, job.machine_id)
+            if machine not in listed:
+                listed[machine] = await bench_session.listed_for(job)
+            outcome = await bench_session.step(job, listed[machine], self._now(), self._config)
             if outcome is not None:
                 await settle.ended(job, outcome)
             else:

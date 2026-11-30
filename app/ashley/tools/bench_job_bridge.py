@@ -1,6 +1,6 @@
-"""The person's herdr bridge as a Claude Code job needs it (their default machine, the first made, whatever others
-they hold: a job has no machine of its own yet): whether a job may start there (`ready`), and the access a
-running job calls it with (`access_of`). `ready` raises `NotReady("herdr_unavailable")` for a bridge that does not
+"""The person's herdr bridge as a Claude Code job needs it: whether a job may start there (`ready`), and the access a
+running job calls it with (`access_of`, the job's own machine, or the person's default, the first made, for a job that
+names none). `ready` raises `NotReady("herdr_unavailable")` for a bridge that does not
 answer, which hands a Claude Code job off `waiting`. A bridge is ready when the person has connected one, it answers, reports the
 `files` capability, and was set up with roots to start a session under."""
 
@@ -22,10 +22,15 @@ class NotReady(Exception):
         self.reason: NotReadyReason = reason
 
 
-async def access_of(household_id: int, person_id: int) -> Access | None:
-    """The access for the person's bridge, None when they have connected none. Raises ConnectionsUnavailable and
-    BridgeFailed (`unexpected`) for an address that is not a bridge's."""
-    chosen = machines.choose(await machines.held(household_id, person_id), None)
+async def access_of(household_id: int, person_id: int, machine_id: int | None = None) -> Access | None:
+    """The access for the bridge of the person's machine `machine_id` (a herdr connection id), or of their default
+    machine when None; None when they hold no such machine. Raises ConnectionsUnavailable and BridgeFailed
+    (`unexpected`) for an address that is not a bridge's."""
+    held = await machines.held(household_id, person_id)
+    if machine_id is None:
+        chosen = machines.choose(held, None)
+    else:
+        chosen = next((m for m in held if m.connection_id == machine_id), None)
     return None if chosen is None else chosen.access
 
 
