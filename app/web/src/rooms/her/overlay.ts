@@ -40,11 +40,13 @@ export interface Line {
   attachment?: ChatAttachment;
   /** What her tools brought up on this answer, each drawn as a card under her words (`ChatConversationTurn.brought_up`). */
   broughtUp?: readonly BroughtUp[];
+  /** The answers her line offered to its own question (`ChatConversationTurn.answer_choices`), drawn as buttons while it is the latest line. */
+  choices?: readonly string[];
 }
 
 /** A stored turn as the line it shows. */
 export function storedLine(t: ChatConversationTurn): Line {
-  return { key: `t${t.id}`, author: t.author, text: t.text, at: t.at, turn: t.id, follows: t.follows, runs: t.runs, looks: t.looks, working: t.working, continuedOn: t.continued_on ?? undefined, attachment: t.attachment ?? undefined, agree: t.agree ?? undefined, receipts: t.receipts ?? undefined, agreed: t.agreed ?? undefined, broughtUp: t.brought_up.length ? t.brought_up : undefined };
+  return { key: `t${t.id}`, author: t.author, text: t.text, at: t.at, turn: t.id, follows: t.follows, runs: t.runs, looks: t.looks, working: t.working, continuedOn: t.continued_on ?? undefined, attachment: t.attachment ?? undefined, agree: t.agree ?? undefined, receipts: t.receipts ?? undefined, agreed: t.agreed ?? undefined, broughtUp: t.brought_up.length ? t.brought_up : undefined, choices: t.answer_choices.length ? t.answer_choices : undefined };
 }
 
 /** Whether one of the last `within` lines says what `one` says. */

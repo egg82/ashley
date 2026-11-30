@@ -1,7 +1,7 @@
 // Her room as the Desk with no server behind it, for looking at the columns: `fetch` answers the routes it reads from
 // `fixtures.ts`, and the board's and the house's actions go through the real client. Query: `att` needs (default), zero
 // or unknown for the glance; bench 5 (`Balcony watering`) opens on its pieces, and what is sent on it lands in `window.sent`; `controls=fail`, `work=fail` and `printers=fail` fail those reads; `undo` undone (default), waiting_on_you or
-// gone for what an Undo answers; `talk=on` adds a later line, so the errand her last line brought up folds to its chip; `click` selectors, `|`-separated, to click in turn once it has read. Built by
+// gone for what an Undo answers; `talk=on` adds a later line, so the errand her last line brought up folds to its chip, and `talk=asks` a line of hers asking with choices (what a tap sends lands in `window.sent`); `errand=asks` gives errand 38's card a check's question; `click` selectors, `|`-separated, to click in turn once it has read. Built by
 // `node harness/desk/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
@@ -21,10 +21,12 @@ import '../../src/components/parts/person.css';
 import '../../src/components/parts/errand.css';
 import { FACTS, PRINTS } from '../person/fixtures';
 import { benchOf, KINDS, talkOf } from '../fixtures';
-import { CONTROLS, CONVERSATION, CONVERSATION_ID, ERRANDS, LATER, glanceOf, PRINTERS, WORK } from './fixtures';
+import { ASKING, CONTROLS, CONVERSATION, CONVERSATION_ID, ERRANDS, LATER, QUESTION, glanceOf, PRINTERS, WORK, turn } from './fixtures';
 
 const q = new URLSearchParams(location.search);
 let work = WORK;
+/** What was sent on the person's thread and her answer, read back as stored turns. */
+const said: ReturnType<typeof turn>[] = [];
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const later = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -69,7 +71,8 @@ function errandAnswer(path: string, method: string): Response | null {
   if (q.get('errand') === 'fail') return json({ code: 'unavailable' }, 503);
   const found = ERRANDS[`${card[1]}:${card[2]}`];
   if (!found) return json({ code: 'not_found' }, 404);
-  const read = found.assumed.length > 0 ? { ...found, assumed_confirmed_at: confirmedAt } : found;
+  const confirmed = found.assumed.length > 0 ? { ...found, assumed_confirmed_at: confirmedAt } : found;
+  const read = q.get('errand') === 'asks' && card[2] === '38' ? { ...confirmed, question: QUESTION } : confirmed;
   return json(q.get('errand') === 'pruned' ? { ...read, earlier_pruned: true, errand_checks: read.errand_checks.slice(2) } : read);
 }
 
@@ -97,7 +100,14 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   if (path === '/api/benches/7/messages') { await later(q.get('drop') === 'slow' ? 4000 : 0); return json({ body: 'Got it.', follows: false }); }
   const onBench = benchAnswer(path, method, init) ?? errandAnswer(path, method);
   if (onBench) return onBench;
-  if (path === '/api/chat/conversation') return json(q.get('talk') === 'on' ? { ...CONVERSATION, turns: [...CONVERSATION.turns, LATER] } : CONVERSATION);
+  if (path === '/api/chat/messages' && method === 'POST') {
+    const sent = JSON.parse(String(init?.body)) as { text: string };
+    (window as unknown as { sent: unknown[] }).sent.push(sent);
+    said.push(turn(20 + said.length, 'person', sent.text, 63), turn(21 + said.length, 'ashley', 'Booked for Thursday at 9:00.', 63));
+    return json({ conversation_id: CONVERSATION_ID, body: 'Booked for Thursday at 9:00.', follows: false });
+  }
+  const extra = [...(q.get('talk') === 'on' ? [LATER] : q.get('talk') === 'asks' ? [ASKING] : []), ...said];
+  if (path === '/api/chat/conversation') return json({ ...CONVERSATION, turns: [...CONVERSATION.turns, ...extra] });
   if (path.startsWith('/api/chat/conversations')) return json({ conversations: [], next: null });
   if (path === '/api/work') return q.get('work') === 'fail' ? json({ code: 'unavailable' }, 503) : json({ entries: work });
   if (path === '/api/memory/facts') return json({ items: FACTS });

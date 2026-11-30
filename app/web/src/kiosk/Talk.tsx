@@ -54,7 +54,7 @@ export function Talk() {
   return (
     <section class="k-talk" aria-label="Conversation">
       <div class="thread" ref={thread} aria-live="polite">
-        <Thread lines={shown} name={placeName(device.value?.place)} thinking={thinking} conversation={null} />
+        <Thread lines={shown} name={placeName(device.value?.place)} thinking={thinking} conversation={null} answer={(words) => void send(words)} />
       </div>
       <Composer />
     </section>

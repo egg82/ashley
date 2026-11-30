@@ -65,8 +65,8 @@ export const PRINTERS: HousePrinter[] = [
     percent: 18, minutes_left: 41, layer: 9, layers: 52, problems: ['AMS slot 3 is out of filament'] },
 ];
 
-function turn(id: number, author: 'person' | 'ashley', text: string, minute: number, brought: BroughtUp[] = []) {
-  return { id, author, text, at: at(9, minute), follows: false, continued_on: null, attachment: null, runs: [], looks: [], working: false, agree: null, voiced: false, receipts: null, agreed: null, piece_ids: [], brought_up: brought };
+export function turn(id: number, author: 'person' | 'ashley', text: string, minute: number, brought: BroughtUp[] = []) {
+  return { id, author, text, at: at(9, minute), follows: false, continued_on: null, attachment: null, runs: [], looks: [], working: false, agree: null, voiced: false, receipts: null, agreed: null, piece_ids: [], brought_up: brought, answer_choices: [] as string[] };
 }
 
 export const CONVERSATION = {
@@ -89,6 +89,14 @@ export const CONVERSATION = {
 
 /** A line after her last, so what that line brought up folds to its chip. */
 export const LATER = turn(11, 'person', 'Thanks. And is the bread done?', 62);
+
+/** A line of hers after her last that asks with choices, drawn as buttons while it is the latest. */
+export const ASKING = { ...turn(11, 'ashley', 'The fibre co-op can install on Tuesday at 4:30 or Thursday at 9:00. Which suits you?', 62),
+  answer_choices: ['Tuesday 4:30', 'Thursday 9:00', 'Neither'] };
+
+/** What check 40's answer asked, while it is the newest thing said to the person. */
+export const QUESTION = { text: 'The fibre co-op can install on Tuesday at 4:30 or Thursday at 9:00. Which suits you?',
+  answer_choices: ['Tuesday 4:30', 'Thursday 9:00', 'Neither'] };
 
 const soon = new Date(Date.now() + 3 * 3600_000).toISOString();
 

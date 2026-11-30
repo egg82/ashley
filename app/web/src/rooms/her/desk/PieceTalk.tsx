@@ -36,7 +36,8 @@ export function PieceTalk({ thread: talkThread, closed }: { thread: string; clos
         )}
         {state === 'ready' && <Earlier open={open} more={more} stream={benchEarlier} />}
         {state === 'ready' && before > 0 && began && shown.length > 0 && <Divider at={began} channel="web" place={null} />}
-        {state === 'ready' && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open} />}
+        {state === 'ready' && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open}
+          answer={closed ? undefined : (words) => void sendTalk(words)} />}
         {state === 'ready' && reading !== 'loading' && before === 0 && !shown.length && !thinking && (
           <p class="chat-quiet meta">Ask her about this piece.</p>
         )}

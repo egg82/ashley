@@ -12,6 +12,6 @@ import { housePrinters } from './printers';
 export const PERSON_SOURCES: PartSources = {
   controls: houseControls, home: houseHome, attention: houseAttention, printer: housePrinters, person: personSource, fact: householdFacts,
   find: findSource((words) => void send(words)),
-  errand: errandSource,
+  errand: { ...errandSource, ask: (words) => void send(words) },
   conversation: () => null,
 };

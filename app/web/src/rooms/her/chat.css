@@ -193,6 +193,10 @@ p.receipt-done { font: 12px/1.6 var(--f-mono); }
 .fact-option:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
 .fact-option[aria-pressed="true"] { border-color: var(--brass); background: var(--brass); color: var(--brass-ink); cursor: default; }
 .fact-option:disabled { opacity: 0.6; cursor: progress; }
+/* the answers her latest line offers: the fact options' buttons, a tap sending one as the person's message */
+.choices { margin-top: 10px; }
+.choices .fact-option[aria-pressed="true"] { opacity: 1; }
+.pocket .choices .fact-option { min-height: 44px; }
 
 
 /* what she brought up: each part as a card under her words, folded to a chip once a later line exists */

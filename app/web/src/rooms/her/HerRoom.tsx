@@ -68,7 +68,7 @@ export function HerRoom() {
       {(state === 'unreachable' || state === 'failed') && <Down failed={state === 'failed'} />}
       {ready && <Earlier open={open} more={more} />}
       {ready && before > 0 && began && <Divider at={began} channel="web" place={null} />}
-      {ready && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open} />}
+      {ready && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open} answer={(words) => void send(words)} />}
       {ready && reading !== 'loading' && before === 0 && !shown.length && !thinking && (
         <p class="chat-quiet meta">Nothing yet. Whatever you say to her, here or anywhere else, shows up here.</p>
       )}
