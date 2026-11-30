@@ -16,6 +16,7 @@ export type WorkItem = components['schemas']['WorkItem'];
 export type ActionUndone = components['schemas']['ActionUndone'];
 export type ErrandAssumed = components['schemas']['ErrandAssumed'];
 export type ErrandCard = components['schemas']['ErrandCard'];
+export type ErrandQuestion = components['schemas']['ErrandQuestion'];
 export type ErrandCheck = components['schemas']['ErrandCheck'];
 export type ErrandForYou = components['schemas']['ErrandForYou'];
 export type ErrandStep = components['schemas']['ErrandStep'];

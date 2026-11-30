@@ -3633,7 +3633,9 @@ export interface components {
          *     talk, the sorted ids of the pieces her commands touched in answering the person's message, on her turn that is the
          *     final answer to it (as `runs` are); empty on every other turn and on every other conversation. `brought_up` is
          *     what her tools brought up on her turn, each once, in the order brought up (code sets it from what a tool read or
-         *     put up, never from her words); empty on every other turn.
+         *     put up, never from her words); empty on every other turn. `answer_choices` are the answers her turn offered to its own
+         *     question, in her order, which a page draws as buttons while it is the conversation's latest turn, a tap sending the
+         *     label as the person's message; empty on every other turn.
          */
         ChatConversationTurn: {
             /** Id */
@@ -3677,6 +3679,11 @@ export interface components {
              * @default []
              */
             brought_up: components["schemas"]["BroughtUp"][];
+            /**
+             * Answer Choices
+             * @default []
+             */
+            answer_choices: string[];
         };
         /**
          * ChatLook
@@ -4360,7 +4367,8 @@ export interface components {
          *     are on its checks. `assumed` is what she took each vague part of an open-ended errand's ask to mean as its newest
          *     check holds it (a change replaces it), in the order she gave them, empty for a one-shot errand and one that assumed
          *     nothing; it is unconfirmed until `assumed_confirmed_at`, when the person confirmed it (`POST /api/work/errands/open_errand/{id}/confirm`), null until
-         *     then.
+         *     then. `question` is what a check's answer asked the person with choices, while that answer is still the newest
+         *     turn of any conversation of theirs; null once anything is said after it, and for a one-shot errand.
          */
         ErrandCard: {
             /**
@@ -4398,6 +4406,7 @@ export interface components {
             assumed: components["schemas"]["ErrandAssumed"][];
             /** Assumed Confirmed At */
             assumed_confirmed_at?: string | null;
+            question?: components["schemas"]["ErrandQuestion"] | null;
         };
         /**
          * ErrandCheck
@@ -4446,6 +4455,18 @@ export interface components {
             conversation_id: number;
             /** Can Tap */
             can_tap: boolean;
+        };
+        /**
+         * ErrandQuestion
+         * @description A question her answer to one of the errand's checks asked the person, offering answers: `text` her line as she
+         *     wrote it, `answer_choices` the answers it offered, in her order. A tap sends one as the person's own message on their web
+         *     thread, since nobody types on the thread a check runs on.
+         */
+        ErrandQuestion: {
+            /** Text */
+            text: string;
+            /** Answer Choices */
+            answer_choices: string[];
         };
         /**
          * ErrandStep

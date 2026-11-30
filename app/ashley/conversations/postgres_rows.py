@@ -12,7 +12,7 @@ CHANNELS: dict[str, Channel] = {c: c for c in get_args(Channel)}
 AUTHORS: dict[str, Author] = {a: a for a in get_args(Author)}
 HEARD: dict[str, Heard] = {h: h for h in get_args(Heard)}
 
-TURN_COLUMNS = "id, author, speaker_id, text, at, follows, conversation_id, answers, carried_from, continued_on, attachment_title, attachment, spoken, receipts, agreed, visibility, owner_id, shown, cause_kind, cause_id"
+TURN_COLUMNS = "id, author, speaker_id, text, at, follows, conversation_id, answers, carried_from, continued_on, attachment_title, attachment, spoken, receipts, agreed, visibility, owner_id, shown, cause_kind, cause_id, choices"
 
 
 def utc(moment: datetime) -> datetime:
@@ -24,7 +24,7 @@ def turn_from(row: tuple[Any, ...]) -> Turn:
     return Turn(row[0], AUTHORS[row[1]], row[2], row[3], utc(row[4]), row[5], row[6], row[7], row[8], row[9], attached,
                 row[12], None if row[13] is None else Receipts.from_json(row[13]),
                 None if row[14] is None else AgreedOutcome.from_json(row[14]), HEARD[row[15]], row[16],
-                tuple(Shown.from_json(x) for x in row[17]), cause_of(row[18], row[19]))
+                tuple(Shown.from_json(x) for x in row[17]), cause_of(row[18], row[19]), tuple(str(c) for c in row[20]))
 
 
 def conversation_from(row: tuple[Any, ...], participants: frozenset[int], turns: tuple[Turn, ...],

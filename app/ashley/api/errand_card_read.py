@@ -1,7 +1,8 @@
 """An errand's card (`GET /api/work/errands/{kind}/{id}`) read from the records that already hold it: the checks in
 `wakes` (`Wakes.errand_checks`), what each check's turn did (`outside_actions`, by the check's cause), what her answer to
-it cited (`Turn.shown`) and the proposals made in its turn (`ashley.channels.board.pending`); or, for a one-shot errand,
-its row in `Errands`. Nothing here decides anything from her words."""
+it cited (`Turn.shown`) and the proposals made in its turn (`ashley.channels.board.pending`), and the choices an answer
+offered while it is the newest turn the person has (`Turn.choices`); or, for a one-shot errand, its row in `Errands`.
+Nothing here decides anything from her words."""
 
 from collections import defaultdict
 from zoneinfo import ZoneInfo
@@ -16,7 +17,7 @@ from ..people.model import Person as PersonRecord
 from ..people.people import People
 from ..senses.repeat import LOCAL_FORMAT
 from ..senses.wakes import Check, Wakes
-from .errand_card_models import ErrandAssumed, ErrandCard, ErrandCheck, ErrandForYou, ErrandStep
+from .errand_card_models import ErrandAssumed, ErrandCard, ErrandCheck, ErrandForYou, ErrandQuestion, ErrandStep
 from .history import heard_by
 from .receipt_models import wire_brought_up
 from .work_models import ActionUndone
@@ -56,6 +57,18 @@ async def _for_you(me: PersonRecord, turns: set[int]) -> list[ErrandForYou]:
             for p in await board.pending(me.household_id, me.id) if p.turn_id in turns]
 
 
+async def _question(me: PersonRecord, answers: dict[int, Turn]) -> ErrandQuestion | None:
+    """The question an answer offered choices with, when that answer is the newest turn of the person's conversations:
+    anything said after it, the person's answer typed elsewhere or the next check, takes it off."""
+    asking = [a for a in answers.values() if a.choices and heard_by(a, me.id)]
+    if not asking:
+        return None
+    newest = (await services.get(Conversations).of_person(me.household_id, me.id, 1)).items
+    found = next((a for a in asking if newest and a.conversation_id == newest[0].id
+                  and a.at == newest[0].last_activity_at), None)
+    return None if found is None else ErrandQuestion(text=found.text, answer_choices=list(found.choices))
+
+
 async def open_errand(me: PersonRecord, first_check: int) -> ErrandCard | None:
     """The card of the open-ended errand of `me` whose first check is `first_check`; None when they have none such.
     Raises BoardUnavailable, ConversationsUnavailable, PeopleUnavailable, WakesUnavailable."""
@@ -80,7 +93,7 @@ async def open_errand(me: PersonRecord, first_check: int) -> ErrandCard | None:
         earlier_pruned=checks[0].id != first_check,
         for_you=await _for_you(me, {a.answers for a in answers.values() if a.answers is not None}),
         assumed=[ErrandAssumed(said=a.said, taken_as=a.taken_as) for a in live.reminder.assumed],
-        assumed_confirmed_at=live.assumed_confirmed_at)
+        assumed_confirmed_at=live.assumed_confirmed_at, question=await _question(me, answers))
 
 
 async def one_shot(me: PersonRecord, errand_id: int) -> ErrandCard | None:

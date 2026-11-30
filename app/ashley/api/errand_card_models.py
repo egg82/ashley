@@ -54,6 +54,15 @@ class ErrandAssumed(BaseModel):
     taken_as: str
 
 
+class ErrandQuestion(BaseModel):
+    """A question her answer to one of the errand's checks asked the person, offering answers: `text` her line as she
+    wrote it, `answer_choices` the answers it offered, in her order. A tap sends one as the person's own message on their web
+    thread, since nobody types on the thread a check runs on."""
+
+    text: str
+    answer_choices: list[str]
+
+
 class ErrandCard(BaseModel):
     """One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried
     out over checks, `id` its `WorkItem.errand_id`). `asked_words` is the person's own words that asked for it, null when that turn
@@ -67,7 +76,8 @@ class ErrandCard(BaseModel):
     are on its checks. `assumed` is what she took each vague part of an open-ended errand's ask to mean as its newest
     check holds it (a change replaces it), in the order she gave them, empty for a one-shot errand and one that assumed
     nothing; it is unconfirmed until `assumed_confirmed_at`, when the person confirmed it (`POST /api/work/errands/open_errand/{id}/confirm`), null until
-    then."""
+    then. `question` is what a check's answer asked the person with choices, while that answer is still the newest
+    turn of any conversation of theirs; null once anything is said after it, and for a one-shot errand."""
 
     kind: Literal["errand", "open_errand"]
     id: int
@@ -82,3 +92,4 @@ class ErrandCard(BaseModel):
     errand_steps: list[ErrandStep] = []
     assumed: list[ErrandAssumed] = []
     assumed_confirmed_at: AwareDatetime | None = None
+    question: ErrandQuestion | None = None
