@@ -5,6 +5,7 @@ there."""
 
 import asyncio
 import dataclasses
+import logging
 from collections.abc import Generator
 from dataclasses import dataclass, field, replace
 
@@ -85,6 +86,32 @@ def test_a_voice_turn_at_the_speakers_bench_has_its_tools(wired: Fakes, shop: Be
     wired.inference.script = [REPLY]
     asyncio.run(respond(AT_BENCH))
     assert {"bench_add", "leave_bench"} <= tools_in(wired, 0)
+
+
+def continued(caplog: pytest.LogCaptureFixture) -> dict[str, object]:
+    [fields] = [getattr(r, "fields") for r in caplog.records if r.getMessage() == "respond.continued"]
+    return fields
+
+
+@pytest.mark.xfail(strict=True, reason="a voice turn's continuation logs the bench beside the device's conversation")
+def test_a_voice_turn_at_a_bench_logs_no_bench_beside_the_devices_conversation(
+        wired: Fakes, shop: Benches, live: FakeLive, caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO, "ashley.channels")
+    wired.inference.script = [REPLY]
+    asyncio.run(respond(AT_BENCH))
+    fields = continued(caplog)
+    assert fields["voiced"] is True and "conversation" in fields and not {"bench", "talk"} & set(fields)
+
+
+def test_a_page_moved_to_a_bench_still_logs_the_bench_and_its_talk(wired: Fakes, shop: Benches, live: FakeLive,
+                                                                   caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO, "ashley.channels")
+    chat = replace(inbound("work on the light show", thread="person:1:web", speaker_id=ALANA.id, kind="chat"),
+                   audience="owner", shared=False, place=None, channel="web", later=True, later_by="turn", on_page=True)
+    wired.inference.script = [ToolCalls((ToolCall("m", "move_page", {"to": "bench", "bench_id": 9}),)), REPLY]
+    asyncio.run(respond(chat))
+    fields = continued(caplog)
+    assert fields["bench"] == 9 and "talk" in fields and "voiced" not in fields
 
 
 def test_her_bench_turn_by_voice_is_shown_on_the_owners_open_bench(wired: Fakes, shop: Benches,
