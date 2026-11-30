@@ -7,7 +7,8 @@ The stored message is the household's turn, written by the watch's kind from the
 on the source's screen; what she is to do reaches her only as the turn's `note`: the kind's, the watch's `brief`
 (never logged), which wake in the series
 this is and since when, and whether the watch has now ended. Its tools follow `Reminder.tools`: none named offers only
-the ones that change nothing, named ones only those; a watch a hand-off armed keeps the tools of the thread she is on. The turn is tainted `watch` when its kind reads outside
+the ones that change nothing, named ones only those; a watch a hand-off armed keeps the tools of the thread she is on.
+A kind that names a camera (`Kind.seen`) begins the turn with her look through it (`Inbound.seen`). The turn is tainted `watch` when its kind reads outside
 text, and `inherited` when a tainted turn armed the watch (`Watch.taint`).
 A watch with a `method` makes the turn a round of a standing errand (`Inbound.method`, `Watch.method`): its skill loads
 beside the turn's tools, and a finding `Initiative` keeps quiet is held for her next reply (`channels.storing.held`).
@@ -73,7 +74,7 @@ def inbound(wake_id: int, watch: Watch, wake: WatchWake, on_bench: bool, detail:
                            tools_only=None if watch.armed_by == "handoff" else watch.tools,
                            reads_only=watch.armed_by != "handoff" and watch.tools is None,
                            taint=_taint(watch), made_in=watch.made_in, quiet=quiet and not on_bench, method=watch.method,
-                           cause=Cause("watch", watch.id))
+                           seen=KINDS.get(watch.kind).seen(watch), cause=Cause("watch", watch.id))
     if not on_bench or watch.bench_id is None:
         return phone_thread
     return replace(phone_thread, thread=thread_of(watch.bench_id), kind="brainstorm", channel="web", remembers=True,
