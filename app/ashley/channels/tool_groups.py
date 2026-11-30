@@ -21,6 +21,7 @@ SUMMARY: Mapping[str, str] = {
     "jobs": "hand a bench job to a worker",
     "open_bench": "open a new bench",
     "page": "move the person's page to a room or a bench",
+    "focus": "work on one of the speaker's benches by voice, or stop",
     "printing": "printers, AMS slots and the print library",
     "show": "put a card beside your reply: a printer",
     "stock": "the filament spools in stock",
