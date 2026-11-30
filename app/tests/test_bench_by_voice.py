@@ -93,7 +93,6 @@ def continued(caplog: pytest.LogCaptureFixture) -> dict[str, object]:
     return fields
 
 
-@pytest.mark.xfail(strict=True, reason="a voice turn's continuation logs the bench beside the device's conversation")
 def test_a_voice_turn_at_a_bench_logs_no_bench_beside_the_devices_conversation(
         wired: Fakes, shop: Benches, live: FakeLive, caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO, "ashley.channels")
