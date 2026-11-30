@@ -75,12 +75,11 @@ def test_only_a_change_past_the_threshold_or_her_interval_wakes_her() -> None:
     assert due.changes[0].after["look"] == 2
 
 
-@pytest.mark.xfail(strict=True, reason="nothing spaces out looks at a moving picture yet")
 def test_hands_moving_in_every_frame_wake_her_at_most_once_per_min_look_s() -> None:
     from ashley.watches.bench_frames import CONFIG as BW
     from ashley.watches.bench_frames import target_of
 
-    gap: int = getattr(BW, "min_look_s", 60)
+    gap = BW.min_look_s
     target = target_of(CAM, BW.max_every_s)
     watch = bench_watch(target, items(read(picture(), bench_watch(target), 0)))
     looks: list[int] = []
