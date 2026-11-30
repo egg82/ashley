@@ -131,7 +131,9 @@ that is not a read.
 
 **The action judge** is an `ActionJudge` service behind the locator, `decide(words, view) -> Verdict` with `decision`
 (`run` or `ask`), a `reason` from a closed enum and a one-sentence `explanation`. The model implementation
-(`ashley.tools.action_judge_model`, task `action_judge`, Sonnet then Gemini flash in `routes.json`) is wired where `Tools` is.
+(`ashley.tools.action_judge_model`, task `action_judge`) is wired where `Tools` is. Its route is Haiku, then Gemini flash-lite,
+chosen by `python -m ashley.evals action-judge`: Haiku matched Sonnet on every case and answered faster; Gemini 3.8 flash
+ran a clear ask and timed out on most loose and injection cases.
 The Null Object, which answers `ask` with reason `no_judge`, is what an entry point that forgets to wire the judge sees,
 so it fails safe. A turn's `Outside` reaches a verdict in this order (`ashley.tools.outside_judging`): the verdict
 already saved for the call; no words of the person's, which asks (`no_words`) with no judge call; the source's vetting of

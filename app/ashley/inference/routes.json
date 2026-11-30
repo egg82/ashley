@@ -41,8 +41,8 @@
       {"provider": "gemini", "model": "gemini-4-argon", "timeout_s": 480, "params": {"max_completion_tokens": 32000}}
     ],
     "action_judge": [
-      {"provider": "anthropic", "model": "claude-sonnet-5-5", "timeout_s": 8, "params": {"max_tokens": 512, "effort": "low"}},
-      {"provider": "gemini", "model": "gemini-3.8-flash", "timeout_s": 8, "params": {"max_completion_tokens": 512, "reasoning_effort": "low"}}
+      {"provider": "anthropic", "model": "claude-haiku-5-5", "timeout_s": 8, "params": {"max_tokens": 512, "effort": "low"}},
+      {"provider": "gemini", "model": "gemini-3.5-flash-lite", "timeout_s": 8, "params": {"max_completion_tokens": 512}}
     ],
     "eval_judge": [
       {"provider": "anthropic", "model": "claude-sonnet-5-5", "timeout_s": 30, "params": {"max_tokens": 1024, "effort": "low"}},
