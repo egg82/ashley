@@ -41,6 +41,11 @@ class Kind(ABC):
         kind has none."""
         return ""
 
+    def seen(self, watch: Watch) -> tuple[str, str | None] | None:
+        """The camera (and recording, None for now) the turn a wake of `watch` begins having looked through
+        (`Inbound.seen`); None for a kind whose turn begins with no look."""
+        return None
+
     async def available(self, household_id: int, person_id: int) -> bool:
         """Whether this person has connected the source the kind reads, so she may offer to watch it. May raise
         what the connections raise."""
