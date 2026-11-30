@@ -1,6 +1,6 @@
 """The bench watch's frames, compared in code (`bench_watch`): a still made into a fingerprint of `grid` by `grid` grey
 cells, how many cells two fingerprints differ in by at least `cell_delta`, and what a read of the watch is given the
-picture at her last look. A watch's target names its camera and the longest she goes without looking (`every_s`),
+picture at her last look; a changed picture counts only once `min_look_s` has passed since that look. A watch's target names its camera and the longest she goes without looking (`every_s`),
 which she picks between `min_every_s` and `max_every_s`. Tunables are data, `bench_watch.json` beside this module."""
 
 import io
@@ -17,7 +17,7 @@ from .diff import Items
 
 FILE = Path(__file__).with_name("bench_watch.json")
 _OBJECT = TypeAdapter(dict[str, object])
-_KEYS = ("grid", "cell_delta", "cells_changed", "min_every_s", "max_every_s")
+_KEYS = ("grid", "cell_delta", "cells_changed", "min_look_s", "min_every_s", "max_every_s")
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,7 @@ class BenchWatchConfig:
     grid: int
     cell_delta: int
     cells_changed: int
+    min_look_s: int
     min_every_s: int
     max_every_s: int
 
@@ -36,8 +37,10 @@ def load() -> BenchWatchConfig:
     if set(raw) != set(_KEYS) or any(isinstance(raw[k], bool) or not isinstance(raw[k], int) or raw[k] <= 0 for k in _KEYS):
         raise ValueError(f"bench_watch.json has exactly {list(_KEYS)}, each a positive whole number")
     made = BenchWatchConfig(*(int(raw[k]) for k in _KEYS))
-    if made.min_every_s > made.max_every_s or made.cells_changed > made.grid ** 2 or made.cell_delta > 255:
-        raise ValueError("min_every_s is at most max_every_s, cells_changed at most grid squared, cell_delta at most 255")
+    if (made.min_look_s > made.min_every_s or made.min_every_s > made.max_every_s or made.cells_changed > made.grid ** 2
+            or made.cell_delta > 255):
+        raise ValueError("min_look_s is at most min_every_s, min_every_s at most max_every_s, cells_changed at most grid "
+                         "squared, cell_delta at most 255")
     if 2 * made.grid ** 2 > WATCHES.max_value_chars:
         raise ValueError("a fingerprint of grid by grid cells is longer than max_value_chars")
     return made
@@ -95,13 +98,16 @@ def next_items(camera: str, baseline: Items | None, frame: str, now: datetime, s
                every_s: int) -> tuple[Items, str]:
     """What a read of the watch is, and its outcome (`baseline`, `still`, `moved` or `due`). The first read is look 0. A
     later one is the picture at her last look (the baseline as it stands, so the check is quiet) unless `frame` differs
-    from it in `cells_changed` cells or more, or `every_s` has passed since `since`; then it is the next look, with
-    `moved` saying which."""
+    from it in `cells_changed` cells or more once `min_look_s` has passed since `since` (her last look, or the arming), or
+    `every_s` has passed since then; then it is the next look, with `moved` saying which. A change inside the gap leaves
+    the baseline as it stands, so it still counts once the gap has passed."""
     last = None if baseline is None else baseline.get(camera)
     look = None if last is None else last.get("look")
     if last is None or not isinstance(look, int) or not isinstance(last.get("frame"), str):
         return {camera: {"look": 0, "moved": False, "frame": frame}}, "baseline"
-    moved = cells_changed(str(last["frame"]), frame, CONFIG.cell_delta) >= CONFIG.cells_changed
-    if not moved and (now - since).total_seconds() < every_s:
+    elapsed = (now - since).total_seconds()
+    moved = (elapsed >= CONFIG.min_look_s
+             and cells_changed(str(last["frame"]), frame, CONFIG.cell_delta) >= CONFIG.cells_changed)
+    if not moved and elapsed < every_s:
         return {camera: dict(last)}, "still"
     return {camera: {"look": look + 1, "moved": moved, "frame": frame}}, "moved" if moved else "due"

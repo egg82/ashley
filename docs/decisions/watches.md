@@ -317,6 +317,11 @@ arming), the read is the baseline as it stands, so the check is quiet and no mod
 `moved` saying which, and the default `when`, `[[changed look]]`, wakes her. Since the baseline moves only on a wake,
 a slow drift adds up until it counts.
 
+**Looks are at least `min_look_s` apart.** While someone works, their hands are in frame and moving, so nearly every
+grab passes the threshold. A changed picture therefore counts only once `min_look_s` has passed since her last look (or
+the arming); before then the read is the baseline as it stands, so the change still counts once the gap has passed.
+Her `every_s` is not affected by it.
+
 **A closed bench reads as no items**, which is gone, so `until` ends the watch without a wake. It never outlives the
 bench session.
 
@@ -330,8 +335,11 @@ on: `bench_watch` (`camera`, `reason`, kept as the watch's brief, and `every_s`)
 the watch; `bench_watch_stop` (`camera`) ends it. Both are changes with no OK needed, as `watch` and `unwatch` are. A
 woken turn reads only, so it cannot start or stop one.
 
-**Tunables are data**, `app/ashley/watches/bench_watch.json`: `grid`, `cell_delta`, `cells_changed`, `min_every_s`,
-`max_every_s`; the kind's `interval_s` and `hours` sit with the other kinds in `watches.json`.
+**Tunables are data**, `app/ashley/watches/bench_watch.json`: `grid`, `cell_delta`, `cells_changed`, `min_look_s`,
+`min_every_s`, `max_every_s`; the kind's `interval_s` and `hours` sit with the other kinds in `watches.json`. The
+thresholds and the gap are not yet calibrated against a real webcam: they were set against drawn pictures, and the only
+cameras switched on so far are Home Assistant ones that give no still on demand. Tune them once a bench camera is on,
+from its real stills with sensor noise and auto-exposure.
 
 **Logs:** `bench_watch.frame` per read (watch id, outcome `baseline`, `still`, `moved`, `due`, `closed` or a failure
 slug, the look count, duration_ms); the model calls are its `watches.woke` lines. Never the camera, a fingerprint or a
