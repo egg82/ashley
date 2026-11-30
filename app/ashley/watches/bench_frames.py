@@ -8,14 +8,15 @@ import json
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import cast
 
 from PIL import Image
+from pydantic import TypeAdapter, ValidationError
 
 from .config import CONFIG as WATCHES
 from .diff import Items
 
 FILE = Path(__file__).with_name("bench_watch.json")
+_OBJECT = TypeAdapter(dict[str, object])
 _KEYS = ("grid", "cell_delta", "cells_changed", "min_every_s", "max_every_s")
 
 
@@ -81,12 +82,9 @@ def target_of(camera: str, every_s: int) -> str:
 def parse(target: str) -> tuple[str, int] | None:
     """The camera and `every_s` a target names; None for anything `target_of` did not write."""
     try:
-        raw = json.loads(target)
-    except ValueError:
+        fields = _OBJECT.validate_json(target)
+    except ValidationError:
         return None
-    if not isinstance(raw, dict):
-        return None
-    fields = cast(dict[str, object], raw)
     camera, every = fields.get("camera"), fields.get("every_s")
     if set(fields) != {"camera", "every_s"} or not isinstance(camera, str) or not isinstance(every, int):
         return None
