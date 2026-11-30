@@ -142,11 +142,13 @@ from .codehost.routed import RoutedCodeHost
 from .codehost.wire import Wire
 from .tools import money_config, outside_config, printing_config
 from .tools.search_connection import KIND as SEARXNG
-from .workshop import rules as workshop_rules
+from .workshop import rules as workshop_rules, voice_focus
 from .workshop.installs import Installs
 from .workshop.installs_postgres import PostgresInstalls
 from .workshop.shadows_postgres import register as register_shadows
 from .workshop.postgres import PostgresWorkshop
+from .workshop.postgres_voice_focus import PostgresVoiceFocus
+from .workshop.voice_focus import VoiceFocus
 from .workshop.workshop import Workshop
 
 
@@ -243,6 +245,7 @@ def wire(settings: Settings, narrow: Callable[[Routes], Routes] = without_fallba
     services.register(Sessions, PostgresSessions(services.get(Database), signin_policy.load(),
                                                  bool(settings.admin_group)))
     services.register(Workshop, PostgresWorkshop(services.get(Database), workshop_rules.load()))
+    services.register(VoiceFocus, PostgresVoiceFocus(services.get(Database), voice_focus.load().quiet_s))
     wire_skills()
     services.register(Runs, PostgresRuns(services.get(Database)))
     services.register(Looks, PostgresLooks(services.get(Database)))
