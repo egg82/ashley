@@ -3,7 +3,7 @@
 // where it stands. Only the person it is for can read it. `ErrandCardView` holds no hooks; `Errand` keeps it read.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import type { BroughtUp, ErrandCard, ErrandCheck, ErrandForYou } from '../../api/types';
+import type { BroughtUp, ErrandCard, ErrandCheck, ErrandForYou, ErrandStep } from '../../api/types';
 import { moment } from '../../rooms/memory/facts';
 import { UNDONE } from '../../rooms/her/board/offers';
 import { checkRows, footOf, wallClock, type CheckRow } from './errandView';
@@ -33,6 +33,14 @@ function step(key: string, s: 'done' | 'doing' | 'you' | 'seen', what: string, b
   return <li key={key} class="e-step"><span class={`e-s ${s}`}>{what}</span><div class="e-b">{body}</div></li>;
 }
 
+function stepsDone(steps: readonly ErrandStep[], source: ErrandSource) {
+  return steps.map((done) => step(`s${done.id}`, 'done', 'DONE', <>
+    <span class="e-t">{done.summary}</span>
+    {done.undone && <span class="meta"> · {UNDONE[done.undone.how]}</span>}
+    {done.can_undo && <span class="e-acts"><Act label="Undo" busy="Undoing…" run={() => source.undo(done.id)} /></span>}
+  </>));
+}
+
 function checked(check: ErrandCheck, source: ErrandSource, now: Date, brought: Brought) {
   return [
     step(`c${check.id}`, 'seen', 'CHECKED', <>
@@ -40,11 +48,7 @@ function checked(check: ErrandCheck, source: ErrandSource, now: Date, brought: B
       {check.notes && <p class="e-notes">{check.notes}</p>}
       {check.brought_up.length > 0 && <div class="e-brought">{check.brought_up.map((b) => <div key={`${b.kind}:${b.ref}`}>{brought(b)}</div>)}</div>}
     </>),
-    ...check.errand_steps.map((done) => step(`s${done.id}`, 'done', 'DONE', <>
-      <span class="e-t">{done.summary}</span>
-      {done.undone && <span class="meta"> · {UNDONE[done.undone.how]}</span>}
-      {done.can_undo && <span class="e-acts"><Act label="Undo" busy="Undoing…" run={() => source.undo(done.id)} /></span>}
-    </>)),
+    ...stepsDone(check.errand_steps, source),
   ];
 }
 
@@ -94,6 +98,7 @@ export function ErrandCardView({ card, source, now = new Date(), brought }: { ca
       )}
       <ul class="e-steps">
         {checkRows(card, now).map((r, i) => row(r, i, source, now, brought))}
+        {stepsDone(card.errand_steps, source)}
         {card.for_you.map((held) => forYou(held, source))}
       </ul>
       {foot && <p class="meta e-foot">{foot}</p>}

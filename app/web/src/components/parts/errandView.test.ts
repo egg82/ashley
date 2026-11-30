@@ -12,7 +12,7 @@ function check(id: number, over: Partial<ErrandCheck> = {}): ErrandCheck {
 
 function open(checks: ErrandCheck[], over: Partial<ErrandCard> = {}): ErrandCard {
   return { kind: 'open_errand', id: checks[0]?.id ?? 1, asked_words: 'see what you can do', understood: 'Help her wake up',
-    until_local: '2026-11-28T17:00', errand_checks: checks, earlier_pruned: false, for_you: [], ...over };
+    until_local: '2026-11-28T17:00', errand_checks: checks, earlier_pruned: false, for_you: [], errand_steps: [], ...over };
 }
 
 const STEP = { id: 70, summary: 'Set the bedroom lights to come up at 6:40', at: at(7, 1), can_undo: true };
@@ -54,7 +54,7 @@ test('the household wall clock is shown as written', () => {
 });
 
 test('a one-shot errand says where it stands, and once done whether it was told', () => {
-  const once = (over: Partial<ErrandCard>): ErrandCard => ({ kind: 'errand', id: 9, errand_checks: [], earlier_pruned: false, for_you: [], ...over });
+  const once = (over: Partial<ErrandCard>): ErrandCard => ({ kind: 'errand', id: 9, errand_checks: [], earlier_pruned: false, for_you: [], errand_steps: [], ...over });
   assert.equal(footOf(once({ state: 'due' }), NOW), 'Not started yet');
   assert.equal(footOf(once({ state: 'given_up' }), NOW), "She couldn't finish it");
   assert.equal(footOf(once({ state: 'done' }), NOW), 'Done · not told yet');

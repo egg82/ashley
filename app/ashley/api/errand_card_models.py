@@ -54,7 +54,9 @@ class ErrandCard(BaseModel):
     other. `errand_checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been
     pruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is
     when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).
-    `state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one."""
+    `state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one.
+    `errand_steps` are the changes a one-shot errand's run made, oldest first, empty for an open-ended one, whose steps
+    are on its checks."""
 
     kind: Literal["errand", "open_errand"]
     id: int
@@ -66,3 +68,4 @@ class ErrandCard(BaseModel):
     earlier_pruned: bool
     for_you: list[ErrandForYou]
     told_at: AwareDatetime | None = None
+    errand_steps: list[ErrandStep] = []

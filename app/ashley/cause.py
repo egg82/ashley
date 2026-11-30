@@ -3,10 +3,11 @@
 from dataclasses import dataclass
 from typing import Literal, get_args
 
-CauseKind = Literal["wake", "reminder", "open_errand", "standing_errand", "watch", "bench", "turn"]
+CauseKind = Literal["wake", "reminder", "open_errand", "standing_errand", "errand", "watch", "bench", "turn"]
 """What started the turn a change was made in, each naming the record its `Cause.id` is: `wake`, a household event's
 wake (a `wakes` row); `reminder`, `open_errand` and `standing_errand`, an occurrence of a reminder, of a check of an
-errand or of a round of a standing errand (the wake id `/api/work` lists it by); `watch`, a watch's wake (the watch's
+errand or of a round of a standing errand (the wake id `/api/work` lists it by); `errand`, the run of a one-shot errand
+(the errand's id); `watch`, a watch's wake (the watch's
 id); `bench`, a bench's reaction to what its owner did (the bench's id); `turn`, the person's own turn that read
 outside words (its turn id)."""
 

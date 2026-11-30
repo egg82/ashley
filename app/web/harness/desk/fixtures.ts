@@ -98,7 +98,7 @@ export const ERRANDS: Record<string, ErrandCard> = {
   'open_errand:38': {
     kind: 'open_errand', id: 38, asked_words: "Can you see if there's a cheaper internet plan than ours? Same speed or better, and no contract longer than a year.",
     understood: 'Find a cheaper internet plan at the same speed or better, contract a year at most', until_local: '2026-11-28T17:00',
-    earlier_pruned: false,
+    earlier_pruned: false, errand_steps: [],
     errand_checks: [
       { id: 38, at: at(6), notes: null, judged_quiet: true, told: false, errand_steps: [], brought_up: [] },
       { id: 39, at: at(7), notes: null, judged_quiet: true, told: false, errand_steps: [], brought_up: [] },
@@ -117,6 +117,9 @@ export const ERRANDS: Record<string, ErrandCard> = {
     ],
   },
   'errand:81': { kind: 'errand', id: 81, asked_words: 'Rerun the moisture sensor test once the pull-down is in and tell me what dry reads.', state: 'done',
-    errand_checks: [], earlier_pruned: false, for_you: [], told_at: null },
-  'errand:91': { kind: 'errand', id: 91, asked_words: null, state: 'done', errand_checks: [], earlier_pruned: false, for_you: [], told_at: at(6, 5) },
+    errand_checks: [], earlier_pruned: false, for_you: [], told_at: null, errand_steps: [
+      { id: 78, summary: 'Reran "Moisture sensor test" on the Balcony watering bench', at: at(10), can_undo: false },
+      { id: 79, summary: 'Put "Recalibrate the dry reading" on the Hardware to-do list', at: at(10, 1), can_undo: true },
+    ] },
+  'errand:91': { kind: 'errand', id: 91, asked_words: null, state: 'done', errand_checks: [], earlier_pruned: false, for_you: [], told_at: at(6, 5), errand_steps: [] },
 };

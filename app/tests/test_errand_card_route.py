@@ -7,7 +7,6 @@ import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 
-import pytest
 from ashley.api.errand_card_models import ErrandCard
 from ashley.senses.proposal_payloads import ReminderSchedule, encode
 from ashley.senses.wakes import Reminder
@@ -155,7 +154,6 @@ def test_an_errands_step_older_than_five_hundred_newer_actions_is_still_on_its_c
     assert [[s.id for s in c.errand_steps] for c in card.errand_checks][0] == [old]
 
 
-@pytest.mark.xfail(strict=True, reason="a one-shot errand's card lists no steps yet (#141)")
 def test_a_one_shot_errands_card_lists_what_its_run_changed_with_undo(world: World, client: TestClient) -> None:
     done = errand(world, world.alana, "done")
     other = errand(world, world.alana, "done")

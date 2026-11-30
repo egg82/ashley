@@ -11560,6 +11560,7 @@
               "reminder",
               "open_errand",
               "standing_errand",
+              "errand",
               "watch",
               "bench",
               "turn"
@@ -11577,7 +11578,7 @@
           "id"
         ],
         "title": "ActionCause",
-        "description": "What started the turn a change was made in, by the record it names: `wake` (a household event's wake), `reminder`,\n`open_errand` or `standing_errand` (that occurrence's wake id; on `/api/work`, its errand's `errand_id`), `watch` (the watch's\nid), `bench` (the bench whose owner's changes she reacted to, `/workshop/{id}`) or `turn` (the person's own turn,\nwhich read words written outside the household)."
+        "description": "What started the turn a change was made in, by the record it names: `wake` (a household event's wake), `reminder`,\n`open_errand` or `standing_errand` (that occurrence's wake id; on `/api/work`, its errand's `errand_id`), `errand` (a\none-shot errand's run, by the errand's id), `watch` (the watch's id), `bench` (the bench whose owner's changes she\nreacted to, `/workshop/{id}`) or `turn` (the person's own turn, which read words written outside the household)."
       },
       "ActionIds": {
         "properties": {
@@ -14353,6 +14354,14 @@
               }
             ],
             "title": "Told At"
+          },
+          "errand_steps": {
+            "items": {
+              "$ref": "#/components/schemas/ErrandStep"
+            },
+            "type": "array",
+            "title": "Errand Steps",
+            "default": []
           }
         },
         "type": "object",
@@ -14364,7 +14373,7 @@
           "for_you"
         ],
         "title": "ErrandCard",
-        "description": "One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried\nout over checks, `id` its `WorkItem.errand_id`). `asked_words` is the person's own words that asked for it, null when that turn\nwas not kept for it or they may not hear it. `understood` is her own wording of the ask, null for a one-shot errand;\n`until_local` is when an open-ended one ends as the household's wall clock (`YYYY-MM-DDTHH:MM`), null for any\nother. `errand_checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been\npruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is\nwhen a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).\n`state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one."
+        "description": "One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried\nout over checks, `id` its `WorkItem.errand_id`). `asked_words` is the person's own words that asked for it, null when that turn\nwas not kept for it or they may not hear it. `understood` is her own wording of the ask, null for a one-shot errand;\n`until_local` is when an open-ended one ends as the household's wall clock (`YYYY-MM-DDTHH:MM`), null for any\nother. `errand_checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been\npruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is\nwhen a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).\n`state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one.\n`errand_steps` are the changes a one-shot errand's run made, oldest first, empty for an open-ended one, whose steps\nare on its checks."
       },
       "ErrandCheck": {
         "properties": {

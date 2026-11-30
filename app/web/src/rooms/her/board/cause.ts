@@ -9,6 +9,7 @@ const POINTS_AT: Partial<Record<Cause['kind'], readonly WorkItem['kind'][]>> = {
   bench: ['bench'],
   open_errand: ['open_errand'],
   standing_errand: ['standing_errand'],
+  errand: ['errand'],
 };
 
 const KIND_WORDS: Record<Cause['kind'], string> = {
@@ -16,6 +17,7 @@ const KIND_WORDS: Record<Cause['kind'], string> = {
   reminder: 'a reminder',
   open_errand: 'an errand',
   standing_errand: 'a standing errand',
+  errand: 'an errand you asked for',
   watch: 'a watch',
   bench: 'a bench',
   turn: 'your message, which read words from outside the household',

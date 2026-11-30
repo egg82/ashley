@@ -496,7 +496,7 @@ turns did; the board's "On her own" lane reads it.
 - **The cause is the record that started the turn** (`ashley.senses.outside_record.Cause`, columns `cause_kind` and
   `cause_id`), set on `Inbound.cause` by the code that builds each unprompted turn and kept in its checkpoint: `wake`
   (a `wakes` row), `reminder`, `open_errand` or `standing_errand` (the occurrence's wake id, as `/api/work` lists it),
-  `watch` (the watch's id), `bench` (the bench's id), or `turn` for a person's own tainted turn (its turn id). The board
+  `errand` (a one-shot errand's run, by the errand's id, set by `channels.errand.attempt`), `watch` (the watch's id), `bench` (the bench's id), or `turn` for a person's own tainted turn (its turn id). The board
   shows a row's cause by linking to that record, so nobody writes words for it.
 - **The undo is the inverse the tool knows when it makes the change** (`ashley.undo.Undo` on `ToolResult.undo`, columns
   `undo_kind`, `undo_ref` and `undo_within`): `house_change` making something that was not there (an area, floor or

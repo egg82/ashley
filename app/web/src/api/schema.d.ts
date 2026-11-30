@@ -3114,16 +3114,16 @@ export interface components {
         /**
          * ActionCause
          * @description What started the turn a change was made in, by the record it names: `wake` (a household event's wake), `reminder`,
-         *     `open_errand` or `standing_errand` (that occurrence's wake id; on `/api/work`, its errand's `errand_id`), `watch` (the watch's
-         *     id), `bench` (the bench whose owner's changes she reacted to, `/workshop/{id}`) or `turn` (the person's own turn,
-         *     which read words written outside the household).
+         *     `open_errand` or `standing_errand` (that occurrence's wake id; on `/api/work`, its errand's `errand_id`), `errand` (a
+         *     one-shot errand's run, by the errand's id), `watch` (the watch's id), `bench` (the bench whose owner's changes she
+         *     reacted to, `/workshop/{id}`) or `turn` (the person's own turn, which read words written outside the household).
          */
         ActionCause: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "wake" | "reminder" | "open_errand" | "standing_errand" | "watch" | "bench" | "turn";
+            kind: "wake" | "reminder" | "open_errand" | "standing_errand" | "errand" | "watch" | "bench" | "turn";
             /** Id */
             id: number;
         };
@@ -4322,6 +4322,8 @@ export interface components {
          *     pruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is
          *     when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).
          *     `state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one.
+         *     `errand_steps` are the changes a one-shot errand's run made, oldest first, empty for an open-ended one, whose steps
+         *     are on its checks.
          */
         ErrandCard: {
             /**
@@ -4347,6 +4349,11 @@ export interface components {
             for_you: components["schemas"]["ErrandForYou"][];
             /** Told At */
             told_at?: string | null;
+            /**
+             * Errand Steps
+             * @default []
+             */
+            errand_steps: components["schemas"]["ErrandStep"][];
         };
         /**
          * ErrandCheck
