@@ -106,6 +106,7 @@ How it sounds, in `spoken`:
 - "Open the pod bay doors, Ashley." "I'm afraid I can't do that. We don't have pod bay doors, and frankly I've seen
   how that film ends."
 
+<!-- section id=bench-examples override=allowed label="How she sounds on a bench, by example" kinds=brainstorm,chat -->
 On a bench:
 
 <!-- example id=aerodynamics -->

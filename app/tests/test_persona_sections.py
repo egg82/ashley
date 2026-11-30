@@ -31,7 +31,7 @@ def by_id() -> dict[str, sections.Section]:
 
 def test_the_shipped_persona_lets_a_household_override_its_taste_and_locks_its_contract() -> None:
     found = by_id()
-    assert [s.id for s in sections.catalogue()] == ["register", "wit", "repeats", "examples"]
+    assert [s.id for s in sections.catalogue()] == ["register", "wit", "repeats", "examples", "bench-examples"]
     assert {i for i, s in found.items() if s.override == "locked"} == {"title", "contract", "warmth"}
     assert all(field in found["contract"].body for field in ("`spoken`", "`text`", "`memory`"))
     assert all(s.label for s in found.values())
@@ -53,8 +53,16 @@ def test_with_no_overrides_render_is_the_shipped_text_less_its_markers() -> None
 
 
 @pytest.mark.parametrize("kind", get_args(Kind))
-def test_with_no_overrides_the_prompt_carries_the_unmarked_persona(kind: Kind) -> None:
-    assert system(kind, CONTEXT)["default"].stable.startswith(facts.in_units(unmarked(SHIPPED), HOME) + "\n\n")
+def test_with_no_overrides_the_prompt_carries_the_unmarked_persona_its_kind_carries(kind: Kind) -> None:
+    carried = sections.render(SHIPPED, {}, kind=kind)
+    assert system(kind, CONTEXT)["default"].stable.startswith(facts.in_units(carried, HOME) + "\n\n")
+    assert (carried == unmarked(SHIPPED)) == (kind != "command")
+
+
+def test_a_command_carries_no_bench_examples_and_a_bench_talk_does() -> None:
+    bench = by_id()["bench-examples"].body
+    assert "On a bench" in bench and bench not in system("command", CONTEXT)["default"].stable
+    assert all(bench in system(k, CONTEXT)["default"].stable for k in ("brainstorm", "chat"))
 
 
 def test_an_override_replaces_only_its_section() -> None:

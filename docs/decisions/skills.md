@@ -72,6 +72,10 @@ Her method documents per kind of work, and what a household may override.
   Everything `locked` stays the shipped text: her reply's fields and their rules, the rules that hold whatever anyone
   asks, acting on the house, memory, and every kind file and the errand section, which carry no markers and are wholly
   locked. A heading belongs to the text before the section it heads, so an override replaces a body and never a heading.
+- **A section may name the kinds that carry it** (`kinds=chat,brainstorm` on its marker), so taste only some kinds of
+  conversation use costs the others nothing. The bench examples are carried by chat and brainstorm, not by a command:
+  a voice wake writes its whole prompt to a cold cache, and a command without them scored no lower on a blind wit
+  comparison in #145.
 - **Fits into Skills, as a second family in its changelog.** An override is a versioned document per household and
   key, which is what a skill is: `skill_versions` has a `family` (`skill` or `persona`, in the key), and a persona
   section's id goes in `kind`. Versions are append-only and a revert is a new version, as a skill's rollback is; the
