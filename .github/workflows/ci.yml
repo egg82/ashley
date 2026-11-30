@@ -29,6 +29,9 @@ env:
   DOCKERHUB_REPO: docker.io/${{ vars.DOCKERHUB_USERNAME || github.repository_owner }}
   GHCR_REPO: ghcr.io/${{ github.repository_owner }}
   PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+  # The Postgres the suite runs on, copied from Docker Hub into GHCR once (the `test-image` job): Docker Hub rate-limits
+  # the runners' unauthenticated pulls. The tag is the upstream's; the copy lives at $GHCR_REPO/ashley-pgvector:<tag>.
+  PGVECTOR_TAG: 0.8.2-pg18
 
 jobs:
   # Whether this pull request changes only docs: every changed path under docs/ or a markdown file at the top level.
@@ -105,6 +108,19 @@ jobs:
             -f app/ci/Containerfile -t "$IMAGE" app
           docker push "$IMAGE"
 
+      # A one-line image over the upstream's, so the label links the package to this repository like the test image's.
+      - name: Copy pgvector from Docker Hub when GHCR lacks it
+        run: |
+          IMAGE="$GHCR_REPO/ashley-pgvector:$PGVECTOR_TAG"
+          if docker buildx imagetools inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "$IMAGE exists: nothing to copy"
+          else
+            echo "$IMAGE is missing: copying"
+            echo "FROM docker.io/pgvector/pgvector:$PGVECTOR_TAG" | docker build \
+              --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" -t "$IMAGE" -
+            docker push "$IMAGE"
+          fi
+
   # The suite on the Postgres major production runs (18, with pgvector) and the etcd release the referee runs. Each
   # shard takes every SHARDS-th test file in name order, so the shards together run exactly the files pytest collects.
   # A docs-only pull request runs one job over every file, selecting the `reads_docs` tests, which need no services.
@@ -150,13 +166,21 @@ jobs:
       # shares the job container's network namespace (the runner mounts the Docker socket into it), so all three are
       # on 127.0.0.1 as the env above names them. Dex's config is copied in: a bind mount names a host path, and the
       # checkout lives in the job container.
+      - name: Log in to GHCR for the Postgres image
+        if: env.DOCS_ONLY != 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Start Postgres, etcd and Dex
         if: env.DOCS_ONLY != 'true'
         run: |
           net="container:${{ job.container.id }}"
           docker run -d --name postgres --network "$net" \
             -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_INITDB_ARGS="--locale=C --encoding=UTF8" \
-            pgvector/pgvector:0.8.2-pg18 -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+            "$GHCR_REPO/ashley-pgvector:$PGVECTOR_TAG" -c fsync=off -c synchronous_commit=off -c full_page_writes=off
           docker run -d --name etcd --network "$net" quay.io/coreos/etcd:v3.7.3 \
             etcd --listen-client-urls http://0.0.0.0:2379 --advertise-client-urls http://127.0.0.1:2379
           docker create --name dex --network "$net" ghcr.io/dexidp/dex:v2.46.1 dex serve /etc/dex/config.yaml

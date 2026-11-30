@@ -11,7 +11,8 @@ clusters run the same bases; an overlay differs only in what names the site (mem
 over by is shared with other apps: `kustomization/etcd/` there, whose README covers its witness and certificates.
 
 CI is GitHub Actions. `.github/workflows/ci.yml` runs on every pull request and every push to main: the suite on a
-`pgvector/pgvector:0.8.2-pg18` container (production's major version, with `pgvector`) and an etcd container, split
+`pgvector/pgvector:0.8.2-pg18` container (production's major version, with `pgvector`; the `test-image` job copies it into
+`ghcr.io/<owner>/ashley-pgvector:<tag>` once, so the shards never pull from rate-limited Docker Hub) and an etcd container, split
 into eight shards that each take every eighth test file in name order; the pyright gate; and the client checks
 (`types:check`, `typecheck`, `test`, `build`). The suite and pyright run inside the test image
 `ghcr.io/<owner>/ashley-ci:<hash>` (`app/ci/Containerfile`: the requirements and ffmpeg installed; the hash is
