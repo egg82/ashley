@@ -10,24 +10,19 @@ import '../../src/styles/fonts';
 import '../../src/styles/tokens.css';
 import '../../src/shell/shell.css';
 import '../../src/rooms/rooms.css';
+import '../../src/rooms/memory/memory.css';
 import '../../src/rooms/devices/devices.css';
 import '../../src/rooms/connections/connections.css';
 import '../../src/rooms/household/household.css';
 import '../../src/rooms/household/household-side.css';
 
 const q = new URLSearchParams(location.search);
-const row = (kind: string, label: string, value: 'act' | 'offer', locked: 'asks' | 'irreversible' | null = null) => ({ kind, label, value, locked });
+// The person's own scope holds only the kinds that go through no connection; the rest are on each connection's card.
 let settings: TrustSettings = {
+  connection_id: null,
   revision: 3,
   updated_at: '2026-11-26T18:00:00Z',
-  rows: [
-    row('house_removals', "Delete or remove things from the house's setup", 'offer', 'irreversible'),
-    row('house_setup', 'Change how the house is set up', 'offer'),
-    row('reminders', 'Set, change or cancel reminders', 'act'),
-    row('lists', 'Edit to-do lists', 'act'),
-    row('messages', 'Send email', 'offer'),
-    row('money', 'Categorise or note transactions', 'offer', 'asks'),
-  ],
+  rows: [{ kind: 'reminders', label: 'Set, change or cancel reminders', value: 'offer', locked: null, can_loosen: true, shipped: 'act' }],
 };
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -41,7 +36,7 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   if (how === 'slow') await later(60_000);
   if (how === 'fail') return json({ code: 'unavailable' }, 503);
   if (how === 'stale') {
-    settings = { ...settings, revision: settings.revision + 1, rows: settings.rows.map((r) => (r.kind === 'lists' ? { ...r, value: 'offer' } : r)) };
+    settings = { ...settings, revision: settings.revision + 1, rows: settings.rows.map((r) => (r.kind === 'reminders' ? { ...r, value: 'act' } : r)) };
     q.set('put', 'ok');
     return json({ code: 'version_conflict' }, 409);
   }
