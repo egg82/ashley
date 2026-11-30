@@ -1,5 +1,5 @@
-"""With no eval cut installed, a text turn begins with the loader alone and a spoken turn with every group
-(`on_demand.json`, by `Inbound.medium`); an installed cut's `core` overrides that, `"all"` included; a text turn another
+"""With no eval cut installed, a text turn begins with the loader alone and a spoken turn with the everyday and voice
+focus groups and the loader for the rest (`on_demand.json`, by `Inbound.medium`); an installed cut's `core` overrides that, `"all"` included; a text turn another
 runner resumes offers the groups it loaded."""
 
 import asyncio
@@ -52,8 +52,8 @@ def test_a_text_turn_begins_with_the_loader_alone(wired: Fakes, monkeypatch: pyt
     assert first_tools(wired, monkeypatch, TEXT) == [LOADER]
 
 
-def test_a_spoken_turn_begins_with_every_group_and_no_loader(wired: Fakes, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert first_tools(wired, monkeypatch, SPOKEN) == EVERY_TOOL
+def test_a_spoken_turn_begins_with_the_everyday_group_and_the_loader(wired: Fakes, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert first_tools(wired, monkeypatch, SPOKEN) == ["lights", "weather", LOADER]
 
 
 def test_the_turn_log_names_the_core_in_force_and_no_group(wired: Fakes, monkeypatch: pytest.MonkeyPatch,
@@ -64,7 +64,7 @@ def test_the_turn_log_names_the_core_in_force_and_no_group(wired: Fakes, monkeyp
     cut.install(cut.Cut(core=frozenset({"everyday"})))
     first_tools(wired, monkeypatch, TEXT)
     seen = [e["core"] for e in events(capsys.readouterr().out, "respond.offered")]
-    assert seen == ["empty", "all", "some"]
+    assert seen == ["empty", "some", "some"]
 
 
 def test_an_installed_cuts_core_overrides_the_default_for_either_medium(wired: Fakes, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -109,8 +109,8 @@ def test_a_text_turn_resumed_by_another_runner_offers_the_groups_the_first_loade
     assert names(inference.prompts[0].tools) == [LOADER, "money_accounts"]
 
 
-def test_the_shipped_defaults_are_an_empty_core_for_text_and_every_group_for_speech() -> None:
-    assert on_demand.defaults() == {"text": frozenset(), "spoken": None}
+def test_the_shipped_defaults_are_an_empty_core_for_text_and_everyday_and_focus_for_speech() -> None:
+    assert on_demand.defaults() == {"text": frozenset(), "spoken": frozenset({"everyday", "focus"})}
 
 
 @pytest.mark.parametrize("bad", [None, [], {"text": []}, {"text": [], "spoken": None, "kiosk": None},
