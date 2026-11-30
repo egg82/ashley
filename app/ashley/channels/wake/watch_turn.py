@@ -74,7 +74,8 @@ def inbound(wake_id: int, watch: Watch, wake: WatchWake, on_bench: bool, detail:
                            tools_only=None if watch.armed_by == "handoff" else watch.tools,
                            reads_only=watch.armed_by != "handoff" and watch.tools is None,
                            taint=_taint(watch), made_in=watch.made_in, quiet=quiet and not on_bench, method=watch.method,
-                           seen=KINDS.get(watch.kind).seen(watch), cause=Cause("watch", watch.id))
+                           seen=None if wake.what == "paused" else KINDS.get(watch.kind).seen(watch),
+                           cause=Cause("watch", watch.id))
     if not on_bench or watch.bench_id is None:
         return phone_thread
     return replace(phone_thread, thread=thread_of(watch.bench_id), kind="brainstorm", channel="web", remembers=True,
