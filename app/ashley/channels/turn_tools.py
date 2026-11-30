@@ -188,32 +188,39 @@ def _screen(inbound: Inbound) -> Mapping[str, Tools]:
     return {"screen": CompositeTools({"arrange": ScreenTools(*ids), "feed": ScreenFeedTools(*ids)})}
 
 
+def _bench(inbound: Inbound, person: int, bench: int, arrival: Arrival | None, conversation_id: int | None,
+           results: Results | None, turn: tuple[int, int] | None) -> dict[str, Tools]:
+    """Bench `bench`'s tools, worked as `person` on their bench."""
+    household = inbound.household_id
+    found: dict[str, Tools] = {}
+    found["bench"] = BenchTools(household, person, bench, lead=inbound.lead or (arrival is not None and arrival.fresh),
+                                results=results,
+                                said=None if conversation_id is None else said_links.by_people(conversation_id),
+                                turns=None if conversation_id is None else said_links.turns_by_people(conversation_id),
+                                turn_id=None if turn is None else turn[1])
+    found["tidy"] = BenchTidyTools(bench)
+    found["show"] = BenchShowTools(household, person, bench)
+    found["automations"] = BenchAutomationTools(household, person, bench)
+    found["skills"] = BenchSkillTools(household, person, bench)
+    found["files"] = BenchFileTools(household, person, bench)
+    found["printables"] = BenchPrintablesTools(household, person, bench, results)
+    if turn is not None:
+        found["look"] = BenchLookTools(household, person, bench, *turn)
+        found["image"] = BenchImageTools(household, person, bench, turn[0])
+        found["media"] = BenchMediaTools(household, person, bench, *turn)
+        if hands_off(inbound):
+            found["jobs"] = BenchJobTools(household, person, bench, turn, services.get(Connections).can_open())
+    return found
+
+
 def sources(inbound: Inbound, arrival: Arrival | None = None, conversation_id: int | None = None,
             results: Results | None = None, turn: tuple[int, int] | None = None,
             usable: Callable[[], Tools] | None = None) -> Mapping[str, Tools]:
     if inbound.speaker_id is None:
         return {**_screen(inbound), **_seen(inbound, turn)}
     household, person = inbound.household_id, inbound.speaker_id
-    found: dict[str, Tools] = {}
     bench = _bench_of(inbound)
-    if bench is not None:
-        found["bench"] = BenchTools(household, person, bench, lead=inbound.lead or (arrival is not None and arrival.fresh),
-                                    results=results,
-                                    said=None if conversation_id is None else said_links.by_people(conversation_id),
-                                    turns=None if conversation_id is None else said_links.turns_by_people(conversation_id),
-                                    turn_id=None if turn is None else turn[1])
-        found["tidy"] = BenchTidyTools(bench)
-        found["show"] = BenchShowTools(household, person, bench)
-        found["automations"] = BenchAutomationTools(household, person, bench)
-        found["skills"] = BenchSkillTools(household, person, bench)
-        found["files"] = BenchFileTools(household, person, bench)
-        found["printables"] = BenchPrintablesTools(household, person, bench, results)
-        if turn is not None:
-            found["look"] = BenchLookTools(household, person, bench, *turn)
-            found["image"] = BenchImageTools(household, person, bench, turn[0])
-            found["media"] = BenchMediaTools(household, person, bench, *turn)
-            if hands_off(inbound):
-                found["jobs"] = BenchJobTools(household, person, bench, turn, services.get(Connections).can_open())
+    found: dict[str, Tools] = {} if bench is None else _bench(inbound, person, bench, arrival, conversation_id, results, turn)
     if inbound.opens_benches:
         found["open_bench"] = OpenBenchTools(household, person, arrival)
     if inbound.on_page:
