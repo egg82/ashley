@@ -184,6 +184,9 @@ class KillableWakes(Wakes):
     async def errand_checks(self, household_id: int, person_id: int, first_check: int) -> tuple[Check, ...]:
         return ()
 
+    async def confirm_assumed(self, household_id: int, person_id: int, first_check: int) -> bool:
+        return False
+
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:
         return await self.inner.cancel(household_id, person_id, wake_id)
 

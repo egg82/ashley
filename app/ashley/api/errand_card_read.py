@@ -16,7 +16,7 @@ from ..people.model import Person as PersonRecord
 from ..people.people import People
 from ..senses.repeat import LOCAL_FORMAT
 from ..senses.wakes import Check, Wakes
-from .errand_card_models import ErrandCard, ErrandCheck, ErrandForYou, ErrandStep
+from .errand_card_models import ErrandAssumed, ErrandCard, ErrandCheck, ErrandForYou, ErrandStep
 from .history import heard_by
 from .receipt_models import wire_brought_up
 from .work_models import ActionUndone
@@ -72,13 +72,16 @@ async def open_errand(me: PersonRecord, first_check: int) -> ErrandCard | None:
             steps[d.cause.id].append(d)
     first = checks[0].reminder
     ends = first.ends_at
+    confirmed = [c.assumed_confirmed_at for c in checks if c.assumed_confirmed_at is not None]
     return ErrandCard(
         kind="open_errand", id=first_check, asked_words=await _words(me, first.made_in), understood=first.brief,
         until_local=None if ends is None else ends.astimezone(zone).strftime(LOCAL_FORMAT),
         errand_checks=[_check(c, checks[i + 1] if i + 1 < len(checks) else None, answers.get(c.id), steps[c.id])
                 for i, c in enumerate(checks)],
         earlier_pruned=checks[0].id != first_check,
-        for_you=await _for_you(me, {a.answers for a in answers.values() if a.answers is not None}))
+        for_you=await _for_you(me, {a.answers for a in answers.values() if a.answers is not None}),
+        assumed=[ErrandAssumed(said=a.said, taken_as=a.taken_as) for a in first.assumed],
+        assumed_confirmed_at=min(confirmed, default=None))
 
 
 async def one_shot(me: PersonRecord, errand_id: int) -> ErrandCard | None:

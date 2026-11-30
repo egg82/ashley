@@ -9,7 +9,7 @@ from ..senses.deposit_rule import DIRECTIONS, MAX_NAME, PAYEE_MATCHES
 from . import reminder_conditions as conditions
 from ..senses.wakes import MAX_BRIEF
 from .errand_step import CONFIG as ERRAND
-from .reminder_shape import DELIVERY, DEVICE, PROPERTIES, TOOLS
+from .reminder_shape import ASSUMED, DELIVERY, DEVICE, PROPERTIES, TOOLS
 
 REMIND, LIST, CANCEL, ON_MONEY, ARM, CHANGE = ("remind", "reminders", "cancel_reminder", "remind_on_money",
                                                "arm_reminder", "change_reminder")
@@ -43,6 +43,7 @@ def remind(names: Sequence[str], acting: bool = True) -> ToolSpec:
                                                             "you check on it, do what you can each time and "
                                                             "set each next check yourself, for up to this many "
                                                             "hours; it never repeats"},
+                            "assumed": ASSUMED,
                             "method": {"type": "string", "maxLength": 40,
                                        "description": "make it a standing errand, work you do each time it comes "
                                                       "round and never finish: the household's kind of work whose "

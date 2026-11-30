@@ -15,6 +15,7 @@ from typing import Literal, get_args
 
 from ..services import Service
 from .deposit_rule import DepositRule, Landed
+from .assumed import Assumed
 from .repeat import Repeat
 from .wake_records import Delivery, DetectionWake, Received, SaidBefore, Wake, WatchWake
 
@@ -69,7 +70,9 @@ class Reminder:
     household's skill kind (`ashley.skills.skills.Skills`) whose document her turn follows, read when it fires. A
     standing errand repeats and has no `ends_at`; None for every other reminder. Every reminder occurrence has a
     first check (`Scheduled.first_check`, `Wakes.first_checks`): the id of the occurrence its errand began with, its
-    own id for the first, kept by each check that follows it and by a standing errand's next round."""
+    own id for the first, kept by each check that follows it and by a standing errand's next round. `assumed` is what she
+    took each vague part of an errand's ask to mean when she set it, kept by each check that follows it; empty for every
+    other reminder and an errand that assumed nothing."""
 
     household_id: int
     person_id: int
@@ -86,6 +89,7 @@ class Reminder:
     ends_at: datetime | None = None
     plan: str | None = None
     method: str | None = None
+    assumed: tuple[Assumed, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -108,12 +112,13 @@ class Scheduled:
 class Check:
     """One occurrence of an open-ended errand, by wake id: its `reminder` (the check's `due_at`, the `plan` it carries from
     the check before, the `brief` and `ends_at`), `outcome` once it has fired (None while it has not), and whether its
-    words were `delivered`."""
+    words were `delivered`. `assumed_confirmed_at` is when its person confirmed `reminder.assumed`, None until then."""
 
     id: int
     reminder: Reminder
     outcome: Outcome | None
     delivered: bool
+    assumed_confirmed_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -201,6 +206,12 @@ class Wakes(Service):
         household's, a standing errand or an ordinary reminder, or every check pruned. Raises WakesUnavailable."""
 
     @abstractmethod
+    async def confirm_assumed(self, household_id: int, person_id: int, first_check: int) -> bool:
+        """Record that `person_id` confirmed what she assumed (`Reminder.assumed`) on their open-ended errand whose first
+        check is `first_check`, on every check of it stored, keeping the time of a confirmation already made. False,
+        changing nothing, when they have no such errand or it assumed nothing. Raises WakesUnavailable."""
+
+    @abstractmethod
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:
         """Settle the unsettled reminder `wake_id` as `cancelled`, so it and the rest of its repeats never fire, when it
         is the household's and for `person_id` or made by them; False, changing nothing, otherwise. Raises
@@ -284,6 +295,9 @@ class NullWakes(Wakes):
         raise WakesUnavailable("wakes are not wired")
 
     async def errand_checks(self, household_id: int, person_id: int, first_check: int) -> tuple[Check, ...]:
+        raise WakesUnavailable("wakes are not wired")
+
+    async def confirm_assumed(self, household_id: int, person_id: int, first_check: int) -> bool:
         raise WakesUnavailable("wakes are not wired")
 
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:

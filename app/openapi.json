@@ -11525,6 +11525,80 @@
           }
         }
       }
+    },
+    "/api/work/errands/open_errand/{errand_id}/confirm": {
+      "post": {
+        "summary": "Confirm Assumed",
+        "description": "The errand's person says what she assumed (`ErrandCard.assumed`) is right: every check of it keeps when, and her\nreading is no longer shown unconfirmed. Again changes nothing. Only the person it is for; anyone else gets the same\n404 as an unknown id. 200 the `ErrandCard` as it now reads; 401 `unauthorized`; 404 `not_found`; 409\n`nothing_assumed`; 503 `unavailable`.",
+        "operationId": "confirm_assumed",
+        "parameters": [
+          {
+            "name": "errand_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Errand Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrandCard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no open-ended errand of yours has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`nothing_assumed`: she assumed nothing on that errand",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "FastAPI's validation error: an id below 1"
+          },
+          "503": {
+            "description": "`unavailable`: a store holding part of it could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -14261,6 +14335,25 @@
         "title": "EntityPerActionField",
         "description": "For each of `for_actions`, a list of entities picked from those of `domains`."
       },
+      "ErrandAssumed": {
+        "properties": {
+          "said": {
+            "type": "string",
+            "title": "Said"
+          },
+          "taken_as": {
+            "type": "string",
+            "title": "Taken As"
+          }
+        },
+        "type": "object",
+        "required": [
+          "said",
+          "taken_as"
+        ],
+        "title": "ErrandAssumed",
+        "description": "A vague part of the ask she read one way when she set the errand: `said`, the person's words for it, and `taken_as`,\nhow she took them. Shown as written; nothing decides anything from either."
+      },
       "ErrandCard": {
         "properties": {
           "kind": {
@@ -14362,6 +14455,26 @@
             "type": "array",
             "title": "Errand Steps",
             "default": []
+          },
+          "assumed": {
+            "items": {
+              "$ref": "#/components/schemas/ErrandAssumed"
+            },
+            "type": "array",
+            "title": "Assumed",
+            "default": []
+          },
+          "assumed_confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assumed Confirmed At"
           }
         },
         "type": "object",
@@ -14373,7 +14486,7 @@
           "for_you"
         ],
         "title": "ErrandCard",
-        "description": "One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried\nout over checks, `id` its `WorkItem.errand_id`). `asked_words` is the person's own words that asked for it, null when that turn\nwas not kept for it or they may not hear it. `understood` is her own wording of the ask, null for a one-shot errand;\n`until_local` is when an open-ended one ends as the household's wall clock (`YYYY-MM-DDTHH:MM`), null for any\nother. `errand_checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been\npruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is\nwhen a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).\n`state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one.\n`errand_steps` are the changes a one-shot errand's run made, oldest first, empty for an open-ended one, whose steps\nare on its checks."
+        "description": "One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried\nout over checks, `id` its `WorkItem.errand_id`). `asked_words` is the person's own words that asked for it, null when that turn\nwas not kept for it or they may not hear it. `understood` is her own wording of the ask, null for a one-shot errand;\n`until_local` is when an open-ended one ends as the household's wall clock (`YYYY-MM-DDTHH:MM`), null for any\nother. `errand_checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been\npruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is\nwhen a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).\n`state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one.\n`errand_steps` are the changes a one-shot errand's run made, oldest first, empty for an open-ended one, whose steps\nare on its checks. `assumed` is what she took each vague part of an open-ended errand's ask to mean, in the order\nshe gave them, empty for a one-shot errand and one that assumed nothing; it is unconfirmed until\n`assumed_confirmed_at`, when the person confirmed it (`POST /api/work/errands/open_errand/{id}/confirm`), null until\nthen."
       },
       "ErrandCheck": {
         "properties": {
@@ -14530,7 +14643,8 @@
               "bad_label",
               "no_undo",
               "already_undone",
-              "taken"
+              "taken",
+              "nothing_assumed"
             ],
             "title": "Code"
           },

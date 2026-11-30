@@ -9,6 +9,7 @@ from typing import Any, NoReturn
 from zoneinfo import ZoneInfo
 
 from ..inference.model import ToolSpec
+from ..senses.assumed import MAX_ASSUMED, MAX_SAID, MAX_TAKEN_AS, Assumed, checked
 from ..senses.repeat import MAX_COUNT, MAX_EVERY, NTHS, Repeat, freq_of, until_after
 from ..senses.repeat import first_due as repeat_first_due
 from ..senses.wakes import MAX_TOOLS, ROUTES, Route
@@ -46,6 +47,15 @@ DEVICE: dict[str, object] = {"type": "integer",
 TOOLS: dict[str, object] = {"type": "array", "items": {"type": "string"}, "maxItems": MAX_TOOLS,
          "description": "the names of tools that its turn may use when it falls due, from the tools you have now; "
                         "without it only tools that look, never ones that act. The person must agree to ones that act"}
+
+ASSUMED: dict[str, object] = {
+    "type": "array", "maxItems": MAX_ASSUMED,
+    "items": {"type": "object", "properties": {"said": {"type": "string", "maxLength": MAX_SAID},
+                                               "taken_as": {"type": "string", "maxLength": MAX_TAKEN_AS}},
+              "required": ["said", "taken_as"]},
+    "description": "with errand_hours: each vague part of the ask you read one way, as they said it and as you took "
+                   "it; they see it unconfirmed"}
+_ASSUMED_SHAPE = f"assumed is a list of at most {MAX_ASSUMED}, each with said and taken_as alone"
 
 
 def repeat_of(args: Mapping[str, object], anchor: datetime, base: Repeat | None) -> Repeat | None:
@@ -97,6 +107,35 @@ def tools_of(raw: object, usable: Mapping[str, ToolSpec]) -> tuple[str, ...] | N
     if len(names) > MAX_TOOLS or any(n not in usable for n in names):
         raise BadArguments("tools are names of tools you have now, at most %d" % MAX_TOOLS)
     return names or None
+
+
+def assumed_of(raw: object, errand: bool) -> tuple[Assumed, ...]:
+    """The vague parts she says she read one way; none when left out. Only an errand (`errand`) takes any."""
+    if raw is None or raw == []:
+        return ()
+    if not errand:
+        raise BadArguments("assumed is only for an errand: give errand_hours, or leave out assumed")
+    loose: Any = raw
+    parts = tuple(_part(p) for p in list[object](loose)) if isinstance(raw, list) else None
+    if parts is None or any(p is None for p in parts):
+        raise BadArguments(_ASSUMED_SHAPE)
+    found = tuple(p for p in parts if p is not None)
+    try:
+        checked(found)
+    except ValueError as e:
+        raise BadArguments(f"assumed: {e}") from e
+    return found
+
+
+def _part(raw: object) -> Assumed | None:
+    loose: Any = raw
+    if not isinstance(raw, dict):
+        return None
+    fields = dict[object, object](loose)
+    said, taken_as = fields.get("said"), fields.get("taken_as")
+    if set(fields) != {"said", "taken_as"} or not isinstance(said, str) or not isinstance(taken_as, str):
+        return None
+    return Assumed(said, taken_as)
 
 
 def acts(names: tuple[str, ...] | None, usable: Mapping[str, ToolSpec]) -> bool:

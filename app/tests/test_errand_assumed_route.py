@@ -10,20 +10,17 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from ashley.api.errand_card_models import ErrandCard
+from ashley.senses.assumed import Assumed
 from ashley.senses.wakes import Reminder
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from fastapi.testclient import TestClient
-from httpx import Response
 from test_wakes_postgres import store
 from test_work_route import BRIEF, World, client as client, world as world
 
-PENDING = pytest.mark.xfail(strict=True, reason="assumed is not built yet (#141, landing step 7)")
 SAID, TAKEN = "next week", "Mon 30 Nov – Fri 4 Dec"
 
 
 def an_errand(w: World, who: int, assumed: bool = True) -> int:
-    from ashley.senses.assumed import Assumed  # not there until it is built
-
     due = datetime.now(UTC) + timedelta(hours=1)
     reminder = Reminder(w.home, who, who, BRIEF, due, None, ends_at=due + timedelta(hours=48),
                         assumed=(Assumed(SAID, TAKEN), Assumed("the usual practice", "Riverside Dental")) if assumed else ())
@@ -40,11 +37,10 @@ def card(client: TestClient, errand_id: int) -> ErrandCard:
     return ErrandCard.model_validate(r.json())
 
 
-def confirm(client: TestClient, errand_id: int) -> Response:
+def confirm(client: TestClient, errand_id: int):
     return client.post(f"/api/work/errands/open_errand/{errand_id}/confirm")
 
 
-@PENDING
 def test_the_card_shows_what_she_assumed_unconfirmed_until_its_person_confirms(world: World, client: TestClient,
                                                                               caplog: pytest.LogCaptureFixture) -> None:
     first = an_errand(world, world.alana)
@@ -62,7 +58,6 @@ def test_the_card_shows_what_she_assumed_unconfirmed_until_its_person_confirms(w
     assert again.assumed_confirmed_at == answered.assumed_confirmed_at
 
 
-@PENDING
 def test_anothers_errand_and_an_unknown_one_are_the_same_404_and_confirm_nothing(world: World, client: TestClient) -> None:
     theirs = an_errand(world, world.sam)
     refused = [confirm(client, theirs), confirm(client, 987654)]
@@ -75,7 +70,6 @@ def test_anothers_errand_and_an_unknown_one_are_the_same_404_and_confirm_nothing
     assert asyncio.run(stamps()) == [None]
 
 
-@PENDING
 def test_an_errand_that_assumed_nothing_has_nothing_to_confirm(world: World, client: TestClient) -> None:
     plain = an_errand(world, world.alana, assumed=False)
     assert card(client, plain).assumed == []
@@ -83,7 +77,6 @@ def test_an_errand_that_assumed_nothing_has_nothing_to_confirm(world: World, cli
     assert r.status_code == 409 and r.json()["code"] == "nothing_assumed"
 
 
-@PENDING
 def test_signed_out_is_401(world: World, client: TestClient) -> None:
     first = an_errand(world, world.alana)
     client.cookies.clear()
