@@ -100,3 +100,13 @@ def test_its_wake_begins_her_turn_on_the_bench_with_a_look_through_its_camera_re
     assert turn.seen == (CAM, None) and turn.bench_id == BENCH
     assert turn.reads_only and turn.tools_only is None and turn.taint == "watch"
     assert CAM not in turn.text
+
+
+@pytest.mark.xfail(strict=True, reason="a paused wake still begins with a look")
+def test_a_paused_bench_watch_begins_its_turn_without_a_look() -> None:
+    from ashley.channels.wake import watch_turn
+    from ashley.watches.bench_frames import target_of
+
+    watch = bench_watch(target_of(CAM, 300))
+    paused = WatchWake(1, 7, watch.id, "paused", {"what": "paused", "reason": "unreachable"})
+    assert watch_turn.inbound(9, watch, paused, on_bench=True).seen is None
