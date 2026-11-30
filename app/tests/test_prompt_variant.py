@@ -96,10 +96,15 @@ def test_a_locked_section_can_be_cut_too() -> None:
     assert set(base) - set(parts(built())) == {"persona.contract"}
 
 
+def examples(prompted: turn_prompt.Prompted) -> str:
+    found = parts(prompted)
+    return f"{found['persona.examples']}\n{found['persona.bench-examples']}"
+
+
 def test_an_example_cut_drops_that_example_only() -> None:
-    base = parts(built())["persona.examples"]
+    base = examples(built())
     varied(examples=["presidents", "pla"])
-    got = parts(built())["persona.examples"]
+    got = examples(built())
     assert "president" not in got and "PLA" not in got
     assert got.count("\n- ") == base.count("\n- ") - 2
     assert all(line in base for line in got.split("\n"))
