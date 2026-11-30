@@ -3,6 +3,7 @@
 // ok (default) or down (Discord cannot be asked); `set` none (default) or set (a server and channel already chosen);
 // `house` none (default) or set. Built by `node harness/connections/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
+import type { TrustSettings } from '../../src/api/types';
 import { ReachRow } from '../../src/rooms/connections/reach/ReachRow';
 import { opened } from '../../src/rooms/connections/reach/state';
 import { person } from '../../src/session/session';
@@ -30,6 +31,11 @@ const devices = [
 const SERVERS = [{ discord_id: '1234567890123456789', name: 'Household Discord' }, { discord_id: '1234567890123456790', name: 'Garage projects' }];
 const CHANNELS = [{ discord_id: '1234567890123456791', name: 'ashley' }, { discord_id: '1234567890123456792', name: 'general' }, { discord_id: '1234567890123456793', name: 'house' }];
 
+let trust: TrustSettings = {
+  connection_id: null, revision: 1, updated_at: '2026-11-26T18:00:00Z',
+  rows: [{ kind: 'reminders', label: 'Set, change or cancel reminders', value: 'offer', locked: null, can_loosen: true, shipped: 'act' }],
+};
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const later = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -37,6 +43,14 @@ async function answer(path: string, search: string, init?: RequestInit): Promise
   await later(150);
   const down = q.get('bot') === 'down';
   if (path === '/api/devices') return json({ devices });
+  const trusted = path.match(/^\/api\/connections\/(\d+)\/trust$/);
+  if (trusted) {
+    if (init?.method === 'PUT') {
+      const picks = (JSON.parse(String(init.body)) as { picks: { kind: string; value: 'act' | 'offer' }[] }).picks;
+      trust = { ...trust, revision: trust.revision + 1, rows: trust.rows.map((r) => ({ ...r, value: picks.find((p) => p.kind === r.kind)?.value ?? r.value })) };
+    }
+    return json({ ...trust, connection_id: Number(trusted[1]) });
+  }
   if (path === '/api/connections/5/discord' && init?.method === 'PUT') {
     choice = JSON.parse(String(init.body));
     return json(choice);
@@ -45,7 +59,7 @@ async function answer(path: string, search: string, init?: RequestInit): Promise
   if (path === '/api/connections/5/discord/servers') return down ? json({ code: 'unavailable' }, 503) : json({ names: SERVERS });
   if (path === '/api/connections/5/discord/channels') {
     const server = new URLSearchParams(search).get('server');
-    return down ? json({ code: 'unavailable' }, 503) : json({ names: server === SERVERS[0].discord_id ? CHANNELS : [CHANNELS[1]] });
+    return down ? json({ code: 'unavailable' }, 503) : json({ names: server === SERVERS[0]?.discord_id ? CHANNELS : CHANNELS.slice(1, 2) });
   }
   if (path === '/api/connections/6/house-device' && init?.method === 'PUT') {
     const id = JSON.parse(String(init.body)).device_id;

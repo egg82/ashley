@@ -19,6 +19,7 @@ export const KINDS: WorkshopKinds = {
   run_languages: ['python'],
   run_max_chars: 50000,
   work_kinds: [],
+  max_work_kinds: 3,
 };
 
 const NOTE = 'Water the balcony boxes when the soil is dry, not on a timer. Two boxes, one pump, one sensor each.';
@@ -111,7 +112,7 @@ export function benchOf(n: number): BenchDetail {
   if (n >= 8) pieces[7]!.placement = { ...pieces[7]!.placement, pin: { x: -820, y: 330 } };
   if (n >= 10) pieces[9]!.placement = { ...pieces[9]!.placement, pin: { x: 700, y: -520 }, box: { w: 260, h: 150 } };
   return {
-    bench: { id: 1, title: 'Balcony watering', opened_at: new Date(Date.now() - 86_400_000).toISOString(), closed_at: null, work: null,
+    bench: { id: 1, title: 'Balcony watering', opened_at: new Date(Date.now() - 86_400_000).toISOString(), closed_at: null, work: [],
       piece_count: pieces.length, last_changed_at: new Date().toISOString(), thread: 'bench-1' },
     pieces, recent: recentOf(Math.min(n, 5)), undo_next: n >= 3 ? 7 : null, shelf: [], links: linksFor(n),
     asks: [
