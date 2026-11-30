@@ -102,7 +102,6 @@ def test_its_wake_begins_her_turn_on_the_bench_with_a_look_through_its_camera_re
     assert CAM not in turn.text
 
 
-@pytest.mark.xfail(strict=True, reason="a paused wake still begins with a look")
 def test_a_paused_bench_watch_begins_its_turn_without_a_look() -> None:
     from ashley.channels.wake import watch_turn
     from ashley.watches.bench_frames import target_of
