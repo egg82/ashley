@@ -10,12 +10,12 @@ from typing import Literal
 
 from .. import logs, services
 from ..conversations.model import Kind
-from ..inference.inference import Inference, InferenceRefused, InferenceRejected, InferenceUnavailable
+from ..inference.inference import InferenceRefused, InferenceRejected, InferenceUnavailable
 from ..inference.model import (Entry, Prompt, SystemPrompt, Task, ToolCalls, ToolChoice, ToolResult,
                               ToolResults, ToolSpec)
 from ..inference.reply import Reply
 from ..tools.tools import Catalogue, Tools, ToolsUnavailable
-from . import aside, cut, cutoff, ending, hand_off, loop_limits, on_demand, refused, reshorten, steering, taint, tool_round, unsaid, windows as window
+from . import aside, cut, cutoff, ending, hand_off, loop_limits, on_demand, refused, reply_fields, reshorten, steering, taint, tool_round, unsaid, windows as window
 from .escalation import Escalating, Escalation, Trigger
 from .limits import Limits
 from .model import Medium
@@ -237,7 +237,7 @@ async def _turn(kind: Task, system: Mapping[str, SystemPrompt], entries: list[En
     except InferenceRefused:
         if not pace.wraps:
             raise
-        return Answer(await refused.wrapped(_step, system, tools, entries, pace.medium, conversation_id), start, calls,
+        return Answer(await refused.wrapped(reply_fields.asking(pace.medium, escalation is not None), system, tools, entries, pace.medium, conversation_id), start, calls,
                       entries=tuple(entries), changes=tool_round.changes_in(entries, {t.name for t in tools if t.reads}),
                       closed="wrapped")
     except InferenceRejected:
@@ -266,8 +266,7 @@ async def _loop(kind: Task, system: Mapping[str, SystemPrompt], entries: list[En
     required, shortened, nothing = 0, 0, 0
     reading = {t.name for t in tools if t.reads}
     pace.windows = steps.windows
-    rounds = start - 1
-    pending = stepping
+    rounds, pending, ask = start - 1, stepping, reply_fields.asking(pace.medium, escalation is not None)
     while True:
         rounds += 1
         moved = await _arrived(arrive, system, entries)
@@ -276,6 +275,7 @@ async def _loop(kind: Task, system: Mapping[str, SystemPrompt], entries: list[En
         if moved is not None:
             system, escalation = moved.system, escalation if not moved.page else None
             pace, kind, tools, source = _moved_to(moved, hold, pace, kind, source)
+            ask = reply_fields.asking(pace.medium, escalation is not None)
             reading |= {t.name for t in tools if t.reads}
         if rounds > pace.limits.max_tool_rounds:
             break
@@ -294,7 +294,7 @@ async def _loop(kind: Task, system: Mapping[str, SystemPrompt], entries: list[En
         else:
             acting = rounds == start and required_first and not late
             prompt = hand_off.step_prompt(system, entries, tools, (choice, calls, acting), (pace, rounds, steps.cut_off))
-            step = asyncio.ensure_future(cutoff.asked(_step, steps, rounds, kind, prompt, conversation_id))
+            step = asyncio.ensure_future(cutoff.asked(ask, steps, rounds, kind, prompt, conversation_id))
             required += acting
             held = await _held_mid_step(step, entries, rounds, calls, (hold, pace, choice, late))
             if held is not None:
@@ -306,21 +306,21 @@ async def _loop(kind: Task, system: Mapping[str, SystemPrompt], entries: list[En
             if hold:
                 return Held(got, tuple(entries), rounds, calls)
             required += 1
-            got = await cutoff.asked(_step, steps, rounds, kind, Prompt(system, unsaid.acting(entries), tools, "auto"),
+            got = await cutoff.asked(ask, steps, rounds, kind, Prompt(system, unsaid.acting(entries), tools, "auto"),
                                      conversation_id)
         stood = isinstance(got, Reply) and not got.answers and choice == "none"
         if isinstance(got, Reply) and stood:
             if await window.taken(pace, steps, rounds, calls, conversation_id, True):
                 rounds -= 1
                 continue
-            got = await unsaid.stood(_step, got, kind, system, tools, entries, calls, rounds, conversation_id)
-        got, again, shortened = await reshorten.shorter(_step, got, choice, kind, system, tools, entries, pace.limits,
+            got = await unsaid.stood(ask, got, kind, system, tools, entries, calls, rounds, conversation_id)
+        got, again, shortened = await reshorten.shorter(ask, got, choice, kind, system, tools, entries, pace.limits,
                                                         shortened, conversation_id)
         if again:
             continue
         if isinstance(got, Reply) and unsaid.empty(got, pace.medium):
             nothing += 1
-            got = await unsaid.asked_again(_step, kind, system, tools, entries, nothing, pace.medium, conversation_id)
+            got = await unsaid.asked_again(ask, kind, system, tools, entries, nothing, pace.medium, conversation_id)
         if isinstance(got, Reply):
             back = await steering.handed(steps, entries, got, rounds, calls, choice)
             if back is None:
@@ -382,10 +382,6 @@ async def _round(asked: ToolCalls, entries: list[Entry], rounds: int, calls: int
     entries += [asked, await running]
     await steps.worked(pace.ms() / 1000)
     return rounds - free
-
-
-async def _step(kind: Task, prompt: Prompt, conversation_id: int | None) -> Reply | ToolCalls:
-    return await services.get(Inference).step(kind, prompt, Reply, conversation_id=conversation_id)
 
 
 def _or_located(source: Tools | None) -> Tools:

@@ -8,7 +8,7 @@ from .. import logs, services
 from ..inference.inference import Inference
 from ..inference.model import Message, Prompt, ToolSpec
 from ..inference.reply import Reply
-from . import aside, speaker, turn_prompt
+from . import aside, reply_fields, speaker, turn_prompt
 from .landing import Landing
 from .limits import load as load_limits
 from .model import Inbound
@@ -18,21 +18,24 @@ log = logging.getLogger("ashley.channels")
 
 @dataclass(frozen=True)
 class FirstStep:
-    """`prompted` as `turn_prompt.build` reads it for the turn, with no carried turns and no stored person turn, and
-    `tools` as `tool_loop.answer` offers them in the first step (with `aside.FIELD` when the turn holds)."""
+    """`prompted` as `turn_prompt.build` reads it for the turn, with no carried turns and no stored person turn,
+    `tools` as `tool_loop.answer` offers them in the first step (with `aside.FIELD` when the turn holds), and `output`
+    the reply that step asks for (`reply_fields.for_turn`)."""
 
     prompted: turn_prompt.Prompted
     tools: tuple[ToolSpec, ...]
+    output: type[Reply]
 
 
 async def built(inbound: Inbound) -> FirstStep:
     """The first step's system prompt and tools for `inbound`. Reads what a turn reads before its first step (the
     speaker, tools, memory, phone reach) and writes nothing. Raises what `speaker.who` raises."""
     who = await speaker.who(inbound)
-    prompted = await turn_prompt.build(inbound, who, Landing(inbound, (0, 0), load_limits()),
-                                       turn_prompt.nothing_carried())
+    landing = Landing(inbound, (0, 0), load_limits())
+    prompted = await turn_prompt.build(inbound, who, landing, turn_prompt.nothing_carried())
     specs = () if prompted.catalogue is None else prompted.catalogue.specs
-    return FirstStep(prompted, aside.offered(specs) if inbound.holds and specs else specs)
+    return FirstStep(prompted, aside.offered(specs) if inbound.holds and specs else specs,
+                     reply_fields.for_turn(inbound.medium, landing.escalation is not None))
 
 
 async def warm(inbound: Inbound) -> bool:
@@ -45,4 +48,4 @@ async def warm(inbound: Inbound) -> bool:
         logs.error(log, "respond.warm_failed", exc=True, household=inbound.household_id)
         return False
     prompt = Prompt(step.prompted.system, (Message("person", "."),), step.tools)
-    return await services.get(Inference).prime(inbound.kind, prompt, Reply, household_id=inbound.household_id)
+    return await services.get(Inference).prime(inbound.kind, prompt, step.output, household_id=inbound.household_id)
