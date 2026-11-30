@@ -21,7 +21,6 @@ from ..connections.connections import Connections
 from ..inference import anthropic_wire
 from ..inference.model import Route
 from ..inference.provider_keys import ConnectionProviderKeys, KeysUnavailable
-from ..inference.reply import Reply
 from ..inference.routes import Routes
 from ..people.people import People
 from ..persona import persona
@@ -135,7 +134,7 @@ async def run(count: Count, routes: Routes, options: Options, json_path: Path | 
     variant = route.variant if route.variant in prompted.system else "default"
     owners = (prompted.catalogue or Catalogue((), None)).owners
     sizes = await measure(count, route.model, persona.stable_parts(ask.kind, prompted.context)[variant],
-                          prompted.system[variant], offered, owners, anthropic_wire.reply_schema(Reply))
+                          prompted.system[variant], offered, owners, anthropic_wire.reply_schema(step.output))
     meta = Meta(options.kind, options.channel, route.provider, route.model, first, len(options.ask), options.variant)
     logs.info(log, "eval.prompt_sizes", kind=options.kind, channel=options.channel, model=route.model, tools=len(offered),
               tokens=sizes.whole, counts=sizes.calls, duration_ms=int((time.perf_counter() - started) * 1000))
