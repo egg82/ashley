@@ -132,9 +132,10 @@ def test_focusing_a_bench_by_voice_takes_the_rest_of_the_turn_there(wired: Fakes
 def test_without_a_voice_match_she_is_offered_no_bench_even_when_presence_names_the_speaker(
         wired: Fakes, shop: Benches, live: FakeLive, focus: FakeFocus) -> None:
     services.register(Presence, FakePresence(frozenset({ALANA.id})))
-    wired.inference.script = [REPLY]
+    wired.inference.script = [ToolCalls((ToolCall("f", "focus_bench", {"bench_id": 9}),)), REPLY]
     asyncio.run(respond(replace(VOICE, heard_as=None)))
-    assert not {"focus_bench", "bench_add"} & tools_in(wired, 0)
+    assert "bench_add" not in tools_in(wired, 0) and "bench_add" not in tools_in(wired, 1)
+    assert focus.put == [] and asyncio.run(wired.conversations.on_thread(HOME.id, "bench:9")) is None
 
 
 DEVICE = Device(7, HOME.id, "office echo", "office", "present", "spoken", "command")

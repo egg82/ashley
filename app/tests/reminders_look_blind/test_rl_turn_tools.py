@@ -99,7 +99,7 @@ def test_reads_only_on_a_shared_voice_turn_offers_none_where_without_it_the_hous
     wired()
     voice = Inbound(household_id=5, thread="device:7", text="hi", kind="command", medium="spoken", audience="present",
                     speaker_id=None, shared=True, place="kitchen", channel="voice")
-    assert set(offered(for_turn(voice))) == {*READS, *CHANGES}
+    assert set(offered(for_turn(voice))) == {*READS, *CHANGES, "focus_bench"}
     assert offered(for_turn(replace(voice, reads_only=True))) == []
 
 

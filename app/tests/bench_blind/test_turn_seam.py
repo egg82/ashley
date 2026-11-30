@@ -32,7 +32,11 @@ def test_a_turn_that_adds_nothing_gets_its_households_everyday_tools_alone(db_ur
             ways: tuple[tuple[Channel, Medium], ...] = (("voice", "spoken"), ("discord", "text"), ("device", "text"),
                                                         ("web", "text"))
             for channel, medium in ways:
-                assert isinstance(for_turn(inbound(None, SAYS, channel=channel, medium=medium)), HouseholdTools)
+                unnamed = inbound(None, SAYS, channel=channel, medium=medium)
+                if channel == "voice":  # every voice turn may focus a bench by voice, so a wake warms what it sends
+                    assert set(sources(unnamed)) == {"focus"}
+                else:
+                    assert isinstance(for_turn(unnamed), HouseholdTools)
                 assert set(sources(inbound(e.world.alana, SAYS, channel=channel, medium=medium))) == {"reminders", "devices", "find", "house_change", "screen"}
             assert await names(for_turn(inbound(e.world.alana))) == ["lights_on", "weather", *REMINDING, DEVICES, FIND, READERS]
             result = await for_turn(inbound(e.world.alana)).call(call("weather"))
@@ -52,7 +56,9 @@ def test_the_kiosk_and_voice_and_discord_never_get_bench_tools_whatever_they_say
                        REMINDING))
             for turn, reminding in shapes:
                 found = await names(for_turn(turn))
-                assert found == ["lights_on", "weather", *reminding, *([] if turn.speaker_id is None else [DEVICES, FIND, READERS])], turn
+                focusing = ["focus_bench"] if turn.channel == "voice" else []
+                assert found == ["lights_on", "weather", *reminding, *focusing,
+                                 *([] if turn.speaker_id is None else [DEVICES, FIND, READERS])], turn
                 for tool in (*BENCH_TOOLS, *TIDY_TOOLS, *VIEW_TOOLS, *SKILL_TOOLS, "open_bench"):
                     result = await for_turn(turn).call(call(tool, title="x", piece_id=1))
                     assert result.is_error

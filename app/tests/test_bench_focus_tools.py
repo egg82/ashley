@@ -1,7 +1,7 @@
-"""Working at a bench by voice, as a turn's tools: a voice turn whose voice names the speaker (`heard_as`) is offered
-`focus_bench`, which finds one of that person's benches by the id she reads beside its title, open or closed (reopening
-a closed one), holds it as their focus and takes the rest of the turn there; a turn at their bench has its tools, worked
-as them, and `leave_bench`. With no voice match a voice turn has no bench and no way to one."""
+"""Working at a bench by voice, as a turn's tools: every voice turn is offered `focus_bench`, the same whoever the voice
+match names; where it named the speaker (`heard_as`) it finds one of that person's benches by the id she reads beside
+its title, open or closed (reopening a closed one), holds it as their focus and takes the rest of the turn there; a turn
+at their bench has its tools, worked as them, and `leave_bench`. With no voice match no bench is listed or reached."""
 
 import asyncio
 from dataclasses import replace
@@ -90,13 +90,26 @@ def test_a_voice_turn_at_a_bench_cannot_edit_the_households_skills_while_its_tal
     assert "skills" in sources(replace(WEB, thread="bench:4", bench_id=4, opens_benches=False))
 
 
-@pytest.mark.parametrize("inbound", [VOICE, replace(VOICE, moved_to=4), WEB, replace(WEB, heard_as=1)])
-def test_with_no_voice_match_or_a_channel_that_names_the_person_there_is_no_voice_focus(
-        shop: Benches, focus: FakeFocus, inbound: Inbound) -> None:
+@pytest.mark.parametrize("inbound", [WEB, replace(WEB, heard_as=1)])
+def test_a_channel_that_names_the_person_has_no_voice_focus(shop: Benches, focus: FakeFocus, inbound: Inbound) -> None:
     names = offered(inbound)
     assert "focus_bench" not in names and "leave_bench" not in names
-    if inbound.speaker_id is None:
-        assert "bench_add" not in names
+
+
+@pytest.mark.parametrize("inbound", [VOICE, replace(VOICE, moved_to=4)])
+def test_with_no_voice_match_a_voice_turn_reaches_no_bench(shop: Benches, focus: FakeFocus, inbound: Inbound) -> None:
+    names = offered(inbound)
+    assert "focus_bench" in names and not {"leave_bench", "bench_add", "bench_read"} & set(names)
+    assert catalogue(inbound).now is None
+    arrival = Arrival()
+    got = call(inbound, "focus_bench", arrival, bench_id=4)
+    assert got.is_error and got.content.startswith("no_speaker:")
+    assert focus.put == [] and arrival.bench is None and shop.reopened == []
+
+
+def test_a_voice_turn_offers_the_same_tools_whoever_the_match_names(shop: Benches, focus: FakeFocus) -> None:
+    """The wake warms the prompt before the match is known (`first_step.warm`), so a turn at no bench must not differ."""
+    assert offered(VOICE) == offered(NAMED)
 
 
 @pytest.mark.changes("focus_bench")
