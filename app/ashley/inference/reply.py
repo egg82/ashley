@@ -1,9 +1,11 @@
 """Her reply to a person, one field per medium. Pydantic is the one source: the type, its validator and the JSON
 Schema every provider is sent."""
 
+from collections.abc import Callable
+from functools import cache
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 from ..text import Cleaned
 
@@ -11,6 +13,10 @@ Says = Literal["reply", "offer", "none"]
 """Whether her reply is said (`reply`), is one short question offering to do something she overheard (`offer`), or is
 not said at all (`none`). Code honours `offer` and `none` only where the turn offers them
 (`ashley.channels.unprompted.says`)."""
+
+Unoffered = Literal["choices", "aloud", "escalate"]
+"""A `Reply` field a turn may leave out of what it asks for, when nothing on that turn could honour it
+(`ashley.channels.reply_fields`)."""
 
 Ask = Literal["none", "time", "date"]
 """The fixed ask a person made, one code could answer without the model: the current `time` or `date`, else `none`.
@@ -106,3 +112,38 @@ class Reply(BaseModel):
                                      "to them now, or when `# Now` says you may stay silent; then nothing you write is "
                                      "sent. offer only when `# Now` says you may offer: `spoken` and `text` are then one "
                                      "short question asking whether they want you to do it. reply on every other turn.")
+
+
+def _leaving_out(fields: frozenset[Unoffered]) -> Callable[[dict[str, Any]], None]:
+    def schema(edited: dict[str, Any]) -> None:
+        for name in fields:
+            del edited["properties"][name]
+        _all_required(edited)
+    return schema
+
+
+@cache
+def offering(left_out: frozenset[Unoffered]) -> type[Reply]:
+    """`Reply` as a turn that cannot use `left_out` asks for it: the schema a model is sent lacks those fields, and a
+    reply read back that sets one anyway takes its default, so the field cannot be set on that turn. `Reply` itself
+    when nothing is left out, so a turn offered every field sends the schema it always did. What it reads is handed on
+    as `plain`."""
+    if not left_out:
+        return Reply
+
+    class Offered(Reply):
+        model_config = ConfigDict(title="Reply", json_schema_extra=_leaving_out(left_out))
+
+        @field_validator(*left_out, mode="before")
+        @classmethod
+        def _unoffered(cls, value: object, info: ValidationInfo) -> object:
+            return Reply.model_fields[info.field_name or ""].default
+
+    return Offered
+
+
+def plain(reply: Reply) -> Reply:
+    """`reply` as `Reply` itself, not `offering`'s subclass, so it compares, checkpoints and logs as any other reply."""
+    if type(reply) is Reply:
+        return reply
+    return Reply.model_construct(reply.model_fields_set, **{name: getattr(reply, name) for name in Reply.model_fields})

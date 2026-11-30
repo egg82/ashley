@@ -4,6 +4,7 @@ that sets a field its turn was not offered reads as that field's default."""
 
 import asyncio
 from collections.abc import Callable, Generator, Mapping
+from typing import Any
 
 import pytest
 from ashley import services
@@ -23,10 +24,9 @@ LIMITS = Limits(max_tool_rounds=3, max_tool_result_chars=1000, recent_turns=1, r
                 deadline_s=40)
 ESCALATION = Escalation(LIMITS)
 EVERY = frozenset(Reply.model_fields)
-WIRES: Mapping[str, Callable[[type[BaseModel]], dict[str, object]]] = {
+WIRES: Mapping[str, Callable[[type[BaseModel]], dict[str, Any]]] = {
     "anthropic": anthropic_wire.reply_schema, "chat": openai_wire.reply_schema,
     "responses": openai_responses_wire.reply_schema}
-NOT_YET = pytest.mark.xfail(strict=True, reason="every turn is offered every Reply field")
 
 
 @pytest.fixture
@@ -48,9 +48,9 @@ def asked(inference: FakeInference, medium: Medium, escalation: Escalation | Non
 
 
 @pytest.mark.parametrize(("medium", "escalation", "left_out"), [
-    pytest.param("spoken", None, {"choices", "aloud", "escalate"}, marks=NOT_YET),
-    pytest.param("spoken", ESCALATION, {"choices", "aloud"}, marks=NOT_YET),
-    pytest.param("text", None, {"escalate"}, marks=NOT_YET),
+    pytest.param("spoken", None, {"choices", "aloud", "escalate"}),
+    pytest.param("spoken", ESCALATION, {"choices", "aloud"}),
+    pytest.param("text", None, {"escalate"}),
     pytest.param("text", ESCALATION, set[str]()),
 ])
 def test_each_wire_offers_the_fields_the_turn_can_use(inference: FakeInference, medium: Medium,
@@ -58,14 +58,10 @@ def test_each_wire_offers_the_fields_the_turn_can_use(inference: FakeInference, 
     output = asked(inference, medium, escalation)
     for wire, schema_of in WIRES.items():
         schema = schema_of(output)
-        properties = schema["properties"]
-        required = schema["required"]
-        assert isinstance(properties, dict) and isinstance(required, list), wire
-        assert set(properties) == EVERY - left_out == set(required), wire
+        assert set(schema["properties"]) == EVERY - left_out == set(schema["required"]), wire
         assert schema["additionalProperties"] is False, wire
 
 
-@NOT_YET
 def test_a_field_the_turn_was_not_offered_reads_as_its_default(inference: FakeInference) -> None:
     output = asked(inference, "spoken", None)
     got = output.model_validate_json(
