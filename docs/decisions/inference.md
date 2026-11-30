@@ -176,6 +176,34 @@ breaking her.
   price, not what was paid.
   - Rejected: dropping the tools and letting the model answer without them, which is a different call than the one
     the route asked for; and pricing the calls at the API's list price, a cost nobody pays.
+- **The `command` route is Haiku 5.5 at low effort, then gpt-6-luna at low reasoning, then gemini-3.5-flash-lite,
+  chosen by measurement.** Each candidate ran as the whole route, with no fallback behind it, on household 1's voice
+  turns (kitchen satellite, heard as a person, writes answered as done) over the trimmed prompt, in November 2026:
+  reach over 14 voice asks x 3, the house eval's 11 asks x 2 all by voice, and 24 wit asks x 2 scored blind 1 to 5 for
+  dry wit by Opus 5.5, which was not a candidate. Latency is the first call's (the ledger's `duration_ms`) and the whole
+  turn's; cost is the ledger's per turn. Haiku ran twice to measure noise.
+
+  | route | reach | house | wit | first call p50 / p95 | turn p50 / p95 | $ per turn |
+  |---|---|---|---|---|---|---|
+  | Haiku 5.5 low | 34/36, 35/36 | 22/22, 22/22 | 2.81, 2.71 | 2.3 / 3.6 s, 2.0 / 3.4 s | 3.3 / 12.9 s, 3.1 / 13.6 s | 0.00063, 0.00061 |
+  | Haiku 5.5 medium | 34/36 | 22/22 | 2.75 | 2.7 / 4.6 s | 4.1 / 20.6 s | 0.00075 |
+  | Sonnet 5.5 low | 36/36 | 22/22 | 3.55 | 2.5 / 3.6 s | 3.2 / 16.9 s | 0.0115 |
+  | gpt-6-luna none | 36/36 | 22/22 | 2.45 | 1.3 / 2.3 s | 2.0 / 13.5 s | 0.00038 |
+  | gpt-6-luna low | 36/36 | 22/22 | 2.51 | 1.5 / 2.5 s | 2.2 / 10.3 s | 0.00031 |
+  | gemini-3.5-flash-lite | 24/36 | 21/22 | 3.10 | 0.7 / 1.6 s | 0.8 / 3.6 s | 0.0017 |
+  | gemini-3.8-flash low | no turn answered: calls took 7 to 15 s and timed out at 10 s, and again at 20 s | | | | | |
+
+  Reach leaves out two asks that score a right answer as wrong on this household (a "hallway light" it does not have;
+  weather answered from the house's own forecast rather than a web search). The bar to replace Haiku: no worse on reach
+  and house by more than the two Haiku runs' spread (at least 2), no worse on wit by more than 0.15, and faster or
+  cheaper. gpt-6-luna is about a second faster per turn and cheaper, ties on reach and house, and is less witty: -0.25
+  to -0.31 against Haiku, then in a second blind sample of 4 replies per wit ask, -0.32 (low) and -0.44 (none) against
+  Haiku's 3.07. Sonnet is the wittiest by +0.8 and costs 18 times as much for no speed. Haiku at medium effort is slower and
+  no better. As the fallback, gpt-6-luna at low reasoning ties with none on every measure but cost, where it makes fewer
+  calls per tool turn (1.66 against 2.01). In 86 reach and house replies after a tool round across both luna arms, none answered the
+  moment layer instead of the tool's result, so the 2-in-4 seen before did not recur. gemini-3.5-flash-lite stays last:
+  it never calls the tool loader, so asks that need an on-demand group (mail, web search) fail on it.
+  - Rejected: gpt-6-luna first, for the wit; Sonnet first, for the cost.
 - **Later, on the same data:** `opencode` as a provider, and routes that ask several models at once and compare them.
 - **Rejected:** a gateway such as LiteLLM, which adds a service to run on both sites for what two SDKs and a
   list already do; falling through to the next route on a refusal; and one prompt for every provider.
