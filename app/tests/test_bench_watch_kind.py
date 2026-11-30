@@ -63,16 +63,36 @@ def test_only_a_change_past_the_threshold_or_her_interval_wakes_her() -> None:
     assert isinstance(judge(first, bench_watch(target)), Baseline)
     looking = bench_watch(target, first)
     assert judge(read(picture(shade=95), looking, 10), looking) == Quiet(False)
-    moved = judge(read(picture(QUARTER), looking, 20), looking)
+    moved = judge(read(picture(QUARTER), looking, 120), looking)
     assert isinstance(moved, Woke) and not moved.ends
     [change] = moved.changes
     assert change.after is not None and change.after["moved"] is True and change.after["look"] == 1
-    after = bench_watch(target, moved.items, woke_s=20)
-    assert judge(read(picture(QUARTER), after, 20 + 299), after) == Quiet(False)
-    due = judge(read(picture(QUARTER), after, 20 + 300), after)
+    after = bench_watch(target, moved.items, woke_s=120)
+    assert judge(read(picture(QUARTER), after, 120 + 299), after) == Quiet(False)
+    due = judge(read(picture(QUARTER), after, 120 + 300), after)
     assert isinstance(due, Woke)
     assert due.changes[0].after is not None and due.changes[0].after["moved"] is False
     assert due.changes[0].after["look"] == 2
+
+
+@pytest.mark.xfail(strict=True, reason="nothing spaces out looks at a moving picture yet")
+def test_hands_moving_in_every_frame_wake_her_at_most_once_per_min_look_s() -> None:
+    from ashley.watches.bench_frames import CONFIG as BW
+    from ashley.watches.bench_frames import target_of
+
+    gap: int = getattr(BW, "min_look_s", 60)
+    target = target_of(CAM, BW.max_every_s)
+    watch = bench_watch(target, items(read(picture(), bench_watch(target), 0)))
+    looks: list[int] = []
+    block = QUARTER
+    for at_s in range(10, 4 * gap, 10):
+        block = (40, 30, 80, 60) if block == QUARTER else QUARTER
+        check = judge(read(picture(block), watch, at_s), watch)
+        if isinstance(check, Woke):
+            looks.append(at_s)
+            watch = bench_watch(target, check.items, woke_s=at_s)
+    assert looks and all(b - a >= gap for a, b in zip([0, *looks], looks))
+    assert looks[0] == gap
 
 
 def test_her_interval_counts_from_the_arming_until_the_first_look() -> None:
@@ -144,7 +164,7 @@ def test_each_read_logs_the_watch_and_its_outcome_and_never_the_camera(caplog: p
     caplog.set_level(logging.INFO)
     target = target_of(CAM, 300)
     first = items(read(picture(), bench_watch(target, watch_id=41), 0))
-    read(picture(QUARTER), bench_watch(target, first, watch_id=41), 10)
+    read(picture(QUARTER), bench_watch(target, first, watch_id=41), 120)
     lines = [getattr(r, "fields") for r in caplog.records if r.getMessage() == "bench_watch.frame"]
     assert len(lines) == 2 and all(f["watch"] == 41 for f in lines)
     assert [f["outcome"] for f in lines] == ["baseline", "moved"]
