@@ -56,6 +56,7 @@ function check(id: number, over: Partial<ErrandCheck> = {}): ErrandCheck {
 const CARD: ErrandCard = {
   kind: 'open_errand', id: 41, asked_words: 'see what you can do to help me wake up', understood: 'Help Maya wake up on time',
   until_local: '2026-11-28T17:00', earlier_pruned: false, errand_steps: [],
+  assumed: [{ said: 'wake up', taken_as: 'up by 6:45 on weekdays' }, { said: 'the lights', taken_as: 'the bedroom ceiling light' }],
   errand_checks: [
     check(41, { judged_quiet: true, at: at(6) }), check(42, { judged_quiet: true, at: at(6, 30) }),
     check(43, { at: at(7), told: true, notes: 'see if the blinds can open too', errand_steps: [
@@ -79,6 +80,7 @@ function stub(calls: string[] = [], live: number | null = 44): ErrandSource {
     undo: async (id) => { calls.push(`undo ${id}`); return { note: 'Undone', alert: false }; },
     agree: async (id) => { calls.push(`agree ${id}`); return { note: null, alert: false }; },
     cancel: async (id) => { calls.push(`cancel ${id}`); return { note: null, alert: false }; },
+    confirm: async (id) => { calls.push(`confirm ${id}`); return { note: null, alert: false }; },
   };
 }
 
@@ -139,7 +141,7 @@ test('Cancel ends the errand at its live check with no confirm, and an ended or 
   await (cancel[0]?.props?.run as () => Promise<unknown>)();
   assert.deepEqual(calls, ['cancel 44']);
   assert.equal(acts(view(CARD, stub([], null))).filter((a) => a.props?.label === 'Cancel').length, 0);
-  const once: ErrandCard = { kind: 'errand', id: 9, asked_words: 'find the bin day', state: 'done', errand_checks: [], earlier_pruned: false, for_you: [], told_at: null, errand_steps: [] };
+  const once: ErrandCard = { kind: 'errand', id: 9, asked_words: 'find the bin day', state: 'done', errand_checks: [], earlier_pruned: false, for_you: [], told_at: null, errand_steps: [], assumed: [] };
   assert.equal(acts(view(once)).filter((a) => a.props?.label === 'Cancel').length, 0);
   assert.match(textOf(view(once)), /find the bin day.*Done · not told yet/);
 });
@@ -154,7 +156,7 @@ test('the kiosk has no errand source, so an errand part draws nothing there; it 
 test('a one-shot errand lists what its run changed, each with the actions record\'s own Undo', async () => {
   const calls: string[] = [];
   const once: ErrandCard = { kind: 'errand', id: 9, asked_words: 'put milk on the list', state: 'done', errand_checks: [], earlier_pruned: false,
-    for_you: [], told_at: null, errand_steps: [
+    for_you: [], told_at: null, assumed: [], errand_steps: [
       { id: 80, summary: 'Put milk on the Groceries list', at: at(9), can_undo: true },
       { id: 81, summary: 'Read the list', at: at(9, 1), can_undo: false },
     ] };
@@ -164,4 +166,31 @@ test('a one-shot errand lists what its run changed, each with the actions record
   assert.equal(undo.length, 1);
   await (undo[0]?.props?.run as () => Promise<unknown>)();
   assert.deepEqual(calls, ['undo 80']);
+});
+
+const guesses = (tree: unknown) => find(tree, (n) => n.props?.class === 'e-guess').map(textOf);
+
+test('what she assumed shows hatched and unconfirmed, each as said and as she took it, with a way to confirm or tell her', async () => {
+  const calls: string[] = [];
+  const tree = view(CARD, stub(calls));
+  assert.deepEqual(guesses(tree).map((g) => g.replace(/\s+/g, ' ').trim()), ['“ wake up ” = up by 6:45 on weekdays', '“ the lights ” = the bedroom ceiling light']);
+  assert.match(textOf(tree), /Help Maya wake up on time.*Unconfirmed.*wake up.*Not quite\? Tell her/);
+  const right = acts(tree).filter((a) => a.props?.label === "That's right");
+  assert.equal(right.length, 1);
+  await (right[0]?.props?.run as () => Promise<unknown>)();
+  assert.deepEqual(calls, ['confirm 41']);
+});
+
+test('once confirmed, what she assumed is no longer offered for confirming and says it was confirmed', () => {
+  const tree = view({ ...CARD, assumed_confirmed_at: at(9) });
+  assert.match(textOf(tree), /You confirmed.*up by 6:45 on weekdays/);
+  assert.doesNotMatch(textOf(tree), /Unconfirmed|Not quite/);
+  assert.equal(acts(tree).filter((a) => a.props?.label === "That's right").length, 0);
+  assert.equal(find(tree, (n) => typeof n.props?.class === 'string' && (n.props.class as string).includes('confirmed')).length, 1);
+});
+
+test('an errand that assumed nothing draws no unconfirmed part at all', () => {
+  const tree = view({ ...CARD, assumed: [] });
+  assert.equal(guesses(tree).length, 0);
+  assert.doesNotMatch(textOf(tree), /Unconfirmed|You confirmed/);
 });

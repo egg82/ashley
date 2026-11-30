@@ -70,6 +70,26 @@ function row(r: CheckRow, i: number, source: ErrandSource, now: Date, brought: B
   }
 }
 
+/** What she assumed of the ask, hatched until the person confirms it; once confirmed, plain and saying when. */
+function assumed(card: ErrandCard, source: ErrandSource, now: Date) {
+  if (card.assumed.length === 0) return null;
+  const confirmed = card.assumed_confirmed_at;
+  return (
+    <div class={`e-assumed${confirmed ? ' confirmed' : ''}`}>
+      <span class="label">{confirmed ? 'You confirmed' : 'Unconfirmed'}</span>
+      <ul>
+        {card.assumed.map((a, i) => <li key={i}><span class="e-guess">“{a.said}” = {a.taken_as}</span></li>)}
+      </ul>
+      {confirmed ? <span class="meta">{moment(confirmed, now)}</span> : (
+        <span class="e-acts">
+          <Act label="That's right" busy="Confirming…" run={() => source.confirm(card.id)} />
+          <span class="meta">Not quite? Tell her.</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
 function forYou(held: ErrandForYou, source: ErrandSource) {
   return step(`y${held.id}`, 'you', 'FOR YOU', <>
     <span class="e-t">{held.summary}</span>
@@ -96,6 +116,7 @@ export function ErrandCardView({ card, source, now = new Date(), brought }: { ca
           {card.until_local && <span class="meta"> · until {wallClock(card.until_local, now)}</span>}
         </p>
       )}
+      {assumed(card, source, now)}
       <ul class="e-steps">
         {checkRows(card, now).map((r, i) => row(r, i, source, now, brought))}
         {stepsDone(card.errand_steps, source)}

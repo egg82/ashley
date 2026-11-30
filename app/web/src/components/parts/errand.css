@@ -31,3 +31,10 @@
 .e-down { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .pocket .e-acts .btn.sm, .pocket .e-agree { min-height: 44px; }
 .pocket .e-quiet summary { padding: 12px 0; }
+/* New here: what she assumed, hatched with the design's --unk-hatch (its .unk "next week = Mon 30 Nov – Fri 4 Dec")
+   until the person confirms it; text-2 rather than the design's text-3, since it is read, not skimmed past. */
+.e-assumed { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.e-assumed ul { display: contents; }
+.e-assumed li { list-style: none; min-width: 0; }
+.e-guess { background: var(--unk-hatch); color: var(--text-2); padding: 0 4px; border-radius: 3px; overflow-wrap: anywhere; }
+.e-assumed.confirmed .e-guess { background: none; padding: 0; color: var(--text); }

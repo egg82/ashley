@@ -56,14 +56,21 @@ function act(path: string, method: string): Response | null {
   return null;
 }
 
-/** An errand's card by its ref; `errand=fail` fails the read and `errand=pruned` has the prune take its first checks. */
-function errandAnswer(path: string): Response | null {
-  const card = /^\/api\/work\/errands\/(errand|open_errand)\/(\d+)$/.exec(path);
+/** When the person confirmed what she assumed on errand 38; `errand=confirmed` starts it confirmed. */
+let confirmedAt: string | null = q.get('errand') === 'confirmed' ? new Date(Date.now() - 2 * 3600_000).toISOString() : null;
+
+/** An errand's card by its ref; `errand=fail` fails the read and `errand=pruned` has the prune take its first checks.
+ * Confirming what she assumed on errand 38 holds for the page's life. */
+function errandAnswer(path: string, method: string): Response | null {
+  const confirm = /^\/api\/work\/errands\/open_errand\/(\d+)\/confirm$/.exec(path);
+  if (confirm && method === 'POST') confirmedAt ??= new Date().toISOString();
+  const card = confirm ? ['', 'open_errand', confirm[1]] : /^\/api\/work\/errands\/(errand|open_errand)\/(\d+)$/.exec(path);
   if (!card) return null;
   if (q.get('errand') === 'fail') return json({ code: 'unavailable' }, 503);
   const found = ERRANDS[`${card[1]}:${card[2]}`];
   if (!found) return json({ code: 'not_found' }, 404);
-  return json(q.get('errand') === 'pruned' ? { ...found, earlier_pruned: true, errand_checks: found.errand_checks.slice(2) } : found);
+  const read = found.assumed.length > 0 ? { ...found, assumed_confirmed_at: confirmedAt } : found;
+  return json(q.get('errand') === 'pruned' ? { ...read, earlier_pruned: true, errand_checks: read.errand_checks.slice(2) } : read);
 }
 
 /** Bench 5 as the bench fixtures have it, with the pieces and the talk of the workshop harness. */
@@ -88,7 +95,7 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   if (path === '/api/benches/7/files') return q.get('drop') === 'refuse' ? json({}, 415) : json({ applied: { piece_id: 3 } });
   if (path === '/api/benches/7/close' && method === 'POST') return json({ id: 7, title: 'cat.jpg' });
   if (path === '/api/benches/7/messages') { await later(q.get('drop') === 'slow' ? 4000 : 0); return json({ body: 'Got it.', follows: false }); }
-  const onBench = benchAnswer(path, method, init) ?? errandAnswer(path);
+  const onBench = benchAnswer(path, method, init) ?? errandAnswer(path, method);
   if (onBench) return onBench;
   if (path === '/api/chat/conversation') return json(q.get('talk') === 'on' ? { ...CONVERSATION, turns: [...CONVERSATION.turns, LATER] } : CONVERSATION);
   if (path.startsWith('/api/chat/conversations')) return json({ conversations: [], next: null });

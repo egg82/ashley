@@ -5,7 +5,7 @@ import type { ActDone, ErrandSource } from '../components/parts/sources';
 import { refOf } from '../components/parts/errandView';
 import { agreeTo } from '../api/agree';
 import { undoAction } from '../api/board';
-import { ApiError, cancelReminder, getErrandCard } from '../api/client';
+import { ApiError, cancelReminder, confirmAssumed, getErrandCard } from '../api/client';
 import { whyNotAgreed } from '../rooms/her/agreeWhy';
 import { undoResult, whyNot } from '../rooms/her/board/offers';
 import { load as reloadSession } from './session';
@@ -49,6 +49,10 @@ export const errandSource: ErrandSource = {
   }, whyNotAgreed),
   cancel: (check) => acted(async () => {
     await cancelReminder(check);
+    return null;
+  }),
+  confirm: (errand) => acted(async () => {
+    await confirmAssumed(errand);
     return null;
   }),
 };
