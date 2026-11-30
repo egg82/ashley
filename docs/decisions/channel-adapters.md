@@ -279,7 +279,8 @@ names the speaker.
   (their Claude Code sessions, an errand that writes automations) needs a channel that names the person; a voice
   match is not enough. The one exception is the person's own bench, below.
 - **A bench by voice.** A voice match also names whose bench a satellite's turn may work at. `focus_bench`
-  (`ashley.tools.bench_focus`, offered only with `heard_as` and no `speaker_id`) picks one of their benches by the id
+  (`ashley.tools.bench_focus`, offered on every voice turn that names no one by its channel, so the prompt a wake
+  warms before the match is known is the one its turn sends; refused `no_speaker` without `heard_as`) picks one of their benches by the id
   listed beside its title, open or closed (a closed one is reopened with `Workshop.reopen`, as the bench page's button
   does), and stores it as their voice focus (`ashley.workshop.voice_focus.VoiceFocus`, one row per person in
   Postgres, so either site finds it). Each later wake whose voice names them is that bench's turn: the voice adapter
@@ -291,8 +292,9 @@ names the speaker.
   automation is still only proposed there; installing it stays the person's tap. The focus is the person's, not the device's, so someone else at the same satellite is not at the bench. It
   ends with `leave_bench` (from their next words; the turn that calls it stays on the bench), when the bench is
   closed, or after `quiet_s` without a voice turn there (`app/ashley/workshop/voice_focus.json`, by the database's
-  clock). With `decides` off there is no `heard_as`, so none of this is offered; presence naming the one person home
-  does not count. Rejected: keying the focus by satellite, which hands the bench to whoever speaks next; matching a
+  clock). With `decides` off there is no `heard_as`, so no bench is listed or reached; presence naming the one person
+  home does not count. A wake at a bench sends the bench's tools, which its warm-up could not know, so that first
+  step misses the warmed cache. Rejected: keying the focus by satellite, which hands the bench to whoever speaks next; matching a
   spoken title in code, which is word matching where a listed id is a field.
 - **Order of signals:** a channel that names the person, then a voice match, then presence (one person home). A
   match for someone presence knows to be away is refused.

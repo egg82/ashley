@@ -222,14 +222,16 @@ def _bench(inbound: Inbound, person: int, bench: int, arrival: Arrival | None, c
 
 def _by_voice(inbound: Inbound, arrival: Arrival | None, conversation_id: int | None, results: Results | None,
               turn: tuple[int, int] | None) -> dict[str, Tools]:
-    """On a channel that names no one, where a voice match named the speaker (`heard_as`): working at their bench by
-    voice (`focus`), and at the bench the turn is at (`moved_to`, their voice focus) its tools, worked as them, but for
+    """On a voice channel that names no one: working at a bench by voice (`focus`), offered whoever the voice match names
+    so the prompt a wake warms is the one its turn sends, and reaching only the benches of the person a voice match named
+    (`heard_as`); at the bench the turn is at (`moved_to`, their voice focus), its tools, worked as them, but for
     `skills`: a skill is the household's, and a voice match is not enough to change it."""
-    person, bench = inbound.heard_as, _bench_of(inbound)
-    if person is None:
+    person = inbound.heard_as
+    bench = None if person is None else _bench_of(inbound)
+    if inbound.channel != "voice":
         return {}
     found: dict[str, Tools] = {"focus": BenchFocusTools(inbound.household_id, person, arrival, bench)}
-    if bench is not None:
+    if person is not None and bench is not None:
         found.update(_bench(inbound, person, bench, arrival, conversation_id, results, turn))
         del found["skills"]
     return found

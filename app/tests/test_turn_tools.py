@@ -119,7 +119,8 @@ def names(tools: Tools) -> list[str]:
     return [s.name for s in asyncio.run(tools.catalogue()).specs]
 
 
-@pytest.mark.parametrize("inbound", [VOICE, replace(BENCH, speaker_id=None), replace(WEB, speaker_id=None)])
+@pytest.mark.parametrize("inbound", [replace(VOICE, channel="device"), replace(BENCH, speaker_id=None),
+                                     replace(WEB, speaker_id=None)])
 def test_a_turn_whose_fields_call_for_nothing_gets_its_households_everyday_tools_alone(everyday: Fixed,
                                                                                      inbound: Inbound) -> None:
     got = for_turn(inbound)
@@ -130,9 +131,9 @@ def test_a_turn_whose_channel_names_the_speaker_adds_only_reminders_the_househol
     assert set(sources(replace(WEB, opens_benches=False))) == {"reminders", "devices", "house_change", "screen", "find"}
 
 
-def test_a_device_s_own_thread_offers_its_screen_whoever_speaks_and_a_voice_turn_with_no_device_none(everyday: Fixed) -> None:
-    assert set(sources(replace(VOICE, speaker_id=None, device_id=7))) == {"screen"}
-    assert set(sources(replace(VOICE, speaker_id=None, device_id=None))) == set()
+def test_a_device_s_own_thread_offers_its_screen_whoever_speaks_and_a_voice_turn_with_no_device_only_bench_focus(everyday: Fixed) -> None:
+    assert set(sources(replace(VOICE, speaker_id=None, device_id=7))) == {"screen", "focus"}
+    assert set(sources(replace(VOICE, speaker_id=None, device_id=None))) == {"focus"}
 
 
 def test_a_bench_turn_offers_the_shared_tools_then_that_benchs(everyday: Fixed) -> None:
