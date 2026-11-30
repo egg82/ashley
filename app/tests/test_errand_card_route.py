@@ -7,6 +7,7 @@ import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from ashley.api.errand_card_models import ErrandCard
 from ashley.senses.proposal_payloads import ReminderSchedule, encode
 from ashley.senses.wakes import Reminder
@@ -39,13 +40,14 @@ def answer(w: World, wake_id: int, shown: list[dict[str, str]], text: str = "Don
     return asked
 
 
-def did(w: World, who: int, check: int, summary: str, undo: bool = True, undone: bool = False) -> int:
+def did(w: World, who: int, check: int, summary: str, undo: bool = True, undone: bool = False,
+        kind: str = "open_errand") -> int:
     return int(scalar(w.url, "INSERT INTO outside_actions (household_id, person_id, conversation_id, turn_id, tool, summary, "
                              "tier, decision, at, label, cause_kind, cause_id, undo_kind, undo_ref, undone_at, undone_by, "
-                             "undone_how) VALUES (%s, %s, 1, 1, 'light', %s, 'runs', 'run', now(), 'Did it', 'open_errand', %s, "
+                             "undone_how) VALUES (%s, %s, 1, 1, 'light', %s, 'runs', 'run', now(), 'Did it', %s, %s, "
                              "%s, %s, CASE WHEN %s THEN now() END, CASE WHEN %s THEN %s END, CASE WHEN %s THEN 'undone' END) "
                              "RETURNING id",
-                      (w.home, who, summary, check, "reminder_cancel" if undo else None, "7" if undo else None,
+                      (w.home, who, summary, kind, check, "reminder_cancel" if undo else None, "7" if undo else None,
                        undone, undone, who, undone)))
 
 
@@ -151,3 +153,16 @@ def test_an_errands_step_older_than_five_hundred_newer_actions_is_still_on_its_c
                              "SELECT count(*) FROM made", (world.home, world.alana)) == 501
     card = read(client, "open_errand", first)
     assert [[s.id for s in c.errand_steps] for c in card.errand_checks][0] == [old]
+
+
+@pytest.mark.xfail(strict=True, reason="a one-shot errand's card lists no steps yet (#141)")
+def test_a_one_shot_errands_card_lists_what_its_run_changed_with_undo(world: World, client: TestClient) -> None:
+    done = errand(world, world.alana, "done")
+    other = errand(world, world.alana, "done")
+    can = did(world, world.alana, done, "Put milk on the Groceries list", kind="errand")
+    cannot = did(world, world.alana, done, "Wrote the note", undo=False, kind="errand")
+    did(world, world.alana, other, "Not this one", kind="errand")
+    did(world, world.alana, done, "An open errand's step with the same id", kind="open_errand")
+    card = read(client, "errand", done)
+    assert [(s.id, s.can_undo) for s in card.errand_steps] == [(can, True), (cannot, False)]
+    assert read(client, "open_errand", three(world)[0]).errand_steps == []
