@@ -40,6 +40,7 @@ def test_a_bench_watch_is_a_row_any_pod_checks_waking_her_on_a_change_and_ending
         with wired(cameras, benches, PostgresWatches(second)):
             due_now(db_url)
             assert (await job.tick())["quiet"] == 1
+            scalar(db_url, "UPDATE watches SET armed_at = now() - interval '10 minutes' RETURNING 1")
             cameras.stills[CAM] = picture(QUARTER)
             due_now(db_url)
             assert (await job.tick())["woke"] == 1
