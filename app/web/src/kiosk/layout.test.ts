@@ -36,6 +36,7 @@ test('a repeated id, an unknown kind or size, or no conversation rejects the lay
   const swap = (change: object, at = 1) => ({ ...whole, placed: whole.placed.map((p, i) => (i === at ? { ...p, ...change } : p)) });
   assert.equal(validLayout(swap({ id: 4 })), null);
   assert.equal(validLayout(swap({ kind: 'weather' }, 0)), null);
+  for (const kind of ['person', 'fact', 'find', 'errand']) assert.equal(validLayout(swap({ kind }, 0)), null, kind);
   assert.equal(validLayout(swap({ size: 'huge' })), null);
   assert.equal(validLayout({ ...whole, placed: whole.placed.filter((p) => p.kind !== 'conversation').map((p, i) => ({ ...p, order: i })) }), null);
 });
