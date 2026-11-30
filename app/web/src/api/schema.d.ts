@@ -3096,6 +3096,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/work/errands/open_errand/{errand_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Assumed
+         * @description The errand's person says what she assumed (`ErrandCard.assumed`) is right: every check of it keeps when, and her
+         *     reading is no longer shown unconfirmed. Again changes nothing. Only the person it is for; anyone else gets the same
+         *     404 as an unknown id. 200 the `ErrandCard` as it now reads; 401 `unauthorized`; 404 `not_found`; 409
+         *     `nothing_assumed`; 503 `unavailable`.
+         */
+        post: operations["confirm_assumed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4313,6 +4336,17 @@ export interface components {
             domains: string[];
         };
         /**
+         * ErrandAssumed
+         * @description A vague part of the ask she read one way when she set the errand: `said`, the person's words for it, and `taken_as`,
+         *     how she took them. Shown as written; nothing decides anything from either.
+         */
+        ErrandAssumed: {
+            /** Said */
+            said: string;
+            /** Taken As */
+            taken_as: string;
+        };
+        /**
          * ErrandCard
          * @description One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried
          *     out over checks, `id` its `WorkItem.errand_id`). `asked_words` is the person's own words that asked for it, null when that turn
@@ -4323,7 +4357,10 @@ export interface components {
          *     when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).
          *     `state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one.
          *     `errand_steps` are the changes a one-shot errand's run made, oldest first, empty for an open-ended one, whose steps
-         *     are on its checks.
+         *     are on its checks. `assumed` is what she took each vague part of an open-ended errand's ask to mean, in the order
+         *     she gave them, empty for a one-shot errand and one that assumed nothing; it is unconfirmed until
+         *     `assumed_confirmed_at`, when the person confirmed it (`POST /api/work/errands/open_errand/{id}/confirm`), null until
+         *     then.
          */
         ErrandCard: {
             /**
@@ -4354,6 +4391,13 @@ export interface components {
              * @default []
              */
             errand_steps: components["schemas"]["ErrandStep"][];
+            /**
+             * Assumed
+             * @default []
+             */
+            assumed: components["schemas"]["ErrandAssumed"][];
+            /** Assumed Confirmed At */
+            assumed_confirmed_at?: string | null;
         };
         /**
          * ErrandCheck
@@ -4433,7 +4477,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "database_unavailable" | "unauthorized" | "refused" | "unavailable" | "not_found" | "rate_limited" | "forbidden" | "too_large" | "unsupported" | "closed" | "label_taken" | "too_many" | "held_by_household" | "version_conflict" | "gone" | "expired" | "not_yours" | "stale" | "admin_only" | "last_admin" | "admins_from_provider" | "bad_label" | "no_undo" | "already_undone" | "taken";
+            code: "database_unavailable" | "unauthorized" | "refused" | "unavailable" | "not_found" | "rate_limited" | "forbidden" | "too_large" | "unsupported" | "closed" | "label_taken" | "too_many" | "held_by_household" | "version_conflict" | "gone" | "expired" | "not_yours" | "stale" | "admin_only" | "last_admin" | "admins_from_provider" | "bad_label" | "no_undo" | "already_undone" | "taken" | "nothing_assumed";
             /** Detail */
             detail: string;
         };
@@ -18104,6 +18148,71 @@ export interface operations {
                 };
             };
             /** @description FastAPI's validation error: an unknown kind, or an id below 1 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unavailable`: a store holding part of it could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_assumed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                errand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrandCard"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no open-ended errand of yours has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `nothing_assumed`: she assumed nothing on that errand */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description FastAPI's validation error: an id below 1 */
             422: {
                 headers: {
                     [name: string]: unknown;

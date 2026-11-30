@@ -133,12 +133,13 @@ class ReminderTools(Tools):
         tools = shape.tools_of(args.get("tools"), usable)
         route, device = await self._route(args, "phone", None)
         ends = _ends(args.get("errand_hours"), due_at, repeat)
+        assumed = shape.assumed_of(args.get("assumed"), ends is not None)
         method = await standing_method.named(self._household_id, args.get("method"))
         if method is not None and repeat is None:
             raise BadArguments("a standing errand repeats; give how it repeats, or leave out method")
         reminder = Reminder(self._household_id, _person(household, args.get("for")), self._speaker_id,
                             _what(args.get("what")), due_at, repeat, None, route, tools, tainted.current(),
-                            tainted.made_in(), device, ends, method=method)
+                            tainted.made_in(), device, ends, method=method, assumed=assumed)
         if shape.acts(tools, usable):
             return await self._proposed(call, started, reminder, None, zone)
         try:

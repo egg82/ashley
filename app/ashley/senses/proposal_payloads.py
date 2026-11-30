@@ -13,7 +13,7 @@ from typing import Any, Literal
 from ..criteria import condition
 from ..criteria.condition import Condition
 from ..home_assistant.change import Change
-from . import deposit_rule
+from . import assumed, deposit_rule
 from . import repeat as repeats
 from .deposit_rule import DepositRule
 from .wakes import MAX_BRIEF, MAX_TOOLS, Reminder, stored_route
@@ -127,6 +127,7 @@ def check(payload: Payload) -> None:
         raise ValueError(f"a proposed watch's brief is 1 to {MAX_BRIEF} characters, without a NUL")
     if not 1 <= len(r.brief) <= MAX_BRIEF or "\x00" in r.brief or (r.tools is not None and len(r.tools) > MAX_TOOLS):
         raise ValueError(f"a proposed reminder's brief is 1 to {MAX_BRIEF} characters, without a NUL")
+    assumed.checked(r.assumed)
     if isinstance(payload, MoneyRule) and r.repeat is not None:
         raise ValueError("a money rule has no repeat")
 
@@ -196,7 +197,8 @@ def _reminder_to_json(r: Reminder) -> dict[str, Any]:
             "due_at": r.due_at.isoformat(), "repeat": None if r.repeat is None else repeats.to_json(r.repeat),
             "route": r.route, "tools": None if r.tools is None else list(r.tools), "taint": r.taint,
             "made_in": None if r.made_in is None else list(r.made_in), "device_id": r.device_id,
-            "ends_at": None if r.ends_at is None else r.ends_at.isoformat(), "method": r.method}
+            "ends_at": None if r.ends_at is None else r.ends_at.isoformat(), "method": r.method,
+            "assumed": assumed.to_json(r.assumed)}
 
 
 def _reminder_from_json(raw: Mapping[str, Any]) -> Reminder:
@@ -209,7 +211,8 @@ def _reminder_from_json(raw: Mapping[str, Any]) -> Reminder:
                     None if raw.get("made_in") is None else (int(raw["made_in"][0]), int(raw["made_in"][1])),
                     None if raw.get("device_id") is None else int(raw["device_id"]),
                     None if raw.get("ends_at") is None else datetime.fromisoformat(raw["ends_at"]),
-                    method=None if raw.get("method") is None else str(raw["method"]))
+                    method=None if raw.get("method") is None else str(raw["method"]),
+                    assumed=assumed.from_json(raw.get("assumed")))
 
 
 REMINDERS = Topic[ReminderPayload]("reminder", _decode_reminders)

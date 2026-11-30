@@ -46,6 +46,14 @@ class ErrandForYou(BaseModel):
     can_tap: bool
 
 
+class ErrandAssumed(BaseModel):
+    """A vague part of the ask she read one way when she set the errand: `said`, the person's words for it, and `taken_as`,
+    how she took them. Shown as written; nothing decides anything from either."""
+
+    said: str
+    taken_as: str
+
+
 class ErrandCard(BaseModel):
     """One errand as its person sees it. `kind` is `errand` (asked once, `id` the errand's own id) or `open_errand` (carried
     out over checks, `id` its `WorkItem.errand_id`). `asked_words` is the person's own words that asked for it, null when that turn
@@ -56,7 +64,10 @@ class ErrandCard(BaseModel):
     when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).
     `state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one.
     `errand_steps` are the changes a one-shot errand's run made, oldest first, empty for an open-ended one, whose steps
-    are on its checks."""
+    are on its checks. `assumed` is what she took each vague part of an open-ended errand's ask to mean, in the order
+    she gave them, empty for a one-shot errand and one that assumed nothing; it is unconfirmed until
+    `assumed_confirmed_at`, when the person confirmed it (`POST /api/work/errands/open_errand/{id}/confirm`), null until
+    then."""
 
     kind: Literal["errand", "open_errand"]
     id: int
@@ -69,3 +80,5 @@ class ErrandCard(BaseModel):
     for_you: list[ErrandForYou]
     told_at: AwareDatetime | None = None
     errand_steps: list[ErrandStep] = []
+    assumed: list[ErrandAssumed] = []
+    assumed_confirmed_at: AwareDatetime | None = None

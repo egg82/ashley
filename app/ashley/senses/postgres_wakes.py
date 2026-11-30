@@ -11,6 +11,9 @@ from psycopg.types.json import Jsonb
 from ..db.database import Database, DatabaseUnavailable
 from .deposit_rule import from_json as rule_from_json
 from .deposit_rule import landed_from_json
+from .assumed import checked as assumed_checked
+from .assumed import from_json as from_assumed
+from .assumed import to_json as assumed_json
 from .repeat import from_json, to_json
 from ..conversations.quiet import QUIET
 from .wakes import (MAX_BRIEF, MAX_TOOLS, Check, Delivery, DetectionWake, Due, Outcome, Received, Reminder, Route, SaidBefore,
@@ -23,10 +26,10 @@ _DUE = ("SELECT id, kind, household_id, event_id, event, who, what, at, person_i
 _REMINDER: LiteralString = (
     "SELECT id, household_id, person_id, made_by, brief, due_at, repeat, deposit_rule, CASE WHEN settled_at IS NULL THEN 'scheduled' "
     "WHEN delivery = 'sending' THEN 'sending' WHEN delivery = 'undelivered' THEN 'undelivered' ELSE 'failed' END, "
-    "route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, plan, method, first_check FROM wakes ")
+    "route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, plan, method, first_check, assumed FROM wakes ")
 _CHECKS: LiteralString = (
     "SELECT id, household_id, person_id, made_by, brief, due_at, repeat, route, tools, taint, made_conversation_id, "
-    "made_turn_id, route_device_id, ends_at, plan, outcome, delivery FROM wakes WHERE household_id = %s AND "
+    "made_turn_id, route_device_id, ends_at, plan, outcome, delivery, assumed, assumed_confirmed_at FROM wakes WHERE household_id = %s AND "
     "kind = 'reminder' AND person_id = %s AND first_check = %s AND ends_at IS NOT NULL ORDER BY id")
 _LISTED: LiteralString = (
     "kind = 'reminder' AND dismissed_at IS NULL AND (settled_at IS NULL OR delivery IN ('sending', 'undelivered') "
@@ -50,9 +53,10 @@ _FOLLOW_UP = (
     "WITH p AS (SELECT * FROM wakes WHERE id = %(id)s AND household_id = %(household)s AND kind = 'reminder' "
     "AND outcome IS DISTINCT FROM 'cancelled' AND %(due)s <= ends_at) "
     "INSERT INTO wakes (household_id, kind, event_id, event, at, due_at, person_id, made_by, brief, route, tools, taint, "
-    "made_conversation_id, made_turn_id, route_device_id, ends_at, plan, follows, first_check) "
+    "made_conversation_id, made_turn_id, route_device_id, ends_at, plan, follows, first_check, assumed, assumed_confirmed_at) "
     "SELECT household_id, 'reminder', 'reminder:' || gen_random_uuid(), 'reminder', %(due)s, %(due)s, person_id, "
-    "made_by, brief, route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, %(plan)s, id, first_check "
+    "made_by, brief, route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, %(plan)s, id, first_check, "
+    "assumed, assumed_confirmed_at "
     "FROM p ON CONFLICT (follows) WHERE follows IS NOT NULL DO UPDATE SET at = EXCLUDED.at, due_at = EXCLUDED.due_at, "
     "plan = EXCLUDED.plan WHERE wakes.settled_at IS NULL RETURNING id")
 """An errand occurrence's next check: stored once per occurrence, then moved while it has not fired."""
@@ -98,14 +102,14 @@ def _due(r: tuple[Any, ...]) -> Due:
 def _reminder(household_id: Any, person_id: Any, made_by: Any, brief: Any, due_at: Any, repeat: Any,
               landed: Any = None, route: Any = "phone", tools: Any = None, taint: Any = None,
               made_conversation: Any = None, made_turn: Any = None, device_id: Any = None, ends_at: Any = None,
-              plan: Any = None, method: Any = None) -> Reminder:
+              plan: Any = None, method: Any = None, assumed: Any = None) -> Reminder:
     return Reminder(int(household_id), int(person_id), int(made_by), str(brief), due_at,
                     None if repeat is None else from_json(repeat), None if landed is None else landed_from_json(landed),
                     stored_route(route),
                     None if tools is None else tuple(str(t) for t in tools), None if taint is None else str(taint),
                     None if made_turn is None else (int(made_conversation), int(made_turn)),
                     None if device_id is None else int(device_id), ends_at, None if plan is None else str(plan),
-                    None if method is None else str(method))
+                    None if method is None else str(method), from_assumed(assumed))
 
 
 _OUTCOMES: dict[str, Outcome] = {o: o for o in get_args(Outcome)}
@@ -130,6 +134,9 @@ def _checked(reminder: Reminder) -> None:
         raise ValueError("an errand never repeats and falls due no later than it ends")
     if reminder.method is not None and (reminder.repeat is None or reminder.ends_at is not None):
         raise ValueError("a standing errand repeats and never ends")
+    if reminder.assumed and reminder.ends_at is None:
+        raise ValueError("only an open-ended errand carries what she assumed")
+    assumed_checked(reminder.assumed)
 
 
 def _plan_checked(plan: str) -> None:
@@ -204,12 +211,13 @@ class PostgresWakes(Wakes):
         made = await self._one(
             "WITH n AS (SELECT nextval(pg_get_serial_sequence('wakes', 'id')) AS id) "
             "INSERT INTO wakes (id, first_check, household_id, kind, event_id, event, at, due_at, person_id, made_by, brief, "
-            "repeat, route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, method) "
+            "repeat, route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, method, assumed) "
             "OVERRIDING SYSTEM VALUE SELECT n.id, n.id, %s, 'reminder', 'reminder:' || gen_random_uuid(), 'reminder', %s, %s, %s, %s, %s, %s, %s, "
-            "%s, %s, %s, %s, %s, %s, %s FROM n RETURNING id",
+            "%s, %s, %s, %s, %s, %s, %s, %s FROM n RETURNING id",
             (reminder.household_id, reminder.due_at, reminder.due_at, reminder.person_id, reminder.made_by,
              reminder.brief, _repeat(reminder), reminder.route, _tools(reminder), reminder.taint,
-             *_made_in(reminder), reminder.device_id, reminder.ends_at, reminder.method))
+             *_made_in(reminder), reminder.device_id, reminder.ends_at, reminder.method,
+             Jsonb(assumed_json(reminder.assumed)) if reminder.assumed else None))
         if made is None:
             raise WakesUnavailable("the reminder was not stored")
         return int(made[0])
@@ -248,7 +256,7 @@ class PostgresWakes(Wakes):
                                "OR made_by = %s) ORDER BY due_at, id", (household_id, person_id, person_id))
         return tuple(Scheduled(int(r[0]), _reminder(*r[1:7], route=r[9], tools=r[10], taint=r[11], made_conversation=r[12],
                                                   made_turn=r[13], device_id=r[14], ends_at=r[15], plan=r[16],
-                                                  method=r[17]), r[8],
+                                                  method=r[17], assumed=r[19]), r[8],
                                None if r[7] is None else rule_from_json(r[7]), None if r[18] is None else int(r[18]))
                      for r in rows)
 
@@ -260,8 +268,14 @@ class PostgresWakes(Wakes):
     async def errand_checks(self, household_id: int, person_id: int, first_check: int) -> tuple[Check, ...]:
         rows = await self._all(_CHECKS, (household_id, person_id, first_check))
         return tuple(Check(int(r[0]), _reminder(*r[1:7], route=r[7], tools=r[8], taint=r[9], made_conversation=r[10],
-                                              made_turn=r[11], device_id=r[12], ends_at=r[13], plan=r[14]),
-                           None if r[15] is None else _outcome(r[15]), r[16] == "delivered") for r in rows)
+                                              made_turn=r[11], device_id=r[12], ends_at=r[13], plan=r[14], assumed=r[17]),
+                           None if r[15] is None else _outcome(r[15]), r[16] == "delivered", r[18]) for r in rows)
+
+    async def confirm_assumed(self, household_id: int, person_id: int, first_check: int) -> bool:
+        return await self._count(
+            "UPDATE wakes SET assumed_confirmed_at = coalesce(assumed_confirmed_at, now()) WHERE household_id = %s "
+            "AND kind = 'reminder' AND person_id = %s AND first_check = %s AND ends_at IS NOT NULL AND assumed IS NOT NULL",
+            (household_id, person_id, first_check)) > 0
 
     async def refire(self, wake_id: int, after_s: float) -> int:
         got = await self._one("UPDATE wakes SET fire_attempts = fire_attempts + 1, due_at = now() + make_interval("

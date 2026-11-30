@@ -340,6 +340,15 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   the web it is the `errand` part: an errand's board row opens it (under the row on the Desk, over the list on the
   Pocket), it reads again whenever the board's list does, and a kiosk layout naming it is refused like any person kind.
   The turn that starts an errand brings it up under her line, folding to a chip once the talk moves on.
+- **What she assumed is a field, confirmed by the errand's person.** `remind` with `errand_hours` takes `assumed`, up
+  to three vague parts of the ask, each as the person said it and as she took it (`said`, `taken_as`). She goes ahead
+  on her reading, and the card shows it hatched as unconfirmed under what she understood. `wakes.assumed` holds it,
+  stored with the first check and copied by `follow_up`, as the brief is; anything that is not an open-ended errand
+  refuses it. `POST /api/work/errands/open_errand/{id}/confirm` sets `assumed_confirmed_at` on every stored check of
+  the errand (a later check copies it) and answers with the card; only the person it is for can, and an errand that
+  assumed nothing is `nothing_assumed`. To correct her, the person tells her, and she changes or replaces the errand
+  with her own tools. The hatching comes only from these fields: nothing reads her brief or plan to decide it.
+  Measured by `app/tests/test_errand_assumed.py` and `app/tests/test_errand_assumed_route.py`.
 - **Logs:** `tools.call` for `check_again` with its outcome and the next check's wake id; `wakes.settled` per check.
   Never the ask or the plan.
 - **Measured by** `app/tests/test_errand_store.py` (the store's contract) and

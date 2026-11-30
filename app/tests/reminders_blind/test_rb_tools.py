@@ -58,6 +58,9 @@ class Memory(Wakes):
     async def errand_checks(self, household_id: int, person_id: int, first_check: int) -> tuple[Check, ...]:
         return ()
 
+    async def confirm_assumed(self, household_id: int, person_id: int, first_check: int) -> bool:
+        return False
+
     async def cancel(self, household_id: int, person_id: int, wake_id: int) -> bool:
         found = [s.id for s in await self.reminders(household_id, person_id)]
         if wake_id not in found:
