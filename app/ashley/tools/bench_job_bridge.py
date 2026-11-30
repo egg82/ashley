@@ -1,4 +1,5 @@
-"""The person's herdr bridge as a Claude Code job needs it: whether a job may start there (`ready`), and the access a
+"""The person's herdr bridges as a Claude Code job needs them: the machines they hold (`held`), whether a job may start
+on one (`ready`), and the access a
 running job calls it with (`access_of`, the job's own machine, or the person's default, the first made, for a job that
 names none). `ready` raises `NotReady("herdr_unavailable")` for a bridge that does not
 answer, which hands a Claude Code job off `waiting`. A bridge is ready when the person has connected one, it answers, reports the
@@ -34,17 +35,21 @@ async def access_of(household_id: int, person_id: int, machine_id: int | None = 
     return None if chosen is None else chosen.access
 
 
-async def ready(household_id: int, person_id: int) -> Access:
-    """The access for a bridge a job may start on. Raises NotReady."""
+async def held(household_id: int, person_id: int) -> tuple[machines.Machine, ...]:
+    """The person's machines, first made first. Raises NotReady `unavailable` or `not_connected` (none)."""
     try:
-        access = await access_of(household_id, person_id)
+        found = await machines.held(household_id, person_id)
     except ConnectionsUnavailable as e:
         raise NotReady("unavailable") from e
-    except BridgeFailed as e:
-        raise _not_ready(e) from e
-    if access is None:
+    if not found:
         raise NotReady("not_connected")
+    return found
+
+
+async def ready(machine: machines.Machine) -> Access:
+    """The access for `machine`'s bridge when a job may start on it. Raises NotReady."""
     try:
+        access = machine.access
         who = await services.get(Bridge).whoami(access)
         if "files" not in who.capabilities:
             raise NotReady("bridge_too_old")

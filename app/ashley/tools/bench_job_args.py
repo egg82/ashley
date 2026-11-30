@@ -1,24 +1,34 @@
 """The arguments of `bench_hand_off`, checked: one to `max_group` jobs, each a worker, a title, a brief and the pieces it
-is given. Bounds are the parser's, not the schema's."""
+is given, and for a Claude Code job the machine it names or what it needs of one (`bench_job_needs`). Bounds are the
+parser's, not the schema's."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from ..errands.bench_jobs import WORKERS, Named, Worker
 from ..errands.jobs_config import JobsConfig
+from ..herdr.fit import Needs
 from ..workshop.json_shape import list_of, object_of
+from . import bench_job_needs
 from .bench_args import BadArguments
 
-_KEYS = {"worker", "title", "brief", "pieces"}
+_KEYS = {"worker", "title", "brief", "pieces", "machine", "needs"}
 _PIECE_KEYS = {"id", "run_files"}
 
 
 @dataclass(frozen=True)
 class Draft:
+    """A job asked for. `machine` and `needs` are what she asked of a Claude Code job's machine; `machine_id` (the herdr
+    connection) and `waiting` (it did not answer) are set when it is placed (`bench_job_place`)."""
+
     worker: Worker
     title: str
     brief: str
     pieces: tuple[Named, ...]
+    machine: str | None = None
+    needs: Needs = Needs()
+    machine_id: int | None = None
+    waiting: bool = False
 
 
 def drafts(args: Mapping[str, object], config: JobsConfig, can_code: bool, title_max: int) -> tuple[Draft, ...]:
@@ -44,7 +54,10 @@ def _draft(raw: object, config: JobsConfig, can_code: bool, title_max: int) -> D
         raise BadArguments(f"title is 1 to {title_max} characters")
     if not isinstance(brief, str) or not 1 <= len(brief.strip()) <= config.brief_chars:
         raise BadArguments(f"brief is 1 to {config.brief_chars} characters")
-    return Draft(worker, title.strip(), brief.strip(), _pieces(job.get("pieces", [])))
+    if worker != "claude_code" and ("machine" in job or "needs" in job):
+        raise BadArguments("machine and needs are for a claude_code job; an agent job runs in her own sandbox")
+    return Draft(worker, title.strip(), brief.strip(), _pieces(job.get("pieces", [])),
+                 bench_job_needs.machine(job.get("machine")), bench_job_needs.needs(job.get("needs")))
 
 
 def _worker(value: object, can_code: bool) -> Worker:

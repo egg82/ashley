@@ -101,6 +101,17 @@ the pieces it made, never its transcript ("A call carries only what this reply n
   pieces as files in `in/` and returns `out/` as file pieces. `claude_code` needs the person's own bridge connection and
   a bridge that reports the `files` capability. A bench turn makes at most `max_runs_per_turn` runs of its own, counted from
   the runs recorded against the turn so a resume counts the same; past that, the run is refused `hand_off`.
+- **A Claude Code job goes to the machine whose report fits it.** She states what it needs in fields, never in the brief:
+  `needs` (tools on `PATH`, instruments by USB id, a GPU, memory), matched against each of the person's machines' live
+  reports (`ashley.herdr.fit`), or `machine`, one of their labels. Among machines that fit, a free one goes first, then
+  the one the call has given fewest jobs, so independent jobs of one call spread across machines, then the first made.
+  A job naming neither runs on the first made, as before. The choice is kept on the row (`bench_jobs.machine_id`), so a
+  retake on either site reaches the same machine, and a removed machine ends its job `not_connected` rather than moving
+  it. A machine whose bridge cannot report (older than 0.5.0, or not answering) is unknown, never a machine that has
+  nothing: no fit and some unknown is `machine_unknown`, and she may name that machine to send the job anyway; a named
+  machine is refused only when its report shows a need missing (`machine_lacks`). An `agent` job takes neither field:
+  the in-cluster run is the default for anything that fits it. What a session runs on that machine runs under the
+  session's own permission mode, not her sandbox.
 - Only the pieces she names go to a worker. A worker adds pieces and changes only its own (`not_yours` otherwise), so
   jobs running in parallel cannot contradict each other or her. She reconciles their results.
 - A job is a row in `bench_jobs` run by the `bench_jobs` singleton under a lease. An agent job whose pod

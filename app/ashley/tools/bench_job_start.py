@@ -55,10 +55,9 @@ async def check(owner: Owner, bench_id: int, drafts: tuple[Draft, ...], config: 
             raise Refused("too_many")
 
 
-async def start(owner: Owner, bench_id: int, said: tuple[int, int], drafts: tuple[Draft, ...],
-                waiting: bool = False) -> Started:
-    """Record the group and arm its watch; a Claude Code job is recorded `waiting` when `waiting` (the person's machine
-    did not answer). Raises Refused `unavailable`; what `check` raises is the caller's to call first."""
+async def start(owner: Owner, bench_id: int, said: tuple[int, int], drafts: tuple[Draft, ...]) -> Started:
+    """Record the group and arm its watch; a Claude Code job on its placed machine (`bench_job_place`), recorded
+    `waiting` when that machine did not answer. Raises Refused `unavailable`; what `check` raises is the caller's to call first."""
     pieces: list[int] = []
     try:
         for d in drafts:
@@ -68,7 +67,8 @@ async def start(owner: Owner, bench_id: int, said: tuple[int, int], drafts: tupl
             pieces.append(applied.piece_id)
         group, ids = await services.get(BenchJobs).start_group(tuple(
             NewJob(owner.household_id, owner.person_id, bench_id, said[0], said[1], d.worker, d.title, d.brief,
-                   d.pieces, piece, waiting and d.worker == "claude_code") for d, piece in zip(drafts, pieces, strict=True)))
+                   d.pieces, piece, d.waiting and d.worker == "claude_code", d.machine_id)
+            for d, piece in zip(drafts, pieces, strict=True)))
         jobs = await _shown(owner, ids)
     except Exception as e:
         await _undo(owner, bench_id, pieces)
@@ -79,7 +79,7 @@ async def start(owner: Owner, bench_id: int, said: tuple[int, int], drafts: tupl
     watched = await _arm(owner, bench_id, group, jobs, said)
     for j in jobs:
         logs.info(log, "bench_jobs.started", job=j.id, group=group, worker=j.worker, attempt=j.attempts, pieces=len(j.pieces),
-                  state=j.state, watched=watched)
+                  state=j.state, watched=watched, machine=j.machine_id)
     return Started(group, jobs, watched)
 
 

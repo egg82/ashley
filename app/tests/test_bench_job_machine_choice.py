@@ -6,7 +6,6 @@ job may name its `machine`; a machine whose bridge cannot report is unknown, nev
 import json
 from dataclasses import dataclass, field, replace
 
-import pytest
 from ashley import services
 from ashley.connections.connections import Connections
 from ashley.connections.model import Connection, Opened
@@ -19,7 +18,6 @@ from bench_jobs_support import FakeBridge, Jobs, db_url as db_url, jobs_world, m
 from contract.conversations_support import run
 from money_support import EPOCH, HeldConnections
 
-unbuilt = pytest.mark.xfail(strict=True, reason="#389: bench jobs do not pick a machine by its report yet")
 
 PIN = "#sha256=" + "0" * 64
 WORKSTATION = MachineReport("ws", "Test Linux", "6.1", "Test CPU", 16, 64000, 50000, (Gpu("Test GPU", 24576),), False,
@@ -95,7 +93,6 @@ async def nothing_stored() -> bool:
     return await services.get(BenchJobs).unfinished() == ()
 
 
-@unbuilt
 def test_a_job_that_needs_a_tool_goes_to_the_machine_that_has_it(db_url: str) -> None:
     async def go() -> None:
         async with jobs_world(db_url) as w:
@@ -106,19 +103,18 @@ def test_a_job_that_needs_a_tool_goes_to_the_machine_that_has_it(db_url: str) ->
     run(go())
 
 
-@unbuilt
 def test_usb_ids_a_gpu_and_memory_are_matched_against_the_report(db_url: str) -> None:
     async def go() -> None:
         async with jobs_world(db_url) as w:
             ids = machines(w, {"vm": VM, "workstation": WORKSTATION})
-            for needs in ({"usb": ["1a86:7523"]}, {"gpu": True}, {"memory_mb": 32000}):
+            asks: list[dict[str, object]] = [{"usb": ["1a86:7523"]}, {"gpu": True}, {"memory_mb": 32000}]
+            for needs in asks:
                 got = await hand_off(w, job(needs))
                 assert await placed(w, got) == [ids["workstation"]], needs
                 await services.get(BenchJobs).cancel(w.s.household, w.s.person, json.loads(got.content)["jobs"][0]["job"])
     run(go())
 
 
-@unbuilt
 def test_a_need_no_machine_has_is_refused_and_nothing_is_recorded(db_url: str) -> None:
     async def go() -> None:
         async with jobs_world(db_url) as w:
@@ -129,7 +125,6 @@ def test_a_need_no_machine_has_is_refused_and_nothing_is_recorded(db_url: str) -
     run(go())
 
 
-@unbuilt
 def test_a_bridge_too_old_to_report_is_unknown_never_a_machine_with_nothing(db_url: str) -> None:
     async def go() -> None:
         async with jobs_world(db_url) as w:
@@ -140,7 +135,6 @@ def test_a_bridge_too_old_to_report_is_unknown_never_a_machine_with_nothing(db_u
     run(go())
 
 
-@unbuilt
 def test_a_named_machine_is_used_and_an_unknown_report_does_not_refuse_it(db_url: str) -> None:
     async def go() -> None:
         async with jobs_world(db_url) as w:
@@ -149,7 +143,6 @@ def test_a_named_machine_is_used_and_an_unknown_report_does_not_refuse_it(db_url
     run(go())
 
 
-@unbuilt
 def test_a_named_machine_that_lacks_the_need_or_does_not_exist_is_refused(db_url: str) -> None:
     async def go() -> None:
         async with jobs_world(db_url) as w:
@@ -162,20 +155,18 @@ def test_a_named_machine_that_lacks_the_need_or_does_not_exist_is_refused(db_url
     run(go())
 
 
-@unbuilt
 def test_a_free_machine_is_taken_before_a_busy_one_and_jobs_of_a_call_spread_out(db_url: str) -> None:
     async def go() -> None:
         async with jobs_world(db_url) as w:
-            ids = machines(w, {"busy": replace(WORKSTATION, busy=True), "free": WORKSTATION})
+            ids = machines(w, {"busy": replace(WORKSTATION, busy=True), "free": WORKSTATION, "spare": WORKSTATION})
             assert await placed(w, await hand_off(w, job({"tools": ["pio"]}))) == [ids["free"]]
             await services.get(BenchJobs).cancel(w.s.household, w.s.person,
                                                  (await services.get(BenchJobs).unfinished())[0].id)
             two = await hand_off(w, job({"tools": ["pio"]}, title="One"), job({"tools": ["pio"]}, title="Two"))
-            assert sorted(m or 0 for m in await placed(w, two)) == sorted(ids.values())
+            assert await placed(w, two) == [ids["free"], ids["spare"]]
     run(go())
 
 
-@unbuilt
 def test_a_job_with_no_needs_runs_on_the_first_machine_made(db_url: str) -> None:
     async def go() -> None:
         async with jobs_world(db_url) as w:
@@ -184,7 +175,6 @@ def test_a_job_with_no_needs_runs_on_the_first_machine_made(db_url: str) -> None
     run(go())
 
 
-@unbuilt
 def test_a_named_machine_that_does_not_answer_waits_for_it(db_url: str) -> None:
     async def go() -> None:
         async with jobs_world(db_url) as w:
