@@ -269,7 +269,8 @@ class ReminderTools(Tools):
                 return bench_results.failed(call, started, "not_found", "that reminder has fired or is gone")
             return replace(bench_results.ok(call, started, {"changed": payload.target}, wake=payload.target), changed=True)
         made = await services.get(Wakes).schedule(r)
-        return replace(bench_results.ok(call, started, {"id": made}, wake=made), changed=True)
+        return replace(bench_results.ok(call, started, {"id": made}, wake=made), changed=True,
+                       shown=_handoff(r, made, self._speaker_id))
 
     async def _list(self, call: ToolCall, started: float, household: Household) -> ToolResult:
         check_names(call.arguments, specs.LIST_SPEC)
@@ -302,8 +303,8 @@ def _local_at(raw: object) -> datetime:
 
 
 def _handoff(reminder: Reminder, made: int, speaker_id: int) -> tuple[Shown, ...]:
-    """The errand `remind` just started, brought up beside her words as `show_card` brings a card up, since starting it
-    is her own act: an errand (`ends_at`) for the speaker, by its first check, which is its own id; nothing for a
+    """The errand `remind` or agreeing to it (`arm_reminder`) just started, brought up beside her words as `show_card`
+    brings a card up, since starting it is her own act: an errand (`ends_at`) for the speaker, by its first check, which is its own id; nothing for a
     reminder or an errand for someone else, whose card the speaker cannot read."""
     if reminder.ends_at is None or reminder.person_id != speaker_id:
         return ()

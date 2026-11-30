@@ -260,7 +260,8 @@ only hers) is what her reply cites, what `show_card` put up, and the errand her 
 page `shown` as its address as a search of the turn returned it), and only the numbers in `Reply.cites` that a call of the turn returned
 become `shown` (`channels.cites`); an uncited candidate puts nothing up. Two tools set `ToolResult.shown`
 themselves, each because the call is her explicit act: `show_card`, which checks the ref against that kind's read,
-and `remind` when it starts an errand for the speaker (kind `errand`, ref `open_errand:<first check>`), so the line
+and `remind` when it starts an errand for the speaker, or `arm_reminder` when agreeing starts one (kind `errand`, ref
+`open_errand:<first check>`), so the line
 that says "on it" carries the errand as a chip that opens its card. An answer that owes a one-shot errand
 (`Reply.owed`) brings it up too (`errand:<id>`): the errand is stored before her answer, so the answer keeps it. An
 errand for someone else is never brought up, since only the person it is for can read its card. `Landing`

@@ -3,7 +3,6 @@
 shown arrive together, and so does `arm_reminder` when agreeing starts one. A plain reminder, and an errand set for
 someone else, bring nothing up."""
 
-import pytest
 from ashley import services
 from ashley.api.receipt_models import BroughtUp
 from ashley.db.pool import PoolDatabase
@@ -45,7 +44,6 @@ def test_a_plain_reminder_and_an_errand_for_someone_else_bring_nothing_up(db_url
     run(go())
 
 
-@pytest.mark.xfail(strict=True, reason="arm_reminder brings up no errand yet (#141)")
 def test_agreeing_to_a_proposed_errand_brings_it_up_once_it_starts(db_url: str) -> None:
     async def go() -> None:
         async with world(db_url) as w:
