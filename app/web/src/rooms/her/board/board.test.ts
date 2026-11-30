@@ -146,6 +146,13 @@ test('an action names its errand by the errand id, whichever check is live', () 
   assert.equal(causeLine(did(62), [live]), 'an errand', 'a check id is not an errand id');
 });
 
+test('a change a one-shot errand made names that errand by its own id', () => {
+  const asked = item({ kind: 'errand', id: 81, title: 'Put milk on the list' });
+  const did = (id: number) => item({ kind: 'action', lane: 'on_her_own', cause: { kind: 'errand', id } });
+  assert.equal(causeLine(did(81), [asked]), 'Put milk on the list');
+  assert.equal(causeLine(did(82), [asked]), 'an errand you asked for');
+});
+
 test('a Set up row offers a way to the area that holds its action, and no other kind does', () => {
   const signin = item({ kind: 'signin_waiting', state: 'waiting_on_you', lane: 'waiting', target_id: 'ab12cd34ef56' });
   const host = item({ kind: 'satellite_host', state: 'waiting_on_you', lane: 'waiting', target_id: '9' });

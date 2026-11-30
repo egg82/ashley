@@ -150,3 +150,18 @@ test('the kiosk has no errand source, so an errand part draws nothing there; it 
   assert.notEqual(parts.drawPart('errand', { ...sources, errand: stub() }, 'open_errand:41'), null);
   assert.equal(parts.chipOf('errand', sources, 'open_errand:41'), 'Errand');
 });
+
+test('a one-shot errand lists what its run changed, each with the actions record\'s own Undo', async () => {
+  const calls: string[] = [];
+  const once: ErrandCard = { kind: 'errand', id: 9, asked_words: 'put milk on the list', state: 'done', errand_checks: [], earlier_pruned: false,
+    for_you: [], told_at: null, errand_steps: [
+      { id: 80, summary: 'Put milk on the Groceries list', at: at(9), can_undo: true },
+      { id: 81, summary: 'Read the list', at: at(9, 1), can_undo: false },
+    ] };
+  const tree = view(once, stub(calls));
+  assert.match(textOf(tree), /put milk on the list.*DONE.*Put milk on the Groceries list.*Undo.*DONE.*Read the list.*Done · not told yet/);
+  const undo = acts(tree).filter((a) => a.props?.label === 'Undo');
+  assert.equal(undo.length, 1);
+  await (undo[0]?.props?.run as () => Promise<unknown>)();
+  assert.deepEqual(calls, ['undo 80']);
+});
