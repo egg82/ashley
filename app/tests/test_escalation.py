@@ -183,7 +183,7 @@ def test_without_an_escalation_a_reply_setting_escalate_is_an_ordinary_reply(wor
     said = Reply(escalate="One moment.", spoken="Hello.", text="Hello.")
     world.inference.script = [said]
     got = ask(world, sayings(1, world), esc=None)
-    assert isinstance(got, Answer) and got.reply == said and tasks(world) == ["chat"]
+    assert isinstance(got, Answer) and got.reply == said.model_copy(update={"escalate": None}) and tasks(world) == ["chat"]
 
 
 def test_it_escalates_once_and_the_stronger_route_ends_the_turn_at_its_own_limits(
@@ -203,7 +203,8 @@ def test_a_stronger_route_reply_setting_escalate_does_not_escalate_again(world: 
     again = Reply(escalate="Once more.", spoken="Here.", text="Here.")
     world.inference.script = [Reply(escalate="One moment.", spoken="x", text="x"), again]
     got = ask(world, sayings(1, world), hold=False)
-    assert isinstance(got, Answer) and got.reply == again and tasks(world) == ["chat", "escalated"]
+    assert isinstance(got, Answer) and got.reply == again.model_copy(update={"escalate": None})
+    assert tasks(world) == ["chat", "escalated"]
 
 
 def test_a_turn_recorded_as_escalated_starts_on_the_stronger_route_and_its_limits(world: World) -> None:

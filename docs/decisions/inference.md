@@ -91,12 +91,25 @@ breaking her.
   and a tap sends the label through the thread's own message route, an ordinary turn. An errand card shows a check's
   question with its buttons (`ErrandCard.question`) while that answer is the newest turn of any conversation of the
   person's, and a tap sends it on their web thread, where they answer what a check asked. `respond.done` counts them
-  (`choices`), never their words. The field costs about 100 tokens of the reply schema on every turn. Over
+  (`choices`), never their words. The field costs about 100 tokens of the reply schema on every text turn; a spoken
+  turn is not offered it (the next entry). Over
   `reply_choices_cases.json` (`python -m ashley.evals reply-choices`) she set it on 12 of 12 `chat` replies that asked
   such a question and on none of 12 that asked none (gemini-3.8-flash); the cases that want choices tell her to ask.
-  - Rejected: a reply schema per medium, leaving the field out of spoken turns. One `Reply` is the type every caller and
-    provider shares; code dropping the field on a spoken turn is one line.
   - Rejected: reading her words for a question and its options. Behaviour keys on fields.
+- **A turn asks for the reply fields it can use.** `channels.reply_fields.for_turn` names the reply a turn asks for
+  from its medium and whether it escalates: a spoken turn leaves out `choices` (a voice says them) and `aloud` (offered
+  only on a text turn), and a turn that does not escalate leaves out `escalate`. Every step of the turn asks for it,
+  and so does the wake's warm-up, so the cached prefix it primes is the one the first step sends. It is still one
+  `Reply`: `reply.offering` makes a subclass whose JSON Schema lacks those fields and whose parsing takes any of them a
+  model sends anyway as its default, so a left-out field cannot be set on that turn; the turn hands what it read on as
+  `Reply` itself (`reply.plain`), so it compares and checkpoints as any other reply. The code that ignores a field
+  where it is offered but not honoured stays (`channels.choices`, `channels.aloud.offered`, `Landing.escalation`): a
+  typed message on a page is still offered `aloud`, since the medium and the escalation are fixed for a conversation
+  and a schema that changed between a typed and a recorded message would miss the prompt cache. Measured on Anthropic's counter, the reply schema is 2,405
+  tokens with every field; a voice `command` asks for 1,990, a typed `command` 2,213, a voice `chat` 2,182, and a web
+  `chat`, which escalates, the same 2,405.
+  - Rejected: a reply type per kind of turn written out beside `Reply`. Every caller and provider reads one type, and
+    a second copy of the fields would drift.
 - **A provider's rejection of a schema keyword is checked before it ships.** A schema one provider accepts can make
   another answer 400 to every call, and the route list then falls through to the next model, so nothing looks broken.
   Gemini did this once: `remind_on_money.conditions` had `maxItems` on an array and on its array items

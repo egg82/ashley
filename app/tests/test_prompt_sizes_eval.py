@@ -179,6 +179,6 @@ def test_what_it_counts_is_the_prompt_and_tools_her_turn_sends(turn: FakeInferen
     assert len(whole) == 1 and {m for m, _ in seen.asked} == {MODEL}
     assert whole[0].system == anthropic_wire.system(sent.system_for("default"))
     assert whole[0].tools == anthropic_wire.tools(sent.tools) and len(sent.tools) >= 2
-    assert whole[0].reply_schema == anthropic_wire.reply_schema(Reply)
+    assert whole[0].reply_schema == anthropic_wire.reply_schema(turn.outputs[0])
     assert "persona." in out and "lights" in out and "hello" not in out.replace("Hello", "")
     assert json.loads((tmp_path / "sizes.json").read_text())["meta"]["channel"] == channel
