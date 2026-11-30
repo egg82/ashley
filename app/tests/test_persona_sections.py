@@ -127,3 +127,18 @@ def test_a_malformed_or_repeated_example_marker_is_refused() -> None:
         sections.parse(body + "<!-- example id=Bad -->\n- x")
     with pytest.raises(ValueError, match="marked twice"):
         sections.parse(body + "<!-- example id=x -->\n- x\n<!-- example id=x -->\n- y")
+
+
+KINDED = MARK + "\nEvery kind.\n" + '<!-- section id=b override=allowed label="B" kinds=brainstorm,chat -->' + "\nSome kinds."
+
+
+def test_a_section_naming_kinds_reaches_only_those_kinds_prompts() -> None:
+    assert sections.parse(KINDED)[1].kinds == {"brainstorm", "chat"} and not sections.parse(KINDED)[0].kinds
+    assert sections.render(KINDED, {}, kind="command") == "Every kind."
+    assert sections.render(KINDED, {}, kind="chat") == sections.render(KINDED, {}) == "Every kind.\n\nSome kinds."
+    assert sections.render(KINDED, {"b": "Overridden."}, kind="brainstorm") == "Every kind.\n\nOverridden."
+
+
+def test_a_section_naming_a_kind_there_is_none_of_is_refused() -> None:
+    with pytest.raises(ValueError, match="names a kind there is none of: errand"):
+        sections.parse(MARK + "\nText.\n" + '<!-- section id=b override=allowed label="B" kinds=chat,errand -->' + "\nB.")

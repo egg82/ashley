@@ -3,8 +3,11 @@
 `ashley.md` is cut into sections by marker lines, each a whole line of exactly this shape:
 
     <!-- section id=<id> override=<allowed|locked> label="<label>" -->
+    <!-- section id=<id> override=<allowed|locked> label="<label>" kinds=<kind>,<kind> -->
 
-`id` is a slug (`^[a-z][a-z0-9-]*$`), unique in the file, and is what an override is keyed by. `override` is the
+`kinds`, when present, names the conversation kinds (`conversations.model.Kind`) whose prompts carry the section; a
+kind it does not name is refused. `render` and `bodies` given a kind leave out the sections that do not name it, and
+without one keep every section. `id` is a slug (`^[a-z][a-z0-9-]*$`), unique in the file, and is what an override is keyed by. `override` is the
 explicit field that decides the lock: `allowed` is taste (her register, her wit, her examples) a household may replace
 from the web; `locked` is everything else, the output contract code depends on (the reply's fields and their rules)
 and the rules that hold whatever anyone asks. `label` is what a screen calls the section. A section is the text from
@@ -27,9 +30,10 @@ release), is ignored, so no stored row of any origin can change a locked section
 
 import re
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
-from typing import Literal
+from dataclasses import dataclass, replace
+from typing import Literal, get_args
 
+from ..conversations.model import Kind
 from ..inference.model import DEFAULT_VARIANT
 from . import prose
 
@@ -37,18 +41,22 @@ Override = Literal["allowed", "locked"]
 MARKER_PREFIX = "<!-- section"
 FILE = "ashley.md"
 EXAMPLE_PREFIX = "<!-- example"
-_MARKER = re.compile(r'<!-- section id=([a-z][a-z0-9-]*) override=(allowed|locked) label="([^"\x00\s][^"\x00]*)" -->')
+_MARKER = re.compile(r'<!-- section id=([a-z][a-z0-9-]*) override=(allowed|locked) label="([^"\x00\s][^"\x00]*)"'
+                     r'(?: kinds=([a-z]+(?:,[a-z]+)*))? -->')
+_KINDS = frozenset(get_args(Kind))
 _EXAMPLE = re.compile(r"<!-- example id=([a-z][a-z0-9-]*) -->")
 
 
 @dataclass(frozen=True)
 class Section:
-    """One section of a persona file: `body` is its shipped text, stripped, without the marker line."""
+    """One section of a persona file: `body` is its shipped text, stripped, without the marker line. `kinds` are the
+    conversation kinds whose prompts carry it; empty for every kind."""
 
     id: str
     label: str
     override: Override
     body: str
+    kinds: frozenset[str] = frozenset()
 
 
 def example_ids(text: str) -> tuple[str, ...]:
@@ -101,7 +109,7 @@ def _parsed(text: str) -> tuple[Section, ...]:
     found: list[Section] = []
     for line in lines:
         if not line.startswith(MARKER_PREFIX):
-            found[-1] = Section(found[-1].id, found[-1].label, found[-1].override, f"{found[-1].body}\n{line}")
+            found[-1] = replace(found[-1], body=f"{found[-1].body}\n{line}")
             continue
         found.append(_opened(line, {s.id for s in found}))
     return tuple(_stripped(s) for s in found)
@@ -114,29 +122,35 @@ def _opened(line: str, seen: set[str]) -> Section:
     if match[1] in seen:
         raise ValueError(f"section {match[1]!r} is marked twice")
     override: Override = "allowed" if match[2] == "allowed" else "locked"
-    return Section(match[1], match[3].strip(), override, "")
+    kinds = frozenset(match[4].split(",")) if match[4] else frozenset[str]()
+    if kinds - _KINDS:
+        raise ValueError(f"section {match[1]!r} names a kind there is none of: {', '.join(sorted(kinds - _KINDS))}")
+    return Section(match[1], match[3].strip(), override, "", kinds)
 
 
 def _stripped(section: Section) -> Section:
     if not section.body.strip():
         raise ValueError(f"section {section.id!r} has no text")
-    return Section(section.id, section.label, section.override, section.body.strip())
+    return replace(section, body=section.body.strip())
 
 
-def render(text: str, overrides: Mapping[str, str], without: Collection[str] = ()) -> str:
+def render(text: str, overrides: Mapping[str, str], without: Collection[str] = (), kind: Kind | None = None) -> str:
     """`text` with each `allowed` section's body replaced by `overrides[id]` (stripped) when present, marker lines
     dropped, sections joined by one blank line. Overrides for other ids are ignored. `without` are example ids left
-    out of the shipped text; an overridden section has none of them. Deterministic. Raises ValueError as `parse` does,
-    and for an id in `without` that `text` does not name."""
-    return "\n\n".join(body for _, body in bodies(text, overrides, without))
+    out of the shipped text; an overridden section has none of them. With `kind`, a section whose `kinds` do not name
+    it is left out. Deterministic. Raises ValueError as `parse` does, and for an id in `without` that `text` does not
+    name."""
+    return "\n\n".join(body for _, body in bodies(text, overrides, without, kind))
 
 
-def bodies(text: str, overrides: Mapping[str, str], without: Collection[str] = ()) -> tuple[tuple[str, str], ...]:
+def bodies(text: str, overrides: Mapping[str, str], without: Collection[str] = (),
+           kind: Kind | None = None) -> tuple[tuple[str, str], ...]:
     """`render`'s sections as `(id, body)` pairs in file order, each body as `render` joins it."""
     unknown = sorted(set(without) - set(example_ids(text)))
     if unknown:
         raise ValueError(f"no such example: {', '.join(unknown)}")
-    return tuple((s.id, _body(s, overrides)) for s in _parsed(_unmarked(text, without)))
+    return tuple((s.id, _body(s, overrides)) for s in _parsed(_unmarked(text, without))
+                 if kind is None or not s.kinds or kind in s.kinds)
 
 
 def _body(section: Section, overrides: Mapping[str, str]) -> str:

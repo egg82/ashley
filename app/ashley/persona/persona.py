@@ -92,7 +92,7 @@ def system(kind: Kind, context: Context) -> Mapping[str, SystemPrompt]:
 
 def stable_parts(kind: Kind, context: Context) -> Mapping[str, tuple[tuple[str, str], ...]]:
     """What `system` joins by a blank line into each variant's `stable`, as `(id, text)` pairs in order: one
-    `persona.<section id>` per section of the persona (`sections.bodies`), `kind` (the kind's rules), `tools`,
+    `persona.<section id>` per section of the persona that `kind` carries (`sections.bodies`), `kind` (the kind's rules), `tools`,
     `profile` and `standing`, the last three only when `system` has text for them, less `context.left_out`. Raises
     ValueError as `system` does, and for a `context.examples_out` id the persona does not name."""
     facts.check(context.household, context.speaker, context.home, context.now)
@@ -116,5 +116,5 @@ def _assemble(variant: str, kind: Kind, context: Context,
     if who is None or rules is None:
         raise ValueError(f"no persona text for kind {kind!r} in variant {variant!r}")
     found = [(f"persona.{id}", facts.in_units(body, context.household))
-             for id, body in sections.bodies(who, context.overrides, context.examples_out)]
+             for id, body in sections.bodies(who, context.overrides, context.examples_out, kind)]
     return tuple((id, text) for id, text in (*found, ("kind", rules), *after) if text)
