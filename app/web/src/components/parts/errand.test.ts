@@ -22,7 +22,7 @@ const motionStub: Plugin = {
 const dir = mkdtempSync(join(tmpdir(), 'errand-'));
 const outfile = join(dir, 'errand.mjs');
 await build({
-  stdin: { contents: "export * from './Errand.tsx'; export * from './registry.tsx';", resolveDir: import.meta.dirname, loader: 'ts' },
+  stdin: { contents: "export * from './Errand.tsx'; export * from './registry.tsx'; export * from '../../rooms/her/Choices.tsx';", resolveDir: import.meta.dirname, loader: 'ts' },
   bundle: true, format: 'esm', outfile, jsx: 'automatic', jsxImportSource: 'preact', logLevel: 'silent', plugins: [motionStub],
 });
 const parts = await import(pathToFileURL(outfile).href);
@@ -81,6 +81,7 @@ function stub(calls: string[] = [], live: number | null = 44): ErrandSource {
     agree: async (id) => { calls.push(`agree ${id}`); return { note: null, alert: false }; },
     cancel: async (id) => { calls.push(`cancel ${id}`); return { note: null, alert: false }; },
     confirm: async (id) => { calls.push(`confirm ${id}`); return { note: null, alert: false }; },
+    ask: (words: string) => { calls.push(`ask ${words}`); },
   };
 }
 
@@ -193,4 +194,21 @@ test('an errand that assumed nothing draws no unconfirmed part at all', () => {
   const tree = view({ ...CARD, assumed: [] });
   assert.equal(guesses(tree).length, 0);
   assert.doesNotMatch(textOf(tree), /Unconfirmed|You confirmed/);
+});
+
+const choiceButtons = (tree: unknown) => find(tree, (n) => n.type === parts.Choices);
+
+test("a check's question waits for the person with her line and a button per answer, and a tap answers her in their words", () => {
+  const calls: string[] = [];
+  const tree = view({ ...CARD, question: { text: 'Tue 4:30 or Thu 9:00?', choices: ['Tue 4:30', 'Thu 9:00'] } }, stub(calls));
+  assert.match(textOf(tree), /FOR YOU.*Tue 4:30 or Thu 9:00\?/);
+  const [choices] = choiceButtons(tree);
+  assert.deepEqual(choices?.props?.labels, ['Tue 4:30', 'Thu 9:00']);
+  (choices?.props?.answer as (words: string) => void)('Thu 9:00');
+  assert.deepEqual(calls, ['ask Thu 9:00']);
+});
+
+test('a card with no question waiting draws no answer buttons', () => {
+  assert.equal(choiceButtons(view(CARD)).length, 0);
+  assert.equal(choiceButtons(view({ ...CARD, question: null })).length, 0);
 });
