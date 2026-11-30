@@ -23,8 +23,8 @@ class Arm:
     (None: only the ones that read). `expires_at` is aware. `baseline`, when given, is what the target is in now.
     `brief` is what its turn is for, people's data and never logged. A `standing` watch's `expires_at` moves forward by
     the time it was armed for on every successful read. `taint` is what tainted the turn that armed it, None for an untainted
-    one: the woken turn starts `inherited` (`Watch.taint`). `made_in` is the conversation and turn that armed it when
-    `taint` is set, None for a watch armed before it was kept. `method` is the household's kind of work (a skill slug)
+    one: the woken turn starts `inherited` (`Watch.taint`). `made_in` is the conversation and turn that armed it,
+    tainted or not, None for a watch armed before it was kept. `method` is the household's kind of work (a skill slug)
     that makes each wake a round of a standing errand: the turn follows that skill (`Inbound.method`); None for a
     wake that is only told what changed."""
 

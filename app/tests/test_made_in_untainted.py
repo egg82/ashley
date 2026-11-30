@@ -5,7 +5,6 @@ whether a turn it wakes is judged."""
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-import pytest
 from action_judge_blind.action_judge_blind_support import Judged, free_text_source, prompt_call, run_judged, says
 from ashley.channels.wake import reminder_turn, watch_turn
 from ashley.inference.model import ToolCall
@@ -28,7 +27,6 @@ def watch_wake() -> WatchWake:
     return WatchWake(1, 7, 1, "changed", changed_wake(1, NOW, False, (Change(SESSION, "changed", before, after),)))
 
 
-@pytest.mark.xfail(strict=True, reason="made_in is bound only in a tainted turn (#141 step 2)")
 def test_an_untainted_turn_binds_its_turn_as_made_in() -> None:
     with tainted.bound(None, (5, 3)):
         assert tainted.current() is None and tainted.made_in() == (5, 3)
@@ -41,7 +39,6 @@ async def fire(j: Judged, taint: str | None, inbound_text: str) -> None:
     await j.w.wrap(free_text_source(), turn=turn, tainted=taint).call(prompt_call())
 
 
-@pytest.mark.xfail(strict=True, reason="made_in is kept only for a tainted turn's reminder (#141 step 2)")
 def test_an_untainted_turns_reminder_keeps_its_turn(db_url: str) -> None:
     async def body(j: Judged) -> None:
         asking = j.say(ASKING)
@@ -70,7 +67,6 @@ def test_an_untainted_reminder_that_keeps_its_turn_wakes_a_turn_that_is_never_ju
     run_judged(db_url, body, [says("run")])
 
 
-@pytest.mark.xfail(strict=True, reason="made_in is kept only for a tainted turn's watch (#141 step 2)")
 def test_an_untainted_turns_watch_keeps_its_turn_and_wakes_an_untainted_turn(db_url: str) -> None:
     async def body(j: Judged) -> None:
         asking = j.say("watch session s1 and tell me when it is done")

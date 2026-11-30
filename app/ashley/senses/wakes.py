@@ -73,8 +73,8 @@ class Reminder:
     deposit a reminder fired for (`Deposits.fire`), None for any other. `taint` is what had tainted the turn that made it
     (`Checkpoint.tainted`: its origin or the tool that read outside words), None for a household's own: its firing turn
     starts tainted `inherited` when it is set, since its `brief` was written under outside words. `made_in` is the
-    conversation and turn that made it when `taint` is set, which the judge's words for that firing turn are read from;
-    None for a reminder made before it was kept. `device_id` is the satellite or screen a `room` or `screen` route names,
+    conversation and turn that made it, tainted or not, which its errand card shows the asking words from and, when
+    `taint` is set, the judge's words for its firing turn are read from; None for a reminder made before it was kept. `device_id` is the satellite or screen a `room` or `screen` route names,
     None for any other route and once that device is removed. `ends_at` makes it an **errand**, an ask she carries out
     over checks: each occurrence is one check, whose turn may set the next (`Wakes.follow_up`) no later than `ends_at`,
     and it never repeats by rule; None for a reminder. `plan` is what she noted for this check at the one before (1 to

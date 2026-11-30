@@ -1,7 +1,9 @@
 """What tainted the turn a tool call runs in, for the tools whose writes outlast it: `Outside` binds it around each call
 it runs (`bound`), and a reminder, a watch, a bench piece or a list a tainted turn writes records it (`current`), so
 what is read back later carries it (`decisions.md`, "A turn that has read outside words asks before it does anything
-consequential the person did not ask for"). None outside a tainted turn, which is also what a call outside any turn sees."""
+consequential the person did not ask for"). None outside a tainted turn, which is also what a call outside any turn sees.
+The turn itself (`made_in`) is bound tainted or not: a reminder or watch keeps it to show what asked for it, and only
+`current` says whether the turn was tainted."""
 
 from collections.abc import Generator
 from contextlib import contextmanager
@@ -20,8 +22,8 @@ def current() -> str | None:
 
 
 def made_in() -> tuple[int, int] | None:
-    """The conversation and turn this call runs in when that turn is tainted, which a reminder or watch it makes keeps
-    (`Reminder.made_in`); None when the turn is not tainted or has no stored turn."""
+    """The conversation and turn this call runs in, tainted or not, which a reminder or watch it makes keeps
+    (`Reminder.made_in`); None outside a turn or when the turn has no stored turn."""
     return _MADE_IN.get()
 
 
@@ -33,8 +35,8 @@ def turn() -> int | None:
 
 @contextmanager
 def bound(by: str | None, turn: tuple[int, int] | None = None) -> Generator[None]:
-    """`current` is `by` inside the block, `made_in` is `turn` when `by` is set, and `turn` is its person turn."""
-    token, turn_token = _BOUND.set(by), _MADE_IN.set(turn if by is not None else None)
+    """`current` is `by` inside the block, `made_in` is `turn`, and `turn` is its person turn."""
+    token, turn_token = _BOUND.set(by), _MADE_IN.set(turn)
     person_token = _TURN.set(None if turn is None else turn[1])
     try:
         yield
