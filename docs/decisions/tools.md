@@ -202,8 +202,8 @@ close, nothing else. A session she handed work to going `blocked` or finishing i
   connections room: not a `connection_settings` value, which holds lists of the service's ids on a household's connection,
   and a herdr connection is a person's. She reads both through `claude_machines`, which is `outside` because a USB
   product name is a device's words; the description alone rides on `claude_sessions`, which stays `outside=False`, so
-  listing sessions does not taint a turn. Choosing a machine stays by label (`ashley.herdr.machines.choose`); nothing
-  places a job by its report yet. Rejected: putting the report in `whoami`, which checks a connection and must stay
+  listing sessions does not taint a turn. A session she starts is placed by label (`ashley.herdr.machines.choose`); a
+  bench job is placed by its report ("She hands a bench job to workers and stays with the person"). Rejected: putting the report in `whoami`, which checks a connection and must stay
   cheap; USB strings in `claude_sessions`, which would taint the call every prompt and start follows.
 - **Her tools are `claude_sessions`, `claude_machines`, `claude_read`, `claude_prompt`, `claude_start` and `claude_close`**
   (`ashley.tools.claude_code`), offered by the gate the code host tools use (`audience.owner_alone`, connections

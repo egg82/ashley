@@ -12,7 +12,7 @@ from ..inference.model import ToolCall, ToolResult, ToolSpec
 from ..workshop import rules as workshop_rules
 from ..workshop.model import Owner
 from ..workshop.workshop import BenchClosed, BenchNotFound, WorkshopUnavailable
-from . import bench_job_args, bench_job_bridge, bench_job_cancel, bench_job_start, bench_results
+from . import bench_job_args, bench_job_bridge, bench_job_cancel, bench_job_place, bench_job_start, bench_results
 from .bench_args import BadArguments, check_names
 from .tools import Catalogue, Tools
 
@@ -26,7 +26,9 @@ INSTRUCTIONS = (
     "call cannot collide, and you are woken once, when the last of them ends, to reconcile what they made and act on "
     "it. The worker `agent` does a job with bench tools alone, in a few minutes; `claude_code`, when offered, "
     "runs a session on the person's own machine, for repositories, many files, tools the bench lacks or work that takes "
-    "longer. A bench turn makes only a couple of runs of its own, and the next is refused: that is the point at which "
+    "longer. A claude_code job that needs something of a machine says so in needs (tools on its PATH, instruments by USB "
+    "id, a GPU, memory) and goes to the person's machine whose live report has it; machine names one of theirs instead, "
+    "as claude_machines lists them. Each job's result names the machine it went to. A bench turn makes only a couple of runs of its own, and the next is refused: that is the point at which "
     "the loop becomes a job. A claude_code brief keeps all of the work inside its job folder, since nothing outside it comes back. If a result says watched is false, tell the person you could not arm the watch. If it says "
     "waiting is true, the person's machine is not answering: tell them the claude_code job is waiting for it, starts by "
     "itself when it answers and ends as failed if it does not in time, and that you will be told either way. "
@@ -46,7 +48,28 @@ HINTS = {
     "bridge_refused": "their bridge answered and refused this connection (its token, person or certificate no longer "
                       "match): tell them to connect it again. Nothing was started",
     "unavailable": "the bench or the jobs cannot be reached right now. Nothing was started",
+    "unknown_machine": "the person has no machine by that name; claude_machines lists them. Nothing was started",
+    "machine_lacks": "that machine's report shows it lacks something the job needs; claude_machines shows what each has. "
+                     "Nothing was started",
+    "no_machine_fits": "none of the person's machines reports what the job needs (a tool is only seen when it is in its "
+                       "bridge's bench_tools list): tell them what is missing. Nothing was started",
+    "machine_unknown": "no machine reports having what the job needs, and some cannot say what they have (an older bridge, "
+                       "or one not answering): name the machine to send it there anyway, or ask the person. Nothing was "
+                       "started",
 }
+
+
+_MACHINE: dict[str, object] = {
+    "machine": {"type": "string", "description": "claude_code only: the person's machine to run on, by the name "
+                                                  "claude_machines gives. Leave it out to let needs choose."},
+    "needs": {"type": "object", "description": "claude_code only: what the machine must have, matched against each "
+                                               "machine's live report. Leave it out when any of their machines will do.",
+              "properties": {
+                  "tools": {"type": "array", "items": {"type": "string"}, "description": "Programs on its PATH, as pio."},
+                  "usb": {"type": "array", "items": {"type": "string"},
+                          "description": "Instruments plugged in, by USB vendor:product id, as 1a86:7523."},
+                  "gpu": {"type": "boolean", "description": "A GPU."},
+                  "memory_mb": {"type": "integer", "description": "At least this much memory in total."}}}}
 
 
 def specs(can_code: bool, config: JobsConfig = CONFIG) -> tuple[ToolSpec, ...]:
@@ -62,7 +85,8 @@ def specs(can_code: bool, config: JobsConfig = CONFIG) -> tuple[ToolSpec, ...]:
         "title": {"type": "string", "description": "A few words for the person's job card."},
         "brief": {"type": "string", "description": f"What to do and what to hand back, whole, at most {config.brief_chars} "
                                                    "characters; the worker sees nothing else of the conversation."},
-        "pieces": {"type": "array", "items": piece, "description": "The pieces this job is given; empty for none."}}}
+        "pieces": {"type": "array", "items": piece, "description": "The pieces this job is given; empty for none."},
+        **(_MACHINE if can_code else {})}}
     return (
         ToolSpec(HAND_OFF, f"Hand one to {config.max_group} jobs to workers and go on talking. Returns the group, each "
                  "job's id and piece, and whether the watch that wakes you when they all end is armed.",
@@ -105,20 +129,14 @@ class BenchJobTools(Tools):
 
     async def _hand_off(self, call: ToolCall, started: float) -> ToolResult:
         drafts = bench_job_args.drafts(call.arguments, self._config, self._can_code, RULES.title_max_chars)
-        waiting = False
-        if any(d.worker == "claude_code" for d in drafts):
-            try:
-                await bench_job_bridge.ready(self._owner.household_id, self._owner.person_id)
-            except bench_job_bridge.NotReady as e:
-                if e.reason != "herdr_unavailable":
-                    raise
-                waiting = True
+        drafts = await bench_job_place.place(self._owner, drafts)
         await bench_job_start.check(self._owner, self._bench, drafts, self._config)
-        made = await bench_job_start.start(self._owner, self._bench, self._said, drafts, waiting)
+        made = await bench_job_start.start(self._owner, self._bench, self._said, drafts)
         waits = sum(j.state == "waiting" for j in made.jobs)
         body: dict[str, object] = {"group": made.group, "watched": made.watched, "waiting": waits > 0,
                                    "jobs": [{"job": j.id, "piece": j.piece_id, "worker": j.worker, "state": j.state}
-                                            for j in made.jobs]}
+                                            | ({"machine": d.machine} if d.machine is not None else {})
+                                            for j, d in zip(made.jobs, drafts, strict=True)]}
         return bench_results.ok(call, started, body, bench=self._bench, group=made.group, jobs=len(made.jobs),
                                 watched=made.watched, waiting=waits)
 
