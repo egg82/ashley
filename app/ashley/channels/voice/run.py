@@ -17,7 +17,8 @@ or unavailable, `tts-failed` when the clip could not be stored. At the wake, whi
 model her reply will ask has her turn's tools, stable prompt and reply schema read into its prompt cache
 (`Pipeline.warm`, `first_step.warm`), so her reply reads them rather than writing them. Once there is a transcript, her voice's route is warmed
 (`Inference.warm`) while the reply is made, so the clip's fetch finds a connection open. Before she is asked, the
-voice's speaker step (`identify.Identify`) names who spoke, as the Inbound's `heard_as`, or no one.
+voice's speaker step (`identify.Identify`) names who spoke, as the Inbound's `heard_as`, or no one; the bench that person's
+voice focus holds (`focused`) is the Inbound's `moved_to`, so the turn is that bench's.
 
 The transcript is asked for in the language of the device's household (`people.language`), the route's own when it has none.
 
@@ -26,7 +27,7 @@ Open screens are told through `Mark`: listening to the transcript, speaking from
 Logs `voice.run` once per run: device, outcome (`ok`, `room_speaker`, `empty`, `silent`, `pending`, `aborted`, the
 failure's reason, or `error` after `voice.run_error` with the traceback), `says` (`reply`, `offer` or `none`, once she
 answered), `ask` (`none`, `time` or `date`: the fixed ask the reply names, counted only), `primed` (where the warm-up stood as she
-was asked: `ready`, `running` or `none`), clip id, `stt_provider` and `stt_model` (the route
+was asked: `ready`, `running` or `none`), `focused` (whether the turn was at a bench, never which), clip id, `stt_provider` and `stt_model` (the route
 that transcribed), and `wake_to_stt_end_ms` (speech plus the end-of-speech wait), `stt_ms` (end of speech to transcript) and `respond_ms`, each present only once reached. The clip
 route logs `voice.clip` with the TTS route and timings. Never audio or text."""
 
@@ -49,6 +50,7 @@ from .clips import Clips, ClipsUnavailable
 from .config import EndOfSpeech, Playback
 from .connection import Link
 from .end_of_speech import Utterance
+from .focused import focused
 from .heard_as import MatchPolicy
 from .identify import Identify
 from .mark import Mark
@@ -101,6 +103,7 @@ class Run:
         self._clip: int | None = None
         self._warming: asyncio.Task[None] | None = None
         self._primed: dict[str, str] = {}
+        self._focused: dict[str, bool] = {}
         self._priming: asyncio.Future[bool] | None = None
         self._identify = Identify(satellite.device, pipeline.speaker)
         self._mark = Mark(satellite.device.household_id, pipeline.playback)
@@ -124,7 +127,7 @@ class Run:
             self._mark.heard()
             self._identify.close()
             logs.info(log, "voice.run", device=self._satellite.device.id, outcome=outcome, clip=self._clip, **self._stt,
-                      **self._says, **self._primed, **self._ms)
+                      **self._says, **self._primed, **self._focused, **self._ms)
 
     async def _carry(self) -> str:
         self._send(Event.VOICE_ASSISTANT_RUN_START)
@@ -148,10 +151,12 @@ class Run:
         self._send(Event.VOICE_ASSISTANT_INTENT_START)
         self._warming = asyncio.create_task(services.get(Inference).warm("speak"))
         heard_as = await self._identify.speaker()
+        bench = await focused(self._satellite.device, heard_as)
         self._primed = {"primed": _primed(self._priming)}
+        self._focused = {"focused": bench is not None}
         started = time.perf_counter()
         try:
-            out = await self._pipeline.respond(self._inbound(text, heard_as))
+            out = await self._pipeline.respond(self._inbound(text, heard_as, bench))
         except RespondRefused:
             return self._fail("intent-failed", "refused")
         except RespondUnavailable:
@@ -215,12 +220,12 @@ class Run:
         if self._speech_ended is not None:
             self._ms["stt_ms"] = _ms_since(self._speech_ended)
 
-    def _inbound(self, text: str, heard_as: int | None) -> Inbound:
+    def _inbound(self, text: str, heard_as: int | None, bench: int | None = None) -> Inbound:
         device = self._satellite.device
         return Inbound(household_id=device.household_id, thread=f"device:{device.id}", text=text, kind=device.kind,
                        medium="spoken", audience=device.audience, speaker_id=None, shared=True, place=device.place,
                        channel="voice", remembers=device.remembers, heard_as=heard_as, later=True, taint=None,
-                       overhears=True)
+                       overhears=True, moved_to=bench)
 
     def _fail(self, code: str, reason: str) -> str:
         self._send(Event.VOICE_ASSISTANT_ERROR, {"code": code, "message": _MESSAGES[code]})

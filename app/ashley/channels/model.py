@@ -104,7 +104,8 @@ class Inbound:
     conversation continued from the thread keeps the value it started with. `eval` says the message is an evaluation's:
     the conversation it starts is never remembered and is left out of the person's conversation list and of when they
     last spoke, and the turn tells no open screen and owes and tells no errand (`Conversations.start`). `heard_as` is the person a voice match
-    names, set only by a voice channel: a hint the speaker step weighs after `speaker_id` (`speaker.who`). `later` is
+    names, set only by a voice channel: a hint the speaker step weighs after `speaker_id` (`speaker.who`), and with no
+    `speaker_id` the person whose bench the turn may work at by voice (`turn_tools.for_turn`). `later` is
     whether the channel takes replies said after the response, so a "let me check" can go out first; `later_by` is how
     such a reply reaches it: queued in the `Outbox` for the thread (`outbox`), or only stored as her turn, which an
     open page learns of from Live and reads back (`turn`). `device_id` is the device whose screen shows this thread, set
@@ -125,7 +126,8 @@ class Inbound:
     unprompted turn goes out in none, and a turn for no one in particular has none. `tools_only` narrows what the turn offers to the tools named
     (`ashley.tools.only.Only`); None offers all. `reads_only` narrows it to the tools that change nothing
     (`ashley.tools.reading.Reading`), and only where `audience.owner_alone`; elsewhere it offers none. `moved_to` is the bench this turn has taken the speaker's page to
-    (`channels.landing`): the rest of the turn is that bench's, its tools offered and her reply said in its talk. `steers`: a message that arrives while
+    (`channels.landing`), or on a voice turn the bench the voice focus of `heard_as` holds (`ashley.workshop.voice_focus`):
+    the rest of the turn is that bench's, its tools offered and her reply said in its talk. `steers`: a message that arrives while
     another turn of this thread is running is handed to that turn instead of starting its own (`channels.steering`).
     `lead` says this message opened the bench `bench_id` (a person's ask from the Workshop list), so she is told to
     lead as on a bench she opened herself. `watched` says the person is on the page the turn's replies are stored on (a

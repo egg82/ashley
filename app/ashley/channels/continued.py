@@ -44,7 +44,7 @@ async def carried(inbound: Inbound, speaker: Person | None, chat_said: int, show
     except (BenchNotFound, WorkshopUnavailable, ConversationError, ValueError) as e:
         logs.warning(log, "respond.continue_failed", bench=bench, reason=type(e).__name__)
         return None
-    showing.stored(thread_of(bench))
+    showing.stored_on_bench(thread_of(bench), speaker.id)
     return home, ask
 
 
@@ -85,7 +85,7 @@ async def said_on_bench(inbound: Inbound, speaker: Person | None, chat_said: int
     except (BenchNotFound, WorkshopUnavailable, ConversationError, ValueError) as e:
         logs.warning(log, "respond.continue_failed", bench=bench, reason=type(e).__name__)
         return hers
-    showing.stored(thread_of(bench))
+    showing.stored_on_bench(thread_of(bench), speaker.id)
     logs.info(log, "respond.continued", conversation=chat_conversation, bench=bench, talk=talk)
     return NewTurn("ashley", title, None, hers.heard, hers.owner_id, answers=chat_said, continued_on=bench)
 

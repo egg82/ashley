@@ -13,6 +13,7 @@ from ..codehost import config as codehost_config
 from ..tools.arrival import Arrival
 from ..tools.bench_automations import BenchAutomationTools
 from ..tools.bench_files import BenchFileTools
+from ..tools.bench_focus import BenchFocusTools
 from ..tools.bench_image import BenchImageTools
 from ..tools.bench_jobs import BenchJobTools
 from ..tools.bench_printables import BenchPrintablesTools
@@ -88,7 +89,9 @@ def for_turn(inbound: Inbound, said: tuple[int, int] | None = None, arrival: Arr
     """What `inbound`'s turn offers: with `bench_id` and a known speaker, that bench's tools (`bench`), worked as her
     on the speaker's bench, its Home Assistant automation tools (`automations`, an empty catalogue while the
     household has no house) and its kind of work with the household's skill for it (`skills`); with `opens_benches` and a known speaker, opening a bench for them (`open_bench`); with
-    `on_page` and a known speaker, moving their page (`page`); with a known speaker or a device's own thread (`device_id`),
+    `on_page` and a known speaker, moving their page (`page`); on a channel that names no one, where a voice match named
+    the speaker (`heard_as`), working at their bench by voice (`focus`) and, at the bench their focus holds (`moved_to`),
+    its tools worked as them (`_by_voice`); with a known speaker or a device's own thread (`device_id`),
     arranging the household's screens (`screen`; the thread's own screen alone on a device's thread); where the reply reaches the speaker alone
     (`audience.owner_alone`) and connections can be opened, their household's finances (`money`), the print queue (`print_queue`, and on a bench `print_upload`), the speaker's own code host (`code_host`) Claude Code sessions (`claude_code`) and watches on what they connected (`watches`), each an
     empty catalogue until they connect one; with a known speaker,
@@ -156,11 +159,15 @@ def _mail(inbound: Inbound) -> Mapping[str, Tools]:
 def _code(inbound: Inbound, said: tuple[int, int] | None) -> Mapping[str, Tools]:
     if said is None or not services.get(Sandbox).languages():
         return {}
-    bench = _bench_of(inbound)
-    if bench is not None and inbound.speaker_id is not None:
-        return {"bench_run": BenchRunTools(inbound.household_id, inbound.speaker_id, bench, *said,
-                                           hand_off=hands_off(inbound))}
+    bench, person = _bench_of(inbound), _worker(inbound)
+    if bench is not None and person is not None:
+        return {"bench_run": BenchRunTools(inbound.household_id, person, bench, *said, hand_off=hands_off(inbound))}
     return {"code": RunCodeTools(inbound.household_id, *said)}
+
+
+def _worker(inbound: Inbound) -> int | None:
+    """Whose bench the turn works at: the speaker the channel names, else the person a voice match named (`heard_as`)."""
+    return inbound.speaker_id if inbound.speaker_id is not None else inbound.heard_as
 
 
 def _browser(inbound: Inbound, said: tuple[int, int] | None) -> Mapping[str, Tools]:
@@ -213,11 +220,24 @@ def _bench(inbound: Inbound, person: int, bench: int, arrival: Arrival | None, c
     return found
 
 
+def _by_voice(inbound: Inbound, arrival: Arrival | None, conversation_id: int | None, results: Results | None,
+              turn: tuple[int, int] | None) -> dict[str, Tools]:
+    """On a channel that names no one, where a voice match named the speaker (`heard_as`): working at their bench by
+    voice (`focus`), and at the bench the turn is at (`moved_to`, their voice focus) its tools, worked as them."""
+    person, bench = inbound.heard_as, _bench_of(inbound)
+    if person is None:
+        return {}
+    found: dict[str, Tools] = {"focus": BenchFocusTools(inbound.household_id, person, arrival, bench)}
+    if bench is not None:
+        found.update(_bench(inbound, person, bench, arrival, conversation_id, results, turn))
+    return found
+
+
 def sources(inbound: Inbound, arrival: Arrival | None = None, conversation_id: int | None = None,
             results: Results | None = None, turn: tuple[int, int] | None = None,
             usable: Callable[[], Tools] | None = None) -> Mapping[str, Tools]:
     if inbound.speaker_id is None:
-        return {**_screen(inbound), **_seen(inbound, turn)}
+        return {**_screen(inbound), **_seen(inbound, turn), **_by_voice(inbound, arrival, conversation_id, results, turn)}
     household, person = inbound.household_id, inbound.speaker_id
     bench = _bench_of(inbound)
     found: dict[str, Tools] = {} if bench is None else _bench(inbound, person, bench, arrival, conversation_id, results, turn)

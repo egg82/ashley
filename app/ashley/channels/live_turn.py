@@ -23,6 +23,7 @@ class Showing:
         self._owner_only = inbound.audience == "owner"
         self._shown = None if inbound.eval else shown_for(self._owner_only, inbound.household_id, inbound.speaker_id)
         self._thread = inbound.thread
+        self._household = None if inbound.eval else inbound.household_id
         self._screen = (Shown(inbound.household_id, None, inbound.device_id)
                         if inbound.device_id is not None and not self._owner_only and not inbound.eval else None)
         self._turn = turn or secrets.token_hex(6)
@@ -52,6 +53,12 @@ class Showing:
             services.get(Live).publish(ThreadTurn(self._shown, thread))
         elif self._screen is not None:
             services.get(Live).publish(ThreadTurn(self._screen, thread))
+
+    def stored_on_bench(self, thread: str, owner_id: int) -> None:
+        """A turn of this one's was stored on the bench talk `thread` it continued on, owned by `owner_id`: shown to that
+        person alone, whichever channel the turn began on (a voice turn at their bench included)."""
+        if self._household is not None:
+            services.get(Live).publish(ThreadTurn(Shown(self._household, owner_id), thread))
 
     def failed(self, why: FailedWhy) -> None:
         """This turn has no reply after its request had returned pending, or is kept to try again (`retrying`); shown

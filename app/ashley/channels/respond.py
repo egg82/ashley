@@ -261,18 +261,19 @@ async def _said_held(turn: _Turn, reply: Reply) -> None:
     inbound = turn.inbound
     said = NewTurn("ashley", delivered(reply, inbound.medium), None, *history.heard(inbound, turn.who.speaker),
                    follows=True, answers=turn.said_id, spoken=aloud.spoken(reply, inbound, turn.conversation_id))
-    where, talk = turn.conversation_id, None
-    on_bench = await continued.held_on_bench(turn.landing.inbound, turn.who.speaker, turn.said_id, said, turn.showing)
-    bench = turn.landing.inbound.lands_on
-    if on_bench is not None and bench is not None:
+    where, speaker, bench = turn.conversation_id, turn.who.speaker, turn.landing.inbound.lands_on
+    on_bench = await continued.held_on_bench(turn.landing.inbound, speaker, turn.said_id, said, turn.showing)
+    if on_bench is not None:
         where, said = on_bench
-        talk = thread_of(bench)
     try:
         await turn.work.say(where, said)
     except (ConversationError, ValueError):
         logs.error(log, "respond.turn_unrecorded", exc=True, conversation=where)
         return
-    turn.showing.stored(talk)
+    if on_bench is not None and bench is not None and speaker is not None:
+        turn.showing.stored_on_bench(thread_of(bench), speaker.id)
+    else:
+        turn.showing.stored()
 
 
 async def _finish(turn: _Turn, held: tool_loop.Held, system: Mapping[str, SystemPrompt],
