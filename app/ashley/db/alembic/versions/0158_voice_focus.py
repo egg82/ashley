@@ -3,8 +3,8 @@ It goes with its bench or its person."""
 
 from alembic import op
 
-revision: str = "0157"
-down_revision: str | None = "0156"
+revision: str = "0158"
+down_revision: str | None = "0157"
 
 
 def upgrade() -> None:
