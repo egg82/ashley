@@ -1,4 +1,4 @@
-"""Which bench a person is working at by voice: one bench per person, kept in
+"""Which bench a person is working at by voice (`docs/decisions.md`, "A bench by voice"): one bench per person, kept in
 the database so a voice turn on either site finds it. It holds while voice turns keep coming, and is gone after
 `quiet_s` without one (`voice_focus.json`), once its bench is closed, or when ended. `closed_listed` is how many of a
 person's closed benches she is shown to choose from, the most recently closed first."""

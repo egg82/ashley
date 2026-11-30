@@ -35,7 +35,6 @@ REPLY = Reply(spoken="The strip is on pin four.", text="The strip is on pin four
 VOICE = replace(inbound("which pin is the strip on", thread="device:7", medium="spoken"), channel="voice", later=True,
                 heard_as=ALANA.id, overhears=True)
 AT_BENCH = replace(VOICE, moved_to=9)
-LATER = pytest.mark.xfail(strict=True, reason="a voice turn reaches no bench yet")
 
 
 @pytest.fixture
@@ -81,7 +80,6 @@ def test_a_voice_turn_at_the_speakers_bench_is_said_in_its_talk_and_heard_in_the
     assert talk.turns[0].carried_from == room.turns[0].id and room.turns[1].continued_on == 9
 
 
-@LATER
 def test_a_voice_turn_at_the_speakers_bench_has_its_tools(wired: Fakes, shop: Benches, live: FakeLive,
                                                          focus: FakeFocus) -> None:
     wired.inference.script = [REPLY]
@@ -89,7 +87,6 @@ def test_a_voice_turn_at_the_speakers_bench_has_its_tools(wired: Fakes, shop: Be
     assert {"bench_add", "leave_bench"} <= tools_in(wired, 0)
 
 
-@LATER
 def test_her_bench_turn_by_voice_is_shown_on_the_owners_open_bench(wired: Fakes, shop: Benches,
                                                                     live: FakeLive) -> None:
     wired.inference.script = [REPLY]
@@ -97,7 +94,6 @@ def test_her_bench_turn_by_voice_is_shown_on_the_owners_open_bench(wired: Fakes,
     assert ThreadTurn(Shown(HOME.id, ALANA.id), "bench:9") in live.published
 
 
-@LATER
 def test_focusing_a_bench_by_voice_takes_the_rest_of_the_turn_there(wired: Fakes, shop: Benches, live: FakeLive,
                                                                      focus: FakeFocus) -> None:
     wired.inference.script = [ToolCalls((ToolCall("f", "focus_bench", {"bench_id": 9}),)), REPLY]
@@ -171,7 +167,6 @@ def wake(focus: FakeFocus, decides: bool) -> FakeTurnLoop:
     return loop
 
 
-@LATER
 def test_a_wake_whose_voice_names_the_speaker_is_at_the_bench_their_focus_holds(focus: FakeFocus) -> None:
     focus.at[Owner(HOME.id, ALANA.id)] = 9
     asked = wake(focus, decides=True).asked[0]

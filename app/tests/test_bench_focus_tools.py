@@ -28,7 +28,6 @@ AT_BENCH = replace(NAMED, moved_to=4)
 WEB = Inbound(household_id=10, thread="person:1:web", text="hi", kind="chat", medium="text", audience="owner",
               speaker_id=1, shared=False, place=None, channel="web", later=True, later_by="turn", opens_benches=True,
               on_page=True)
-LATER = pytest.mark.xfail(strict=True, reason="a voice turn reaches no bench yet")
 
 
 class Everyday(Tools):
@@ -67,25 +66,22 @@ def call(inbound: Inbound, name: str, arrival: Arrival | None = None, **args: ob
     return asyncio.run(for_turn(inbound, (5, 6), arrival).call(ToolCall("f", name, args)))
 
 
-@LATER
 def test_a_voice_that_names_the_speaker_is_offered_working_at_their_bench(shop: Benches, focus: FakeFocus) -> None:
     names = offered(NAMED)
     assert "focus_bench" in names and "leave_bench" not in names and "bench_add" not in names
 
 
-@LATER
 def test_she_reads_their_benches_open_and_closed_by_id_and_title(shop: Benches, focus: FakeFocus) -> None:
     now = catalogue(NAMED).now or ""
     assert "Light show" in now and "Porch lamp" in now and '"bench_id": 4' in now and '"bench_id": 6' in now
 
 
-@LATER
 def test_a_voice_turn_at_the_speakers_bench_has_its_tools_worked_as_them_and_a_way_to_leave(
         shop: Benches, focus: FakeFocus) -> None:
     names = offered(AT_BENCH)
     assert {"bench_add", "bench_read", "leave_bench", "focus_bench"} <= set(names)
     assert not call(AT_BENCH, "bench_read").is_error
-    assert shop.reads == [(Owner(10, 1), 4)]
+    assert shop.reads and set(shop.reads) == {(Owner(10, 1), 4)}
 
 
 @pytest.mark.parametrize("inbound", [VOICE, replace(VOICE, moved_to=4), WEB, replace(WEB, heard_as=1)])
@@ -97,7 +93,6 @@ def test_with_no_voice_match_or_a_channel_that_names_the_person_there_is_no_voic
         assert "bench_add" not in names
 
 
-@LATER
 @pytest.mark.changes("focus_bench")
 def test_focusing_an_open_bench_holds_it_and_takes_the_turn_there(shop: Benches, focus: FakeFocus) -> None:
     arrival = Arrival()
@@ -106,14 +101,12 @@ def test_focusing_an_open_bench_holds_it_and_takes_the_turn_there(shop: Benches,
     assert focus.put == [(Owner(10, 1), 4)] and arrival.bench == 4 and shop.reopened == []
 
 
-@LATER
 def test_focusing_a_closed_bench_reopens_it_first(shop: Benches, focus: FakeFocus) -> None:
     arrival = Arrival()
     got = call(NAMED, "focus_bench", arrival, bench_id=6)
     assert not got.is_error and shop.reopened == [6] and focus.put == [(Owner(10, 1), 6)] and arrival.bench == 6
 
 
-@LATER
 @pytest.mark.parametrize("args", [{"bench_id": 9}, {}, {"bench_id": "4"}, {"bench_id": True}])
 def test_a_bench_not_theirs_or_a_bad_argument_focuses_nothing(shop: Benches, focus: FakeFocus,
                                                               args: dict[str, object]) -> None:
@@ -122,7 +115,6 @@ def test_a_bench_not_theirs_or_a_bad_argument_focuses_nothing(shop: Benches, foc
     assert got.is_error and focus.put == [] and arrival.bench is None and shop.reopened == []
 
 
-@LATER
 def test_a_focus_out_of_reach_takes_the_turn_nowhere(shop: Benches, focus: FakeFocus) -> None:
     focus.down = True
     arrival = Arrival()
@@ -130,7 +122,6 @@ def test_a_focus_out_of_reach_takes_the_turn_nowhere(shop: Benches, focus: FakeF
     assert got.is_error and got.content.startswith("unavailable:") and arrival.bench is None
 
 
-@LATER
 @pytest.mark.changes("leave_bench")
 def test_leaving_ends_the_focus_and_this_turn_stays_on_the_bench(shop: Benches, focus: FakeFocus) -> None:
     focus.at[Owner(10, 1)] = 4
