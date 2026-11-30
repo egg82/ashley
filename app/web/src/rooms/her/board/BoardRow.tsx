@@ -1,11 +1,14 @@
 // One board row: what it is, what started it when she did it on her own (↳), when it last moved, and what the person
-// can do with it from here. What a pressed action did, or why it did not, shows under the row.
+// can do with it from here. What a pressed action did, or why it did not, shows under the row. A row whose item opens a
+// part (an errand's card) opens it under the row, or wherever the board's screen says (`openPart`).
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { agreeTo } from '../../../api/agree';
 import { cancelWatch, pauseWatch, resumeWatch, undoAction } from '../../../api/board';
 import { ApiError, cancelReminder } from '../../../api/client';
+import { drawPart } from '../../../components/parts/registry';
 import { readGlance } from '../../../session/house';
+import { PERSON_SOURCES } from '../../../session/parts';
 import { load as reloadSession } from '../../../session/session';
 import { moment } from '../../memory/facts';
 import { whyNotAgreed } from '../agreeWhy';
@@ -93,17 +96,27 @@ function Sub({ item }: { item: WorkItem }) {
   );
 }
 
-export function BoardRow({ item, cause, open, extra }: { item: WorkItem; cause: string | null; open: number | null; extra?: ComponentChildren }) {
-  const act = useAct();
-  const [opened, setOpened] = useState<Offer['kind'] | null>(null);
+/** Opens part `part` drawn by `ref` somewhere other than under the row. */
+export type OpenPart = (part: string, ref: string) => void;
+
+function Title({ item, opened, onPart }: { item: WorkItem; opened: boolean; onPart: OpenPart }) {
   const place = where(item);
-  const link = place && 'link' in place ? place.link : null;
+  if (place && 'link' in place) return <a class="b-title" href={place.link}>{item.title}</a>;
+  if (!place) return <span class="b-title">{item.title}</span>;
+  return <button class="b-title b-opens" type="button" aria-expanded={opened} onClick={() => onPart(place.part, place.ref)}>{item.title}</button>;
+}
+
+export function BoardRow({ item, cause, open, extra, openPart }: { item: WorkItem; cause: string | null; open: number | null; extra?: ComponentChildren; openPart?: OpenPart }) {
+  const act = useAct();
+  const [opened, setOpened] = useState<Offer['kind'] | 'part' | null>(null);
+  const place = where(item);
+  const part = place && 'part' in place ? place : null;
   const shown = offers(item, open);
   return (
     <li class={`b-row${item.undone && item.undone.how !== 'waiting_on_you' ? ' undone' : ''}`}>
       <div class="b-top">
         <div class="b-t">
-          {link ? <a class="b-title" href={link}>{item.title}</a> : <span class="b-title">{item.title}</span>}
+          <Title item={item} opened={opened === 'part'} onPart={openPart ?? (() => setOpened(opened === 'part' ? null : 'part'))} />
           {cause && <div class="b-cause"><span aria-hidden="true">↳ </span>{cause}</div>}
           <Sub item={item} />
           {shown.some((o) => o.kind === 'reply' && !o.here) && <div class="meta b-elsewhere">Reply to her where she asked</div>}
@@ -111,6 +124,7 @@ export function BoardRow({ item, cause, open, extra }: { item: WorkItem; cause: 
         {shown.some((o) => o.kind !== 'reply' || o.here) && <div class="b-acts">{shown.map((o) => <Action key={o.kind} offer={o} act={act} onOpen={() => setOpened(opened === o.kind ? null : o.kind)} />)}</div>}
       </div>
       {opened === 'method' && <MethodForm id={item.id} current={item.method ?? null} onDone={() => setOpened(null)} />}
+      {opened === 'part' && part && <div class="b-part">{drawPart(part.part, PERSON_SOURCES, part.ref)}</div>}
       {extra}
       {act.note && <p class={`b-note${act.alert ? ' alert' : ''}`} role={act.alert ? 'alert' : 'status'}>{act.note}</p>}
     </li>

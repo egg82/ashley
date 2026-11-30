@@ -331,7 +331,9 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   by the check's cause, with Undo as that record says; what her answer to it cited, `Turn.shown`), the proposals made in
   those turns that wait for a yes, and whether it was told. A pruned first check sets `earlier_pruned`, so the card
   says earlier checks are not kept rather than showing nothing. Only the asker reads it: another person's, an unknown id
-  and a standing errand are the same 404, and the words are shown only when that turn is kept and they may hear it.
+  and a standing errand are the same 404, and the words are shown only when that turn is kept and they may hear it. On
+  the web it is the `errand` part: an errand's board row opens it (under the row on the Desk, over the list on the
+  Pocket), it reads again whenever the board's list does, and a kiosk layout naming it is refused like any person kind.
 - **Logs:** `tools.call` for `check_again` with its outcome and the next check's wake id; `wakes.settled` per check.
   Never the ask or the plan.
 - **Measured by** `app/tests/test_errand_store.py` (the store's contract) and

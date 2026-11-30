@@ -1,5 +1,6 @@
 // What the "What we're working on" list shows for each item of `GET /api/work`: pure, so it is tested without a page.
 import type { WorkItem } from '../../api/types';
+import { errandRef } from '../../components/parts/errandView.ts';
 
 /** One word for where an item stands. */
 export const STATE_WORD: Record<WorkItem['state'], string> = {
@@ -11,11 +12,14 @@ export const STATE_WORD: Record<WorkItem['state'], string> = {
   on_hold: 'On hold',
 };
 
-/** Where the item lives: a link (a bench in the workshop) or a part opened for it (`ref` its id); null when it is read on the board itself. */
-export type Where = { link: string } | { part: string; ref: number };
+/** Where the item lives: a link (a bench in the workshop) or a part opened for it, drawn by `ref`; null when it is read
+ * on the board itself. An errand opens its card: a one-shot one by its own id, an open-ended one by its first check. */
+export type Where = { link: string } | { part: string; ref: string };
 
-export function where(item: Pick<WorkItem, 'kind' | 'id'>): Where | null {
+export function where(item: Pick<WorkItem, 'kind' | 'id' | 'errand_id'>): Where | null {
   if (item.kind === 'bench') return { link: `/workshop/${item.id}` };
+  if (item.kind === 'errand') return { part: 'errand', ref: errandRef('errand', item.id) };
+  if (item.kind === 'open_errand' && item.errand_id != null) return { part: 'errand', ref: errandRef('open_errand', item.errand_id) };
   return null;
 }
 

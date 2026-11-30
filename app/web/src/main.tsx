@@ -13,6 +13,7 @@ import './signin/signin.css';
 import './rooms/rooms.css';
 import './rooms/memory/memory.css';
 import './components/parts/person.css';
+import './components/parts/errand.css';
 import './rooms/devices/devices.css';
 import './rooms/devices/plan.css';
 import './rooms/devices/controls.css';

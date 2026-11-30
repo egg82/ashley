@@ -29,6 +29,10 @@
 .b-t { flex: 1; min-width: 0; }
 .b-title { display: block; color: var(--text); overflow-wrap: anywhere; text-decoration: none; }
 a.b-title:hover { color: var(--blue-hi); text-decoration: underline; }
+/* a row that opens a part (an errand's card) under itself */
+button.b-opens { padding: 0; border: 0; background: none; font: inherit; text-align: left; }
+button.b-opens:hover, button.b-opens[aria-expanded="true"] { color: var(--blue-hi); text-decoration: underline; }
+.b-part { margin-top: 8px; }
 .b-cause { margin-top: 2px; font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
 .b-cause > span { color: var(--brass); }
 .b-sub { margin-top: 3px; }
@@ -115,6 +119,7 @@ a.b-title:hover { color: var(--blue-hi); text-decoration: underline; }
 .one-piece .piece { border-color: var(--brass); }
 .one-piece .piece header { touch-action: auto; }
 .one-about { margin: 0 4px; }
+.one-card { display: flex; flex-direction: column; gap: 8px; }
 .b-pieces { margin-top: 6px; display: grid; gap: 6px; justify-items: start; }
 .b-piece-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; justify-self: stretch; }
 .b-piece { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; text-align: left; }

@@ -1,6 +1,6 @@
 // Made-up data for the Desk harness: a board with every lane and action, a short conversation, the house. The names are
 // a fixture household's, nobody's real ones; the longest titles are long on purpose.
-import type { BroughtUp, HouseAttention, HouseGlance, HousePrinter, KioskControl, WorkItem } from '../../src/api/types';
+import type { BroughtUp, ErrandCard, HouseAttention, HouseGlance, HousePrinter, KioskControl, WorkItem } from '../../src/api/types';
 
 const at = (h: number, m = 0) => new Date(Date.UTC(2026, 10, 27, h, m)).toISOString();
 const OPEN = 31;
@@ -12,7 +12,7 @@ export const WORK: WorkItem[] = [
   { kind: 'proposal', id: 12, title: 'Delete the automation "Porch light at dusk"', state: 'waiting_on_you', lane: 'waiting', at: at(9, 40), conversation_id: OPEN, repeats: false, can_tap: false, can_undo: false },
   { kind: 'proposal', id: 13, title: 'Which pharmacy for the refill?', state: 'waiting_on_you', lane: 'waiting', at: at(8, 10), conversation_id: 7, repeats: false, can_tap: false, can_undo: false },
   { kind: 'watch', id: 40, title: 'Watching for the pump to ship', state: 'running', lane: 'doing', at: at(7), repeats: false, can_tap: false, can_undo: false },
-  { kind: 'open_errand', id: 41, title: 'Finding a cheaper internet plan', state: 'running', lane: 'doing', at: at(10, 2), until_local: '2026-11-28T17:00', repeats: false, can_tap: false, can_undo: false },
+  { kind: 'open_errand', id: 41, title: 'Finding a cheaper internet plan', state: 'running', lane: 'doing', at: at(10, 2), until_local: '2026-11-28T17:00', repeats: false, can_tap: false, can_undo: false, errand_id: 38 },
   { kind: 'watch', id: 42, title: 'Watching the build of the sensor firmware until it passes', state: 'stopped', lane: 'doing', at: at(6, 30), repeats: false, can_tap: false, can_undo: false },
   { kind: 'watch', id: 43, title: 'Watching the oven temperature while the bread proves', state: 'on_hold', lane: 'doing', at: at(5, 15), repeats: false, can_tap: false, can_undo: false },
   { kind: 'bench', id: 5, title: 'Balcony watering', state: 'open', lane: 'doing', at: at(10, 2), repeats: false, can_tap: false, can_undo: false },
@@ -83,4 +83,35 @@ export const CONVERSATION = {
     turn(7, 'person', 'And the clips upstairs?', 60),
     turn(8, 'ashley', 'Paused. Slot 3 ran out of filament, so it needs a new spool before it can go on.', 60, [{ kind: 'printer', ref: '2' }, { kind: 'printer', ref: '9' }, { kind: 'person', ref: '1' }, { kind: 'person', ref: '2' }]),
   ],
+};
+
+const soon = new Date(Date.now() + 3 * 3600_000).toISOString();
+
+/** The cards the board's errand rows open, by ref: an open-ended errand over several checks, a one-shot one done and not
+ * yet told, and one whose asking words were not kept. */
+export const ERRANDS: Record<string, ErrandCard> = {
+  'open_errand:38': {
+    kind: 'open_errand', id: 38, asked_words: "Can you see if there's a cheaper internet plan than ours? Same speed or better, and no contract longer than a year.",
+    understood: 'Find a cheaper internet plan at the same speed or better, contract a year at most', until_local: '2026-11-28T17:00',
+    earlier_pruned: false,
+    errand_checks: [
+      { id: 38, at: at(6), notes: null, judged_quiet: true, told: false, errand_steps: [], brought_up: [] },
+      { id: 39, at: at(7), notes: null, judged_quiet: true, told: false, errand_steps: [], brought_up: [] },
+      { id: 40, at: at(8), notes: 'Two left to read: the fibre co-op and the cable company. Ask about the install fee.', judged_quiet: false, told: true,
+        errand_steps: [
+          { id: 75, summary: 'Put "Compare internet plans" on the Household to-do list', at: at(8, 2), can_undo: true },
+          { id: 76, summary: 'Saved the four plans read so far to a note called "Internet plans, November"', at: at(8, 3), can_undo: false },
+          { id: 77, summary: 'Set a reminder for Friday: "Current internet contract ends in 30 days"', at: at(8, 4), can_undo: false, undone: { at: at(9), how: 'undone' } },
+        ],
+        brought_up: [{ kind: 'web', ref: 'https://example.org/plans/fibre-500' }] },
+      { id: 41, at: soon, notes: null, judged_quiet: false, told: false, errand_steps: [], brought_up: [] },
+    ],
+    for_you: [
+      { id: 14, summary: 'Send the cable company the contact form asking for their retention offer', conversation_id: OPEN, can_tap: true },
+      { id: 15, summary: 'Which matters more, the lower price or no install fee?', conversation_id: 7, can_tap: false },
+    ],
+  },
+  'errand:81': { kind: 'errand', id: 81, asked_words: 'Rerun the moisture sensor test once the pull-down is in and tell me what dry reads.', state: 'done',
+    errand_checks: [], earlier_pruned: false, for_you: [], told_at: null },
+  'errand:91': { kind: 'errand', id: 91, asked_words: null, state: 'done', errand_checks: [], earlier_pruned: false, for_you: [], told_at: at(6, 5) },
 };
