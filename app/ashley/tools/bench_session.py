@@ -45,10 +45,10 @@ Listed = Mapping[str, Session]
 
 
 async def listed_for(job: Job) -> Listed | None:
-    """The sessions of the job's person, listed once for all their jobs of a tick; None when the bridge did not answer,
+    """The sessions on the job's machine, listed once for all its jobs of a tick; None when the bridge did not answer,
     which leaves each job to list for itself."""
     try:
-        access = await bench_job_bridge.access_of(job.household_id, job.person_id)
+        access = await bench_job_bridge.access_of(job.household_id, job.person_id, job.machine_id)
         if access is None:
             return None
         return {s.id: s for s in (await services.get(Bridge).sessions(access)).sessions}
@@ -74,7 +74,7 @@ async def step(job: Job, listed: Listed | None = None, now: datetime | None = No
     """One tick of `job` (claimed, `starting`, `running` or `blocked`): None while it goes on, else how it ended. A
     bridge that does not answer is not an ending: the job waits for it (`waiting`), and the deadline is what ends the job."""
     try:
-        access = await bench_job_bridge.access_of(job.household_id, job.person_id)
+        access = await bench_job_bridge.access_of(job.household_id, job.person_id, job.machine_id)
     except Exception:
         return None
     if access is None:
@@ -290,7 +290,7 @@ async def close(job: Job) -> bool:
     if job.session_id is None:
         return True
     try:
-        access = await bench_job_bridge.access_of(job.household_id, job.person_id)
+        access = await bench_job_bridge.access_of(job.household_id, job.person_id, job.machine_id)
         if access is not None:
             await services.get(Bridge).close(access, job.session_id)
     except BridgeFailed as e:

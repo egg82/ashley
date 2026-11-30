@@ -247,3 +247,17 @@ def test_the_sweep_leaves_a_waiting_job_alone_until_its_group_times_out(db_url: 
             ended = await jobs.get(s.household, s.person, job)
             assert counts.timed_out == 1 and ended is not None and ended.state == "timed_out"
     run(go())
+
+
+def test_a_job_keeps_the_machine_it_was_given_and_none_means_the_default(db_url: str) -> None:
+    s = setting(db_url)
+
+    async def go() -> None:
+        async with store(db_url) as jobs:
+            _, ids = await jobs.start_group((replace(s.new("claude_code"), machine_id=42), s.new("claude_code", 2)))
+            given, default = [await jobs.get(s.household, s.person, i) for i in ids]
+            assert given is not None and given.machine_id == 42
+            assert default is not None and default.machine_id is None
+            claimed = await jobs.claim("claude_code", 600)
+            assert claimed is not None and claimed.machine_id == 42
+    run(go())
