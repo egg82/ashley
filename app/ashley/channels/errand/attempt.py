@@ -13,11 +13,11 @@ from zoneinfo import ZoneInfo
 from ... import services
 from .. import prompt, taste, tool_loop
 from ..limits import Limits
-from ...cause import Cause
 from ...conversations.conversations import Conversations
 from ...inference.model import Message, SystemPrompt
 from ...people.people import People
 from ...persona import errand as persona
+from ...senses.outside_record import Cause
 from ...tools.outside import Outside
 from ...tools.outside_done import Standing
 from ...tools.tools import Catalogue, Tools
