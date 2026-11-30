@@ -17,7 +17,7 @@ OUTSIDE = {
     "money_transactions", "bench_frames", "bench_transcribe", "bench_read", "bench_read_piece", "bench_shelf",
     "bench_look", "watch", "mail_search", "mail_read", "send_readers", "discord_recent",
     "printing_printers", "printing_files", "printing_needs", "stock_spools", "calendar_events",
-    "todo_lists", "cameras", "camera_look", "browser_snapshot", "camera_recordings",
+    "todo_lists", "cameras", "camera_look", "browser_snapshot", "camera_recordings", "bench_watch",
 }
 OWN = {
     "house_state", "house_find", "house_history", "house_automations", "house_automation", "money_accounts",
@@ -26,7 +26,7 @@ OWN = {
     "claude_prompt", "bench_add", "bench_edit", "bench_remove", "unwatch", "watches", "arm_reminder", "mail_boxes",
     "mail_labels", "mail_draft", "mail_label", "mail_send", "printing_ams", "printing_queue", "printing_cancel",
     "printing_upload",
-    "todo_change", "browser_act", "screen_show_camera", "screen_clear_camera", "use_tools",
+    "todo_change", "browser_act", "screen_show_camera", "screen_clear_camera", "use_tools", "bench_watch_stop",
 }
 
 
