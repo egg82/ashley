@@ -6,7 +6,6 @@
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
 import { HerRoom } from '../../src/rooms/her/HerRoom';
-import { Account } from '../../src/shell/topbar/Account';
 import { person, status } from '../../src/session/session';
 import '../../src/shell/motion';
 import '../../src/styles/fonts';
@@ -100,7 +99,7 @@ status.value = 'signed-in';
 render(
   <LocationProvider>
     <div id="field" />
-    <header class="topbar"><div class="spacer" /><Account person={person.value!} /></header>
+    <header class="topbar"><div class="spacer" /></header>
     <section class="room on" data-room="her" aria-label="Ashley"><HerRoom /></section>
   </LocationProvider>,
   document.getElementById('app')!,
