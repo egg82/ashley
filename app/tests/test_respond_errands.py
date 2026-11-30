@@ -213,10 +213,9 @@ def hers(wired: Fakes) -> tuple[Shown, ...]:
     return answer.shown
 
 
-@pytest.mark.xfail(strict=True, reason="an owed turn brings up no errand yet (#141 step 6)")
 def test_her_answer_that_owes_an_errand_brings_that_errand_up(wired: Fakes, errands: FakeErrands) -> None:
     run(wired, OWING)
-    assert hers(wired) == (Shown("errand", "errand:1"),)  # type: ignore[arg-type]
+    assert hers(wired) == (Shown("errand", "errand:1"),)
 
 
 def test_an_answer_that_owes_nothing_or_whose_errand_was_not_stored_brings_none_up(wired: Fakes, tools: OutTools) -> None:

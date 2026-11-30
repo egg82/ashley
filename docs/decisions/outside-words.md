@@ -255,11 +255,15 @@ A turn stored before receipts keeps the blocks in its `text` and is read unchang
 on words in `text`, and the recent-history window moves on.
 
 **What she brings up is a card, chosen by code.** `Turn.shown` (`turns.shown`, a list of `receipts.Shown` `{kind, ref}`,
-only hers) is what her reply cites and what `show_card` put up. A read tool only offers its records as numbered candidates
+only hers) is what her reply cites, what `show_card` put up, and the errand her turn started or owes. A read tool only offers its records as numbered candidates
 (`ToolResult.citable`; `find`, a printers read, and the `references` of `look_up`, whose `n` is the same count, a web
 page `shown` as its address as a search of the turn returned it), and only the numbers in `Reply.cites` that a call of the turn returned
-become `shown` (`channels.cites`); an uncited candidate puts nothing up. `show_card` is the one tool that sets
-`ToolResult.shown` itself: calling it is her explicit ask, and it checks the ref against that kind's read. `Landing`
+become `shown` (`channels.cites`); an uncited candidate puts nothing up. Two tools set `ToolResult.shown`
+themselves, each because the call is her explicit act: `show_card`, which checks the ref against that kind's read,
+and `remind` when it starts an errand for the speaker (kind `errand`, ref `open_errand:<first check>`), so the line
+that says "on it" carries the errand as a chip that opens its card. An answer that owes a one-shot errand
+(`Reply.owed`) brings it up too (`errand:<id>`): the errand is stored before her answer, so the answer keeps it. An
+errand for someone else is never brought up, since only the person it is for can read its card. `Landing`
 gathers both, each once, and a resumed turn reads them back from its checkpoint's results. Nothing reads her words to
 decide what to show. The page draws each as a part (`components/parts`) under her
 line, `brought_up` on `ChatConversationTurn`, and folds it to a chip once a later turn exists, which only the page knows.

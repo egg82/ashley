@@ -18,6 +18,7 @@ from ..connections.connections import Connections, ConnectionsUnavailable
 from ..inference.model import ToolCall, ToolResult, ToolSpec
 from ..people.model import Household
 from ..people.people import People, PeopleUnavailable
+from ..receipts import Shown
 from ..senses.deposit_rule import describe
 from ..senses.deposit_config import CONFIG
 from ..senses.deposits import Deposits, DepositsUnavailable
@@ -145,7 +146,8 @@ class ReminderTools(Tools):
         except ValueError as e:
             raise BadArguments("what is 1 to 500 characters") from e
         return replace(bench_results.ok(call, started, {"id": made, "at": due_at.astimezone(zone).strftime(LOCAL_FORMAT)},
-                                        wake=made), undo=Undo("reminder_cancel", str(made)), changed=True)
+                                        wake=made), undo=Undo("reminder_cancel", str(made)), changed=True,
+                       shown=_handoff(reminder, made, self._speaker_id))
 
     async def _proposed(self, call: ToolCall, started: float, reminder: Reminder, target: int | None,
                         zone: ZoneInfo) -> ToolResult:
@@ -297,6 +299,15 @@ def _local_at(raw: object) -> datetime:
     if local is None or local.strftime(LOCAL_FORMAT) != text:
         raise BadArguments("at is the local time as YYYY-MM-DDTHH:MM, or a date as YYYY-MM-DD")
     return local
+
+
+def _handoff(reminder: Reminder, made: int, speaker_id: int) -> tuple[Shown, ...]:
+    """The errand `remind` just started, brought up beside her words as `show_card` brings a card up, since starting it
+    is her own act: an errand (`ends_at`) for the speaker, by its first check, which is its own id; nothing for a
+    reminder or an errand for someone else, whose card the speaker cannot read."""
+    if reminder.ends_at is None or reminder.person_id != speaker_id:
+        return ()
+    return (Shown("errand", f"open_errand:{made}"),)
 
 
 def _ends(raw: object, due_at: datetime, repeat: object) -> datetime | None:

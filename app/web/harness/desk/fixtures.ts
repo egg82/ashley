@@ -82,8 +82,13 @@ export const CONVERSATION = {
     turn(6, 'ashley', 'About an hour and a half: the shed printer is at layer 212 of 340.', 59, [{ kind: 'printer', ref: '1' }, { kind: 'person', ref: '1' }]),
     turn(7, 'person', 'And the clips upstairs?', 60),
     turn(8, 'ashley', 'Paused. Slot 3 ran out of filament, so it needs a new spool before it can go on.', 60, [{ kind: 'printer', ref: '2' }, { kind: 'printer', ref: '9' }, { kind: 'person', ref: '1' }, { kind: 'person', ref: '2' }]),
+    turn(9, 'person', "Can you see if there's a cheaper internet plan than ours? Same speed or better, and no contract longer than a year.", 61),
+    turn(10, 'ashley', "On it. I'll read the providers' plans over the day and tell you what I find by tomorrow evening.", 61, [{ kind: 'errand', ref: 'open_errand:38' }]),
   ],
 };
+
+/** A line after her last, so what that line brought up folds to its chip. */
+export const LATER = turn(11, 'person', 'Thanks. And is the bread done?', 62);
 
 const soon = new Date(Date.now() + 3 * 3600_000).toISOString();
 

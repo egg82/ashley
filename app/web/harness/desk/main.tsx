@@ -1,7 +1,7 @@
 // Her room as the Desk with no server behind it, for looking at the columns: `fetch` answers the routes it reads from
 // `fixtures.ts`, and the board's and the house's actions go through the real client. Query: `att` needs (default), zero
 // or unknown for the glance; bench 5 (`Balcony watering`) opens on its pieces, and what is sent on it lands in `window.sent`; `controls=fail`, `work=fail` and `printers=fail` fail those reads; `undo` undone (default), waiting_on_you or
-// gone for what an Undo answers; `click` selectors, `|`-separated, to click in turn once it has read. Built by
+// gone for what an Undo answers; `talk=on` adds a later line, so the errand her last line brought up folds to its chip; `click` selectors, `|`-separated, to click in turn once it has read. Built by
 // `node harness/desk/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
@@ -21,7 +21,7 @@ import '../../src/components/parts/person.css';
 import '../../src/components/parts/errand.css';
 import { FACTS, PRINTS } from '../person/fixtures';
 import { benchOf, KINDS, talkOf } from '../fixtures';
-import { CONTROLS, CONVERSATION, CONVERSATION_ID, ERRANDS, glanceOf, PRINTERS, WORK } from './fixtures';
+import { CONTROLS, CONVERSATION, CONVERSATION_ID, ERRANDS, LATER, glanceOf, PRINTERS, WORK } from './fixtures';
 
 const q = new URLSearchParams(location.search);
 let work = WORK;
@@ -90,7 +90,7 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   if (path === '/api/benches/7/messages') { await later(q.get('drop') === 'slow' ? 4000 : 0); return json({ body: 'Got it.', follows: false }); }
   const onBench = benchAnswer(path, method, init) ?? errandAnswer(path);
   if (onBench) return onBench;
-  if (path === '/api/chat/conversation') return json(CONVERSATION);
+  if (path === '/api/chat/conversation') return json(q.get('talk') === 'on' ? { ...CONVERSATION, turns: [...CONVERSATION.turns, LATER] } : CONVERSATION);
   if (path.startsWith('/api/chat/conversations')) return json({ conversations: [], next: null });
   if (path === '/api/work') return q.get('work') === 'fail' ? json({ code: 'unavailable' }, 503) : json({ entries: work });
   if (path === '/api/memory/facts') return json({ items: FACTS });
