@@ -184,7 +184,8 @@ there is no one to tell) and the key is in that turn's `ashley.tools.tools.Catal
 dropped and counted in `respond.done` as `owed_dropped`. Nor is an errand kept when the turn already ran a change
 (`Steps.changed`: a call whose spec does not `read` began), since the job re-runs the whole ask and would do that part twice. When no source answered at all, the catalogue is absent, the
 prompt names no source, and nothing is owed. A kept field stores one errand through the store below, keyed by the
-person turn, so a turn owes at most once.
+person turn, so a turn owes at most once. It is stored before her answer is, so the answer brings the errand up beside
+her words (`receipts.Shown` kind `errand`, `outside-words.md`); a retried turn finds the same errand.
 
 **The store** is a service behind the locator, `ashley.errands.errands.Errands`, with a Postgres implementation
 `ashley.errands.postgres.PostgresErrands` and a Null Object that raises `ErrandsUnavailable`:
@@ -334,6 +335,7 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   and a standing errand are the same 404, and the words are shown only when that turn is kept and they may hear it. On
   the web it is the `errand` part: an errand's board row opens it (under the row on the Desk, over the list on the
   Pocket), it reads again whenever the board's list does, and a kiosk layout naming it is refused like any person kind.
+  The turn that starts an errand brings it up under her line, folding to a chip once the talk moves on.
 - **Logs:** `tools.call` for `check_again` with its outcome and the next check's wake id; `wakes.settled` per check.
   Never the ask or the plan.
 - **Measured by** `app/tests/test_errand_store.py` (the store's contract) and

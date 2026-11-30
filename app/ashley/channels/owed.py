@@ -12,6 +12,7 @@ from ..errands.errands import Errands, ErrandsUnavailable
 from ..errands.model import Done
 from ..inference.reply import Reply
 from ..people.model import Household, Person
+from ..receipts import Shown
 from ..stamp import stamp
 from .model import Inbound
 
@@ -44,6 +45,12 @@ def fields(reply: Reply, unreachable: tuple[str, ...] | None, speaker: Person | 
     source = kept(reply, unreachable, speaker, changed)
     return {"owed": source or "none", "owed_dropped": int(reply.owed is not None and source is None),
             "told": ",".join(str(d.id) for d in away)}
+
+
+def shown(errand: int | None) -> tuple[Shown, ...]:
+    """The one-shot errand her answer owes, brought up beside her words so what she says and its card arrive together;
+    nothing when it owes none."""
+    return () if errand is None else (Shown("errand", f"errand:{errand}"),)
 
 
 async def owe(source: str, speaker: Person, conversation_id: int, turn_id: int) -> int | None:
