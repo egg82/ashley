@@ -84,7 +84,6 @@ def test_a_voice_turn_at_the_speakers_bench_has_its_tools_worked_as_them_and_a_w
     assert shop.reads and set(shop.reads) == {(Owner(10, 1), 4)}
 
 
-@pytest.mark.xfail(strict=True, reason="a voice turn at a bench still edits the household's skills")
 def test_a_voice_turn_at_a_bench_cannot_edit_the_households_skills_while_its_talk_can(shop: Benches,
                                                                                     focus: FakeFocus) -> None:
     assert "bench" in sources(AT_BENCH) and "skills" not in sources(AT_BENCH)
