@@ -127,6 +127,7 @@ mention of `decisions.md`: the title is an entry below, or a `###` heading or bo
 ## Watches
 
 - [Watches wake her when what a read returns changes, until a condition or a time](decisions/watches.md): a watch is a read she repeats on a schedule with no model in the check; when what it returns changes, she is woken.
+- [A bench watch keeps her looking at a bench while the work there is physical](decisions/watches.md): a watch kind whose read is a camera's still, compared with her last look in code, so the model runs only when the picture changed or her interval passed.
 
 ## Inference
 

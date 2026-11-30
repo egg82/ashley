@@ -288,3 +288,58 @@ baseline, and only a change that came and went in the gap is lost.
   that shares its handshake.
 - **Rejected: recording a check from the subscription itself, outside the tick.** It would skip `due`, which keeps a
   watch to one outstanding wake; a nudge runs the ordinary tick instead.
+
+## A bench watch keeps her looking at a bench while the work there is physical
+
+At a bench she looks only when asked, so during soldering or wiring she cannot notice that something went wrong unless
+someone tells her to look. A bench watch is a watch of kind `bench_watch` (`ashley.watches.bench_watch.BenchWatch`):
+she starts it for a task on an open bench, through a camera the person switched on, and it wakes her with a fresh look
+when the picture changes or when the longest interval she picked has passed.
+
+- Fits into: Watches, as a kind. A watch already is "a read repeated with no model in the check, waking her when it
+  changes, until a condition or a time", run by the leased `watches` singleton over a row, with a baseline that moves
+  only on a wake. A bench watch is that read with a still as its source and a frame comparison as its "changed". Its
+  look reuses the detection wake's opening look (`Inbound.seen`, `ashley.channels.seen`), so the picture is taken and
+  kept by `camera_look`'s own code. Rejected: a loop of its own, a bench job, or extending `bench_look` (a tool for one
+  turn, with no schedule or row).
+
+**The target names the camera and her interval**, canonical JSON from `ashley.watches.bench_frames.target_of`, as the
+`tool` kind's target holds its read. She picks `every_s` from `min_every_s` to `max_every_s`; it is not a column, so
+starting a watch on the same camera with another interval is a new target, and her tool ends the old one (one bench
+watch per camera). The longest run is the kind's `hours` (`max_hours`), and its `until` is `[[gone]]`.
+
+**Frames are compared in code.** Each check (`interval_s`) grabs one still through the Cameras port, so a camera no
+longer in the person's list fails `refused` and is never read as gone. It becomes a fingerprint of `grid` by `grid`
+grey cells (`ashley.watches.bench_frames.fingerprint`), and the cells that differ from the picture at her last look by
+at least `cell_delta` are counted. The item is keyed by the camera and tracks `look` (a count), `moved` and `frame` (the
+fingerprint). While fewer than `cells_changed` cells differ and `every_s` has not passed since her last wake (or the
+arming), the read is the baseline as it stands, so the check is quiet and no model runs. Otherwise it is the next look,
+`moved` saying which, and the default `when`, `[[changed look]]`, wakes her. Since the baseline moves only on a wake,
+a slow drift adds up until it counts.
+
+**A closed bench reads as no items**, which is gone, so `until` ends the watch without a wake. It never outlives the
+bench session.
+
+**Its turn** is the ordinary watch turn on the bench's talk, tainted `watch` (a still is outside data) and reading
+only, beginning with her `camera_look` through the camera (`Kind.seen`), kept with the turn as any look is. The note
+says whether the picture moved or her interval came, and to speak only when it is worth breaking the person's
+concentration for, with `says` none otherwise; Initiative decides from `says` whether anything goes out.
+
+**Her tools** (`ashley.tools.bench_watch.BenchWatchTools`) are on a bench's talk while the household has a camera source
+on: `bench_watch` (`camera`, `reason`, kept as the watch's brief, and `every_s`) reads one still as the baseline and arms
+the watch; `bench_watch_stop` (`camera`) ends it. Both are changes with no OK needed, as `watch` and `unwatch` are. A
+woken turn reads only, so it cannot start or stop one.
+
+**Tunables are data**, `app/ashley/watches/bench_watch.json`: `grid`, `cell_delta`, `cells_changed`, `min_every_s`,
+`max_every_s`; the kind's `interval_s` and `hours` sit with the other kinds in `watches.json`.
+
+**Logs:** `bench_watch.frame` per read (watch id, outcome `baseline`, `still`, `moved`, `due`, `closed` or a failure
+slug, the look count, duration_ms); the model calls are its `watches.woke` lines. Never the camera, a fingerprint or a
+byte.
+
+- **Rejected: an `every_s` column.** The `tool` kind already puts its configuration in its target, and a column would
+  be a migration for one kind.
+- **Rejected: comparing with the previous frame.** A slow change (smoke building, a part sagging) never crosses the
+  threshold frame to frame; comparing with her last look catches it.
+- **Rejected: letting her woken turn stop the watch.** It reads only, like every watch turn not armed by a hand-off;
+  she stops it from the person's next message, and the bench closing or the longest run ends it regardless.
