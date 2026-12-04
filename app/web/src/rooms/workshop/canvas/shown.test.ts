@@ -14,37 +14,32 @@ beforeEach(() => {
   focusAsk.value = null;
 });
 
-test('one piece to see asks for focus, as a change of hers out of view does, and holds it in full', () => {
+test('one piece to see asks for focus, as a change of hers out of view does', () => {
   show([3], false, LAID, move);
   assert.equal(focusAsk.value, 3);
   assert.deepEqual(framed, []);
-  assert.deepEqual([...held.full], [3]);
 });
 
-test('several pieces are framed together and drawn in full, with no focus asked', () => {
+test('several pieces are framed together, with no focus asked', () => {
   show([2, 4], false, LAID, move);
   assert.deepEqual(framed, [[2, 4]]);
-  assert.deepEqual([...held.full], [2, 4]);
   assert.equal(focusAsk.value, null);
 });
 
 test('fold puts the pieces away and leaves the camera and focus alone', () => {
   show([1, 2], true, LAID, move);
   assert.deepEqual([...held.away], [1, 2]);
-  assert.deepEqual(held.full.size, 0);
   assert.deepEqual(framed, []);
   assert.equal(focusAsk.value, null);
 });
 
-test('a later show keeps what an earlier one held, moving a piece from put away to full and back', () => {
+test('a later show keeps what an earlier one put away, and showing a piece brings it back', () => {
   show([1, 2], true, LAID, move);
   show([3, 4], false, LAID, move);
   show([2, 4], true, LAID, move);
   assert.deepEqual([...held.away], [1, 2, 4]);
-  assert.deepEqual([...held.full], [3]);
   show([1], false, LAID, move);
   assert.deepEqual([...held.away], [2, 4]);
-  assert.deepEqual([...held.full], [3, 1]);
 });
 
 test('the whole bench is framed whole, and with fold all of it is put away', () => {
@@ -52,7 +47,7 @@ test('the whole bench is framed whole, and with fold all of it is put away', () 
   framed = [];
   show([], false, LAID, move);
   assert.deepEqual(framed, ['whole']);
-  assert.deepEqual([...held.full, ...held.away], []);
+  assert.deepEqual([...held.away], []);
   show([], true, LAID, move);
   assert.deepEqual([...held.away], [1, 2, 3, 4]);
   assert.deepEqual(framed, ['whole', 'whole']);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CANVAS_INSET } from '../canvas/inset.ts';
-import { framing, lookAt, onScreen, openingFit, openingZoom, revealed, panBy, tallFraming, toBench, visibleBox, panTransform, worldTransform, zoomTransform, Z_MAX, zoomAt, type Cam } from './camera.ts';
+import { framing, lookAt, onScreen, openingFit, openingZoom, revealed, panBy, tallFraming, toBench, visibleBox, panTransform, wheeled, worldTransform, zoomTransform, Z_MAX, zoomAt, type Cam } from './camera.ts';
 
 const V = { w: 1200, h: 700 };
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} vs ${b}`);
@@ -132,11 +132,32 @@ test('a bench that does not fit at the floor has no whole-bench opening', () => 
 
 const BOX = { x: 500, y: 0, w: 300, h: 200 };
 
-test('a click keeps the zoom whatever it is, below 1 too', () => {
+test('a click keeps the zoom whatever it is when no reading zoom is asked, below 1 too', () => {
   for (const z of [0.4, 0.7, 1, 1.8]) {
     const cam = revealed({ x: 0, y: 0, z }, V, [[BOX]], BOX, IN);
     assert.equal(cam.z, z);
   }
+});
+
+test('a click below the zoom where cards read zooms in to it about the piece; at or above it, the zoom is kept', () => {
+  const near1 = revealed({ x: 0, y: 0, z: 0.4 }, V, [[BOX]], BOX, IN, 1);
+  assert.equal(near1.z, 1, 'zoomed in only as far as it takes to read');
+  const seen = visibleBox(near1, V, IN);
+  assert.ok(seen.x <= BOX.x && seen.x + seen.w >= BOX.x + BOX.w && seen.y <= BOX.y && seen.y + seen.h >= BOX.y + BOX.h, 'the piece is inside');
+  for (const z of [1, 1.8]) assert.equal(revealed({ x: 600, y: 100, z }, V, [[BOX]], BOX, IN, 1).z, z, 'never zoomed out');
+});
+
+test('a wheel scrolls the bench, sideways with shift, and zooms about the pointer only with ctrl or a pinch', () => {
+  const cam: Cam = { x: 100, y: 50, z: 0.5 };
+  const at = { x: 300, y: 200 };
+  assert.deepEqual(wheeled(cam, { dx: 0, dy: 100, shift: false, zoom: false, at }, V, 0.2), { x: 100, y: 250, z: 0.5 }, 'down moves the view down the bench');
+  assert.deepEqual(wheeled(cam, { dx: 40, dy: -20, shift: false, zoom: false, at }, V, 0.2), { x: 180, y: 10, z: 0.5 }, 'a trackpad scrolls both ways');
+  assert.deepEqual(wheeled(cam, { dx: 0, dy: 100, shift: true, zoom: false, at }, V, 0.2), { x: 300, y: 50, z: 0.5 }, 'shift turns a mouse wheel sideways');
+  const zin = wheeled(cam, { dx: 0, dy: -100, shift: false, zoom: true, at }, V, 0.2);
+  assert.ok(zin.z > cam.z && zin.z < cam.z * 1.5, 'one ctrl notch zooms in by a step, not a leap');
+  near(toBench(zin, V, at).x, toBench(cam, V, at).x);
+  const pinch = wheeled(cam, { dx: 0, dy: 4, shift: false, zoom: true, at }, V, 0.2);
+  assert.ok(pinch.z < cam.z && pinch.z > cam.z * 0.9, 'a pinch zooms out a little at a time');
 });
 
 test('a click on a piece already wholly on screen does not move the camera', () => {
