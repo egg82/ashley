@@ -252,7 +252,6 @@ def test_a_turn_that_cannot_be_made_is_logged_and_never_raises(capsys: pytest.Ca
     assert "reason=tend_turn" in capsys.readouterr().out
 
 
-@pytest.mark.xfail(strict=True, reason="a turn had elsewhere is logged with the Outbound's default says=reply")
 def test_a_slot_handed_in_again_whose_turn_is_had_elsewhere_is_logged_as_saying_nothing_here(
         capsys: pytest.CaptureFixture[str]) -> None:
     logs.setup()
