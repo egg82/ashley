@@ -60,6 +60,30 @@ export function zoomAt(cam: Cam, factor: number, s: Pt, v: View, zMin: number): 
   return { x: cam.x + before.x - after.x, y: cam.y + before.y - after.y, z };
 }
 
+/** One wheel event, in screen px: `zoom` when ctrl or meta is held, which is also how a trackpad pinch arrives. */
+export interface Wheel {
+  dx: number;
+  dy: number;
+  shift: boolean;
+  zoom: boolean;
+  at: Pt;
+}
+
+/** Screen px of wheel travel that zooms by a factor of e; a mouse notch (about 100) is clamped to a step. */
+const ZOOM_PX = 100;
+const ZOOM_NOTCH_PX = 25;
+
+/** The camera after wheel `w`: it scrolls the bench (a mouse wheel sideways with shift), and zooms about the pointer
+ *  only when `zoom`, held to [`zMin`, `Z_MAX`]. */
+export function wheeled(cam: Cam, w: Wheel, v: View, zMin: number): Cam {
+  if (w.zoom) {
+    const d = Math.max(-ZOOM_NOTCH_PX, Math.min(ZOOM_NOTCH_PX, w.dy));
+    return zoomAt(cam, Math.exp(-d / ZOOM_PX), w.at, v, zMin);
+  }
+  const sideways = w.shift && w.dx === 0;
+  return panBy(cam, { x: -(sideways ? w.dy : w.dx), y: sideways ? 0 : -w.dy });
+}
+
 /** The camera moved by a drag of `d` screen px. */
 export function panBy(cam: Cam, d: Pt): Cam {
   return { ...cam, x: cam.x - d.x / cam.z, y: cam.y - d.y / cam.z };
@@ -105,8 +129,10 @@ export function openingFit(boxes: readonly Box[], v: View, zFloor: number, inset
 
 /** The camera that brings the focus `must` inside `inset` after a person's click, at the zoom it already has: unmoved
  *  when `must` is wholly inside, else panned as little as it takes to show the first of `wants` that fits at that zoom
- *  (the focus with its neighbours), or `must` alone. */
-export function revealed(cam: Cam, v: View, wants: readonly (readonly Box[])[], must: Box, inset: Inset = AROUND): Cam {
+ *  (the focus with its neighbours), or `must` alone. Below `zRead` (the zoom where the piece would draw in full) it
+ *  zooms in to `zRead` about the piece instead, so a click always opens what it lands on; it never zooms out. */
+export function revealed(cam: Cam, v: View, wants: readonly (readonly Box[])[], must: Box, inset: Inset = AROUND, zRead = 0): Cam {
+  if (cam.z < zRead) return lookAt(wants, must, v, zRead, inset);
   const seen = visibleBox(cam, v, inset);
   const inside = (b: Box) => b.x >= seen.x && b.y >= seen.y && b.x + b.w <= seen.x + seen.w && b.y + b.h <= seen.y + seen.h;
   if (inside(must)) return cam;

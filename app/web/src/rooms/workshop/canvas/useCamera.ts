@@ -1,11 +1,12 @@
-// The canvas's camera as the person moves it: drag the background to pan, the wheel (or a pinch) to zoom about the
-// pointer, the buttons to zoom about the middle. A camera set by the page (a focus, "whole bench") glides there (the
+// The canvas's camera as the person moves it: drag the background or turn the wheel to scroll (shift for sideways),
+// ctrl or a pinch to zoom about the pointer, the buttons to zoom about the middle. A camera set by the page (a focus, "whole bench") glides there (the
 // world's transition, `canvas.css`); while the person pans or zooms it follows at once (`still`).
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { panTransform, zoomAt, Z_STEP, type Cam, type View } from '../model/camera';
+import { panTransform, wheeled, zoomAt, Z_STEP, type Cam, type View } from '../model/camera';
 import { panGesture } from './panGesture';
 
-const WHEEL_STEP = 1.1;
+/** Px per line, for a wheel that reports lines (Firefox's mouse wheel). */
+const LINE_PX = 16;
 const SETTLE_MS = 160;
 
 export interface Camera {
@@ -52,9 +53,10 @@ export function useCamera(vp: { current: HTMLElement | null }, layer: { current:
       e.preventDefault();
       const r = el.getBoundingClientRect();
       const { cam: c, view: v, zMin: floor } = now.current;
-      const factor = e.ctrlKey ? Math.exp(-e.deltaY / 100) : e.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP;
+      const px = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE_PX : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? v.h : 1;
+      const w = { dx: e.deltaX * px, dy: e.deltaY * px, shift: e.shiftKey, zoom: e.ctrlKey || e.metaKey, at: { x: e.clientX - r.left, y: e.clientY - r.top } };
       setStill(true);
-      setCam(zoomAt(c, factor, { x: e.clientX - r.left, y: e.clientY - r.top }, v, floor));
+      setCam(wheeled(c, w, v, floor));
       clearTimeout(settle.current);
       settle.current = setTimeout(() => setStill(false), SETTLE_MS);
     };

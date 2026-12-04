@@ -1,15 +1,14 @@
-// Her moving the view without editing the bench (`BenchShown`, her `bench_show`): which pieces to bring into view in
-// full, which to put away as chips, and where the camera goes. The camera and the held pieces are this screen's own from
+// Her moving the view without editing the bench (`BenchShown`, her `bench_show`): which pieces to put away as chips,
+// and where the camera goes. The camera and the held pieces are this screen's own from
 // then on: a person's pan, zoom or click moves on from it.
 import { focusAsk } from './state.ts';
 
-/** Pieces her shows asked to draw in full (beside the pinned ones) and pieces they asked to put away as chips. */
+/** Pieces her shows asked to put away as chips. */
 export interface Held {
-  full: ReadonlySet<number>;
   away: ReadonlySet<number>;
 }
 
-export const NOTHING_HELD: Held = { full: new Set(), away: new Set() };
+export const NOTHING_HELD: Held = { away: new Set() };
 
 /** What the canvas does for a show beyond the focus ask: where the camera frames (the pieces, or the whole bench) and
  *  what to hold, as a change to what is held already. */
@@ -18,12 +17,9 @@ export interface Moves {
   hold(change: (was: Held) => Held): void;
 }
 
-/** `held` with `pieces` drawn in full (`full`) or put away, and no longer the other. */
+/** `held` with `pieces` put away, or brought back (`full`). */
 function holding(held: Held, pieces: readonly number[], full: boolean): Held {
-  const rest = (set: ReadonlySet<number>) => [...set].filter((id) => !pieces.includes(id));
-  return full
-    ? { full: new Set([...held.full, ...pieces]), away: new Set(rest(held.away)) }
-    : { full: new Set(rest(held.full)), away: new Set([...held.away, ...pieces]) };
+  return { away: full ? new Set([...held.away].filter((id) => !pieces.includes(id))) : new Set([...held.away, ...pieces]) };
 }
 
 /** Follows one show of `ids` (every piece when empty) on a bench whose laid-out pieces are `laid`; ids not laid out are

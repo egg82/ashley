@@ -1,12 +1,13 @@
 // The canvas's focus and what follows from it: the bench opens on the whole of it when it fits at a readable zoom, else
 // focused on the piece changed last, framed with its neighbours; a person's new focus (a click, or a piece someone
-// asked to see) pans the camera only as far as it takes to show the piece, at the zoom it has; her bringing a piece up
+// asked to see) pans the camera only as far as it takes to show the piece, at the zoom it has, or zooms in to where
+// cards read when it is further out, so the piece opens; her bringing a piece up
 // flies there at a zoom where cards read; pieces added after the first layout are marked as landing for a moment, so
 // they fade in at the end of their link.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BenchPiece } from '../../../api/types';
 import { lookAt, openingFit, openingZoom, revealed, type Cam, type Inset, type View } from '../model/camera';
-import { minZoom, shotWants } from '../model/fold';
+import { minZoom, READ_ZOOM, shotWants } from '../model/fold';
 import { foldDistance } from '../model/mindmap';
 import type { Camera } from './useCamera';
 import type { Box } from '../model/mindmap';
@@ -41,13 +42,13 @@ function wantsOf(id: number, place: Placement, why: 'open' | 'turn' | 'person', 
   return { wants: shotWants(why, { kept, links: place.links, boxes: place.boxes, rank, goal: GOAL_BOX, focus: box, near }), box };
 }
 
-/** The camera that shows piece `id` for the bench screen. A person's focus keeps the zoom the camera has and pans only when
- *  the piece is not wholly on screen. The bench opening and her turn want cards that read, so they keep the zoom only
+/** The camera that shows piece `id` for the bench screen. A person's focus keeps the zoom the camera has (or zooms in to
+ *  where cards read) and pans only when the piece is not wholly on screen. The bench opening and her turn want cards that read, so they keep the zoom only
  *  when it is at least 1 (the opening never keeps it). */
 function shot(id: number, place: Placement, camera: Camera, why: 'open' | 'turn' | 'person', kept: ReadonlySet<number>, inset: Inset): Cam | null {
   if (why === 'person') {
     const s = wantsOf(id, place, why, kept);
-    return s && revealed(camera.cam, camera.view, s.wants, s.box, inset);
+    return s && revealed(camera.cam, camera.view, s.wants, s.box, inset, READ_ZOOM);
   }
   const z = camera.cam.z >= 1 && why !== 'open' ? camera.cam.z : openingZoom(camera.view);
   return shotOf(id, place, camera.view, z, why, inset, kept);
