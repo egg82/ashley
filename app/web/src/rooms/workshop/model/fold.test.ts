@@ -10,7 +10,7 @@ const LINKS: MapLink[] = [
   { from: 3, kind: 'depends_on', to: 2 },
   { from: 4, kind: 'part_of', to: 3 },
 ];
-const base: FoldInput = { ids: [1, 2, 3, 4, 5], focus: 2, links: LINKS, pinned: new Set(), superseded: new Set(), z: 1 };
+const base: FoldInput = { ids: [1, 2, 3, 4, 5], focus: 2, superseded: new Set(), z: 1 };
 const forms = (f: Partial<FoldInput>) => Object.fromEntries(formsOf({ ...base, ...f }));
 
 test('cards are readable exactly while their smallest text stays at the 12 px floor', () => {
@@ -20,27 +20,24 @@ test('cards are readable exactly while their smallest text stays at the 12 px fl
   assert.ok(cardsReadable(2));
 });
 
-test('the focus and pieces one link away draw in full; further, and unreachable, fold to chips', () => {
-  assert.deepEqual(forms({}), { 1: 'card', 2: 'card', 3: 'card', 4: 'chip', 5: 'chip' });
-  assert.deepEqual(forms({ focus: 4 }), { 1: 'chip', 2: 'chip', 3: 'card', 4: 'card', 5: 'chip' });
+test('at a readable zoom every piece draws in full, however far from the focus and with none', () => {
+  const all = { 1: 'card', 2: 'card', 3: 'card', 4: 'card', 5: 'card' };
+  assert.deepEqual(forms({}), all);
+  assert.deepEqual(forms({ focus: 4 }), all);
+  assert.deepEqual(forms({ focus: null }), all);
 });
 
-test('past the readable zoom everything is a chip, focus and pins included', () => {
+test('past the readable zoom everything is a chip, the focus included', () => {
   const z = READ_FLOOR_PX / CARD_TEXT_PX - 0.05;
-  assert.deepEqual(forms({ z, pinned: new Set([4]) }), { 1: 'chip', 2: 'chip', 3: 'chip', 4: 'chip', 5: 'chip' });
-});
-
-test('a pinned piece draws in full however far from the focus; no focus draws all in full', () => {
-  assert.equal(forms({ pinned: new Set([5]) })[5], 'card');
-  assert.deepEqual(forms({ focus: null }), { 1: 'card', 2: 'card', 3: 'card', 4: 'card', 5: 'card' });
+  assert.deepEqual(forms({ z }), { 1: 'chip', 2: 'chip', 3: 'chip', 4: 'chip', 5: 'chip' });
 });
 
 test('an old version is a ghost beside the new one, unless it is the focus', () => {
   const links: MapLink[] = [...LINKS, { from: 5, kind: 'version_of', to: 1 }];
   const old = supersededBy(links, new Set([1, 2, 3, 4, 5]));
   assert.deepEqual([...old], [1]);
-  assert.equal(forms({ links, superseded: old })[1], 'ghost');
-  assert.equal(forms({ links, superseded: old, focus: 1 })[1], 'card');
+  assert.equal(forms({ superseded: old })[1], 'ghost');
+  assert.equal(forms({ superseded: old, focus: 1 })[1], 'card');
   assert.deepEqual([...supersededBy(links, new Set([2, 3, 4, 5]))], [], 'only when both ends are on the bench');
 });
 
@@ -74,15 +71,15 @@ test('the camera stops pulling back where the narrowest chip still holds a title
   assert.equal(minZoom([]), 0.2);
 });
 
-test('a piece she put away is a chip even as the focus or pinned, and the rest keep their forms', () => {
-  assert.deepEqual(forms({ away: new Set([2, 5]), pinned: new Set([5]) }), { 1: 'card', 2: 'chip', 3: 'card', 4: 'chip', 5: 'chip' });
+test('a piece she put away is a chip even as the focus, and the rest keep their forms', () => {
+  assert.deepEqual(forms({ away: new Set([2, 5]) }), { 1: 'card', 2: 'chip', 3: 'card', 4: 'card', 5: 'chip' });
 });
 
 test('a touched version keeps its other end in full, not as a ghost or chip', () => {
   const links: MapLink[] = [...LINKS, { from: 5, kind: 'version_of', to: 1 }];
   const ids = new Set([1, 2, 3, 4, 5]);
   const old = supersededBy(links, ids);
-  const at = (turn: number[]) => forms({ links, superseded: old, focus: 4, kept: keptInView(links, turn, ids) });
+  const at = (turn: number[]) => forms({ superseded: old, focus: 4, kept: keptInView(links, turn, ids) });
   assert.equal(at([])[1], 'ghost');
   assert.deepEqual([at([5])[1], at([5])[5]], ['card', 'card'], 'one end touched, both in full');
   assert.deepEqual([at([1])[1], at([1])[5]], ['card', 'card']);
