@@ -1,7 +1,7 @@
 // The bench drawn as a mindmap: its title at the middle, each piece a card where the layout puts it (`usePlacement.ts`),
-// the links between them as lines (`Links.tsx`), under a camera the person pans and zooms (`useCamera.ts`). The focus
-// and its neighbours draw in full and the rest fold to chips, and past the zoom where a card's text would drop below
-// 12 px everything is a chip (`model/fold.ts`). Dragging a piece pins it (`pinDrag.ts`); her lines sit beside the
+// the links between them as lines (`Links.tsx`), under a camera the person scrolls, pans and zooms (`useCamera.ts`).
+// Every piece draws in full, and past the zoom where a card's text would drop below 12 px everything is a chip
+// (`model/fold.ts`). Dragging a piece pins it (`pinDrag.ts`); her lines sit beside the
 // pieces they are about (`HerLines.tsx`).
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { BenchDetail, WorkshopKinds } from '../../../api/types';
@@ -102,7 +102,7 @@ export function BenchCanvas({ bench, rules, adding, doneAdding, locate, interrup
   const { focus, setFocus, landing } = useFocus(place, camera, kept, inset);
   const held = useShown(id, place, camera, focus);
   const superseded = supersededBy(place.links, ids);
-  const forms = formsOf({ ids: [...ids], focus, links: place.links, pinned: new Set([...place.pinned, ...held.full]), superseded, away: held.away, kept, z: cam.z });
+  const forms = formsOf({ ids: [...ids], focus, superseded, away: held.away, kept, z: cam.z });
   const rects = new Map([...place.boxes].map(([p, b]) => [p, drawnRect(b, forms.get(p)!, cam.z)]));
   const lines = useHerLines(id, place.cardOf, ids);
   const asides = placeAsides([...lines.byPiece].filter(([p]) => rects.has(p)).map(([p, ls]) => ({

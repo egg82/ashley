@@ -50,7 +50,7 @@ export function LookCanvas({ bench, rules }: { bench: BenchDetail; rules: Worksh
   const ids = new Set(place.boxes.keys());
   const { view, cam, focus } = shotFor(place);
   const z = Math.max(cam.z, minZoom([...place.boxes.values()]));
-  const forms = formsOf({ ids: [...ids], focus, links: place.links, pinned: place.pinned, superseded: supersededBy(place.links, ids), z });
+  const forms = formsOf({ ids: [...ids], focus, superseded: supersededBy(place.links, ids), z });
   const rects = new Map([...place.boxes].map(([p, b]) => [p, drawnRect(b, forms.get(p)!, z)]));
   const order = inOrder(place.cards, null);
   return (

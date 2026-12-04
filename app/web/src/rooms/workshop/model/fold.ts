@@ -2,13 +2,13 @@
 //
 // The rule is readability: no text a person reads is drawn below `READ_FLOOR_PX` on screen. A full card's smallest
 // reading text is `CARD_TEXT_PX`, so cards are drawn only at a zoom that keeps it at the floor; past that everything
-// folds to chips. At a zoom where cards are readable, the focus and the pieces one link away (`foldDistance`) draw in
-// full, so do pinned pieces (a person put them there to look at), and the rest fold. A piece a newer one is a version
-// of draws as a faded header (`ghost`) beside it. A chip keeps its title at the floor at any zoom by drawing larger in
+// folds to chips. At a zoom where cards are readable every piece draws in full, so the whole of what is on screen reads
+// at once, except a piece she put away (a chip) and a piece a newer one is a version of, which draws as a faded header
+// (`ghost`) beside it. A chip keeps its title at the floor at any zoom by drawing larger in
 // bench units as the camera pulls back, inside the piece's box, so chips never overlap; the camera never pulls back
 // past the zoom where the narrowest chip would be too narrow to hold a title (`minZoom`). Her latest turn keeps the
 // pieces it touched in view together, and both ends of a "version of" link it touched, in full (`keptInView`).
-import { foldDistance, type Box, type MapLink } from './mindmap.ts';
+import type { Box, MapLink } from './mindmap.ts';
 
 export const READ_FLOOR_PX = 12;
 /** The smallest text a full card draws (code and tables), in px at zoom 1. */
@@ -24,9 +24,12 @@ const Z_FLOOR = 0.2;
 
 export type Form = 'card' | 'chip' | 'ghost';
 
+/** The furthest-out zoom at which a full card's text reads. */
+export const READ_ZOOM = READ_FLOOR_PX / CARD_TEXT_PX;
+
 /** Whether a full card's text is readable at zoom `z`. */
 export function cardsReadable(z: number): boolean {
-  return z * CARD_TEXT_PX >= READ_FLOOR_PX - 1e-9;
+  return z >= READ_ZOOM - 1e-9;
 }
 
 /** How much larger than its zoom-1 size a chip or a label draws in bench units at zoom `z`, so its text stays at the
@@ -37,10 +40,8 @@ export function lift(z: number): number {
 
 export interface FoldInput {
   ids: readonly number[];
-  /** The piece in focus; null draws every piece in full. */
+  /** The piece in focus: in full even when it is an old version. */
   focus: number | null;
-  links: readonly MapLink[];
-  pinned: ReadonlySet<number>;
   /** Pieces a newer piece on the bench is a version of. */
   superseded: ReadonlySet<number>;
   /** Pieces she asked to put away: chips whatever else would draw them in full. */
@@ -53,15 +54,11 @@ export interface FoldInput {
 /** Each piece's form. */
 export function formsOf(f: FoldInput): Map<number, Form> {
   const readable = cardsReadable(f.z);
-  const hops = f.focus === null ? null : foldDistance(f.focus, f.links);
   const out = new Map<number, Form>();
   for (const id of f.ids) {
     if (!readable || f.away?.has(id)) out.set(id, 'chip');
-    else if (id === f.focus) out.set(id, 'card');
-    else if (f.kept?.has(id)) out.set(id, 'card');
-    else if (f.superseded.has(id)) out.set(id, 'ghost');
-    else if (f.pinned.has(id) || !hops) out.set(id, 'card');
-    else out.set(id, (hops.get(id) ?? Infinity) <= 1 ? 'card' : 'chip');
+    else if (id === f.focus || f.kept?.has(id)) out.set(id, 'card');
+    else out.set(id, f.superseded.has(id) ? 'ghost' : 'card');
   }
   return out;
 }

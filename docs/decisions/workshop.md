@@ -163,8 +163,12 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   zoom, a full card only from zoom 1), when it fits there; else on the piece changed last with its neighbours at the
   opening zoom. A person's click on a piece (`useFocus`) pans only as far as it takes to bring the piece, with its
   neighbours when they fit, inside the toolbar and voice bar, and does not move the camera when it is already wholly
-  on screen. Her bringing a piece up (`turn`) is the one move that zooms, to 1 at least, since a piece below that
-  draws as a chip. The layout's spacing is the cards' own size: pieces sit `GAP` apart and fill about half of their
+  on screen; further out than 1, where every piece is a chip, the click zooms in to 1 about the piece so it opens, and
+  a click never zooms out. Her bringing a piece up (`turn`) zooms the same way. From zoom 1 every piece draws in full
+  (`model/fold.ts`), not only the focus and its neighbours, so what is on screen reads together as the list it
+  replaced did. The wheel and a trackpad's two-finger scroll move around the bench, shift for sideways; ctrl or a
+  pinch zooms. Rejected: folding all but the focus's neighbours, which on a bench of unlinked pieces left one piece
+  open at a time; a wheel that zoomed, which on a trackpad made reading zoom a target to hunt for. The layout's spacing is the cards' own size: pieces sit `GAP` apart and fill about half of their
   bounding box, so a wide bench is wide because its cards are; the lever is the camera.
 - **One transaction per command.** It locks the bench's row, decides against the stored pieces (and, for an undo, the
   stored effect it names), writes the log row and the changed pieces, so commands racing on one bench from any pod of
