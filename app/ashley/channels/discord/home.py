@@ -8,7 +8,9 @@ stopped pod left is finished by the `inflight` singleton. What she writes goes o
 `says` to reply.
 
 Logs `discord.tend` (device, slot, verdict) for each slot that rolled in, `discord.tended` (channel, conversation,
-says, follows) when its turn returns, `discord.failed` (reason) when it cannot run. Never content."""
+says, follows) when its turn returns, or with `outcome=elsewhere` and no `says` when the turn loop returned it pending
+with nothing said (the slot handed in again after a restart, its turn answered or running on another runner), and
+`discord.failed` (reason) when it cannot run. Never content."""
 
 import logging
 from collections.abc import Awaitable, Callable, Coroutine
@@ -106,6 +108,10 @@ async def _turn(respond: Respond, inbound: Inbound) -> None:
         out = await respond(inbound)
     except (RespondUnavailable, RespondRefused):
         logs.warning(log, "discord.failed", reason="tend_turn", channel=inbound.home_channel)
+        return
+    if out.follows and not out.body:
+        logs.info(log, "discord.tended", channel=inbound.home_channel, conversation=out.conversation_id,
+                  outcome="elsewhere")
         return
     logs.info(log, "discord.tended", channel=inbound.home_channel, conversation=out.conversation_id, says=out.says,
               follows=out.follows)
