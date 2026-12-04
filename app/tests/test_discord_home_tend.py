@@ -252,6 +252,23 @@ def test_a_turn_that_cannot_be_made_is_logged_and_never_raises(capsys: pytest.Ca
     assert "reason=tend_turn" in capsys.readouterr().out
 
 
+@pytest.mark.xfail(strict=True, reason="a turn had elsewhere is logged with the Outbound's default says=reply")
+def test_a_slot_handed_in_again_whose_turn_is_had_elsewhere_is_logged_as_saying_nothing_here(
+        capsys: pytest.CaptureFixture[str]) -> None:
+    logs.setup()
+    allowing()
+    services.register(Devices, FakeDevices([SERVER]))
+
+    async def elsewhere(inbound: Inbound) -> Outbound:
+        return Outbound(9, "text", "", follows=True)
+    started = Started()
+    asyncio.run(home.check(ME, started, elsewhere, NOW, set(), rates()))
+    started.run()
+    tended = [line for line in capsys.readouterr().out.splitlines() if "event=discord.tended " in line]
+    assert len(tended) == 1 and "outcome=elsewhere" in tended[0], tended
+    assert "says=" not in tended[0], "a turn this runner did not answer has no says of its own"
+
+
 def test_the_discord_session_tends_while_it_is_open(capsys: pytest.CaptureFixture[str]) -> None:
     logs.setup()
     services.register(Initiative, Scored(WEIGHTS, tending=rates()))
