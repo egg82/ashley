@@ -77,7 +77,7 @@ def test_a_house_wake_is_due_when_it_arrives_beside_reminders_longest_due_first(
 def test_settling_a_repeating_occurrence_stores_one_next_however_many_settle_it(db_url: str) -> None:
     home = household(db_url)
     alana = person(db_url, home, "Alana")
-    nxt = datetime(2026, 12, 1, 16, 0, tzinfo=UTC)
+    nxt = datetime.now(UTC).replace(microsecond=0) + timedelta(days=30)
 
     async def go() -> None:
         async with store(db_url) as wakes:
