@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { barLine, barShows, ribbonOf, type TalkLine } from './ribbon.ts';
+import { aimOf, barLine, barShows, ribbonOf, type TalkLine } from './ribbon.ts';
 
 const you = (n: number, text = `you ${n}`): TalkLine => ({ key: `t${n}`, author: 'person', text, turn: n });
 const her = (n: number, text = `her ${n}`): TalkLine => ({ key: `t${n}`, author: 'ashley', text, turn: n });
@@ -43,4 +43,11 @@ test('a voiced answer is captioned wherever it points, and a silent one keeps th
   assert.equal(barShows({ piece: null }, true), 'caption');
   assert.equal(barShows({ piece: 5 }, false), 'pointer');
   assert.equal(barShows({ piece: null }, false), 'words');
+});
+
+test('the talk opened at a line goes to that line once; a line said after it goes to the end', () => {
+  assert.equal(aimOf(5, null), 5, 'opened from a dot: its line');
+  assert.equal(aimOf(5, 5), 'end', 'a new line while it stays open: the end, not back up to the dot');
+  assert.equal(aimOf(7, 5), 7, 'another dot tapped: its line');
+  assert.equal(aimOf(null, null), 'end', 'opened from Talk: the end');
 });
