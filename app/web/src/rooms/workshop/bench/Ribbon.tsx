@@ -7,19 +7,23 @@ import { Divider, Earlier } from '../../her/Earlier';
 import { Thread } from '../../her/Thread';
 import { useEarlier } from '../../her/useEarlier';
 import { focusAsk } from '../canvas/state';
-import { ribbonOf, type Dot } from '../model/ribbon';
+import { aimOf, ribbonOf, type Dot } from '../model/ribbon';
 import { benchEarlier, retryTalk, sendTalk, talkConversation, talkLines, talkStartedAt, talkState, talkThinking } from '../model/talk';
 
 function InOrder({ closed, at }: { closed: boolean; at: number | null }) {
   const box = useRef<HTMLDivElement>(null);
+  const aimed = useRef<number | null>(null);
   const state = talkState.value;
   const shown = talkLines.value;
   const thinking = talkThinking.value;
   useLayoutEffect(() => {
     const el = box.current;
-    const line = at === null ? null : el?.querySelector<HTMLElement>(`#turn-${at}`);
-    if (line) line.scrollIntoView({ block: 'center' });
-    else if (el) el.scrollTop = el.scrollHeight;
+    const aim = aimOf(at, aimed.current);
+    const line = aim === 'end' ? null : el?.querySelector<HTMLElement>(`#turn-${aim}`);
+    if (line) {
+      line.scrollIntoView({ block: 'center' });
+      aimed.current = at;
+    } else if (el) el.scrollTop = el.scrollHeight;
   }, [shown.length, thinking, state, at]);
   const open = talkConversation.value;
   const { before, reading, more, nearTop } = useEarlier(benchEarlier, box, open, state === 'ready');
