@@ -22,6 +22,12 @@ export interface Dot {
   missed: boolean;
 }
 
+/** Where the talk in order scrolls: to the line `at` (the dot it was opened from) the first time, when `aimed`, the
+ *  line it last went to, is another; otherwise to the end, so a line said while it stays open does not pull it back up. */
+export function aimOf(at: number | null, aimed: number | null): number | 'end' {
+  return at !== null && at !== aimed ? at : 'end';
+}
+
 /** How many dots the ribbon draws; earlier lines are counted, not drawn. */
 export const RIBBON_MAX = 12;
 
