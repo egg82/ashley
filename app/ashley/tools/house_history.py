@@ -1,16 +1,18 @@
 """`house_history`: how things in the house changed over time, from the house's own record: each named thing's states
 over the last hours (`history`), or the house's logbook of what happened (`logbook`). The things are named as every
 house tool names them (`ids`, or `area`, `domain` and `name` as `house_state` matches them). Times are given as minutes
-ago, so she reads them against now.
+ago, so she reads them against now. A history's answer shows states only; every reading, with the thing's attributes
+then, is kept whole for her code (`tools.kept`), and the answer says `kept` with the file's shape. The kept file can
+carry outside text when a thing is in one of the `outside_domains`.
 
-The `tools.call` line carries the kind, how many things, and how many readings or entries."""
+The `tools.call` line carries the kind, how many things, how many readings or entries, and whether they were kept."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from datetime import UTC, datetime, timedelta
 
 from ..home_assistant.house import House, LogEntry, Series, Window
 from ..inference.model import ToolSpec
-from . import house_args as args
+from . import house_args as args, kept
 from .house_answer import Answer, error, fit
 from .house_look_config import HouseLookConfig
 from .house_query import Query
@@ -33,7 +35,10 @@ SPEC = ToolSpec(NAME, DESCRIPTION, PARAMETERS, reads=True, outside=False)
 _ARGUMENTS = ("kind", "ids", "name", "area", "domain", "hours")
 
 
-async def run(house: House, arguments: Mapping[str, object], config: HouseLookConfig) -> Answer:
+async def run(house: House, arguments: Mapping[str, object], config: HouseLookConfig, household_id: int = 0,
+              outside_domains: Collection[str] = ()) -> Answer:
+    """The answer to one call; a history keeps its readings for `household_id`, outside when any thing is in one of
+    `outside_domains`."""
     args.only(arguments, NAME, _ARGUMENTS)
     kind = args.text(arguments, "kind") or "history"
     if kind not in ("history", "logbook"):
@@ -57,19 +62,29 @@ async def run(house: House, arguments: Mapping[str, object], config: HouseLookCo
     now = datetime.now(UTC)
     window = Window(now - timedelta(hours=hours), now, targets)
     if kind == "history":
-        return _history(await house.history(window), now, hours, config)
+        series = await house.history(window)
+        outside = any(s.id.split(".")[0] in outside_domains for s in series)
+        return _history(series, now, hours, config, await kept.keep(household_id, _records(series), outside))
     return _logbook(await house.logbook(window), now, hours, config)
 
 
-def _history(series: tuple[Series, ...], now: datetime, hours: int, config: HouseLookConfig) -> Answer:
+def _history(series: tuple[Series, ...], now: datetime, hours: int, config: HouseLookConfig,
+             kept_as: Mapping[str, object] | None) -> Answer:
     things = [{"id": s.id, "changes": len(s.readings), "readings": _readings(s, now, config)} for s in series]
     complete = all(len(s.readings) <= config.readings_per_thing for s in series)
+    held = dict(kept_as or {})
     body = {"kind": "history", "hours": hours, "complete": complete, "things": things,
-            **({} if complete else {"note": f"only the latest {config.readings_per_thing} changes of each are shown"})}
+            **({} if complete else {"note": f"only the latest {config.readings_per_thing} changes of each are shown"}), **held}
     text, form = fit([body, {"kind": "history", "hours": hours, "complete": False, "narrow_by": ["hours", "ids"],
-                             "things": [{"id": t["id"], "changes": t["changes"]} for t in things]}], config.max_chars)
+                             "things": [{"id": t["id"], "changes": t["changes"]} for t in things], **held}], config.max_chars)
     return Answer(text, False, {"kind": "history", "things": len(things), "readings": sum(s.readings.__len__() for s in series),
-                                "form": form})
+                                "form": form, "kept": bool(held)})
+
+
+def _records(series: tuple[Series, ...]) -> list[dict[str, object]]:
+    """Every reading of every thing, whole: its id, when, its state and its attributes then."""
+    return [{"id": s.id, "at": r.at.isoformat(), "state": r.state, "attributes": dict(r.attributes)}
+            for s in series for r in s.readings]
 
 
 def _readings(series: Series, now: datetime, config: HouseLookConfig) -> list[dict[str, object]]:

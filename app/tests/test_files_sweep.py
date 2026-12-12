@@ -19,7 +19,7 @@ from ashley.files.store import StoreUnavailable
 NOW = datetime(2026, 11, 1, 12, 0, tzinfo=UTC)
 GRACE = 1000
 CONFIG = files_config.parse({"max_bytes": 10, "link_ttl_s": 60, "repair_interval_s": 5, "sweep_interval_s": 6,
-                             "sweep_grace_s": GRACE, "text_types": ["text/plain"],
+                             "sweep_grace_s": GRACE, "kept_ttl_s": 100, "text_types": ["text/plain"],
                              "types": [{"media_type": "image/png", "image": True, "magic": [[0, "89504e47"]]}]})
 OLD, YOUNG = "bench/1/" + "a" * 64, "bench/1/" + "b" * 64
 KEPT = "bench/1/" + "c" * 64

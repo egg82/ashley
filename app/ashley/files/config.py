@@ -4,6 +4,7 @@
 - `repair_interval_s`, how often the repair singleton compares the copies (`repair`);
 - `sweep_interval_s`, how often the sweep singleton looks for bytes no piece names, and `sweep_grace_s`, how old bytes
   must be before it may delete them (`sweep`);
+- `kept_ttl_s`, how long a kept file and its handle last (`kept`): the sweep deletes one this old, and not before;
 - `types`, each media type a file may be, as signatures: every `[offset, hex]` pair of its `magic` must match the
   file's bytes at that offset; `image` says the page may show it in place; an optional `piece` (`clip` or `audio`) names
   the kind of piece a player shows it as; an optional `member` is a name a zip must also hold, and `binary_stl` says the
@@ -37,6 +38,7 @@ class FilesConfig:
     repair_interval_s: int
     sweep_interval_s: int
     sweep_grace_s: int
+    kept_ttl_s: int
     types: tuple[FileType, ...]
     text_types: tuple[str, ...]
 
@@ -67,12 +69,13 @@ def parse(data: object) -> FilesConfig:
     """A FilesConfig from parsed JSON. Raises ValueError for a missing or unknown key, a count that is not a positive
     integer, a signature that is not offset and hex, or a text type that is not a `type/subtype`."""
     raw = _object(data, "files config")
-    names = {"max_bytes", "link_ttl_s", "repair_interval_s", "sweep_interval_s", "sweep_grace_s", "types", "text_types"}
+    names = {"max_bytes", "link_ttl_s", "repair_interval_s", "sweep_interval_s", "sweep_grace_s", "kept_ttl_s", "types",
+             "text_types"}
     if set(raw) != names:
         raise ValueError(f"files config keys are {sorted(names)}")
     counts = [_count(raw[n], n) for n in
-              ("max_bytes", "link_ttl_s", "repair_interval_s", "sweep_interval_s", "sweep_grace_s")]
-    return FilesConfig(counts[0], counts[1], counts[2], counts[3], counts[4],
+              ("max_bytes", "link_ttl_s", "repair_interval_s", "sweep_interval_s", "sweep_grace_s", "kept_ttl_s")]
+    return FilesConfig(counts[0], counts[1], counts[2], counts[3], counts[4], counts[5],
                        tuple(_type(t) for t in _list(raw["types"], "types")),
                        tuple(_text(t) for t in _list(raw["text_types"], "text_types")))
 

@@ -2,7 +2,7 @@
 runs some language. Each call is one run: recorded in `Runs` before it starts and again with what came out, tied to the
 person turn that asked, and run once in the sandbox. It is a change (its spec does not read), so the tool loop records
 it as started before it runs and never runs it again on resume. Its result is the run's id, outcome, exit code,
-output and the files it left."""
+output and the files it left, and the path of each kept file it was given (`run_inputs`)."""
 
 import time
 
@@ -14,7 +14,7 @@ from ..runs.model import Job, Language, NewRun, Output
 from ..runs.once import run_once
 from ..runs.runs import RunsUnavailable
 from ..runs.sandbox import Sandbox
-from . import bench_results
+from . import bench_results, run_inputs
 from .bench_args import BadArguments, check_names
 from .tools import Catalogue, Tools
 
@@ -38,13 +38,18 @@ def spec(languages: tuple[Language, ...], config: RunsConfig = CONFIG) -> ToolSp
                         "language": {"type": "string", "enum": list(languages)},
                         "script": {"type": "string", "description": f"the program, at most "
                                    f"{config.max_script_chars} characters"},
-                        "stdin": {"type": "string", "description": "its standard input, if it reads one"}},
+                        "stdin": {"type": "string", "description": "its standard input, if it reads one"},
+                        "inputs": {"type": "array", "items": {"type": "string"}, "maxItems": run_inputs.MAX_INPUTS,
+                                   "description": "kept values from earlier reads, each handed to the script read-only "
+                                   "as a JSON-lines file at the path the result names"}},
                      "required": ["language", "script"]}, outside=False, tier="runs")
 
 
 INSTRUCTIONS = ("When a question needs exact arithmetic, a calculation over data, or checking that some code works, "
                 "you can run a script with run_code instead of working it out in your head. Print what you need: "
-                "you see only what it prints. Say what you ran when it matters to the answer.")
+                "you see only what it prints. Say what you ran when it matters to the answer. A read that shortened "
+                "its answer may say kept: when the answer turns on what it left out, pass that kept value in run_code's "
+                "inputs and work through the file, one JSON record per line, at the path the result gives.")
 
 
 class RunCodeTools(Tools):
@@ -69,11 +74,15 @@ class RunCodeTools(Tools):
             return bench_results.failed(call, started, "unknown_tool", f"no tool named {call.name}")
         try:
             job = self._job(call)
+            given = await self._inputs(call)
         except BadArguments as e:
             return bench_results.failed(call, started, "bad_arguments", str(e))
+        except run_inputs.Refused as e:
+            return bench_results.failed(call, started, "unavailable" if e.reason == "unavailable" else "bad_input",
+                                        str(e), why=e.reason)
         try:
             done = await run_once(NewRun(self._household, self._conversation, self._turn, call.id, job.language,
-                                         job.script, job.stdin))
+                                         job.script, job.stdin, inputs=given.files))
         except ValueError:
             return bench_results.failed(call, started, "bad_text", "a script or input may not hold a NUL character")
         except RunsUnavailable:
@@ -81,8 +90,15 @@ class RunCodeTools(Tools):
         if not done.reached:
             return bench_results.failed(call, started, "unavailable", "the sandbox cannot run code right now",
                                         run=done.run_id)
-        return bench_results.ok(call, started, result(done.run_id, done.output), run=done.run_id,
-                                outcome_of_run=done.output.outcome)
+        return bench_results.ok(call, started, result(done.run_id, done.output, given.paths), run=done.run_id,
+                                outcome_of_run=done.output.outcome, inputs=len(given.paths),
+                                outside=True if given.outside else None)
+
+    async def _inputs(self, call: ToolCall) -> run_inputs.Inputs:
+        handles = run_inputs.handles_of(call.arguments)
+        if not handles:
+            return run_inputs.Inputs()
+        return await run_inputs.resolved(self._household, handles, self._config.languages["python"].input_bytes)
 
     def _job(self, call: ToolCall) -> Job:
         check_names(call.arguments, spec(offered(), self._config))
@@ -103,9 +119,11 @@ LOST = ("the script was started but what it printed was lost, and whether it fin
         "lost, so do not take it as having done nothing")
 
 
-def result(run_id: int, output: Output) -> dict[str, object]:
-    """What she is told of a run; an `unknown` outcome carries a `note` saying its output was lost."""
+def result(run_id: int, output: Output, inputs: tuple[str, ...] = ()) -> dict[str, object]:
+    """What she is told of a run; an `unknown` outcome carries a `note` saying its output was lost, and a run given
+    kept files carries their paths as `inputs`, in the order they were named."""
     note = {"note": LOST} if output.outcome == "unknown" else {}
+    given = {"inputs": list(inputs)} if inputs else {}
     return {**note, "run_id": run_id, "outcome": output.outcome, "exit_code": output.exit_code,
                        "stdout": output.stdout, "stderr": output.stderr, "output_cut": output.cut,
-                       "files": dict(output.files), "files_left_out": list(output.skipped)}
+                       "files": dict(output.files), "files_left_out": list(output.skipped), **given}

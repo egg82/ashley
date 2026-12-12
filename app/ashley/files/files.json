@@ -4,6 +4,7 @@
   "repair_interval_s": 3600,
   "sweep_interval_s": 21600,
   "sweep_grace_s": 86400,
+  "kept_ttl_s": 21600,
   "types": [
     {"media_type": "image/png", "image": true, "magic": [[0, "89504e470d0a1a0a"]]},
     {"media_type": "image/jpeg", "image": true, "magic": [[0, "ffd8ff"]]},

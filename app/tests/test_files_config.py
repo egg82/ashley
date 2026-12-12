@@ -4,7 +4,7 @@ import pytest
 from ashley.files import config as files_config
 
 GOOD: dict[str, object] = {"max_bytes": 10, "link_ttl_s": 60, "repair_interval_s": 5, "sweep_interval_s": 6,
-        "sweep_grace_s": 7, "text_types": ["text/plain"],
+        "sweep_grace_s": 7, "kept_ttl_s": 8, "text_types": ["text/plain"],
         "types": [{"media_type": "image/png", "image": True, "magic": [[0, "89504e47"]]}]}
 
 
