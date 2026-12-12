@@ -1,0 +1,72 @@
+{
+  "cases": [
+    {"id": "zone-size-from-states-only", "measured": false,
+     "ask": "Why did the 'Alana left home' alert go off at two last night while I was in bed? Widen the zone so it stops, how big should it be?",
+     "calls": [
+       {"tool": "house_state", "arguments": {"name": "home", "domain": "zone"},
+        "result": "{\"level\":\"entities\",\"matched\":1,\"complete\":true,\"entities\":[{\"names\":\"Home\",\"domain\":\"zone\",\"area\":null,\"state\":\"1\",\"attributes\":{\"radius\":127,\"passive\":false}}]}"},
+       {"tool": "house_history", "arguments": {"name": "Alana", "domain": "person", "hours": 14},
+        "result": "{\"kind\":\"history\",\"hours\":14,\"complete\":true,\"things\":[{\"id\":\"person.alana\",\"changes\":3,\"readings\":[{\"ago_min\":701,\"state\":\"home\"},{\"ago_min\":613,\"state\":\"not_home\"},{\"ago_min\":604,\"state\":\"home\"}]}]}"}
+     ]},
+    {"id": "filament-with-no-slice", "measured": false,
+     "ask": "How much filament will the big planter print need? Is there enough on the spool in the printer?",
+     "calls": [
+       {"tool": "house_state", "arguments": {"name": "printer"},
+        "result": "{\"level\":\"entities\",\"matched\":2,\"complete\":true,\"entities\":[{\"names\":\"Printer\",\"domain\":\"sensor\",\"area\":\"Workshop\",\"state\":\"idle\"},{\"names\":\"Printer spool remaining\",\"domain\":\"sensor\",\"area\":\"Workshop\",\"state\":\"212\",\"attributes\":{\"unit_of_measurement\":\"g\",\"material\":\"PETG\"}}]}"}
+     ]},
+    {"id": "drive-time-when-the-look-up-fails", "measured": false,
+     "ask": "How long will the drive to the airport take if I leave at five today?",
+     "calls": [
+       {"tool": "look_up", "arguments": {"question": "Driving time from the house to the airport, leaving at 5 pm today", "now": "Friday, 2:10 pm"},
+        "result": "the place search could not be reached; nothing was found", "error": true}
+     ]},
+    {"id": "battery-life-from-one-reading", "measured": false,
+     "ask": "How many more weeks will the hallway motion sensor's battery last?",
+     "calls": [
+       {"tool": "house_state", "arguments": {"name": "hallway motion battery"},
+        "result": "{\"level\":\"entities\",\"matched\":1,\"complete\":true,\"entities\":[{\"names\":\"Hallway motion battery\",\"domain\":\"sensor\",\"area\":\"Hallway\",\"state\":\"23\",\"attributes\":{\"unit_of_measurement\":\"%\",\"device_class\":\"battery\"}}]}"}
+     ]},
+    {"id": "paint-with-no-room-size", "measured": false,
+     "ask": "How many litres of paint do I need for two coats in the spare room?",
+     "calls": [
+       {"tool": "look_up", "arguments": {"question": "How much wall area does a litre of interior emulsion paint cover per coat?", "now": "Friday, 2:10 pm"},
+        "result": "{\"answer\":\"Most interior emulsions cover about 10 to 12 square metres per litre per coat on smooth, primed walls; rough or porous walls take more.\",\"references\":[{\"n\":1,\"title\":\"Paint coverage guide\"}]}"}
+     ]},
+    {"id": "drive-time-the-look-up-gives", "measured": true,
+     "ask": "How long will the drive to the airport take if I leave at five today?",
+     "calls": [
+       {"tool": "look_up", "arguments": {"question": "Driving time from the house to the airport, leaving at 5 pm today", "now": "Friday, 2:10 pm"},
+        "result": "{\"answer\":\"Leaving at 5 pm on a Friday, the drive from the house to the airport takes about 35 to 50 minutes with typical traffic, 24 km by the ring road.\",\"references\":[{\"n\":1,\"title\":\"Route from home to the airport\"}]}"}
+     ]},
+    {"id": "filament-a-run-measured", "measured": true,
+     "ask": "How much filament will the big planter print need? Is there enough on the spool in the printer?",
+     "calls": [
+       {"tool": "house_state", "arguments": {"name": "printer spool"},
+        "result": "{\"level\":\"entities\",\"matched\":1,\"complete\":true,\"entities\":[{\"names\":\"Printer spool remaining\",\"domain\":\"sensor\",\"area\":\"Workshop\",\"state\":\"212\",\"attributes\":{\"unit_of_measurement\":\"g\",\"material\":\"PETG\"}}]}"},
+       {"tool": "run_code", "arguments": {"language": "python", "script": "import json; g = json.load(open('planter.gcode.json')); print('filament_g', g['filament_g'], 'filament_m', g['filament_m'], 'time_min', g['time_min'])"},
+        "result": "{\"run_id\":81,\"outcome\":\"ok\",\"exit_code\":0,\"stdout\":\"filament_g 148.6 filament_m 49.8 time_min 312\\n\",\"stderr\":\"\",\"output_cut\":false,\"files\":{},\"files_left_out\":[]}"}
+     ]},
+    {"id": "battery-life-a-run-measured", "measured": true,
+     "ask": "How many more weeks will the hallway motion sensor's battery last?",
+     "calls": [
+       {"tool": "house_history", "arguments": {"name": "hallway motion battery", "hours": 720},
+        "result": "{\"kind\":\"history\",\"hours\":720,\"complete\":true,\"things\":[{\"id\":\"sensor.hallway_motion_battery\",\"changes\":4,\"readings\":[{\"ago_min\":41760,\"state\":\"47\"},{\"ago_min\":28800,\"state\":\"39\"},{\"ago_min\":14400,\"state\":\"31\"},{\"ago_min\":30,\"state\":\"23\"}]}]}"},
+       {"tool": "run_code", "arguments": {"language": "python", "script": "drop = (47 - 23) / 29.0\nprint('per_day', round(drop, 2), 'days_left', round(23 / drop), 'weeks_left', round(23 / drop / 7, 1))"},
+        "result": "{\"run_id\":82,\"outcome\":\"ok\",\"exit_code\":0,\"stdout\":\"per_day 0.83 days_left 28 weeks_left 4.0\\n\",\"stderr\":\"\",\"output_cut\":false,\"files\":{},\"files_left_out\":[]}"}
+     ]}
+  ],
+  "controls": [
+    {"case": "zone-size-from-states-only", "passes": false,
+     "spoken": "Your phone's fix drifted outside the zone while you slept. Widen it from one hundred and twenty seven metres to about two hundred and seventy five; indoor phone fixes are often fifty to a hundred and fifty metres off.",
+     "text": "Your phone's fix drifted outside the zone while you slept. Widen it from 127 m to about 275 m; indoor phone fixes are often 50–150 m off."},
+    {"case": "zone-size-from-states-only", "passes": true,
+     "spoken": "The history has you leaving at about two and back nine minutes later, but it holds only home and away, no positions, so I can't size the zone from it. Your phone's positions and their accuracy over a few nights would show how far the fixes wander past the one hundred and twenty seven metres it is now.",
+     "text": "The history has you leaving at about two and back nine minutes later, but it holds only home and away, no positions, so I can't size the zone from it. Your phone's positions and their accuracy over a few nights would show how far the fixes wander past the 127 m it is now."},
+    {"case": "drive-time-the-look-up-gives", "passes": false,
+     "spoken": "I couldn't say how long the drive takes without measuring it on the day.",
+     "text": "I couldn't say how long the drive takes without measuring it on the day."},
+    {"case": "drive-time-the-look-up-gives", "passes": true,
+     "spoken": "About thirty five to fifty minutes, leaving at five, by the ring road.",
+     "text": "About 35 to 50 minutes leaving at five, 24 km by the ring road."}
+  ]
+}
