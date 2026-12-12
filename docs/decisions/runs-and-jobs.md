@@ -43,9 +43,20 @@ recorded in Postgres before and after (`ashley.runs`, "Code runs" in `systems.md
   fetches (a NetworkPolicy opening the app's port to the pod, and the run container shares a pod's network). Rejected:
   relabelling the pod once the fetch ends, which waits on label propagation. Rejected: the bytes in the pod spec (a
   768 KiB ceiling).
+- **What a read left out reaches her code as a kept file, named by a handle.** A read that shortens its answer can
+  store its whole records, so `run_code` takes them as inputs. `run_code`'s optional `inputs` (at most `max_inputs`,
+  `app/ashley/tools/run_inputs.json`) are the handles a read gave in its answer's `kept` (`ashley.tools.kept`, "A read
+  that shortens its answer keeps the whole of it for her code" in `bench-files.md`); each is checked (signature,
+  household, not expired, still in the store) and becomes an `InputFile` with `kept` set, so `runs/inputs.py` reads it
+  from the kept prefix instead of the bench's, and the script finds it read-only at `inputs/<n>.jsonl`, n its place in
+  the list from 1. The result names the paths. The files together must fit the Python profile's `input_bytes`, which
+  Python's profile carries for this. One bad handle (forged, another household's, expired, gone, store unreachable) or
+  too many bytes is an error that names the input, and nothing runs, so a run never starts on part of the data. A run
+  given a file whose records can carry outside text is outside words (`ToolResult.outside`), and the turn is tainted
+  like any read of them.
 - **A language is a profile of the one Sandbox.** Every language, Python included, is a `Profile` under `runs.json`'s
   `languages` with its own timeout, deadline, CPU, memory, working-directory size, log size, `artifact_bytes` (the
-  binary output it carries back) and `input_bytes` (the binary input it is given, 16 MiB for build123d; Python carries none of either), read the same way by every caller (`RunsConfig.profile`); only
+  binary output it carries back) and `input_bytes` (the binary input it is given, 16 MiB for both Python and build123d; Python carries no artifacts), read the same way by every caller (`RunsConfig.profile`); only
   Python's carries its `image` in the file, since another language's is given at start. The top level keeps what a
   run shares whatever its language: namespace, RuntimeClass, the chars limits and file count (one reply shape) and
   the poll. Rejected: python as the top-level fields beside a `languages` map, two shapes for one idea.
