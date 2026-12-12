@@ -211,7 +211,9 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
     after the listing, so a piece committed during a pass is seen; what remains is the seconds between that read and
     the delete, which the grace and the second pass make a retry of old bytes' problem alone. Rejected: a second lister
     (the sweep goes through `ObjectStore.listing`, which `keys` is defined by); candidates held in memory, which a
-    failover or rollout loses; deleting on first sight, which a put racing the pass would lose.
+    failover or rollout loses; deleting on first sight, which a put racing the pass would lose. The same singleton also
+    expires the kept files of a read, by age alone (`bench-files.md`, "A read that shortens its answer keeps the whole
+    of it for her code").
   - Rejected: an NFS PVC per site. It is two unreplicated filesystems, and mounting both sites' exports from each means
     `hard` mounts that hang a surviving site's pods in D state when the other site goes, or `soft` mounts that trade the
     hang for corruption. Rejected: MinIO bucket replication as the mechanism, whose lag shows only when a site is read

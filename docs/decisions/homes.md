@@ -76,6 +76,15 @@ the entity's own name, and plain strings drop it from Assist.
   `GET /api/states` plus the registries per call, nothing cached on a pod. Every list holds every child; an answer over
   `house_state.json`'s cap shows names or counts instead, with `complete` false and `narrow_by`. `name` matches the entities'
   own fields, every word; `matched` 0 is final.
+- **A history read keeps every reading whole, attributes included, and shows her the states.** `House.history`
+  returns `Reading`s that carry the thing's `attributes` then (`HaHouse` asks HA for them: it sends neither
+  `minimal_response` nor `no_attributes`), because the figure that settles a question, such as a tracker's coordinates
+  and `gps_accuracy`, is in the attributes and a states-only answer cannot give it. `house_history` with `kind: history`
+  hands every reading, `{id, at, state, attributes}`, to the kept store ("A read that shortens its answer keeps the
+  whole of it for her code" in `bench-files.md`) and adds the kept dict (handle, rows, fields) to its answer, in the
+  full form and in the shortened one; the answer's readings stay states only, so her context does not grow by the
+  attributes. A history that includes a thing in `house_state.json`'s `outside_domains` keeps its file marked outside.
+  The logbook keeps nothing.
 - **Structured reads that code acts on go through HA's REST API**, not a tool: presence decides who is talking, so no
   model sits between the state and the decision. The event stream will use HA's websocket. The Workshop's install goes
   through the House port like her tools: `configs("automation")` names each automation's thing, whether it is on and

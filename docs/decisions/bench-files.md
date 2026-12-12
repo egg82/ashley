@@ -44,6 +44,26 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     `files.served`, `files.copy_failed`, `files.read_failed`, `files.repaired`, `files.repair_failed`, `files.sweep_started`,
     `files.sweep_store`, `files.swept`, `files.sweep_list_failed`, `files.sweep_delete_failed`, `files.sweep_failed`), never a name,
     a token or a byte.
+- **A read that shortens its answer keeps the whole of it for her code.** A tool whose answer leaves records out hands
+  all of them to `ashley.tools.kept.keep`, which stores them as JSON lines under `kept/<household>/<sha256>`
+  (`ashley.files.kept`) and returns `{"kept", "rows", "fields"}` for the answer: a handle, the row count and the field
+  names seen (`key.inner` for each key of an object value). The shortened answer is what she reads; the file is what
+  her code works through (`run_code`'s `inputs`, in `runs-and-jobs.md`). `house_history` is the first to hand records
+  over. The handle is `<payload>.<mac>`, as a file link is: the payload names household, sha256, whether the records
+  can carry outside text (`outside`) and when the handle ends (`kept_ttl_s`, 6 h, in `files.json`), and the mac is
+  HMAC-SHA256 under the deployment's link key over `kept:` and the payload, so a file link is never a handle nor a
+  handle a link. Taint travels with the handle: a read that included a thing in `outside_domains` gives a handle
+  marked `outside`, and a run over it is tainted. There is no handle when the deployment has no link key, the read is
+  empty or the store fails, and the read itself still succeeds. The file is scratch, and nothing names it:
+  `sweep.expire_kept`, run by `sweep.run` after each pass under the sweep's lease, deletes it from every site once its
+  newest copy on any site is `kept_ttl_s` old, by age alone, so it lives at least the time to live and at most that
+  plus a sweep interval, and is never taken early. Logs: `kept.stored` (rows, bytes, copies, ms), `kept.refused`
+  (reason), `kept.unavailable` (kind), `files.kept_swept` (counts, ms) and `files.kept_sweep_failed`; never a record,
+  a handle or a key. Rejected: the `bench/` prefix, under which the sweep's `sweep_grace_s` and two-pass rule would
+  delete the file 30 to 36 hours on, and nothing could tell a kept file from an upload; the price of its own prefix is
+  that data she puts on a bench gets its own `bench/` copy. Rejected: expiry inside `run_once`, which the blind suite
+  pins to the intake prefix. Rejected: adding the prefix to `REPAIRED_PREFIXES`, since a read falls through to the
+  other site's copy and a repair would reset the age the expiry counts from.
 - **`bench_look` gives her eyes on the bench** (`ashley.tools.bench_look.BenchLookTools`, on a bench's talk while an
   object store is wired): a piece (`piece_id`) or the whole bench, returned as an image in the tool result
   (`ashley.inference.model.ToolResult.images`: an Anthropic `tool_result` holds image blocks; Chat Completions, which
@@ -65,7 +85,7 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     (`ashley.looks.looks.Looks`, table `bench_looks`, unique per turn and call) names it, and the conversation routes
     serve it under her final answer as `ChatTurn.looks` with a picture link (`GET /api/looks/{token}`, a third
     purpose, ending in the files' `link_ttl_s` half-windows like a file link, not the look's own `link_ttl_s`). The files repair singleton keeps both prefixes whole on every site (`ashley.wiring_singletons.REPAIRED_PREFIXES`), so a look taken
-    on one site is served after a failover; the sweep lists `bench/` only and never reaches a look.
+    on one site is served after a failover; the sweep's pass lists `bench/` only and never reaches a look.
   - **A look need not be on a bench**: a still from a camera (`docs/decisions/connections.md`, "Cameras are looked through a
     neutral port") is kept the same way with a null `bench_id` and `piece_id`.
   - A model piece takes a `view` (`ashley/looks/views.json`, matched by the client's `SIDES`): the look's address carries
