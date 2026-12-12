@@ -47,7 +47,8 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
 - **A read that shortens its answer keeps the whole of it for her code.** A tool whose answer leaves records out hands
   all of them to `ashley.tools.kept.keep`, which stores them as JSON lines under `kept/<household>/<sha256>`
   (`ashley.files.kept`) and returns `{"kept", "rows", "fields"}` for the answer: a handle, the row count and the field
-  names seen (`key.inner` for each key of an object value). The shortened answer is what she reads; the file is what
+  names, which are exactly the file's keys: an object value is spread one level into `key.inner` keys
+  (`ashley.tools.kept.flat`), since a name listed but nested in the file read as a key and found nothing. The shortened answer is what she reads; the file is what
   her code works through (`run_code`'s `inputs`, in `runs-and-jobs.md`). `house_history` is the first to hand records
   over. The handle is `<payload>.<mac>`, as a file link is: the payload names household, sha256, whether the records
   can carry outside text (`outside`) and when the handle ends (`kept_ttl_s`, 6 h, in `files.json`), and the mac is
