@@ -30,16 +30,22 @@ def lines(records: Sequence[Record]) -> bytes:
                     for r in records)
 
 
+def flat(record: Record) -> dict[str, object]:
+    """`record` with each object value spread into `key.inner` keys, one level deep, so the names `fields_of` lists are
+    the keys a script reads."""
+    out: dict[str, object] = {}
+    for name, value in record.items():
+        loose: Any = value
+        if isinstance(value, Mapping):
+            out |= {f"{name}.{inner}": v for inner, v in dict[object, object](loose).items()}
+        else:
+            out[name] = value
+    return out
+
+
 def fields_of(records: Sequence[Record]) -> list[str]:
-    """Every field the records hold, sorted: each top-level key, and `key.inner` for each key of an object value."""
-    seen: set[str] = set()
-    for record in records:
-        for name, value in record.items():
-            seen.add(name)
-            loose: Any = value
-            if isinstance(value, Mapping):
-                seen |= {f"{name}.{inner}" for inner in dict[object, object](loose)}
-    return sorted(seen)
+    """Every key the flattened records hold, sorted."""
+    return sorted({name for record in records for name in flat(record)})
 
 
 async def keep(household_id: int, records: Sequence[Record], outside: bool = False,
@@ -53,7 +59,7 @@ async def keep(household_id: int, records: Sequence[Record], outside: bool = Fal
         return None
     started = time.monotonic()
     now = int(clock())
-    data = lines(records)
+    data = lines([flat(r) for r in records])
     sha = hashlib.sha256(data).hexdigest()
     try:
         copies = await services.get(ObjectStore).put(kept.key_of(household_id, sha), data)

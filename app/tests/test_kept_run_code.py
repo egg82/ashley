@@ -54,7 +54,7 @@ def test_kept_files_reach_the_run_in_order_through_the_init_containers_tar(world
     assert set(run.inputs) == {"1.jsonl", "2.jsonl"} and all(f.kept and f.household_id == HOME for f in run.inputs.values())
     assert fake.created[0]["spec"]["initContainers"]
     unpack.unpack(io.BytesIO(api.sent), {n: (f.size, f.sha256) for n, f in run.inputs.items()}, tmp_path)
-    assert [json.loads(line) for line in (tmp_path / "1.jsonl").read_text().splitlines()] == FIRST
+    assert [json.loads(line) for line in (tmp_path / "1.jsonl").read_text().splitlines()] == [kept.flat(r) for r in FIRST]
     assert [json.loads(line)["state"] for line in (tmp_path / "2.jsonl").read_text().splitlines()] == ["0", "1", "2"]
 
 

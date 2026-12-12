@@ -40,7 +40,7 @@ def claimed(handle: str, household: int = HOME, now: float = NOW) -> object:
 def test_keep_answers_a_handle_the_row_count_and_every_field_nested_ones_dotted(store: MemoryStore) -> None:
     got = keep()
     assert got is not None and set(got) == {"kept", "rows", "fields"} and got["rows"] == 2
-    assert got["fields"] == ["at", "attributes", "attributes.gps_accuracy", "attributes.latitude",
+    assert got["fields"] == ["at", "attributes.gps_accuracy", "attributes.latitude",
                              "attributes.secret_word", "attributes.source", "id", "state"]
 
 
@@ -49,8 +49,17 @@ def test_the_stored_file_is_one_json_record_per_line_under_the_households_kept_k
     ((key, data),) = store.objects.items()
     assert key == kept_files.key_of(HOME, hashlib.sha256(data).hexdigest())
     rows = [json.loads(line) for line in data.decode().splitlines()]
-    assert rows[0]["attributes"]["gps_accuracy"] == 8 and rows[0]["at"] == "2026-12-01 00:00:00+00:00"
-    assert rows[1] == RECORDS[1] and data.endswith(b"\n") and len(rows) == 2
+    assert rows[0]["attributes.gps_accuracy"] == 8 and rows[0]["at"] == "2026-12-01 00:00:00+00:00"
+    assert rows[1] == {"id": "person.someone", "state": "home", "attributes.source": "device_tracker.phone"}
+    assert data.endswith(b"\n") and len(rows) == 2
+
+
+def test_every_field_the_answer_lists_is_a_key_a_script_reads(store: MemoryStore) -> None:
+    got = keep()
+    assert got is not None
+    ((_, data),) = store.objects.items()
+    keys = {k for line in data.decode().splitlines() for k in json.loads(line)}
+    assert sorted(keys) == got["fields"] and "attributes.latitude" in keys
 
 
 def test_a_handle_claims_its_file_as_a_kept_run_input_and_says_whether_it_is_outside(store: MemoryStore) -> None:

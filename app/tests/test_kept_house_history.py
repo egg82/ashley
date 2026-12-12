@@ -65,7 +65,8 @@ def test_a_history_answer_shows_states_and_keeps_every_reading_with_its_attribut
     rows = kept_rows(store)
     assert [(r["id"], r["state"]) for r in rows] == [("device_tracker.phone", "home"), ("device_tracker.phone", "work"),
                                                      ("light.hall", "on")]
-    assert rows[1]["attributes"] == FIX and rows[2]["attributes"] == {} and set(rows[0]) == {"id", "at", "state", "attributes"}
+    assert {k: rows[1][f"attributes.{k}"] for k in FIX} == FIX and set(rows[2]) == {"id", "at", "state"}
+    assert set(rows[0]) == {"id", "at", "state", "attributes.gps_accuracy"}
 
 
 def test_the_shortened_answer_stays_counts_only_and_still_says_kept(store: MemoryStore) -> None:
