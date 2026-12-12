@@ -19,7 +19,7 @@ from ashley.senses.presence import Presence
 from on_demand_support import fingerprint, offer, sources
 from respond_support import ALANA, HOME, FakeConversations, FakePeople, FakePresence
 
-PINNED = "09ea989c"
+PINNED = "0b1eef4a"
 
 
 @pytest.fixture(autouse=True)
