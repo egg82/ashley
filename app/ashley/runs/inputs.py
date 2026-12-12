@@ -7,6 +7,7 @@ import tarfile
 from collections.abc import AsyncIterator, Mapping
 
 from .. import services
+from ..files import kept
 from ..files.intake import key_of
 from ..files.store import ObjectStore, StoreUnavailable
 from .model import InputFile
@@ -22,7 +23,8 @@ class InputUnavailable(Exception):
 async def read(file: InputFile) -> bytes:
     """The bytes of `file`. Raises InputUnavailable unless the store gives exactly `file.size` bytes with its digest."""
     try:
-        data = await services.get(ObjectStore).get(key_of(file.household_id, file.sha256))
+        key = (kept.key_of if file.kept else key_of)(file.household_id, file.sha256)
+        data = await services.get(ObjectStore).get(key)
     except StoreUnavailable as e:
         raise InputUnavailable("the store could not be reached") from e
     if data is None or len(data) != file.size or hashlib.sha256(data).hexdigest() != file.sha256:

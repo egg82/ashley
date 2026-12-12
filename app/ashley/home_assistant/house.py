@@ -12,7 +12,7 @@ irreversible is data (`irreversible.json`, `irreversible.is_irreversible`), and 
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator, Collection, Mapping
 from contextlib import AbstractAsyncContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
 
@@ -107,10 +107,11 @@ class Record:
 
 @dataclass(frozen=True)
 class Reading:
-    """One entry of a history: `state` at `at`."""
+    """One entry of a history: `state` at `at`, with the thing's `attributes` then (empty when the house gives none)."""
 
     at: datetime
     state: str
+    attributes: Mapping[str, Any] = field(default_factory=dict[str, Any])
 
 
 @dataclass(frozen=True)

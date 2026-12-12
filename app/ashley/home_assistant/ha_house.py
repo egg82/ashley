@@ -78,8 +78,7 @@ class HaHouse(House):
         if not window.ids:
             raise HouseRejected("a history names the things it is of")
         got = await self._rest.get(f"/api/history/period/{quote(window.start.isoformat(), safe='')}", "history", {
-            "filter_entity_id": ",".join(window.ids), "end_time": window.end.isoformat(), "minimal_response": "1",
-            "no_attributes": "1"})
+            "filter_entity_id": ",".join(window.ids), "end_time": window.end.isoformat()})
         if not is_list(got):
             raise HouseUnavailable("history: not a list")
         return tuple(Series(text(series[0].get("entity_id")), _readings(series)) for series in
@@ -163,7 +162,7 @@ class HaHouse(House):
 
 def _readings(series: list[JsonObject]) -> tuple[Reading, ...]:
     found = [(moment(r.get("last_changed") or r.get("last_updated")), r) for r in series]
-    return tuple(Reading(at, str(r["state"])) for at, r in found if at is not None and "state" in r)
+    return tuple(Reading(at, str(r["state"]), obj(r.get("attributes"))) for at, r in found if at is not None and "state" in r)
 
 
 def _entry(row: JsonObject) -> LogEntry | None:

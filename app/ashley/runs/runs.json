@@ -14,7 +14,8 @@
       "cpu_request": "500m",
       "memory": "1Gi",
       "work_mib": 32,
-      "log_bytes": 262144
+      "log_bytes": 262144,
+      "input_bytes": 16777216
     },
     "build123d": {
       "script_timeout_s": 60,

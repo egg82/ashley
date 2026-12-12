@@ -57,6 +57,7 @@ class HouseTools(Tools):
         self._values = values
         self._look = look
         self._state = HouseStateTools(house, state, household_id)
+        self._outside_domains = state.outside_domains
         self._guidance = guidance
         self._cache = _Cached()
 
@@ -107,7 +108,7 @@ class HouseTools(Tools):
         if name == house_find.NAME:
             return await house_find.run(self._house, arguments, self._look)
         if name == house_history.NAME:
-            return await house_history.run(self._house, arguments, self._look)
+            return await house_history.run(self._house, arguments, self._look, self._household_id, self._outside_domains)
         return await house_act.run(self._house, name, arguments, self._rules, self._look, self._household_id)
 
     async def _devices(self) -> str:

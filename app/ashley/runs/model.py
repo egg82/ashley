@@ -18,12 +18,13 @@ stopped answering, or the pod or its log went missing); the script may have run.
 @dataclass(frozen=True)
 class InputFile:
     """A binary file a job starts with, by reference: the object `household_id`/`sha256` in the object store
-    (`ashley.files.intake.key_of`), `size` bytes. The bytes never pass through the job; the sandbox has them put where
-    the script reads them."""
+    (`ashley.files.intake.key_of`, or `ashley.files.kept.key_of` when `kept`), `size` bytes. The bytes never pass through
+    the job; the sandbox has them put where the script reads them."""
 
     household_id: int
     sha256: str
     size: int
+    kept: bool = False
 
 
 @dataclass(frozen=True)
