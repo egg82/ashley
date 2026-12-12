@@ -24,7 +24,9 @@ TOKEN = "stand-token-zq"
 class Stand:
     """The world: `states`, the registries as lists of rows, `entries` (config entries), `aliases` per entity id, helper
     lists per type, `automations` and `scripts` configs by id, `services` (the catalogue). `calls` is every request as
-    (kind, what, bearer): `("rest", "GET /api/states", token)` or `("ws", "config/area_registry/list", token)`."""
+    (kind, what, bearer): `("rest", "GET /api/states", token)` or `("ws", "config/area_registry/list", token)`.
+    `history_queries` is each history request's query; a history carries each thing's attributes unless asked
+    `no_attributes`, as HA's does."""
 
     states: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     registries: dict[str, list[dict[str, Any]]] = field(default_factory=dict[str, list[dict[str, Any]]])
@@ -38,6 +40,7 @@ class Stand:
     calls: list[tuple[str, str, str]] = field(default_factory=list[tuple[str, str, str]])
     commands: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     posted: list[tuple[str, Any, dict[str, str]]] = field(default_factory=list[tuple[str, Any, dict[str, str]]])
+    history_queries: list[dict[str, str]] = field(default_factory=list[dict[str, str]])
     stills: dict[str, tuple[int, str, bytes]] = field(default_factory=dict[str, tuple[int, str, bytes]])
     stream_types: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
     browsable: dict[str, list[dict[str, Any]]] = field(default_factory=dict[str, list[dict[str, Any]]])
@@ -74,9 +77,13 @@ class Stand:
         if path.startswith("/api/services/"):
             return await self._service(request, path.removeprefix("/api/services/"))
         if path.startswith("/api/history/period/"):
+            self.history_queries.append(dict(request.query_params))
             wanted = request.query_params.get("filter_entity_id", "").split(",")
+            bare = "no_attributes" in request.query_params
             return JSONResponse([[{"entity_id": s["entity_id"], "state": s["state"],
-                                   "last_changed": "2026-11-01T11:00:00+00:00"}] for s in self.states if s["entity_id"] in wanted])
+                                   "last_changed": "2026-11-01T11:00:00+00:00",
+                                   **({} if bare else {"attributes": s.get("attributes", {})})}]
+                                 for s in self.states if s["entity_id"] in wanted])
         if path.startswith("/api/logbook/"):
             return JSONResponse([{"when": "2026-11-01T11:30:00+00:00", "name": "Porch", "message": "turned on",
                                   "entity_id": request.query_params.get("entity")}])
