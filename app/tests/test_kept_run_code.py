@@ -16,7 +16,7 @@ from ashley.inference.model import ToolCall, ToolResult
 from ashley.runs import unpack
 from ashley.runs.runs import Runs
 from ashley.tools import kept, run_inputs
-from ashley.tools.run_code import NAME, RunCodeTools
+from ashley.tools.run_code import INSTRUCTIONS, NAME, RunCodeTools, spec
 from kept_support import HOME, Attached, Book, logged, sandbox, wired
 from sandbox_support import CONFIG, PYTHON, FakeKube
 
@@ -129,3 +129,9 @@ def test_the_call_logs_the_input_count_and_no_handle(world: tuple[MemoryStore, B
     lines = [getattr(r, "fields") for r in caplog.records if r.getMessage() == "tools.call"]
     assert [(f["outcome"], f.get("inputs"), f.get("why")) for f in lines] == [("ok", 1, None), ("bad_input", None, "invalid")]
     assert good not in logged(caplog) and good.split(".")[1] not in logged(caplog)
+
+
+def test_she_is_told_each_inputs_path_before_the_first_run(world: tuple[MemoryStore, Book, FakeKube, Attached]) -> None:
+    told = json.dumps(spec(("python",)).parameters) + INSTRUCTIONS
+    mounted = json.loads(call([handle(FIRST), handle(SECOND)]).content)["inputs"]
+    assert mounted == ["inputs/1.jsonl", "inputs/2.jsonl"] and all(path in told for path in mounted)

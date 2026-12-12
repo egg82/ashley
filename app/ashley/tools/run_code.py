@@ -41,7 +41,8 @@ def spec(languages: tuple[Language, ...], config: RunsConfig = CONFIG) -> ToolSp
                         "stdin": {"type": "string", "description": "its standard input, if it reads one"},
                         "inputs": {"type": "array", "items": {"type": "string"}, "maxItems": run_inputs.MAX_INPUTS,
                                    "description": "kept values from earlier reads, each handed to the script read-only "
-                                   "as a JSON-lines file at the path the result names"}},
+                                   "as a JSON-lines file: the first at inputs/1.jsonl, the second at inputs/2.jsonl, "
+                                   "and so on"}},
                      "required": ["language", "script"]}, outside=False, tier="runs")
 
 
@@ -49,7 +50,8 @@ INSTRUCTIONS = ("When a question needs exact arithmetic, a calculation over data
                 "you can run a script with run_code instead of working it out in your head. Print what you need: "
                 "you see only what it prints. Say what you ran when it matters to the answer. A read that shortened "
                 "its answer may say kept: when the answer turns on what it left out, pass that kept value in run_code's "
-                "inputs and work through the file, one JSON record per line, at the path the result gives.")
+                "inputs and open it in the script as inputs/1.jsonl (the second as inputs/2.jsonl), one JSON record "
+                "per line, each with the fields the read listed.")
 
 
 class RunCodeTools(Tools):
