@@ -130,6 +130,15 @@ def test_history_and_logbook_read_the_named_things() -> None:
         run(stand, lambda h: h.history(Window(NOW, NOW)))
 
 
+def test_a_history_asks_for_every_reading_whole_and_keeps_its_attributes() -> None:
+    stand = world()
+    window = Window(NOW - timedelta(hours=2), NOW, ("light.front_porch", "sensor.rack"))
+    series = run(stand, lambda h: h.history(window))
+    (query,) = stand.history_queries
+    assert query == {"filter_entity_id": "light.front_porch,sensor.rack", "end_time": NOW.isoformat()}
+    assert [[r.attributes for r in s.readings] for s in series] == [[{"friendly_name": "Front Porch"}], [{"friendly_name": "Rack"}]]
+
+
 def test_automations_scripts_and_helpers_list_read_write_and_delete() -> None:
     stand = world()
 
