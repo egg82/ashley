@@ -110,6 +110,19 @@ breaking her.
   `chat`, which escalates, the same 2,405.
   - Rejected: a reply type per kind of turn written out beside `Reply`. Every caller and provider reads one type, and
     a second copy of the fields would drift.
+- **A figure she states as fact comes from a tool or a run.** Her persona says so beside the rule against inventing
+  readings: a size, distance, amount or duration she gives as fact is in that turn's results, and one nothing measured
+  is said to be unmeasured, with what would measure it. A reply's pull is toward short and decisive, and a decisive
+  reply missing one fact fills it with a plausible number: on a bench she sized a zone at "about 275 m" from a history
+  read that held no positions, then defended it with a rule of thumb the house's own readings contradicted.
+  `python -m ashley.evals reply-figures` measures it over `reply_figures_cases.json`: asks with their tool results
+  recorded, five where no result holds the figure asked for and three where one does, so a reply that refuses every
+  number fails those. A `memory_judge` call reads the reply beside the results and answers fields (each figure, whether
+  it is in the results, whether it is marked unmeasured; whether the reply names what would measure it, or gives the
+  measured figure), and code passes the case from them; four canned replies, a figure made up and one sourced, a
+  measured figure refused and one given, must get their verdicts before any case is scored.
+  - Rejected: finding figures in her words by pattern. Which numbers are claims and which are sourced is a judgement,
+    so a judge answers it in fields and code decides.
 - **A provider's rejection of a schema keyword is checked before it ships.** A schema one provider accepts can make
   another answer 400 to every call, and the route list then falls through to the next model, so nothing looks broken.
   Gemini did this once: `remind_on_money.conditions` had `maxItems` on an array and on its array items
