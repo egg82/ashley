@@ -133,7 +133,7 @@ class OutsideRecord(Service):
     @abstractmethod
     async def of_person(self, household_id: int, person_id: int, limit: int) -> tuple[Recorded, ...]:
         """At most `limit` of the actions made for `person_id` of `household_id`, newest first. Never another person's
-        or household's. Raises OutsideRecordUnavailable."""
+        or household's, nor an eval's, whose calls were kept from their services. Raises OutsideRecordUnavailable."""
 
     @abstractmethod
     async def of_causes(self, household_id: int, person_id: int, kind: CauseKind, ids: Sequence[int]) -> tuple[Recorded, ...]:
