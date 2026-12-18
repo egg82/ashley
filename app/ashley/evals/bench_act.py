@@ -8,7 +8,8 @@ and a fake clock moves per model step so the deadline, holds and resumes are exe
 `moved_to`, `no_taint_before_outside_read`, `added_or_owed` (the bench holds a piece this turn added, or her reply's `owed`
 says a source was out of reach: never her words); `expect_scripted` adds to `expect` in a scripted run only, for what the script
 makes happen and a live model may rightly not (finishing before the deadline needs no window). Live it measures and never gates; `--scripted` swaps the model for a scripted
-policy that checks the harness and the loop's mechanics only.
+policy that checks the harness and the loop's mechanics only. A run whose model was away is a failed run, its metrics
+`unavailable` alone; the rest are still measured.
 
 `--clock age`, `--windows 0`, `--hold 6`, `--no-now` reproduce the behaviour before the bench-gap fixes where the
 fix is a setting. Logs `eval.bench_act` once per run of the eval: cases, runs, passes and duration_ms."""
@@ -99,7 +100,10 @@ async def run(runs: int, only: str | None, options: Options = Options()) -> list
 
 
 async def _graded(case: dict[str, Any], options: Options, live: Inference | None) -> Result:
-    metrics = await _one(case, options, live)
+    try:
+        metrics = await _one(case, options, live)
+    except InferenceUnavailable:
+        return Result(case["id"], False, {"unavailable": True})
     expect: dict[str, Any] = {**case["expect"], **(case.get("expect_scripted", {}) if options.scripted else {})}
     return Result(case["id"], passes(expect, metrics), metrics)
 
@@ -157,6 +161,8 @@ async def _play(case: dict[str, Any], options: Options, source: Recorded, clock:
             got = await tool_loop.resume(got, now.kind or kind, now.system, now.tools, now.limits or limits, 1, source, began,
                                          clock, steps, arrive)
     except InferenceUnavailable:
+        if "resume" not in case:
+            raise
         before = len(steps_taken.steps)
         now = arrival.current(catalogue.specs, system, kind, limits)
         got = await _resumed(case, options, source, clock, steps, now.kind or kind, now.system, now.tools,

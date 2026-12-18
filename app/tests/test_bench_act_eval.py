@@ -8,7 +8,7 @@ import pytest
 from ashley import services
 from ashley.evals import bench_act
 from ashley.evals.bench_act import Options
-from ashley.evals.bench_act_fakes import Clocked, Recorded
+from ashley.evals.bench_act_fakes import Clock, Clocked, Recorded
 from ashley.evals.bench_act_policy import Scripted
 from ashley.evals.house_guard import RecordingInference
 from ashley.inference.model import ToolCall
@@ -41,6 +41,12 @@ def test_every_case_passes_with_the_fixes_in_place() -> None:
 ])
 def test_a_case_fails_when_the_fix_it_measures_is_taken_away(case: str, options: Options) -> None:
     assert [r.passed for r in run(case, options)] == [False]
+
+
+def test_a_model_away_for_one_run_fails_that_run_and_the_rest_are_still_measured() -> None:
+    services.register(Inference, Clocked(Scripted("talker"), Clock(), 0, fail_at=1))
+    results = asyncio.run(bench_act.run(2, "E7", Options()))
+    assert [r.passed for r in results] == [False, True] and results[0].metrics == {"unavailable": True}
 
 
 def test_an_unknown_case_is_refused() -> None:
