@@ -222,6 +222,40 @@ breaking her.
   The measured bar kept Haiku first. The owner chose Sonnet instead (2026-11-30): it is as fast, the wittiest by a clear
   margin, and its cost (about 1.2 cents a turn) is small at a household's voice volume.
   - Rejected: gpt-6-luna first, for the wit; Haiku first, for the wit at a cost the household does not notice.
+- **Chat is gemini-4-hydrogen, then Sonnet, then gemini-3.8-flash; the brainstorm and bench-job fallback is
+  gemini-4-hydrogen; measured in December 2026 against the models released since.** Each candidate ran as a task's whole
+  route. Counts came from the reach eval (51 web asks x 2; seven more name things the household lacks) and bench-act (8
+  bench cases x 5). Fable 5.2, not a candidate, then read every run with the arms hidden, because a count can pass a turn
+  that did nothing: one argon run that only inspected the old part, and said it had built the new one, passed. Wit is
+  Opus 5.5's blind score per reply, with her told it is early evening.
+
+  | chat | reach | out of tool rounds | read as good / bad, of 116 | wit | $ per turn |
+  |---|---|---|---|---|---|
+  | gemini-4-hydrogen low | 100/102 | 6 of 164 | 103 / 0 | 3.40 | 0.023 |
+  | gemini-3.8-flash low, twice | 96, 95 | 20, 24 | 98 / 8 | 3.25, 2.98 | 0.014, 0.015 |
+  | gpt-6.2-sol low | 100 | 0 | 113 / 0 | 2.74 | 0.034 |
+  | gpt-6.1-terra low | 101 | 0 | 108 / 0 | 2.62 | 0.013 |
+  | Sonnet 5.5 low | 95 | 43 | 82 / 5 | 2.79 | 0.058 |
+  | Haiku 5.5 low | 67 | 1 | not read | not scored | 0.002 |
+
+  Hydrogen was also the reader's best company on chat. A turn out of tool rounds escalates to Opus. Flash stays last in
+  the list so a household can still choose it.
+
+  | brainstorm | read as done / not done, of 40 | $ per run | call p50 / p95 |
+  |---|---|---|---|
+  | Opus 5.5 medium | 39 / 0 | 0.062 | 4.6 / 24 s |
+  | gemini-4-neon | 37 / 0 | 0.070 | 14.2 / 46 s |
+  | gemini-4-hydrogen | 36 / 0 | 0.032 | 8.3 / 27 s |
+  | gpt-6.1-terra medium | 29 / 5 | 0.026 | 6.0 / 18 s |
+  | gemini-4-argon | 26 / 12 | 0.070 | 10.5 / 63 s |
+  | gemini-4-carbon | 25 / 10 | 0.076 | 11.9 / 43 s |
+  | gpt-6.2-sol medium | 21 / 0 | 0.140 | 3.1 / 14 s |
+
+  `bench_job` has no eval of its own; it takes the brainstorm pair. `command` keeps Sonnet, then gpt-6-luna: hydrogen was
+  wittier and as good at the work, but 6 of its 112 voice turns hit the 10 s timeout; terra did the work best and was
+  less witty (2.49 against 3.15).
+  - Rejected: judging wit on replies made at night. At 4 a.m. Sonnet joked about the hour in 41 of 48 voice replies,
+    which a judge of single replies scores as wit and a listener hears as one joke.
 - **Later, on the same data:** `opencode` as a provider, and routes that ask several models at once and compare them.
 - **Rejected:** a gateway such as LiteLLM, which adds a service to run on both sites for what two SDKs and a
   list already do; falling through to the next route on a refusal; and one prompt for every provider.
