@@ -48,6 +48,7 @@ class PostgresOutsideRecord(OutsideRecord):
     async def of_person(self, household_id: int, person_id: int, limit: int) -> tuple[Recorded, ...]:
         rows = await self._rows(
             "SELECT " + _KEPT + " FROM outside_actions WHERE household_id = %s AND person_id = %s "
+            "AND NOT EXISTS (SELECT FROM conversations c WHERE c.id = outside_actions.conversation_id AND c.eval) "
             "ORDER BY at DESC, id DESC LIMIT %s", (household_id, person_id, limit))
         return tuple(_recorded(r) for r in rows)
 

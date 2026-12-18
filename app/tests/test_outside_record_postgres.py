@@ -117,6 +117,23 @@ def test_a_person_reads_back_only_their_own_newest_first_up_to_the_limit(db_url:
     run(go())
 
 
+def test_an_eval_turn_acts_for_a_person_and_is_left_out_of_what_they_read_back(db_url: str) -> None:
+    home = household(db_url)
+    alana = person(db_url, home, "Alana")
+    for number, is_eval in ((40, False), (41, True)):
+        execute(db_url, "INSERT INTO conversations (id, household_id, kind, eval) OVERRIDING SYSTEM VALUE "
+                        "VALUES (%s, %s, 'chat', %s)", (number, home, is_eval))
+
+    async def go() -> None:
+        async with record(db_url) as kept:
+            await kept.done(action(home, alana, tool="real"))
+            await kept.done(replace(action(home, alana, tool="evaluated"), conversation_id=41))
+            assert [r.action.tool for r in await kept.of_person(home, alana, 10)] == ["real"]
+            assert [a.tool for a in await kept.of_turn(41, 1)] == ["evaluated"]
+
+    run(go())
+
+
 def test_a_cause_and_an_undo_read_back_by_turn_and_by_person_and_an_older_row_reads_with_neither(db_url: str) -> None:
     home, other = household(db_url), household(db_url)
     alana, sam, kim = person(db_url, home, "Alana"), person(db_url, home, "Sam"), person(db_url, other, "Kim")
