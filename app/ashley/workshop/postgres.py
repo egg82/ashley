@@ -3,16 +3,12 @@ A command locks its bench's row, so commands on one bench are decided one at a t
 
 import logging
 import time
-from collections.abc import Generator, Sequence
-from contextlib import contextmanager
+from collections.abc import Sequence
 from dataclasses import replace
 from typing import Literal, get_args
 
-import psycopg
-from psycopg import errors
-
 from .. import logs, services
-from ..db.database import Database, DatabaseUnavailable
+from ..db.database import Database
 from ..live.events import BenchChanged, BenchCued, Event, ScreenChanged, Shown
 from ..live.live import Live
 from ..text import has_nul
@@ -22,6 +18,8 @@ from . import postgres_links, postgres_saves
 from . import postgres_reactions as reactions
 from . import postgres_rows as rows
 from . import postgres_search as finding
+from .postgres_chat import PostgresChatBenches
+from .postgres_errors import translated
 from .commands import (Add, Added, Archived, Command, Cued, Edit, Install, Link, Propose, Reason, Removed, Rename, Restored, Run,
                        Unlink, ScreenCommand, piece_of, type_of)
 from .decide import Accepted, Decision
@@ -39,29 +37,10 @@ from .rules import Rules, load_screen
 from .reactions import Unseen
 from .undo_walk import next_undo
 from .workshop import (Applied, BenchClosed, BenchNotFound, BenchView, Logged, Placed, ScreenView, SiteFrame,
-                       TurnChanges, TurnUndone, UnknownOwner, Workshop, WorkshopUnavailable)
+                       TurnChanges, TurnUndone, Workshop)
 
 log = logging.getLogger("ashley.workshop")
-READ_ONLY_TRANSACTION = "25006"
 _SCREEN_COMMANDS: tuple[type, ...] = get_args(ScreenCommand)
-
-
-@contextmanager
-def _translated() -> Generator[None]:
-    try:
-        yield
-    except DatabaseUnavailable as e:
-        raise WorkshopUnavailable("no database connection") from e
-    except psycopg.OperationalError as e:
-        raise WorkshopUnavailable("database unreachable") from e
-    except errors.ForeignKeyViolation as e:
-        if e.diag.constraint_name == "benches_owner_id_household_id_fkey":
-            raise UnknownOwner("not a person of that household") from e
-        raise
-    except psycopg.Error as e:
-        if e.sqlstate == READ_ONLY_TRANSACTION:
-            raise WorkshopUnavailable("database is not writable") from e
-        raise
 
 
 def _text_of(command: Command) -> str:
@@ -104,7 +83,7 @@ def _announced(owner: Owner, bench_id: int, decision: Accepted, command: Command
     return BenchChanged(shown, bench_id, decision.seq, "her" if command.by.person_id is None else "person")
 
 
-class PostgresWorkshop(Workshop):
+class PostgresWorkshop(PostgresChatBenches, Workshop):
     def __init__(self, database: Database, rules: Rules, screen_rules: Rules | None = None) -> None:
         self._database = database
         self._rules = rules
@@ -114,24 +93,24 @@ class PostgresWorkshop(Workshop):
     async def open(self, owner: Owner, title: str, listed: bool = True) -> Bench:
         if not title.strip() or len(title) > self._rules.title_max_chars or has_nul(title):
             raise ValueError("a bench's title is 1 to title_max_chars characters, not only whitespace, with no NUL")
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 bench = await rows.insert_bench(conn, owner, title, listed)
         logs.info(log, "workshop.opened", bench=bench.id, person=owner.person_id)
         return bench
 
     async def of_kind(self, household_id: int, kind: str) -> tuple[Placed, ...]:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 return await rows.of_kind(conn, household_id, kind)
 
     async def open_benches(self, owner: Owner) -> list[Bench]:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 return await rows.open_benches(conn, owner)
 
     async def closed_benches(self, owner: Owner) -> list[Bench]:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 return await rows.closed_benches(conn, owner)
 
@@ -142,7 +121,7 @@ class PostgresWorkshop(Workshop):
         return await self._set_closed(owner, bench_id, False)
 
     async def _set_closed(self, owner: Owner, bench_id: int, closing: bool) -> Bench:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 found = await rows.bench(conn, owner, bench_id, lock=True)
                 if found is None:
@@ -157,7 +136,7 @@ class PostgresWorkshop(Workshop):
         if bench_id == into:
             raise ValueError("a bench is filed into another")
         try:
-            with _translated():
+            with translated():
                 async with self._database.connection() as conn:
                     found: dict[int, tuple[Bench, int]] = {}
                     for each in sorted((bench_id, into)):
@@ -184,22 +163,11 @@ class PostgresWorkshop(Workshop):
             services.get(Live).publish(BenchChanged(Shown(owner.household_id, owner.person_id), into, last - 1, "person"))
         return Filed("filed", pieces, chats)
 
-    async def list_bench(self, owner: Owner, bench_id: int, title: str) -> Bench:
-        if not title.strip() or len(title) > self._rules.title_max_chars or has_nul(title):
-            raise ValueError("a bench's title is 1 to title_max_chars characters, not only whitespace, with no NUL")
-        with _translated():
-            async with self._database.connection() as conn:
-                listed = await rows.list_bench(conn, owner, bench_id, title)
-        if listed is None:
-            raise BenchNotFound(str(bench_id))
-        logs.info(log, "workshop.listed", bench=bench_id)
-        return listed
-
     async def set_work(self, owner: Owner, bench_id: int, work: Sequence[str]) -> Bench:
         if any(not k.strip() or has_nul(k) for k in work):
             raise ValueError("a bench's kind of work is not blank")
         work = tuple(dict.fromkeys(work))
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 found = await rows.bench(conn, owner, bench_id, lock=True)
                 if found is None:
@@ -213,7 +181,7 @@ class PostgresWorkshop(Workshop):
         return replace(bench, work=work)
 
     async def read(self, owner: Owner, bench_id: int) -> BenchView:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 found = await rows.bench(conn, owner, bench_id)
                 if found is None:
@@ -234,19 +202,19 @@ class PostgresWorkshop(Workshop):
                          links, saved, versions(held, (p.id for p in (*pieces, *shelf))))
 
     async def saved(self, owner: Owner, bench_id: int | None, before: int | None, limit: int) -> tuple[SavedPiece, ...]:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 return await postgres_saves.of_owner(conn, owner, bench_id, before, limit)
 
     async def record_site_frame(self, household_id: int, bench_id: int, url: str, frame: SiteFrame) -> None:
         if has_nul(url) or has_nul(frame.title):
             raise ValueError("a site's address and title hold no NUL")
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 await frames.record(conn, household_id, bench_id, url, frame)
 
     async def log(self, owner: Owner, bench_id: int) -> list[Logged]:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 if await rows.bench(conn, owner, bench_id) is None:
                     raise BenchNotFound(str(bench_id))
@@ -254,7 +222,7 @@ class PostgresWorkshop(Workshop):
 
     async def piece_turns(self, owner: Owner, pieces: frozenset[tuple[int, int]]
                           ) -> dict[tuple[int, int], tuple[tuple[int, bool], ...]]:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 return await turns_of_pieces(conn, owner, pieces)
 
@@ -265,21 +233,21 @@ class PostgresWorkshop(Workshop):
                 return await pieces_of_turns(conn, owner, turns)
 
     async def turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 if await rows.bench(conn, owner, bench_id) is None:
                     raise BenchNotFound(str(bench_id))
                 return await pieces_by_turn(conn, bench_id, turns)
 
     async def own_turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 if await rows.bench(conn, owner, bench_id) is None:
                     raise BenchNotFound(str(bench_id))
                 return await pieces_by_turn(conn, bench_id, turns, "person")
 
     async def turn_changes(self, owner: Owner, bench_id: int, turn: int) -> TurnChanges:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 bench = await rows.bench(conn, owner, bench_id)
                 if bench is None:
@@ -287,7 +255,7 @@ class PostgresWorkshop(Workshop):
                 return TurnChanges(bench[0].title, await changes_of_turn(conn, bench_id, turn))
 
     async def unseen(self, pause_s: float, limit: int, listed: int) -> tuple[Unseen, ...]:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 return await reactions.unseen(conn, pause_s, limit, listed)
 
@@ -295,19 +263,19 @@ class PostgresWorkshop(Workshop):
         if limit < 1:
             raise ValueError("a search returns at least one match")
         kinds = [name for name, kind in self._rules.kinds.items() if kind.family == "stored"]
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 matches = await finding.found(conn, owner, query, kinds, limit)
         logs.info(log, "workshop.searched", person=owner.person_id, count=len(matches))
         return matches
 
     async def reaction_ages(self, bench_id: int, window_s: float) -> tuple[float, ...]:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 return await reactions.reaction_ages(conn, bench_id, window_s)
 
     async def reacted(self, household_id: int, bench_id: int, to_seq: int, keep_s: float) -> None:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 await reactions.record(conn, household_id, bench_id, to_seq, keep_s)
 
@@ -317,7 +285,7 @@ class PostgresWorkshop(Workshop):
         if has_nul(_text_of(command)):
             raise ValueError("a command's text holds no NUL")
         started = time.monotonic()
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 found = await rows.bench(conn, owner, bench_id, lock=True)
                 if found is None:
@@ -336,7 +304,7 @@ class PostgresWorkshop(Workshop):
         if by.person_id not in (None, owner.person_id):
             raise ValueError("a person's command is made on their own bench")
         try:
-            with _translated():
+            with translated():
                 async with self._database.connection() as conn:
                     found = await rows.bench(conn, owner, bench_id, lock=True)
                     if found is None:
@@ -358,7 +326,7 @@ class PostgresWorkshop(Workshop):
         return done
 
     async def screen(self, household_id: int, device_id: int) -> ScreenView:
-        with _translated():
+        with translated():
             return await self._screens.view(household_id, device_id)
 
     async def apply_screen(self, household_id: int, device_id: int, command: ScreenCommand) -> Applied:
@@ -367,7 +335,7 @@ class PostgresWorkshop(Workshop):
         if has_nul(_text_of(command)):
             raise ValueError("a command's text holds no NUL")
         started = time.monotonic()
-        with _translated():
+        with translated():
             done = await self._screens.apply(household_id, device_id, command)
         applied = self._applied(done.decision)
         if done.seeded:
