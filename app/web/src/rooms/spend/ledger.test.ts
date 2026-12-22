@@ -36,6 +36,13 @@ test('a quiet provider gets a section only when it says what is left', () => {
   assert.deepEqual(quietOf(response([quiet, reads, busy]), 'month'), ['Quiet']);
 });
 
+test('a paid provider a call can reach has a section before its first call, so a budget can be set', () => {
+  const reachable = provider('p', 'Paid', {}, { usable: true });
+  const unkeyed = provider('n', 'No key', {});
+  const local = provider('l', 'Local', {}, { kind: 'local', usable: true });
+  assert.deepEqual([reachable, unkeyed, local].map((p) => shown(p, 'month')), [true, false, false]);
+});
+
 test('the room is unused only when no provider has had a call this month', () => {
   assert.equal(unused(response([provider('q', 'Quiet', { chat: { month: NONE } })])), true);
   assert.equal(unused(response([])), true);
