@@ -122,10 +122,13 @@ class Chats(Service):
         holding a NUL; UnknownOwner; UnknownBench. Logs `chat.created` with its id, the owner and the bench."""
 
     @abstractmethod
-    async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str) -> Chat:
+    async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str,
+                   let_go: bool = False) -> Chat:
         """The chat `conversation_id`, which the owner took part in, is in; when it is in none, a new loose chat titled
         `title` it is made one of, in one transaction, so two callers at once make one chat and never leave an empty
-        one. A chat it is already in is returned as it stands, deleted or not. Raises ValueError (before touching the
+        one. A chat it is already in is returned as it stands, deleted or not. With `let_go`, in the same transaction and
+        unless that chat is deleted, no thread but a chat's own (`chat:<id>`) carries the conversation any more, so the
+        next turn on each starts another (`Conversations.for_thread`). Raises ValueError (before touching the
         database) as `create` does; UnknownConversation; ChatNotFound when the conversation's chat is another person's.
         Logs `chat.formed` with the chat, the conversation and whether the chat was made now."""
 
@@ -205,7 +208,8 @@ class NullChats(Chats):
     async def create(self, household_id: int, owner_id: int, title: str, bench_id: int | None = None) -> Chat:
         raise ChatsUnavailable("no chats are wired")
 
-    async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str) -> Chat:
+    async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str,
+                   let_go: bool = False) -> Chat:
         raise ChatsUnavailable("no chats are wired")
 
     async def conversations(self, household_id: int, owner_id: int, chat_id: int, limit: int,

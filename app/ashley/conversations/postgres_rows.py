@@ -28,10 +28,12 @@ def turn_from(row: tuple[Any, ...]) -> Turn:
 
 
 def conversation_from(row: tuple[Any, ...], participants: frozenset[int], turns: tuple[Turn, ...],
-                      state: State, channel: str | None, place: str | None) -> Conversation:
+                      state: State, channel: str | None, place: str | None, eval: bool,
+                      chat_id: int | None = None) -> Conversation:
     """`row` is id, household_id, kind, started_at, last_activity_at."""
     return Conversation(row[0], row[1], KINDS[row[2]], participants, utc(row[3]), utc(row[4]), state, turns,
-                        None if channel is None else CHANNELS[channel], place)
+                        None if channel is None else CHANNELS[channel], place,
+                        eval, chat_id)
 
 
 def summary_from(row: tuple[Any, ...], state: State) -> Summary:

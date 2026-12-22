@@ -59,6 +59,9 @@ class PastTurn(ChatTurn):
 
 
 class PastConversation(PastSummary):
-    """An earlier conversation with its turns, oldest first."""
+    """An earlier conversation with its turns, oldest first. `chat_id` is the person's chat it is in, and `continuable`
+    whether it can be continued as one (`POST /api/chat/conversations/{id}/chat`)."""
 
     lines: list[PastTurn]
+    chat_id: int | None
+    continuable: bool
