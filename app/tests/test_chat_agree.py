@@ -192,8 +192,9 @@ def test_a_tap_after_the_chats_conversation_closed_is_a_new_conversation_of_the_
 def test_the_tap_works_the_chats_bench(rig: Rig) -> None:
     chat = rig.chat()
     rig.held(f"/api/chats/{chat}/messages")
-    scalar(rig.url, """UPDATE proposals SET payload = jsonb_set(payload, '{calls}', '[{"tool": "bench_add", "summary": "Add",
-        "arguments": {"kind": "note", "title": "Parts", "body": "M3 screws"}}]') RETURNING id""")
+    scalar(rig.url, """UPDATE proposals SET payload = jsonb_set(payload, '{calls}', jsonb_build_array(jsonb_build_object(
+        'tool', 'bench_add', 'summary', 'Add', 'bench', jsonb_build_object('id', NULL, 'chat', %s::bigint),
+        'arguments', '{"kind": "note", "title": "Parts", "body": "M3 screws"}'::jsonb))) RETURNING id""", (chat,))
     got = rig.tap(rig.proposal)
     assert [c["status"] for c in got.json()["agreed"]["carried"]] == ["ran"]
     assert scalar(rig.url, "SELECT count(*) FROM bench_pieces p JOIN chats c ON c.bench_id = p.bench_id "

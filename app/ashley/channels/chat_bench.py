@@ -12,6 +12,7 @@ from collections.abc import Callable, Mapping, Sequence
 from .. import services
 from ..chats.chats import ChatError, Chats
 from ..inference.model import Tier, ToolCall, ToolResult
+from ..senses.held_bench import UNKNOWN, OnBench
 from ..tools import bench_results
 from ..tools.action_judge import Vetting
 from ..tools.bench_specs import INSTRUCTIONS, specs
@@ -124,6 +125,13 @@ class ChatBenchTools(Tools):
 
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         return None if self._inner is None else await self._inner.vetted(call, words)
+
+    async def bench(self, call: ToolCall) -> OnBench | None:
+        """Before the chat has a bench, the chat's for an add that links to no piece; any other names a piece of a bench
+        there is not, so its bench is unknown."""
+        if self._inner is not None:
+            return await self._inner.bench(call)
+        return OnBench(chat=self._chat) if call.name == ADDS and not call.arguments.get("links") else UNKNOWN
 
     async def shown(self, call: ToolCall) -> str | None:
         return None if self._inner is None else await self._inner.shown(call)

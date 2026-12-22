@@ -9,6 +9,7 @@ from collections.abc import Mapping, Sequence
 
 from .. import logs
 from ..inference.model import Tier, ToolCall, ToolResult, ToolSpec
+from ..senses.held_bench import OnBench
 from .action_judge import Vetting
 from .tools import Catalogue, Tools, ToolsUnavailable
 
@@ -93,6 +94,11 @@ class CompositeTools(Tools):
         """The connection the source that offered the tool names for the call; None for a name no source offers."""
         source = self._routes.get(call.name)
         return None if source is None else await source.connection(call)
+
+    async def bench(self, call: ToolCall) -> OnBench | None:
+        """The bench the source that offered the tool names for the call; None for a name no source offers."""
+        source = self._routes.get(call.name)
+        return None if source is None else await source.bench(call)
 
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         """What the source that offered the tool makes of the call; None for a name no source offers."""

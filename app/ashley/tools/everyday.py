@@ -11,6 +11,7 @@ from .. import services
 from ..home_assistant.homes import Home, Homes, HomesUnavailable
 from ..inference.model import Tier, ToolCall, ToolResult
 from ..services import Service
+from ..senses.held_bench import OnBench
 from .action_judge import Vetting
 from .tools import Catalogue, Tools, ToolsUnavailable
 
@@ -91,6 +92,12 @@ class HouseholdTools(Tools):
     async def connection(self, call: ToolCall) -> int | None:
         try:
             return await (await self._resolved()).connection(call)
+        except ToolsUnavailable:
+            return None
+
+    async def bench(self, call: ToolCall) -> OnBench | None:
+        try:
+            return await (await self._resolved()).bench(call)
         except ToolsUnavailable:
             return None
 

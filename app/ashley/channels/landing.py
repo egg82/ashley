@@ -20,6 +20,7 @@ from .. import logs
 from ..conversations.model import AgreedCall, Fact, Kind, Receipt, Receipts, Shown
 from ..inference.model import Entry, SystemPrompt, Tier, ToolCall, ToolResult, ToolResults, ToolSpec
 from ..inference.reply import Reply
+from ..senses.held_bench import OnBench
 from ..tools.action_judge import Vetting
 from ..tools.arrival import Arrival
 from ..tools import outside_config
@@ -53,6 +54,9 @@ class _Current(Tools):
 
     async def connection(self, call: ToolCall) -> int | None:
         return await self._landing.inner.connection(call)
+
+    async def bench(self, call: ToolCall) -> OnBench | None:
+        return await self._landing.inner.bench(call)
 
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         return await self._landing.inner.vetted(call, words)

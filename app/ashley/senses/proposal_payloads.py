@@ -13,9 +13,10 @@ from typing import Any, Literal
 from ..criteria import condition
 from ..criteria.condition import Condition
 from ..home_assistant.change import Change
-from . import assumed, deposit_rule
+from . import assumed, deposit_rule, held_bench
 from . import repeat as repeats
 from .deposit_rule import DepositRule
+from .held_bench import UNKNOWN, OnBench
 from .wakes import MAX_BRIEF, MAX_TOOLS, Reminder, stored_route
 
 
@@ -76,13 +77,15 @@ class HeldCall:
     """A change a tainted turn would have made: the tool's `tool` name, its `arguments` as stored JSON, and the `summary`
     code wrote from the two, which is what the person is shown (`ashley.tools.outside_summary`). `explanation` is the
     action judge's one sentence on why it was held, empty when no judge was asked. `label` is the plain phrase the tool's
-    spec gave it when it was held, empty when it had none; kept because a page move can stop the tool being offered."""
+    spec gave it when it was held, empty when it had none; kept because a page move can stop the tool being offered.
+    `bench` is the bench the call works, the only one it is run on (`held_bench.same`); None for a call that works none."""
 
     tool: str
     arguments: Mapping[str, Any]
     summary: str
     explanation: str = ""
     label: str = ""
+    bench: OnBench | None = UNKNOWN
 
 
 @dataclass(frozen=True)
@@ -154,7 +157,7 @@ def encode(payload: Payload) -> tuple[str, dict[str, Any]]:
         case HeldCalls(calls):
             return OUTSIDE.name, {"kind": "held_calls", "calls": [
                 {"tool": c.tool, "arguments": dict(c.arguments), "summary": c.summary, "explanation": c.explanation,
-                 "label": c.label}
+                 "label": c.label, "bench": held_bench.to_json(c.bench)}
                 for c in calls]}
 
 
@@ -189,7 +192,7 @@ def _decode_outside(raw: Mapping[str, Any]) -> HeldCalls:
     if raw["kind"] != "held_calls":
         raise ValueError(f"no outside proposal of kind {raw['kind']}")
     return HeldCalls(tuple(HeldCall(str(c["tool"]), dict(c["arguments"]), str(c["summary"]), str(c.get("explanation", "")),
-                                      str(c.get("label", ""))) for c in raw["calls"]))
+                                      str(c.get("label", "")), held_bench.from_json(c["bench"]) if "bench" in c else UNKNOWN) for c in raw["calls"]))
 
 
 def _reminder_to_json(r: Reminder) -> dict[str, Any]:

@@ -10,7 +10,9 @@ from ..connections.connections import Connections
 from ..conversations.model import Hearer
 from ..runs.sandbox import Sandbox
 from ..codehost import config as codehost_config
+from ..senses.held_bench import OnBench
 from ..tools.arrival import Arrival
+from ..tools.at_bench import AtBench
 from ..tools.bench_automations import BenchAutomationTools
 from ..tools.bench_files import BenchFileTools
 from ..tools.bench_focus import BenchFocusTools
@@ -167,7 +169,8 @@ def _code(inbound: Inbound, said: tuple[int, int] | None) -> Mapping[str, Tools]
         return {}
     bench, person = _bench_of(inbound), _worker(inbound)
     if bench is not None and person is not None:
-        return {"bench_run": BenchRunTools(inbound.household_id, person, bench, *said, hand_off=hands_off(inbound))}
+        return {"bench_run": _at(inbound, bench, BenchRunTools(inbound.household_id, person, bench, *said,
+                                                               hand_off=hands_off(inbound)))}
     return {"code": RunCodeTools(inbound.household_id, *said)}
 
 
@@ -223,7 +226,12 @@ def _bench(inbound: Inbound, person: int, bench: int, arrival: Arrival | None, c
         found["media"] = BenchMediaTools(household, person, bench, *turn)
         if hands_off(inbound):
             found["jobs"] = BenchJobTools(household, person, bench, turn, services.get(Connections).can_open())
-    return found
+    return {key: _at(inbound, bench, tools) for key, tools in found.items()}
+
+
+def _at(inbound: Inbound, bench: int, tools: Tools) -> Tools:
+    """`tools` as `bench`'s, which is the turn's chat's unless the page moved to it."""
+    return AtBench(tools, OnBench(bench, inbound.chat_id if inbound.moved_to is None else None))
 
 
 def _by_voice(inbound: Inbound, arrival: Arrival | None, conversation_id: int | None, results: Results | None,
@@ -271,7 +279,7 @@ def sources(inbound: Inbound, arrival: Arrival | None = None, conversation_id: i
         found["money"] = MoneyTools(household, _MONEY)
         found["print_queue"] = PrintQueueTools(household, _PRINTING)
         if bench is not None:
-            found["print_upload"] = PrintUploadTools(household, person, bench)
+            found["print_upload"] = _at(inbound, bench, PrintUploadTools(household, person, bench))
     if owner_alone(inbound) and services.get(Connections).can_open():
         found["code_host"] = CodeHostTools(household, person, bench, _CODE_HOST, READABLE_CHARS)
         found["claude_code"] = ClaudeCodeTools(household, person, _CLAUDE_CODE, READABLE_CHARS, bench)
