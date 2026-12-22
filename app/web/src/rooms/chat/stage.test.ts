@@ -24,8 +24,8 @@ test('a result the bench no longer holds is left out', () => {
 });
 
 test("her last line is captioned, never the person's", () => {
-  assert.equal(captionOf(talks)?.text, 'newest answer');
-  assert.equal(captionOf([talk([line('x', 'person', 'hello')], [])]), null);
+  assert.equal(captionOf(talks, false).hers?.text, 'newest answer');
+  assert.equal(captionOf([talk([line('x', 'person', 'hello')], [])], false).hers, null);
 });
 
 test("the newest turn's model takes the stage over a later piece of the same turn", () => {
@@ -37,9 +37,30 @@ test("the newest turn's model takes the stage over a later piece of the same tur
 
 test('the newest is staged unless one is picked that is still there', () => {
   const all = [41, 42, 43].map(piece);
-  assert.equal(staged(all, null, null)?.id, 43);
-  assert.equal(staged(all, null, all[1]!)?.id, 42);
-  assert.equal(staged(all, 41, all[1]!)?.id, 41);
-  assert.equal(staged(all, 99, null)?.id, 43);
-  assert.equal(staged([], null, null), null);
+  const held = new Map([...all, piece(50)].map((p) => [p.id, p]));
+  assert.equal(staged(held, all, null, null)?.id, 43);
+  assert.equal(staged(held, all, null, all[1]!)?.id, 42);
+  assert.equal(staged(held, all, 41, all[1]!)?.id, 41);
+  assert.equal(staged(held, all, 50, all[1]!)?.id, 50);
+  assert.equal(staged(held, all, 99, null)?.id, 43);
+  assert.equal(staged(held, [], null, null), null);
+});
+
+test("yours is the person's last line, on its way or left without a reply too", () => {
+  const sent = { ...line('e', 'person', 'on its way') };
+  assert.equal(captionOf(talks, false).yours?.text, 'thanks');
+  assert.equal(captionOf([...talks, talk([sent], [])], false).yours, sent);
+  assert.equal(captionOf([talk([{ ...sent, missed: 'failed' }], [])], false).yours?.missed, 'failed');
+  assert.equal(captionOf([...talks, talk([line('f', 'household', 'Kit is home')], [])], false).yours?.text, 'thanks');
+  assert.equal(captionOf([], false).yours, null);
+});
+
+test('answers are offered only while her line is the newest and she is not thinking', () => {
+  const asks: Line = { ...line('q', 'ashley', 'Thicker?'), choices: ['Yes', 'No'] };
+  const offered = (lines: Line[][], thinking = false) => captionOf(lines.map((l) => talk(l, [])), thinking).choices;
+  assert.deepEqual(offered([[asks]]), ['Yes', 'No']);
+  assert.deepEqual(offered([[asks]], true), []);
+  assert.deepEqual(offered([[asks, line('r', 'person', 'Yes')]]), []);
+  assert.deepEqual(offered([[asks], [line('r', 'person', 'later')]]), []);
+  assert.deepEqual(offered([[asks, line('s', 'ashley', 'Done.')]]), []);
 });
