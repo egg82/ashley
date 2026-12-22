@@ -12,7 +12,7 @@ import { chatsVoiceUrl, transcribeChat } from '../../api/speech';
 import type { BenchDetail, ChatAttachment, ChatPast, ChatSummary } from '../../api/types';
 import { liveUp, onBenchChanged, onResync, onThreadTurn, onTurnFailed } from '../../session/live';
 import { load as reloadSession } from '../../session/session';
-import { herAsked, herHears, herNoReply, herReplied, herRoomLeft, herState, herVoicePlaying, herWorking, roomReached } from '../../shell/her/state';
+import { herAsked, herHears, herNoReply, herReplied, herRoomLeft, herSaidLater, herState, herVoicePlaying, herWorking, roomReached } from '../../shell/her/state';
 import { talk } from '../../speech/talk';
 import { awaitVoice, offer, owns, sounding, stopVoice, voiceRoute } from '../../speech/voice';
 import { missedOf } from '../her/chat';
@@ -97,6 +97,9 @@ async function readBack(): Promise<void> {
   const [got, page] = await Promise.all([getChatSummary(id), getChatConversations(id, PAGE, null)]);
   if (mine !== reads) return;
   summary.value = got;
+  // The newest of hers by id: the page is a window on the newest conversations, so a count of them can fall as one opens.
+  const hers = (all: readonly ChatPast[]) => Math.max(0, ...all.flatMap((c) => c.turns).filter((t) => t.author === 'ashley').map((t) => t.id));
+  const more = hers(page.talks) > hers(newest.value);
   newest.value = page.talks;
   offer([...page.talks].reverse().flatMap((c) => c.turns));
   if (older.value.length === 0) {
@@ -106,6 +109,7 @@ async function readBack(): Promise<void> {
   herWorking(stillOn(talks.value.at(-1)?.lines ?? []));
   if (!sending.value) outgoing.value = null;
   if (reply.value && (!reply.value.held || talks.value.at(-1)?.lines.at(-1)?.author === 'ashley')) reply.value = null;
+  if (more && loadState.value === 'ready' && !sending.value) herSaidLater(owns());
   await readBench();
 }
 
