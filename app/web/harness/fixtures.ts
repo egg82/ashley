@@ -113,7 +113,7 @@ export function benchOf(n: number): BenchDetail {
   if (n >= 10) pieces[9]!.placement = { ...pieces[9]!.placement, pin: { x: 700, y: -520 }, box: { w: 260, h: 150 } };
   return {
     bench: { id: 1, title: 'Balcony watering', opened_at: new Date(Date.now() - 86_400_000).toISOString(), closed_at: null, work: [],
-      piece_count: pieces.length, last_changed_at: new Date().toISOString(), thread: 'bench-1' },
+      piece_count: pieces.length, last_changed_at: new Date().toISOString(), thread: 'bench-1', chat_count: 0 },
     pieces, recent: recentOf(Math.min(n, 5)), undo_next: n >= 3 ? 7 : null, shelf: [], links: linksFor(n), saved: [],
     asks: [
       { turn_id: 41, by: 'person', speaker: 'Alana', excerpt: 'put the overflow tray on the list and move the sensor next to it, then check what the soil probe needs', cause: null },

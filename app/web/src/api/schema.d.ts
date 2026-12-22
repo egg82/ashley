@@ -1645,8 +1645,8 @@ export interface paths {
         put?: never;
         /**
          * Create Chat
-         * @description 201 `ChatSummary`, a new loose chat with no conversation yet, titled `title` or "New chat"; 401 `unauthorized`;
-         *     403 `forbidden`; 503 `unavailable`.
+         * @description 201 `ChatSummary`, a new chat with no conversation yet, titled `title` or "New chat", on `project` when it is set
+         *     and loose otherwise; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 503 `unavailable`.
          */
         post: operations["create_chat"];
         delete?: never;
@@ -1724,6 +1724,52 @@ export interface paths {
          *     `ChatReply`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 422 `refused`; 503 `unavailable`.
          */
         post: operations["send_in_chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{chat_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * File Chat
+         * @description File a loose chat into open project `project`, all or nothing: the pieces on its own bench are added to the
+         *     project's, each under the message that made it, with their links and saves, and its own bench is closed as it is;
+         *     from then on the chat works on the project's bench. 200 `ChatSummary`; 401 `unauthorized`; 403 `forbidden`; 404
+         *     `not_found` for the chat or the project; 409 `ChatFileRefused`; 503 `unavailable`.
+         */
+        post: operations["file_chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{chat_id}/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Project
+         * @description Make a loose chat a project titled `title` (trimmed and cut to the workshop's title length): its own bench, with
+         *     nothing copied, or a new one when it has none, is listed among the person's benches. 200 `ChatSummary`; 401
+         *     `unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `ChatFileRefused` `in_project`; 422 `refused` for a title of
+         *     only whitespace; 503 `unavailable`.
+         */
+        post: operations["make_project"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3651,7 +3697,8 @@ export interface components {
          * @description One of the signed-in person's benches. `closed_at` is null while it is open. `piece_count` is the pieces on its
          *     layout now, its shelf not counted; `last_changed_at` is when its last accepted command was decided (a cue of a video's player or a highlight is not one),
          *     null for a bench nothing was done on.
-         *     `thread` is the thread its talk is carried on, which a `LiveTurn` names when the talk got a turn.
+         *     `thread` is the thread its talk is carried on, which a `LiveTurn` names when the talk got a turn. `chat_count` is how
+         *     many of the person's chats work on it now.
          */
         BenchSummary: {
             /** Id */
@@ -3673,6 +3720,8 @@ export interface components {
             last_changed_at: string | null;
             /** Thread */
             thread: string;
+            /** Chat Count */
+            chat_count: number;
         };
         /**
          * BroughtUp
@@ -3825,6 +3874,31 @@ export interface components {
             next: string | null;
         };
         /**
+         * ChatFile
+         * @description The open project (a bench listed by `GET /api/benches`) to file a loose chat into.
+         */
+        ChatFile: {
+            /** Project */
+            project: number;
+        };
+        /**
+         * ChatFileRefused
+         * @description Nothing changed on the chat or either bench. `code` is `in_project` for a chat already in a project, with no
+         *     `reason`; or `refused` when the project refused a command the filing replays onto it, `reason` saying why (`full`:
+         *     it has no room for the chat's pieces).
+         */
+        ChatFileRefused: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "refused" | "in_project";
+            /** Reason */
+            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved") | null;
+            /** Detail */
+            detail: string;
+        };
+        /**
          * ChatList
          * @description A page of `ChatSummary`, newest activity first. `next` is the `before` that reads the following page, null on the
          *     last.
@@ -3875,11 +3949,14 @@ export interface components {
         /**
          * ChatNew
          * @description A chat to start. A `title` that is absent or only whitespace becomes "New chat"; one over the workshop's title
-         *     length is cut to it.
+         *     length is cut to it. `project`, one of the person's open projects (a bench listed by `GET /api/benches`), is the
+         *     bench the chat works on from the start; absent, the chat is loose.
          */
         ChatNew: {
             /** Title */
             title?: string | null;
+            /** Project */
+            project?: number | null;
         };
         /**
          * ChatPast
@@ -3906,6 +3983,14 @@ export interface components {
             last_activity_at: string;
             /** Turns */
             turns: components["schemas"]["ChatConversationTurn"][];
+        };
+        /**
+         * ChatProject
+         * @description The title of the project a loose chat becomes: not only whitespace, and cut to the workshop's title length.
+         */
+        ChatProject: {
+            /** Title */
+            title: string;
         };
         /**
          * ChatRename
@@ -14270,6 +14355,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description `not_found`: no open project of yours has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
             422: {
                 headers: {
@@ -14597,6 +14691,166 @@ export interface operations {
                 };
             };
             /** @description `refused` when she declined; a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    file_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatFile"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSummary"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no chat of yours has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `in_project` or `refused`: nothing changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatFileRefused"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    make_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatProject"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSummary"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no chat of yours has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `in_project` or `refused`: nothing changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatFileRefused"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
             422: {
                 headers: {
                     [name: string]: unknown;

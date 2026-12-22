@@ -93,7 +93,8 @@ class BenchSummary(BaseModel):
     """One of the signed-in person's benches. `closed_at` is null while it is open. `piece_count` is the pieces on its
     layout now, its shelf not counted; `last_changed_at` is when its last accepted command was decided (a cue of a video's player or a highlight is not one),
     null for a bench nothing was done on.
-    `thread` is the thread its talk is carried on, which a `LiveTurn` names when the talk got a turn."""
+    `thread` is the thread its talk is carried on, which a `LiveTurn` names when the talk got a turn. `chat_count` is how
+    many of the person's chats work on it now."""
 
     id: int
     title: str
@@ -103,6 +104,7 @@ class BenchSummary(BaseModel):
     piece_count: int
     last_changed_at: datetime | None
     thread: str
+    chat_count: int
 
 
 class BenchList(BaseModel):

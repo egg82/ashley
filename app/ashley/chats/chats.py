@@ -87,10 +87,10 @@ class Chats(Service):
         return NullChats()
 
     @abstractmethod
-    async def create(self, household_id: int, owner_id: int, title: str) -> Chat:
-        """A new loose chat of `owner_id`, titled `title`, with no conversation yet, now. Raises ValueError (before
-        touching the database) for a blank title or one holding a NUL; UnknownOwner. Logs `chat.created` with its id and
-        the owner."""
+    async def create(self, household_id: int, owner_id: int, title: str, bench_id: int | None = None) -> Chat:
+        """A new chat of `owner_id`, titled `title`, with no conversation yet, now: loose, or on `bench_id`, one of the
+        owner's benches, when it is set. Raises ValueError (before touching the database) for a blank title or one
+        holding a NUL; UnknownOwner; UnknownBench. Logs `chat.created` with its id, the owner and the bench."""
 
     @abstractmethod
     async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str) -> Chat:
@@ -148,7 +148,7 @@ class Chats(Service):
 class NullChats(Chats):
     """What a process without a database sees: every call raises ChatsUnavailable."""
 
-    async def create(self, household_id: int, owner_id: int, title: str) -> Chat:
+    async def create(self, household_id: int, owner_id: int, title: str, bench_id: int | None = None) -> Chat:
         raise ChatsUnavailable("no chats are wired")
 
     async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str) -> Chat:

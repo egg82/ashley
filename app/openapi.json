@@ -6497,7 +6497,7 @@
       },
       "post": {
         "summary": "Create Chat",
-        "description": "201 `ChatSummary`, a new loose chat with no conversation yet, titled `title` or \"New chat\"; 401 `unauthorized`;\n403 `forbidden`; 503 `unavailable`.",
+        "description": "201 `ChatSummary`, a new chat with no conversation yet, titled `title` or \"New chat\", on `project` when it is set\nand loose otherwise; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 503 `unavailable`.",
         "operationId": "create_chat",
         "requestBody": {
           "required": true,
@@ -6542,6 +6542,16 @@
           },
           "403": {
             "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no open project of yours has that id",
             "content": {
               "application/json": {
                 "schema": {
@@ -6979,6 +6989,208 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chats/{chat_id}/file": {
+      "post": {
+        "summary": "File Chat",
+        "description": "File a loose chat into open project `project`, all or nothing: the pieces on its own bench are added to the\nproject's, each under the message that made it, with their links and saves, and its own bench is closed as it is;\nfrom then on the chat works on the project's bench. 200 `ChatSummary`; 401 `unauthorized`; 403 `forbidden`; 404\n`not_found` for the chat or the project; 409 `ChatFileRefused`; 503 `unavailable`.",
+        "operationId": "file_chat",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatFile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no chat of yours has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`in_project` or `refused`: nothing changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatFileRefused"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chats/{chat_id}/project": {
+      "post": {
+        "summary": "Make Project",
+        "description": "Make a loose chat a project titled `title` (trimmed and cut to the workshop's title length): its own bench, with\nnothing copied, or a new one when it has none, is listed among the person's benches. 200 `ChatSummary`; 401\n`unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `ChatFileRefused` `in_project`; 422 `refused` for a title of\nonly whitespace; 503 `unavailable`.",
+        "operationId": "make_project",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no chat of yours has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`in_project` or `refused`: nothing changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatFileRefused"
                 }
               }
             }
@@ -13222,6 +13434,10 @@
           "thread": {
             "type": "string",
             "title": "Thread"
+          },
+          "chat_count": {
+            "type": "integer",
+            "title": "Chat Count"
           }
         },
         "type": "object",
@@ -13233,10 +13449,11 @@
           "work",
           "piece_count",
           "last_changed_at",
-          "thread"
+          "thread",
+          "chat_count"
         ],
         "title": "BenchSummary",
-        "description": "One of the signed-in person's benches. `closed_at` is null while it is open. `piece_count` is the pieces on its\nlayout now, its shelf not counted; `last_changed_at` is when its last accepted command was decided (a cue of a video's player or a highlight is not one),\nnull for a bench nothing was done on.\n`thread` is the thread its talk is carried on, which a `LiveTurn` names when the talk got a turn."
+        "description": "One of the signed-in person's benches. `closed_at` is null while it is open. `piece_count` is the pieces on its\nlayout now, its shelf not counted; `last_changed_at` is when its last accepted command was decided (a cue of a video's player or a highlight is not one),\nnull for a bench nothing was done on.\n`thread` is the thread its talk is carried on, which a `LiveTurn` names when the talk got a turn. `chat_count` is how\nmany of the person's chats work on it now."
       },
       "BroughtUp": {
         "properties": {
@@ -13576,6 +13793,98 @@
         "title": "ChatConversations",
         "description": "A page of a chat's conversations, newest activity first. `next` is the `before` that reads the following page,\nnull on the last."
       },
+      "ChatFile": {
+        "properties": {
+          "project": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Project"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project"
+        ],
+        "title": "ChatFile",
+        "description": "The open project (a bench listed by `GET /api/benches`) to file a loose chat into."
+      },
+      "ChatFileRefused": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "refused",
+              "in_project"
+            ],
+            "title": "Code"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "unknown_kind",
+                  "bad_title",
+                  "too_long",
+                  "full",
+                  "no_such_piece",
+                  "bad_place",
+                  "stale_base",
+                  "nothing_to_undo",
+                  "changed_since",
+                  "not_runnable",
+                  "bad_automation",
+                  "bad_site",
+                  "bad_video",
+                  "not_installable",
+                  "incomplete",
+                  "no_proposal",
+                  "needs_person",
+                  "bad_wake",
+                  "not_video",
+                  "bad_cue",
+                  "bad_reader",
+                  "not_reader",
+                  "bad_passage",
+                  "bad_file",
+                  "bad_facts",
+                  "bad_controls",
+                  "bad_recipe",
+                  "already_shown",
+                  "required",
+                  "confirmed_measurement",
+                  "bad_body",
+                  "bad_citation",
+                  "bad_rows",
+                  "bad_session",
+                  "bad_link",
+                  "already_linked",
+                  "not_linked",
+                  "held",
+                  "already_saved",
+                  "not_saved"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "reason",
+          "detail"
+        ],
+        "title": "ChatFileRefused",
+        "description": "Nothing changed on the chat or either bench. `code` is `in_project` for a chat already in a project, with no\n`reason`; or `refused` when the project refused a command the filing replays onto it, `reason` saying why (`full`:\nit has no room for the chat's pieces)."
+      },
       "ChatList": {
         "properties": {
           "chats": {
@@ -13717,11 +14026,23 @@
               }
             ],
             "title": "Title"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
           }
         },
         "type": "object",
         "title": "ChatNew",
-        "description": "A chat to start. A `title` that is absent or only whitespace becomes \"New chat\"; one over the workshop's title\nlength is cut to it."
+        "description": "A chat to start. A `title` that is absent or only whitespace becomes \"New chat\"; one over the workshop's title\nlength is cut to it. `project`, one of the person's open projects (a bench listed by `GET /api/benches`), is the\nbench the chat works on from the start; absent, the chat is loose."
       },
       "ChatPast": {
         "properties": {
@@ -13766,6 +14087,20 @@
         ],
         "title": "ChatPast",
         "description": "One conversation of a chat with its turns, oldest first, as `ChatConversation` shows a web thread's. `state` is as\nof the read."
+      },
+      "ChatProject": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "ChatProject",
+        "description": "The title of the project a loose chat becomes: not only whitespace, and cut to the workshop's title length."
       },
       "ChatRename": {
         "properties": {

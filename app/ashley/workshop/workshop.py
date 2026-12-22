@@ -16,6 +16,7 @@ from .commands import Command, Effect, Reason, ScreenCommand, ShownRow
 from .errors import (BenchClosed as BenchClosed, BenchNotFound as BenchNotFound, ScreenNotFound as ScreenNotFound,
                      UnknownOwner as UnknownOwner, WorkshopError as WorkshopError,
                      WorkshopUnavailable as WorkshopUnavailable)
+from .filing import Filed
 from .links import PieceLink
 from .model import Author, Bench, By, Change, Match, Owner, Piece
 from .proposals import Proposal
@@ -191,6 +192,20 @@ class Workshop(Service):
         """Open closed bench `bench_id` again, as it was closed (its pieces, shelf, log and `opened_at`), so it is
         listed by `open_benches` and takes commands. Reopening an open bench changes nothing and returns it as it is.
         Raises BenchNotFound; WorkshopUnavailable. Logs `workshop.reopened` with the bench id when it reopens."""
+
+    async def file(self, owner: Owner, bench_id: int, into: int) -> Filed:
+        """File bench `bench_id`, open or closed, into open bench `into`, all or nothing in one transaction: its pieces
+        are replayed onto `into` (`postgres_file.replayed`), it is closed as it stands, and the chats on it move to
+        `into`. When `into` refuses a command, nothing changes and the reason is returned. Raises ValueError for one
+        bench filed into itself; BenchNotFound for either; BenchClosed when `into` is closed; WorkshopUnavailable. Logs
+        `workshop.filed` with both ids, the counts and the outcome. Not abstract: one that files nothing is unavailable."""
+        raise WorkshopUnavailable("this workshop files no bench")
+
+    async def list_bench(self, owner: Owner, bench_id: int, title: str) -> Bench:
+        """Title bench `bench_id` `title` and list it among the benches (`Bench.listed`), its pieces and log as they
+        are; no Command, as for `open`. Raises ValueError as `open` does; BenchNotFound; WorkshopUnavailable. Logs
+        `workshop.listed` with the bench id. Not abstract: one that lists nothing is unavailable."""
+        raise WorkshopUnavailable("this workshop lists no bench")
 
     async def set_work(self, owner: Owner, bench_id: int, work: Sequence[str]) -> Bench:
         """Set bench `bench_id`'s kinds of work to `work`, in order and each once (a repeat is dropped; empty: no
