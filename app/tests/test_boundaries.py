@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
-from source_tree import BRIDGE, KEEPER, Parsed, parse_tree, rel
+from source_tree import BRIDGE, KEEPER, Parsed, dotted, parse_tree, rel
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "ashley"  # the package directory (its name is the import root)
@@ -173,11 +173,6 @@ def importers(libraries: Iterable[str], parsed: dict[Path, Parsed]) -> dict[str,
     """The modules importing each of `libraries`. Each file is walked once, not once per library."""
     used = {dotted(p): libraries_of(file.tree) for p, file in package(parsed).items()}
     return {library: {module for module, found in used.items() if library in found} for library in libraries}
-
-
-def dotted(path: Path) -> str:
-    rel = path.relative_to(PKG.parent).with_suffix("")
-    return ".".join(rel.parts[:-1] if rel.name == "__init__" else rel.parts)
 
 
 def edges(parsed: dict[Path, Parsed]) -> dict[str, set[str]]:

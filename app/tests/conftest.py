@@ -17,7 +17,7 @@ from ashley.settings import Settings
 from ashley.sure.ledger import SureLedger
 from ashley.wiring import CONNECTION_KINDS
 from pg import throwaway_database
-from source_tree import BRIDGE, KEEPER, ROOT, Parsed, parse_tree
+from source_tree import BRIDGE, KEEPER, ROOT, Parsed, dotted, imported, parse_tree
 
 pytest_plugins = ["time_gate", "pytester"]
 
@@ -62,6 +62,12 @@ def python_tree() -> dict[Path, Parsed]:
 def package_tree() -> dict[Path, Parsed]:
     """The app package's source alone, for the gates that read only what ships."""
     return parse_tree([ROOT / "ashley"])
+
+
+@pytest.fixture(scope="session")
+def package_imports(package_tree: dict[Path, Parsed]) -> dict[str, set[str]]:
+    """What each module of the app package imports, walked once for every gate on who may import a writer."""
+    return {dotted(p): imported(file.tree, dotted(p)) for p, file in package_tree.items()}
 
 
 @pytest.fixture(scope="session")

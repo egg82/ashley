@@ -16,11 +16,10 @@ floor"). An import of any by another module fails here, whatever
 package it is in."""
 
 import ast
-from pathlib import Path
 
 import pytest
-from source_tree import Parsed
-from test_boundaries import PKG, dotted, package
+from source_tree import imported
+from test_boundaries import PKG
 
 GUARDED: dict[str, tuple[set[str], set[str]]] = {
     "settings": ({"ashley.connections.settings_write", "ashley.connections.settings_write_postgres"},
@@ -49,30 +48,14 @@ GUARDED: dict[str, tuple[set[str], set[str]]] = {
 }
 
 
-def imported(tree: ast.Module, module: str) -> set[str]:
-    """Every dotted name `module`'s imports could name: the module imported, and for `from m import x` also `m.x`, since
-    `x` may be a module. Relative imports are resolved against `module`."""
-    parts = module.split(".")
-    out: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            out |= {a.name for a in node.names}
-        elif isinstance(node, ast.ImportFrom):
-            base = parts[: len(parts) - node.level] if node.level else []
-            target = ".".join(base + (node.module.split(".") if node.module else []))
-            out |= {target, *(f"{target}.{a.name}" for a in node.names)}
-    return out
-
-
-def writers_imported_by(modules: dict[str, ast.Module], writers: set[str]) -> dict[str, set[str]]:
-    return {m: found for m, tree in modules.items() if (found := imported(tree, m) & writers)}
+def writers_imported_by(imports: dict[str, set[str]], writers: set[str]) -> dict[str, set[str]]:
+    return {m: found for m, names in imports.items() if (found := names & writers)}
 
 
 @pytest.mark.parametrize("guarded", sorted(GUARDED))
-def test_only_the_person_route_and_the_wiring_import_a_writer(package_tree: dict[Path, Parsed], guarded: str) -> None:
+def test_only_the_person_route_and_the_wiring_import_a_writer(package_imports: dict[str, set[str]], guarded: str) -> None:
     writers, may_import = GUARDED[guarded]
-    modules = {dotted(p): file.tree for p, file in package(package_tree).items()}
-    found = writers_imported_by(modules, writers)
+    found = writers_imported_by(package_imports, writers)
     assert found, "the gate saw no importer of the writer: it would pass on nothing"
     assert set(found) == may_import, f"importers of the {guarded} writer: {sorted(found)}, allowed {sorted(may_import)}"
 
@@ -102,7 +85,7 @@ def test_the_gate_catches_a_tool_a_channel_or_a_model_call_importing_a_writer() 
         "ashley.tools.roster": "from ..people.roster import Roster\n",
         "ashley.channels.waiting": "from ..signin import postgres_unmapped\n"}
     writers = {name for names, _ in GUARDED.values() for name in names}
-    found = writers_imported_by({m: ast.parse(src) for m, src in planted.items()}, writers)
+    found = writers_imported_by({m: imported(ast.parse(src), m) for m, src in planted.items()}, writers)
     assert set(found) == set(planted) - {"ashley.tools.clean", "ashley.tools.reads", "ashley.tools.persona_reads",
                                          "ashley.tools.route_reads", "ashley.tools.trust_reads",
                                          "ashley.channels.voice_reads"}, found
