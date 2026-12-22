@@ -7,7 +7,7 @@ import psycopg
 
 from .. import logs
 from ..db.database import Database, DatabaseUnavailable
-from .chats import (Bench, Chat, ChatNotFound, Chats, ChatsUnavailable, Cursor, Page, UnknownBench, UnknownConversation,
+from .chats import (Bench, Chat, ChatNotFound, Chats, ChatsUnavailable, Cursor, Members, Page, UnknownBench, UnknownConversation,
                     UnknownOwner)
 
 log = logging.getLogger("ashley.chats")
@@ -34,6 +34,15 @@ _LISTED = f"""
 
 _TAKES_PART = """EXISTS (SELECT 1 FROM conversation_participants cp
                          WHERE cp.conversation_id = c.id AND cp.person_id = %(owner)s)"""
+
+_OF_CHAT = f"""
+    SELECT c.id, c.last_activity_at FROM conversations c
+    WHERE c.household_id = %(household)s AND c.chat_id = %(chat)s AND NOT c.eval AND {_TAKES_PART}
+      AND EXISTS (SELECT 1 FROM turns t WHERE t.conversation_id = c.id)
+      AND (%(at)s::timestamptz IS NULL OR (c.last_activity_at, c.id) < (%(at)s::timestamptz, %(id)s::bigint))
+    ORDER BY c.last_activity_at DESC, c.id DESC
+    LIMIT %(fetch)s
+"""
 
 
 def _chat(row: tuple[Any, ...]) -> Chat:
@@ -62,6 +71,52 @@ class PostgresChats(Chats):
         made = _chat(row)
         logs.info(log, "chat.created", chat=made.id, owner=owner_id)
         return made
+
+    async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str) -> Chat:
+        params = {"household": household_id, "owner": owner_id, "conversation": conversation_id, "title": _checked(title)}
+        mine = f"c.id = %(conversation)s AND c.household_id = %(household)s AND {_TAKES_PART}"
+        try:
+            async with self._database.connection() as conn:
+                held = await (await conn.execute(f"SELECT c.chat_id FROM conversations c WHERE {mine} FOR UPDATE OF c",
+                                                 params)).fetchone()
+                if held is None:
+                    raise UnknownConversation(f"no conversation {conversation_id} of the chat's owner")
+                now = held[0] is None
+                chat_id = 0 if now else int(held[0])
+                if now:
+                    made = await (await conn.execute("INSERT INTO chats (household_id, owner_id, title) VALUES "
+                                                     "(%(household)s, %(owner)s, %(title)s) RETURNING id", params)).fetchone()
+                    assert made is not None
+                    chat_id = int(made[0])
+                    await conn.execute("UPDATE conversations SET chat_id = %s WHERE id = %s", (chat_id, conversation_id))
+                row = await (await conn.execute(
+                    f"SELECT {_CHAT} FROM chats h WHERE h.id = %s AND h.household_id = %s AND h.owner_id = %s",
+                    (chat_id, household_id, owner_id))).fetchone()
+        except psycopg.errors.ForeignKeyViolation as e:
+            raise UnknownOwner(f"person {owner_id} is not in household {household_id}") from e
+        except _DOWN as e:
+            raise ChatsUnavailable("database unreachable") from e
+        if row is None:
+            raise ChatNotFound(f"no chat {chat_id}")
+        logs.info(log, "chat.formed", chat=chat_id, conversation=conversation_id, now=now)
+        return _chat(row)
+
+    async def conversations(self, household_id: int, owner_id: int, chat_id: int, limit: int,
+                            after: Cursor | None = None) -> Members:
+        if limit < 1:
+            raise ValueError("limit is at least 1")
+        params = {"household": household_id, "owner": owner_id, "chat": chat_id, "fetch": limit + 1,
+                  "at": None if after is None else after.last_active_at, "id": None if after is None else after.id}
+        try:
+            async with self._database.connection() as conn:
+                if await (await conn.execute(f"SELECT 1 FROM chats h WHERE {_MINE}", params)).fetchone() is None:
+                    raise ChatNotFound(f"no chat {chat_id}")
+                rows = await (await conn.execute(_OF_CHAT, params)).fetchall()
+        except _DOWN as e:
+            raise ChatsUnavailable("database unreachable") from e
+        more = rows[limit - 1] if len(rows) > limit else None
+        logs.info(log, "chat.conversations", chat=chat_id, count=len(rows[:limit]), more=more is not None)
+        return Members(tuple(int(r[0]) for r in rows[:limit]), None if more is None else Cursor(more[1], int(more[0])))
 
     async def get(self, household_id: int, owner_id: int, chat_id: int) -> Chat:
         row = await self._one(f"SELECT {_CHAT} FROM chats h WHERE {_MINE}",

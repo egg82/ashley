@@ -21,7 +21,7 @@ from ..channels.respond import RespondRefused, RespondUnavailable, respond
 from ..connections.deployment_secrets import DeploymentSecrets
 from ..conversations.conversations import Conversations, ConversationsUnavailable
 from ..conversations.inflight import InFlight, InFlightUnavailable
-from ..conversations.model import Attachment, Turn
+from ..conversations.model import Attachment, Conversation, Turn
 from ..looks.looks import Look, Looks, LooksUnavailable
 from ..runs.runs import Runs, RunsUnavailable
 from ..signin.model import SignedIn
@@ -160,22 +160,28 @@ async def conversation_on(household_id: int, thread: str, request: Request, held
         found = await services.get(Conversations).on_thread(household_id, thread)
         if found is None or found.state == "closed":
             return ChatConversation(thread=thread, conversation_id=None, started_at=None, turns=[])
-        runs = await services.get(Runs).in_conversation(household_id, found.id)
-        looked = await _looks(household_id, found.id)
-        working = await services.get(InFlight).working(found.id)
-        pieces: Mapping[int, tuple[int, ...]] = {} if touched is None else await touched(frozenset(t.id for t in found.turns if t.author != "ashley"))
+        turns = await conversation_turns(household_id, found, held, touched)
     except (ConversationsUnavailable, RunsUnavailable, InFlightUnavailable, WorkshopError):
         return _unavailable()
+    return ChatConversation(thread=thread, conversation_id=found.id, started_at=found.started_at, turns=turns)
+
+
+async def conversation_turns(household_id: int, found: Conversation, held: tuple[int, int] | None = None,
+                             touched: Touched | None = None) -> list[ChatConversationTurn]:
+    """The turns of `found` as a web thread shows them, with the runs, looks and pieces under her answers. Raises
+    ConversationsUnavailable, RunsUnavailable, InFlightUnavailable, WorkshopError."""
+    runs = await services.get(Runs).in_conversation(household_id, found.id)
+    looked = await _looks(household_id, found.id)
+    working = await services.get(InFlight).working(found.id)
+    pieces: Mapping[int, tuple[int, ...]] = {} if touched is None else await touched(frozenset(t.id for t in found.turns if t.author != "ashley"))
     shown = under_answers(found.turns, runs)
     seen = chat_looks.under_answers(found.turns, looked, services.get(DeploymentSecrets).link_key().encode())
     under = chat_pieces.under_answers(found.turns, pieces)
-    turns = [ChatConversationTurn(id=t.id, author=t.author, text=t.text, at=t.at, follows=t.follows,
-                                  continued_on=t.continued_on, attachment=wire_attachment(t.attachment),
-                                  runs=shown.get(t.id, []), looks=seen.get(t.id, []), working=t.id in working,
-                                  agree=agree_on(t, held), voiced=t.spoken is not None,
-                                  receipts=wire_receipts(t.receipts), 
-                                  agreed=None if t.agreed is None else wire_agreed(t.agreed), piece_ids=under.get(t.id, []),
-                                  brought_up=wire_brought_up(t.shown), answer_choices=list(t.choices))
-             for t in unprompted.shown(found.turns)]
-    return ChatConversation(thread=thread, conversation_id=found.id, started_at=found.started_at,
-                            turns=turns)
+    return [ChatConversationTurn(id=t.id, author=t.author, text=t.text, at=t.at, follows=t.follows,
+                                 continued_on=t.continued_on, attachment=wire_attachment(t.attachment),
+                                 runs=shown.get(t.id, []), looks=seen.get(t.id, []), working=t.id in working,
+                                 agree=agree_on(t, held), voiced=t.spoken is not None,
+                                 receipts=wire_receipts(t.receipts),
+                                 agreed=None if t.agreed is None else wire_agreed(t.agreed), piece_ids=under.get(t.id, []),
+                                 brought_up=wire_brought_up(t.shown), answer_choices=list(t.choices))
+            for t in unprompted.shown(found.turns)]
