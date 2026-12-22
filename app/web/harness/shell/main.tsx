@@ -2,7 +2,7 @@
 // harness's fixtures, so any path (`/`, `/board`, `/house`, `/you`, `/settings/household`, `/workshop`) can be opened and
 // looked at. Query: `att` needs (default), zero or unknown for the house glance; `away=1` has her working at a bench the
 // page is not on (the presence pill and the Follow and Stay bar). `/chat/5` is a chat with a document, a 3D model and a code piece
-// under its turns, three saves in the panel, one with a newer version; `/chat/6` is one with nothing yet; `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`.
+// under its turns, three saves in the panel, one with a newer version (`long=1` gives it a long title); `/chat/6` is one with nothing yet; `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`.
 // Built by `node harness/shell/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
@@ -156,6 +156,8 @@ function answer(path: string, method: string, search = '', init?: RequestInit): 
   (window as unknown as { unanswered: string[] }).unanswered.push(path);
   return json({ detail: 'not in the harness' }, 404);
 }
+
+if (q.get('long')) for (const p of CHAT_BENCH.pieces.filter((x) => x.kind === 'model')) p.title = 'Wall bracket with the curved rib and the thicker plate, for the living room shelf';
 
 class QuietFeed extends EventTarget {
   onmessage = null;

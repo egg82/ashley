@@ -39,7 +39,7 @@ const LINK_KINDS = [{ name: 'part_of', label: 'Part of' }, { name: 'depends_on',
 export const KINDS_BODY = { kinds: KINDS, link_kinds: LINK_KINDS, max_pieces: 40, title_max_chars: 80, run_languages: ['python'], run_max_chars: 20000, work_kinds: [], max_work_kinds: 3 };
 
 const piece = (id: number, kind: string, title: string, body: string, extra: object = {}) => ({
-  id, kind, title, body, piece_version: 1, placement: { order: id }, changed_by: 1, changed_at: at(20, '10:20'), changed_author: 'ashley',
+  id, kind, title, body, piece_version: 1, placement: { order: id }, changed_by: id, changed_at: at(20, '10:20'), changed_author: 'ashley',
   changed_person_id: null, last_run: null, automation: null, video: null, reader: null, pointer: null, part_pointer: null, file: null, site: null,
   recipe: null, wake: null, version_number: 1, version_of: null, ...extra,
 });
@@ -71,8 +71,8 @@ const PIECES = [
 
 const save = (id: number, bench_id: number, piece_id: number, newest_id: number, day: number) => (
   { id, bench_id, piece_id, newest_id, saved_at: at(day, '11:00'), chat_id: bench_id === 31 ? 5 : null });
-/** What is saved: the load notes and the bracket (whose newest version is the thicker plate) of the chat's bench, and a cut list of project 1. */
-const SAVES = [save(9, 31, 42, 44, 20), save(8, 31, 41, 41, 19), save(7, 1, 11, 11, 15)];
+/** What is saved: the load notes and the bracket (whose newest version is the thicker plate) of the chat's bench, and a cut list and a finishing schedule of project 1. */
+const SAVES = [save(9, 31, 42, 44, 20), save(8, 31, 41, 41, 19), save(7, 1, 11, 11, 15), save(6, 1, 14, 14, 14)];
 
 /** Her adds under the two turns that made results; the older one has since been undone. */
 const added = (seq: number, by_turn: number, piece_id: number, undone_by: number | null = null) => (
@@ -87,7 +87,10 @@ export const CHAT_BENCH = {
 /** Project 1, with a document saved on it and no chat. */
 export const PROJECT_BENCH = {
   bench: { id: 1, title: 'Living room shelf', opened_at: at(10, '09:00'), closed_at: null, work: ['Woodworking', '3D printing'], piece_count: 1, last_changed_at: at(15, '10:20'), thread: 'bench-1', bench_listed: true },
-  pieces: [piece(11, 'document', 'Shelf cut list', '- 3 x 1400 mm oak\n- 6 brackets')], recent: [], asks: [], undo_next: null, links: [],
+  pieces: [piece(11, 'document', 'Shelf cut list', '- 3 x 1400 mm oak\n- 6 brackets'),
+    piece(13, 'document', 'Finishing schedule', '- Sand to 180'),
+    piece(14, 'document', 'Finishing schedule for the living room shelf, oak boards and both steel brackets', '- Sand to 240', { version_number: 2, version_of: 13 })],
+  recent: [], asks: [], undo_next: null, links: [],
   shelf: [piece(12, 'code', 'Old sag estimate', 'print(1.9)', { changed_author: 'person', changed_person_id: 1 })],
   saved: SAVES.filter((s) => s.bench_id === 1),
 };
