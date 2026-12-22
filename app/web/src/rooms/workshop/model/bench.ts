@@ -1,6 +1,6 @@
 // The bench open on this screen: as the server last answered it, read back whenever the live feed says it changed (her
 // change, another tab's, this page's own), and every change to it a command sent from here, one at a time. Each read
-// also says which commands landed since the one before (`stamps`), so the grid can show each change by piece id.
+// also says which commands landed since the one before (`stamps`), so each change can be shown by piece id.
 import { signal } from '@preact/signals';
 import { ApiError, applyCommand, getBench, runPiece } from '../../../api/client';
 import { undoTurn } from '../../../api/turnUndo';

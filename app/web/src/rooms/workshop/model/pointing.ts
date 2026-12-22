@@ -1,5 +1,5 @@
 // What "this one" means when a message is sent on a bench: the piece held open (the Pocket's one-piece view), otherwise
-// the one under the cursor, otherwise the last one tapped. The canvas feeds the cursor and the tap; the talk takes it
+// the one under the cursor, otherwise the last one tapped. The talk takes it
 // with each message (`talk.ts`), which clears the tap.
 import { computed, signal } from '@preact/signals';
 

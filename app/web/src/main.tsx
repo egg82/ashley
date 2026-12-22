@@ -33,7 +33,6 @@ import './rooms/her/board/boardPage.css';
 import './rooms/chat/chat.css';
 import './rooms/workshop/workshop.css';
 import './rooms/project/project.css';
-import './rooms/workshop/canvas/canvas.css';
 import './kiosk/kiosk.css';
 import './speech/announce.css';
 import './camera/camera.css';
