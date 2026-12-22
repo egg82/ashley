@@ -78,19 +78,19 @@ def test_a_closed_project_a_missing_one_and_a_bench_that_is_no_project_are_not_f
         refused(db_url, lambda: file(client, bare, target), NOT_FOUND)
 
 
-def test_someone_elses_chat_or_project_is_not_found(box: Box, db_url: str) -> None:
+@pytest.mark.parametrize("who", [SAM, ZED], ids=["same household", "another household"])
+def test_someone_elses_chat_or_project_is_not_found(box: Box, db_url: str, who: Person) -> None:
     execute(db_url, "INSERT INTO households (id, name) OVERRIDING SYSTEM VALUE VALUES (20, 'away')",
             "INSERT INTO people (id, household_id, name) OVERRIDING SYSTEM VALUE VALUES (3, 20, 'z')")
     mine, _ = furnished_project(box(ALANA), db_url)
     chat, _own = loaded(box(ALANA), db_url, "c-one", "c-two")
     bare = new_chat(box(ALANA))
-    for who in (SAM, ZED):
-        theirs = opened(box(who), f"of {who.name}").id
-        for target in (chat, bare):
-            refused(db_url, lambda: file(box(who), target, theirs), NOT_FOUND)
-            refused(db_url, lambda: file(box(who), target, mine), NOT_FOUND)
-            refused(db_url, lambda: make(box(who), target), NOT_FOUND)
-            refused(db_url, lambda: file(box(ALANA), target, theirs), NOT_FOUND)
+    theirs = opened(box(who), f"of {who.name}").id
+    for target in (chat, bare):
+        refused(db_url, lambda: file(box(who), target, theirs), NOT_FOUND)
+        refused(db_url, lambda: file(box(who), target, mine), NOT_FOUND)
+        refused(db_url, lambda: make(box(who), target), NOT_FOUND)
+        refused(db_url, lambda: file(box(ALANA), target, theirs), NOT_FOUND)
 
 
 def test_a_deleted_chat_and_a_missing_one_are_not_found(box: Box, db_url: str) -> None:
