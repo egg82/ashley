@@ -12,7 +12,8 @@ from .. import services
 from ..chats.chats import ChatNotFound, Chats, ChatsUnavailable, UnknownConversation
 from ..conversations.conversations import Conversations, ConversationsUnavailable
 from ..conversations.model import Conversation
-from .chats import PLACEHOLDER, WRITE, summary, title_of, unavailable
+from .chat_rows import summary
+from .chats import PLACEHOLDER, WRITE, title_of, unavailable
 from .chats_models import ChatSummary
 from .history import heard_by
 from .models import ErrorResponse
@@ -57,4 +58,4 @@ async def continue_as_chat(signed_in: Person,
         return _not_found()
     except (ChatsUnavailable, ConversationsUnavailable):
         return unavailable()
-    return summary(chat)
+    return await summary(chat)
