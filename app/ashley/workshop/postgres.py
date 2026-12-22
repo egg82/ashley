@@ -33,6 +33,7 @@ from .postgres_turn_pieces import changes_of_turn, pieces_by_turn
 from .postgres_screen import PostgresScreens
 from .proposals import pending
 from .saves import SavedPiece
+from .versions import versions
 from . import screen_seed
 from .rules import Rules, load_screen
 from .reactions import Unseen
@@ -226,8 +227,9 @@ class PostgresWorkshop(Workshop):
                 shown = await rows.surfaced(conn, bench_id)
                 links = await postgres_links.visible(conn, bench_id)
                 saved = await postgres_saves.of_bench(conn, bench_id)
+                held = await postgres_links.held(conn, bench_id)
         return BenchView(found[0], pieces, tuple(recent), changed, undo_next, shelf, proposals, pointers, measured, shown,
-                         links, saved)
+                         links, saved, versions(held, (p.id for p in (*pieces, *shelf))))
 
     async def saved(self, owner: Owner, bench_id: int | None, before: int | None, limit: int) -> tuple[SavedPiece, ...]:
         with _translated():

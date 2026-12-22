@@ -23,6 +23,7 @@ from .proposals import Proposal
 from .reactions import Unseen
 from .reader import Passage
 from .saves import SavedPiece
+from .versions import Version
 
 
 @dataclass(frozen=True)
@@ -73,7 +74,8 @@ class BenchView:
     `Surfaced` named, however old (`surfacing.unshown` reads it). `links` is its links whose two ends are both on the
     layout, by from, kind and to (`links.visible`): one with an end removed or shelved is kept and shows again when the
     piece is back. `saved` is its saved pieces on the layout or shelf, the newest save first, each with the newest
-    version of its chain (`saves.newest`)."""
+    version of its chain (`saves.newest`). `versions` holds each piece's place in its chain, layout and shelf, by piece id
+    (`versions.versions`)."""
 
     bench: Bench
     pieces: tuple[Piece, ...]
@@ -87,6 +89,7 @@ class BenchView:
     surfaced: frozenset[tuple[int, ShownRow]] = frozenset()
     links: tuple[PieceLink, ...] = ()
     saved: tuple[SavedPiece, ...] = ()
+    versions: Mapping[int, Version] = field(default_factory=lambda: dict[int, Version]())
 
 
 @dataclass(frozen=True)
