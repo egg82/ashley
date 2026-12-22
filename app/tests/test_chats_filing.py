@@ -143,6 +143,24 @@ def test_filing_twice_is_refused_as_in_a_project(signed_in: As, wired: Fakes) ->
     assert alana.get(f"/api/chats/{chat.id}").json()["bench_id"] == first
 
 
+def test_saved_lists_a_filed_piece_once_and_still_lists_closed_benches(signed_in: As, wired: Fakes) -> None:
+    alana = signed_in(ALANA)
+    chat, own = _worked(alana, wired)
+    closed, _ = _worked(alana, wired)   # a loose chat whose own bench the person closes
+    kept = alana.get(f"/api/chats/{closed.id}").json()["bench_id"]
+    assert alana.post(f"/api/benches/{kept}/close").status_code == 200
+    project = _bench(alana, "Shed")
+
+    def listed() -> list[int]:
+        return sorted(s["bench_id"] for s in alana.get("/api/saved").json()["saved"])
+
+    assert listed() == sorted([own, kept])
+    assert alana.post(f"/api/chats/{chat.id}/file", json={"project": project}).status_code == 200
+    assert listed() == sorted([project, kept])
+    assert alana.post(f"/api/benches/{project}/close").status_code == 200
+    assert listed() == sorted([project, kept])
+
+
 def test_a_chat_with_no_bench_is_filed_by_taking_the_project_as_its_bench(signed_in: As) -> None:
     alana = signed_in(ALANA)
     chat, project = _chat(alana), _bench(alana, "Shed")

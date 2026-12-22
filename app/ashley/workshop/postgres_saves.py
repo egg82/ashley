@@ -42,11 +42,12 @@ async def of_bench(conn: Conn, bench_id: int) -> tuple[SavedPiece, ...]:
 
 async def of_owner(conn: Conn, owner: Owner, bench_id: int | None, before: int | None,
                    limit: int) -> tuple[SavedPiece, ...]:
-    """`owner`'s saved pieces across all their benches, open or closed (only bench `bench_id`'s when it is set), on a
-    layout or shelf, the newest save first, at most `limit`, only those saved before save `before` when it is set."""
+    """`owner`'s saved pieces across all their benches, open or closed, except an unlisted one no chat is on (a chat was
+    filed from it, and its saves went with it); only bench `bench_id`'s when it is set. On a layout or shelf, the newest save first, at most `limit`, only those saved before save `before` when it is set."""
     cur = await conn.execute(
         _SAVED + "JOIN benches b ON b.id = s.bench_id AND b.household_id = s.household_id "
         "WHERE b.household_id = %s AND b.owner_id = %s AND (%s::bigint IS NULL OR s.bench_id = %s) "
+        "AND (b.listed OR EXISTS (SELECT 1 FROM chats c WHERE c.bench_id = b.id AND c.household_id = b.household_id)) "
         "AND (%s::bigint IS NULL OR s.id < %s) ORDER BY s.id DESC LIMIT %s",
         (owner.household_id, owner.person_id, bench_id, bench_id, before, before, limit))
     return await _resolved(conn, await cur.fetchall())

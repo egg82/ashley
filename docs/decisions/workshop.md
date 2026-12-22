@@ -156,7 +156,8 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   layout made as later versions of it, those with no later version of their own, the one made last (highest id).
   Nothing stored follows a new version, so nothing can disagree with the bench. Served as `BenchDetail.saved` and,
   across the person's own benches newest save first, `GET /api/saved` (`bench_id` narrows it to one bench, `before`
-  pages). Rejected: a separate saved store beside the bench, which could disagree with it and would need its own undo.
+  pages). That list leaves out an unlisted bench no chat is on: a chat was filed from it and its saves were carried to
+  the project, so each is listed once; its own `BenchDetail.saved` keeps them. Rejected: a separate saved store beside the bench, which could disagree with it and would need its own undo.
 - **A piece's version number is derived on read, never stored** (`ashley.workshop.versions`): each piece of a bench
   read carries `version_number`, its place in its `version_of` chain (1 for a piece made from none), and `version_of`,
   the piece it was made from, walked over every `version_of` link the bench holds, so a chain keeps its numbers when an

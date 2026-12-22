@@ -245,8 +245,8 @@ class Workshop(ChatBenches, Service, TurnReads):
         raises."""
 
     async def saved(self, owner: Owner, bench_id: int | None, before: int | None, limit: int) -> tuple[SavedPiece, ...]:
-        """`owner`'s saved pieces across all their benches, open or closed (only bench `bench_id`'s when it is set, none
-        when it is not theirs), on a layout or shelf, the newest save first, at most `limit`, only those saved before the
+        """`owner`'s saved pieces across their benches, open or closed, but none a chat was filed from (only `bench_id`'s
+        when set, none when it is not theirs), on a layout or shelf, the newest save first, at most `limit`, only those saved before the
         save whose `SavedPiece.id` is `before` when it is set. Raises
         WorkshopUnavailable. Reads only. Not abstract: an implementation that keeps no saves raises WorkshopUnavailable."""
         raise WorkshopUnavailable("this workshop keeps no saves")

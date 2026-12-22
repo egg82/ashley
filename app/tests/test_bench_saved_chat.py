@@ -135,5 +135,5 @@ def test_a_piece_saved_after_filing_resolves_to_the_filed_chat(signed_in: As, wi
     assert alana.post(f"/api/chats/{chat}/file", json={"project": project}).status_code == 200
     copies = {p["title"]: int(p["id"]) for p in alana.get(f"/api/benches/{project}").json()["pieces"]}
     do(alana, project, {"type": "save", "piece_id": copies["cuts"]})
-    assert chats_of(alana) == {(project, copies["parts"]): chat, (project, copies["cuts"]): chat, (own, before): None}
+    assert chats_of(alana) == {(project, copies["parts"]): chat, (project, copies["cuts"]): chat}   # not `own`'s too
     assert {copies["parts"], copies["cuts"]} <= drawn(alana, chat)

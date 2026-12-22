@@ -9996,7 +9996,7 @@
     "/api/saved": {
       "get": {
         "summary": "Saved",
-        "description": "200 `SavedList`: the person's own saved pieces on a layout or shelf, across all their benches, open and closed\n(only bench `bench_id`'s when it is given, none when that bench is not theirs), the newest save first, at most\n`limit`, those saved before save `before` when it is given. Never another person's. 401 `unauthorized`; 422 for a\nbad parameter; 503 `unavailable`.",
+        "description": "200 `SavedList`: the person's own saved pieces on a layout or shelf, across all their benches, open and closed,\nbut not on a bench a chat was filed from, whose saves the project lists (only bench `bench_id`'s when it is given,\nnone when that bench is not theirs), the newest save first, at most `limit`, those saved before save `before` when\nit is given. Never another person's. 401 `unauthorized`; 422 for a bad parameter; 503 `unavailable`.",
         "operationId": "saved",
         "parameters": [
           {
