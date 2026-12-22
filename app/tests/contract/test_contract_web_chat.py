@@ -149,11 +149,13 @@ def test_a_closed_conversation_shows_as_none(world: World) -> None:
     world.conversations.by_thread[(HOME, "person:1:web")] = conversation(31, (turn(1, "person", "old"),), "closed")
     got = world.get()
     assert got.status_code == 200
-    assert got.json() == {"thread": "person:1:web", "conversation_id": None, "started_at": None, "turns": []}
+    assert got.json() == {"thread": "person:1:web", "conversation_id": None, "started_at": None, "turns": [],
+                          "chat_id": None, "continuable": False}
 
 
 def test_before_the_first_message_everything_is_empty(world: World) -> None:
-    assert world.get().json() == {"thread": "person:1:web", "conversation_id": None, "started_at": None, "turns": []}
+    assert world.get().json() == {"thread": "person:1:web", "conversation_id": None, "started_at": None, "turns": [],
+                                  "chat_id": None, "continuable": False}
 
 
 def test_a_conversation_with_no_turns_yet_is_shown(world: World) -> None:
@@ -173,7 +175,8 @@ def test_one_person_never_sees_anothers_thread(world: World) -> None:
     for person, expected in ((ALANA, 31), (TWELVE, 32)):
         assert ChatConversation.model_validate(world.get(person).json()).conversation_id == expected
     ella = world.get(ELLA)
-    assert ella.json() == {"thread": "person:2:web", "conversation_id": None, "started_at": None, "turns": []}
+    assert ella.json() == {"thread": "person:2:web", "conversation_id": None, "started_at": None, "turns": [],
+                           "chat_id": None, "continuable": False}
     assert MARK not in ella.text
 
 
