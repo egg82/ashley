@@ -34,8 +34,8 @@
 .dv-head h2 { font-size: 16px; overflow-wrap: anywhere; }
 .dv-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 18px; align-items: start; }
 .dv-cols .dv-sec { padding-top: 0; border-top: 0; }
-.dv-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 12.5px; }
-.dv-facts dt { font: 11px/1.6 var(--f-mono); color: var(--text-3); }
+.dv-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 13px; }
+.dv-facts dt { font: 13px/1.6 var(--f-mono); color: var(--text-3); }
 .dv-facts dd { margin: 0; }
 .dv-link { justify-self: start; }
 

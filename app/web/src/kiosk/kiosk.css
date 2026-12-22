@@ -23,7 +23,7 @@
 .k-facts .unk { font-size: 14px; }
 .k-people { display: flex; flex-wrap: wrap; gap: 8px; }
 .k-person { height: 34px; padding: 0 14px 0 6px; border-radius: 17px; font-size: 16px; color: var(--text); gap: 8px; }
-.k-person .who.sm { width: 24px; height: 24px; font-size: 11px; }
+.k-person .who.sm { width: 24px; height: 24px; font-size: 13px; }
 .k-none { font-size: 16px; color: var(--text-2); }
 .k-agenda { display: grid; gap: 14px; }
 .k-agenda-label { align-self: start; padding-top: 4px; }
@@ -43,7 +43,7 @@
   transition: border-color var(--t-tap), transform var(--t-tap) var(--ease-out); }
 .k-control:active { transform: scale(.98); border-color: var(--blue); }
 .k-control:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
-.k-control-state { font: 500 12px/1 var(--f-mono); color: var(--text-2); letter-spacing: .04em; }
+.k-control-state { font: 500 13px/1 var(--f-mono); color: var(--text-2); letter-spacing: .04em; }
 .k-control.lit { border-color: var(--blue); background: linear-gradient(160deg, var(--blue-glow), var(--ink-2)); } .k-control.lit .k-control-state { color: var(--blue-hi); }
 .k-control.running { border-color: var(--brass-dim); }
 .k-control.done { border-color: var(--ok); } .k-control.done .k-control-state { color: var(--ok); }
@@ -54,7 +54,7 @@
 .k-talk .thread { padding-top: 0; }
 .k-talk .m { max-width: 720px; }
 .k-talk .m p { font-size: 18px; line-height: 1.45; }
-.k-talk .meta { font-size: 12.5px; }
+.k-talk .meta { font-size: 13px; }
 .k-compose { margin: 12px 0 0; padding: 8px 8px 8px 12px; border-radius: 18px; }
 .k-compose input { height: 52px; font-size: 18px; }
 .k-compose .btn { height: 52px; padding: 0 26px; font-size: 17px; border-radius: var(--r-2); }
@@ -123,7 +123,7 @@
 .k-printer { display: grid; gap: 8px; align-content: start; }
 .k-printer-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .k-printer-top .label { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.k-printer-state { font: 12px/1.6 var(--f-mono); color: var(--text-2); }
+.k-printer-state { font: 13px/1.6 var(--f-mono); color: var(--text-2); }
 .k-printer.printing .k-printer-state { color: var(--ok); }
 .k-printer.failed .k-printer-state, .k-printer.paused .k-printer-state { color: var(--warn); }
 .k-printer.offline .k-printer-state { color: var(--text-3); }

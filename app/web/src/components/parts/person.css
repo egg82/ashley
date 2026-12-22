@@ -7,7 +7,7 @@
 .person-card .sec-title { margin: 6px 0 0; }
 /* kind filter: the design's .pchip row, a pressed one reads as text */
 .pchips { display: flex; flex-wrap: wrap; gap: 4px; }
-.pchip { font: 10.5px var(--f-mono); border: 1px solid var(--line-hi); border-radius: 4px; padding: 1px 6px; color: var(--text-2); background: none; cursor: pointer; }
+.pchip { font: 13px var(--f-mono); border: 1px solid var(--line-hi); border-radius: 4px; padding: 1px 6px; color: var(--text-2); background: none; cursor: pointer; }
 .pchip:hover { border-color: var(--blue); }
 .pchip[aria-pressed="true"] { color: var(--text); border-color: var(--blue); background: color-mix(in srgb, var(--blue) 12%, var(--ink-2)); }
 .person-card-foot { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }

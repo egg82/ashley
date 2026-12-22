@@ -35,7 +35,7 @@ function step(key: string, s: 'done' | 'doing' | 'you' | 'seen', what: string, b
 }
 
 function stepsDone(steps: readonly ErrandStep[], source: ErrandSource) {
-  return steps.map((done) => step(`s${done.id}`, 'done', 'DONE', <>
+  return steps.map((done) => step(`s${done.id}`, 'done', 'Done', <>
     <span class="e-t">{done.summary}</span>
     {done.undone && <span class="meta"> · {UNDONE[done.undone.how]}</span>}
     {done.can_undo && <span class="e-acts"><Act label="Undo" busy="Undoing…" run={() => source.undo(done.id)} /></span>}
@@ -44,7 +44,7 @@ function stepsDone(steps: readonly ErrandStep[], source: ErrandSource) {
 
 function checked(check: ErrandCheck, source: ErrandSource, now: Date, brought: Brought) {
   return [
-    step(`c${check.id}`, 'seen', 'CHECKED', <>
+    step(`c${check.id}`, 'seen', 'Checked', <>
       <span class="meta">{moment(check.at, now)}{check.judged_quiet ? ' · kept quiet' : ''}</span>
       {check.notes && <p class="e-notes">{check.notes}</p>}
       {check.brought_up.length > 0 && <div class="e-brought">{check.brought_up.map((b) => <div key={`${b.kind}:${b.ref}`}>{brought(b)}</div>)}</div>}
@@ -56,16 +56,16 @@ function checked(check: ErrandCheck, source: ErrandSource, now: Date, brought: B
 function row(r: CheckRow, i: number, source: ErrandSource, now: Date, brought: Brought) {
   switch (r.row) {
     case 'pruned':
-      return step('pruned', 'seen', 'BEFORE', <span class="unk">earlier checks not kept</span>);
+      return step('pruned', 'seen', 'Before', <span class="unk">earlier checks not kept</span>);
     case 'quiet':
-      return step(`q${i}`, 'seen', 'QUIET', (
+      return step(`q${i}`, 'seen', 'Quiet', (
         <details class="e-quiet">
           <summary>{`${r.times.length} quiet ${r.times.length === 1 ? 'check' : 'checks'}`}</summary>
           <p class="meta">{r.times.map((t) => moment(t, now)).join(' · ')}</p>
         </details>
       ));
     case 'next':
-      return step('next', 'doing', 'DOING', <span class="e-t">Next check {moment(r.at, now)}</span>);
+      return step('next', 'doing', 'Doing', <span class="e-t">Next check {moment(r.at, now)}</span>);
     case 'check':
       return checked(r.check, source, now, brought);
   }
@@ -92,7 +92,7 @@ function assumed(card: ErrandCard, source: ErrandSource, now: Date) {
 }
 
 function forYou(held: ErrandForYou, source: ErrandSource) {
-  return step(`y${held.id}`, 'you', 'FOR YOU', <>
+  return step(`y${held.id}`, 'you', 'For you', <>
     <span class="e-t">{held.summary}</span>
     <span class="e-acts">
       {held.can_tap ? <Act label="Agree" busy="Agreeing…" agree run={() => source.agree(held.id)} />
@@ -102,7 +102,7 @@ function forYou(held: ErrandForYou, source: ErrandSource) {
 }
 
 function asked(question: ErrandQuestion, source: ErrandSource) {
-  return step('ask', 'you', 'FOR YOU', <>
+  return step('ask', 'you', 'For you', <>
     <span class="e-t">{question.text}</span>
     <Choices labels={question.answer_choices} answer={(words) => source.ask(words)} />
   </>);

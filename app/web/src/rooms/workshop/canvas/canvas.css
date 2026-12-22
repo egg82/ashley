@@ -86,11 +86,11 @@
   padding: 6px 10px; border: 1px solid var(--line-hi); border-left: 3px solid var(--brass); border-radius: 8px; background: var(--panel);
   font-size: 13px; line-height: 1.4; color: var(--text); box-shadow: 0 6px 18px rgba(0,0,0,.4); pointer-events: none;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; animation: bc-says-in 240ms var(--ease-out) both; }
-.bc-says b { font: 600 10px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--brass); margin-right: 6px; }
+.bc-says b { font: 600 13px var(--f-mono); color: var(--brass); margin-right: 6px; }
 @keyframes bc-says-in { from { opacity: 0; translate: 0 8px; } }
 .bc-lines { position: absolute; z-index: 4; transform-origin: 0 0; }
 .bc-badge { white-space: nowrap; height: 22px; padding: 0 9px; border: 1px solid var(--brass-dim); border-radius: 11px; background: var(--ink-1); color: var(--brass);
-  font: 500 12px var(--f-mono); cursor: pointer; animation: bc-says-in 200ms var(--ease-out) both; }
+  font: 500 13px var(--f-mono); cursor: pointer; animation: bc-says-in 200ms var(--ease-out) both; }
 .bc-badge:hover, .bc-badge:focus-visible, .bc-badge[aria-expanded="true"] { border-color: var(--brass); outline: none; }
 .bc-thread { position: absolute; right: 0; top: calc(100% + 6px); width: 320px; max-height: 280px; overflow: auto; margin: 0; padding: 8px; list-style: none;
   display: grid; gap: 8px; border: 1px solid var(--line-hi); border-radius: 8px; background: var(--panel); box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 13px; }
@@ -102,7 +102,7 @@
 .bc-side > * { pointer-events: auto; }
 .bc-side > .piece { width: 100%; }
 .bc-legend { width: max-content; display: grid; gap: 2px; margin: 0; padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--r-1);
-  background: var(--ink-1); font: 11px/1.5 var(--f-mono); color: var(--text-3); }
+  background: var(--ink-1); font: 13px/1.5 var(--f-mono); color: var(--text-3); }
 .bc-legend div { display: flex; align-items: center; gap: 8px; }
 .bc-legend dt, .bc-legend dd { margin: 0; }
 .bc-legend svg { display: block; }
