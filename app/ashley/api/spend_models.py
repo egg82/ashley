@@ -77,7 +77,7 @@ class SpendEstimate(BaseModel):
 
 class SpendProvider(BaseModel):
     """`kind`: `paid` and `local` as the catalog says, `unlisted` for a provider the ledger holds that the catalog does
-    not name."""
+    not name. `usable`: a call can reach it now, since it needs no key or its key or address is set."""
 
     provider: str
     label: str
@@ -86,6 +86,7 @@ class SpendProvider(BaseModel):
     tasks: list[SpendTask]
     balance: SpendBalance
     estimate: SpendEstimate | None
+    usable: bool
 
 
 class SpendWindow(BaseModel):

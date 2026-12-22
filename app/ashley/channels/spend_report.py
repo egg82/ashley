@@ -87,6 +87,8 @@ class ProviderUsage:
     tasks: tuple[TaskUsage, ...]
     balance: Balance
     estimate: Estimate | None
+    usable: bool
+    """A call can reach it now: it needs no key, or a key or address for it is in force."""
 
 
 @dataclass(frozen=True)

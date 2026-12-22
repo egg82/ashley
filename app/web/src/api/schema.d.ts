@@ -8154,7 +8154,7 @@ export interface components {
         /**
          * SpendProvider
          * @description `kind`: `paid` and `local` as the catalog says, `unlisted` for a provider the ledger holds that the catalog does
-         *     not name.
+         *     not name. `usable`: a call can reach it now, since it needs no key or its key or address is set.
          */
         SpendProvider: {
             /** Provider */
@@ -8171,6 +8171,8 @@ export interface components {
             tasks: components["schemas"]["SpendTask"][];
             balance: components["schemas"]["SpendBalance"];
             estimate: components["schemas"]["SpendEstimate"] | null;
+            /** Usable */
+            usable: boolean;
         };
         /**
          * SpendQuota
