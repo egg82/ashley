@@ -3,7 +3,8 @@
 // chat's bench and reads the chat back; one that is refused says why. Which controls show is `controls.ts`.
 import { signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
-import { ApiError, applyCommand, runPiece } from '../../api/client';
+import { applyCommand, runPiece } from '../../api/benches';
+import { ApiError } from '../../api/client';
 import type { BenchPiece, CommandRefused, CommandRequest, PieceKind, PieceRun, RunOutput, ShadowState } from '../../api/types';
 import { moment } from '../memory/facts';
 import { rules, unreachable } from '../workshop/model/benches';

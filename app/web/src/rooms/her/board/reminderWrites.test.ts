@@ -11,8 +11,8 @@ const stubs: Record<string, string> = {
   '../../../api/board': `export const createReminder = async (b) => { globalThis.sent.push(['POST', b]); const a = globalThis.answer; if (a instanceof Error) throw a; return a; };
     export const setReminderMethod = async (id, m) => { globalThis.sent.push(['PATCH', id, m]); const a = globalThis.answer; if (a instanceof Error) throw a; return a; };`,
   '../../../api/client': `globalThis.ApiError ??= class extends Error { constructor(status) { super('x'); this.status = status; } };
-    export const ApiError = globalThis.ApiError;
-    export const getWorkshopKinds = async () => ({ work_kinds: [{ name: 'research', label: 'Research' }] });`,
+    export const ApiError = globalThis.ApiError;`,
+  '../../../api/benches': `export const getWorkshopKinds = async () => ({ work_kinds: [{ name: 'research', label: 'Research' }] });`,
   '../../../session/session': `export const load = async () => {};`,
   '../../../session/work': `export const loadWork = async () => { globalThis.reads++; };`,
 };

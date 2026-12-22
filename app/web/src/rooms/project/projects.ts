@@ -1,7 +1,8 @@
 // The projects: each open bench with a title, its chats (read when one is on show, for its page and the sidebar's tree),
 // starting a chat in one, renaming the one on show, and opening a new one by its title. The projects' own list is `workshop/model/benches.ts`.
 import { signal } from '@preact/signals';
-import { ApiError, getBench, openBench } from '../../api/client';
+import { getBench, openBench } from '../../api/benches';
+import { ApiError } from '../../api/client';
 import { createChat, getChats } from '../../api/chats';
 import type { ChatSummary } from '../../api/types';
 import { onBenchChanged, onResync, onThreadTurn } from '../../session/live';

@@ -4,7 +4,7 @@
 // images have loaded and every model's four-view sheet and diagram has drawn, which the pod waits for; a link that does
 // not work says so and is never marked.
 import { useEffect, useState } from 'preact/hooks';
-import { getLook } from '../../../api/client';
+import { getLook } from '../../../api/benches';
 import type { LookPage as Page } from '../../../api/types';
 import { allDrawn } from '../solid/drawing';
 import { AsSheet, LookSide } from '../solid/sheet';

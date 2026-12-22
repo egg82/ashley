@@ -1,6 +1,7 @@
 // The Find part's source on a signed-in person's screens: the records route, the person's own conversations, and the
 // pages for following a workshop record. Where her words go is the shell's (`ask`).
-import { getBenches, getClosedBenches, getPast } from '../api/client';
+import { getBenches, getClosedBenches } from '../api/benches';
+import { getPast } from '../api/client';
 import { getFind } from '../api/find';
 import type { FindSource } from '../components/parts/sources';
 import { piecePath } from '../rooms/project/piecePath';
