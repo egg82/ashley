@@ -1,9 +1,10 @@
 // The Pocket's drop and paste handling: classifies what arrived (`drops.ts`) and sends it where it goes.
 import { useState } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
+import { chatPath } from '../../chat/chats';
+import { dropInNewChat } from '../../chat/drop';
 import { pastedOn } from '../attached';
 import { classifyDrop, textOf } from './drops';
-import { dropOnBench } from './dropOnBench';
 
 type Send = (text: string, pasted: string | null) => Promise<string | null>;
 
@@ -11,14 +12,14 @@ const carriesFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?
 const carriesText = (e: DragEvent) => e.dataTransfer?.types.some((t) => t === 'text/plain' || t === 'text/uri-list') ?? false;
 
 /** Handlers for the Pocket's root, and `files` to call with chosen files, for `thread` and its `send`. `take` takes dropped
- * files in place of the new bench they would open. */
+ * files in place of the new chat they would start. A drop or paste an inner root took is left to it. */
 export function useDrops(thread: string, send: Send, take?: (files: readonly File[]) => Promise<void>) {
   const { route } = useLocation();
   const [over, setOver] = useState(0);
   const files = async (got: readonly File[]) => {
     if (take) return take(got);
-    const bench = await dropOnBench(thread, got);
-    if (bench !== null) route(`/project/${bench}`);
+    const chat = await dropInNewChat(thread, got);
+    if (chat !== null) route(chatPath(chat));
   };
   const arrive = (text: string, got: readonly File[]) => {
     const kind = classifyDrop(text, got.length);
@@ -36,13 +37,14 @@ export function useDrops(thread: string, send: Send, take?: (files: readonly Fil
       onDragLeave: (e: DragEvent) => taking(e) && setOver((n) => Math.max(0, n - 1)),
       onDrop: (e: DragEvent) => {
         if (!taking(e) || !e.dataTransfer) return;
-        e.preventDefault();
         setOver(0);
+        if (e.defaultPrevented) return;
+        e.preventDefault();
         arrive(textOf(e.dataTransfer), Array.from(e.dataTransfer.files));
       },
       onPaste: (e: ClipboardEvent) => {
         const got = Array.from(e.clipboardData?.files ?? []);
-        if (got.length === 0) return;
+        if (got.length === 0 || e.defaultPrevented) return;
         e.preventDefault();
         arrive('', got);
       },

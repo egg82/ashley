@@ -1,5 +1,5 @@
-// What a drop or a paste on the Pocket is, and what goes with files. Files open a bench (the one route bytes take in);
-// a line of text or a link is a chat message, and a long one becomes the composer's attached chip.
+// What a drop or a paste on the Pocket is, and what goes with files. Files go into a chat (`rooms/chat/drop.ts`);
+// a line of text or a link is a message, and a long one becomes the composer's attached chip.
 import { isLongPaste } from '../attached.ts';
 
 export type Drop = 'files' | 'chip' | 'line' | 'none';

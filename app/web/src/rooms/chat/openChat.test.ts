@@ -93,3 +93,21 @@ test('a chat the server does not know says it is missing', async () => {
   assert.equal(chat.loadState.value, 'missing');
   chat.leaveChat();
 });
+
+test('words left for a chat are sent once, when its page is entered', async () => {
+  const posts = () => calls.filter((c) => c === 'POST /api/chats/5/messages').length;
+  calls.length = 0;
+  chat.sayOnEntering(5, 'what is this');
+  try {
+    chat.enterChat(6);
+    await settled();
+    assert.equal(posts(), 0);
+    chat.enterChat(5);
+    await settled();
+    chat.enterChat(5);
+    await settled();
+    assert.equal(posts(), 1);
+  } finally {
+    chat.leaveChat();
+  }
+});

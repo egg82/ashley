@@ -95,10 +95,6 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   const method = init?.method ?? 'GET';
   const done = act(path, method);
   if (done) return done;
-  if (path === '/api/benches' && method === 'POST') return json({ id: 7, title: 'cat.jpg' });
-  if (path === '/api/benches/7/files') return q.get('drop') === 'refuse' ? json({}, 415) : json({ applied: { piece_id: 3 } });
-  if (path === '/api/benches/7/close' && method === 'POST') return json({ id: 7, title: 'cat.jpg' });
-  if (path === '/api/benches/7/messages') { await later(q.get('drop') === 'slow' ? 4000 : 0); return json({ body: 'Got it.', follows: false }); }
   const onBench = benchAnswer(path, method, init) ?? errandAnswer(path, method);
   if (onBench) return onBench;
   if (path === '/api/chat/messages' && method === 'POST') {

@@ -33,14 +33,20 @@ export function chatPath(id: number): string {
   return `/chat/${id}`;
 }
 
-/** Makes a new chat and answers its path, or null when it was not made. */
-export async function startChat(): Promise<string | null> {
+/** Makes a new chat and answers its id, or null when it was not made. */
+export async function makeChat(): Promise<number | null> {
   try {
     const made = await createChat();
     chats.value = [made, ...chats.value.filter((c) => c.id !== made.id)];
-    return chatPath(made.id);
+    return made.id;
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) void reloadSession();
     return null;
   }
+}
+
+/** Makes a new chat and answers its path, or null when it was not made. */
+export async function startChat(): Promise<string | null> {
+  const made = await makeChat();
+  return made === null ? null : chatPath(made);
 }

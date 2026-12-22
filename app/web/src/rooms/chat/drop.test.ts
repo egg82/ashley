@@ -15,20 +15,28 @@ Object.assign(globalThis, {
 const stubs: Record<string, string> = {
   './openChat': `export const summary = { value: globalThis.chat };
     export const refresh = async () => { globalThis.refreshes += 1; };
-    export const send = async (text) => { globalThis.sent.push(text); return null; };`,
-  '../../api/chats': `export const dropFile = async (chat, file) => { globalThis.uploads.push([chat, file.name]); return globalThis.answers.shift(); };`,
+    export const send = async (text) => { globalThis.sent.push(text); return null; };
+    export const sayOnEntering = (chat, text) => { globalThis.entering.push([chat, text]); };`,
+  './chats': `export const loadChats = async () => {};
+    export const makeChat = async () => { globalThis.made += 1; return globalThis.newChat; };`,
+  '../../api/chats': `export const dropFile = async (chat, file) => { globalThis.uploads.push([chat, file.name]); return globalThis.answers.shift(); };
+    export const deleteChat = async (id) => {
+      if (globalThis.deleteFails) throw new Error('500');
+      globalThis.deleted.push(id);
+    };`,
 };
 const built = await build({
-  stdin: { contents: "export * from './drop.ts'; export { dropped } from '../her/desk/dropOnBench.ts';", resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts' },
+  stdin: { contents: "export * from './drop.ts'; export { typedOn, unsentOn } from '../her/unsent.ts';", resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts' },
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
   plugins: [{ name: 'stubs', setup(b) {
     b.onResolve({ filter: /.*/ }, (args) => (args.path in stubs ? { path: args.path, namespace: 'stub' } : undefined));
     b.onLoad({ filter: /.*/, namespace: 'stub' }, (args) => ({ contents: stubs[args.path], loader: 'js' }));
   } }],
 });
-const g = globalThis as unknown as { chat: { id: number; bench_id: number | null }; sent: string[]; uploads: unknown[]; answers: unknown[]; refreshes: number };
+const g = globalThis as unknown as { chat: { id: number; bench_id: number | null }; sent: string[]; uploads: unknown[]; answers: unknown[]; refreshes: number;
+  made: number; newChat: number | null; entering: unknown[]; deleted: number[]; deleteFails: boolean };
 g.chat = { id: 5, bench_id: 9 };
-const { dropInChat, dropped } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./drop') & typeof import('../her/desk/dropOnBench');
+const { dropInChat, dropInNewChat, dropped, typedOn, unsentOn } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./drop') & typeof import('../her/unsent');
 const cat = new File(['x'], 'cat.jpg', { type: 'image/jpeg' });
 
 const kept = { status: 200, dropped: { seq: 1, piece_id: 3, bench_id: 9, turn_id: 70 } };
@@ -39,7 +47,13 @@ beforeEach(() => {
   g.uploads = [];
   g.answers = [];
   g.refreshes = 0;
-  dropped.value = { working: false, bench: null, said: null };
+  g.made = 0;
+  g.newChat = 7;
+  g.entering = [];
+  g.deleted = [];
+  g.deleteFails = false;
+  typedOn('person:1:web', '');
+  dropped.value = { working: false, left: null, said: null };
 });
 
 test('each file is its own call to the chat, then the chat is read back and the words go in it', async () => {
@@ -73,4 +87,52 @@ test('one refused file among kept ones says why and the others still go', async 
   assert.equal(g.uploads.length, 2);
   assert.deepEqual(g.sent, ['I put this here.']);
   assert.ok(dropped.value.said);
+});
+
+test('a drop outside a chat starts one chat for all its files and leaves the words for that chat', async () => {
+  g.answers = [kept, kept];
+  assert.equal(await dropInNewChat('person:1:web', [cat, dog]), 7);
+  assert.equal(g.made, 1);
+  assert.deepEqual(g.uploads, [[7, 'cat.jpg'], [7, 'dog.jpg']]);
+  assert.deepEqual(g.entering, [[7, 'I put this here.']]);
+  assert.deepEqual(g.deleted, []);
+});
+
+test('the words typed beside the files go with them', async () => {
+  typedOn('person:1:web', 'what are these');
+  g.answers = [kept];
+  await dropInNewChat('person:1:web', [cat]);
+  assert.deepEqual(g.entering, [[7, 'what are these']]);
+  assert.equal(unsentOn('person:1:web'), '');
+});
+
+test('a partly refused drop names the refused file and still opens the chat', async () => {
+  g.answers = [{ status: 415 }, kept];
+  assert.equal(await dropInNewChat('person:1:web', [cat, dog]), 7);
+  assert.match(dropped.value.said ?? '', /^cat\.jpg: Not added/);
+  assert.doesNotMatch(dropped.value.said ?? '', /dog\.jpg/);
+});
+
+test('a wholly refused drop deletes the chat it made, keeps the words and says why', async () => {
+  typedOn('person:1:web', 'look');
+  g.answers = [{ status: 413 }];
+  assert.equal(await dropInNewChat('person:1:web', [cat]), null);
+  assert.deepEqual(g.deleted, [7]);
+  assert.deepEqual(g.entering, []);
+  assert.match(dropped.value.said ?? '', /cat\.jpg: .*larger than a bench takes.*No chat was started/);
+  assert.equal(unsentOn('person:1:web'), 'look');
+});
+
+test('when the empty chat cannot be deleted, it says the chat is still there', async () => {
+  g.answers = [{ status: 415 }];
+  g.deleteFails = true;
+  assert.equal(await dropInNewChat('person:1:web', [cat]), null);
+  assert.equal(dropped.value.left, 7);
+  assert.match(dropped.value.said ?? '', /still there/);
+});
+
+test('no chat made, nothing sent', async () => {
+  g.newChat = null;
+  assert.equal(await dropInNewChat('person:1:web', [cat]), null);
+  assert.deepEqual(g.uploads, []);
 });
