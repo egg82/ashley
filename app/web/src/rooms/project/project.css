@@ -19,8 +19,9 @@
 .pj-chat { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 .pj-chat:hover b { color: var(--blue); }
 .pj-chat-ico { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: #1a3350; color: var(--muted); }
-.pj-chat-text { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.pj-chat-text { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
 .pj-chat-text b { font-weight: 500; color: var(--blue); overflow-wrap: anywhere; }
+.pj-last { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pj-archived-title { overflow-wrap: anywhere; }
 .pj-go { flex: none; color: var(--muted); font-size: 18px; }
 .pj-none { margin: 10px 0 0; }

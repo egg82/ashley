@@ -8,7 +8,7 @@ const turn = (id: number, author: 'person' | 'ashley', text: string, when: strin
   voiced: false, piece_ids, brought_up: [], answer_choices: [],
 });
 const summary = (id: number, title: string, day: number, bench_id: number | null = null) => (
-  { id, title, bench_id, created_at: at(day, '09:00'), last_active_at: at(day, '10:30') });
+  { id, title, bench_id, created_at: at(day, '09:00'), last_active_at: at(day, '10:30'), last_line: null, results: 0 });
 
 /** A loose chat's bench, once filed into project 1, answers as it. */
 export const FILED = summary(5, 'Wall shelf bracket', 20, 1);
@@ -18,8 +18,15 @@ export const CHATS = [
   summary(2, "Miso's feeding plan", 14), summary(1, 'Saturday bike route', 9),
 ];
 
-/** Project 1's two chats, newest activity first. */
-export const PROJECT_CHATS = [summary(9, 'Oak finish & weight', 21, 1), summary(8, 'Wall shelf bracket', 18, 1)];
+const row = (id: number, title: string, day: number, said_by: 'person' | 'ashley', text: string, results: number) => (
+  { ...summary(id, title, day, 1), last_line: { said_by, text }, results });
+
+/** Project 1's chats, newest activity first: a long line of hers, one result; the person's line, many; one with no turn. */
+export const PROJECT_CHATS = [
+  row(9, 'Oak finish & weight', 21, 'ashley', 'Two coats of **hardwax oil** will do; let the first dry overnight, then weigh a board before and after so the load figure includes it.', 1),
+  row(8, 'Wall shelf bracket', 20, 'person', 'Good. I made the plate thicker, and I will print it tonight.', 5),
+  summary(10, 'Stud finder notes', 18, 1),
+];
 
 const KINDS = [
   { name: 'document', family: 'stored', label: 'Document', max_chars: 20000, format: 'markdown', language: null },

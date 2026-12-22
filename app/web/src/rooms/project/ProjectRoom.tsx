@@ -1,5 +1,5 @@
-// A project, at `/project/<id>`: its title, its chats newest first (each with when it last moved) and a way to start one in
-// it, what was saved in it, what was archived from it (with Restore), and how she works on it (its kinds of work and
+// A project, at `/project/<id>`: its title, its chats newest first (each with its last line, how many results it made and
+// when it last moved) and a way to start one in it, what was saved in it, what was archived from it (with Restore), and how she works on it (its kinds of work and
 // method, `workshop/bench/Method.tsx`). Files dropped on an open project, or chosen with Add a file, start a chat in it
 // holding them. An open project is renamed in place at its title and closed from its menu; a closed one reopens here.
 import { useLocation } from 'preact-iso';
@@ -13,7 +13,6 @@ import { titleEdit } from '../../shell/frame/titleEdit';
 import { projectOf } from '../../shell/rooms';
 import { act } from '../chat/pieceActs';
 import { Toast } from '../chat/Toast';
-import { when } from '../her/where';
 import { moment } from '../memory/facts';
 import { watchKept, kept, read } from '../saved/saved';
 import { Method } from '../workshop/bench/Method';
@@ -21,6 +20,7 @@ import { benchState, detail, enterBench, leaveBench, loadBench, refresh } from '
 import { close, loadRules, reopen, rules } from '../workshop/model/benches';
 import { glyphOf } from '../workshop/pieces/renderers';
 import { chatPath } from '../chat/chats';
+import { lastLine, rowMeta } from './chatRow';
 import { chatInstead, chatsRead, projectChats, renameProject, startChatIn, watchProjectChats } from './projects';
 import { useProjectDrops } from './useProjectDrops';
 
@@ -33,7 +33,7 @@ function Chats({ id }: { id: number }) {
         <li key={c.id}>
           <a class="pj-chat" href={chatPath(c.id)}>
             <span class="pj-chat-ico"><Icon name="chat" /></span>
-            <span class="pj-chat-text"><b>{c.title}</b><small class="meta">{when(c.last_active_at)}</small></span>
+            <span class="pj-chat-text"><b>{c.title}</b>{c.last_line && <span class="pj-last">{lastLine(c)}</span>}<small class="meta">{rowMeta(c)}</small></span>
             <span class="pj-go" aria-hidden="true">→</span>
           </a>
         </li>
