@@ -10,6 +10,8 @@ import type { BenchPiece } from '../../api/types';
 import { person } from '../../session/session';
 import { chatBenchOf } from '../../shell/rooms';
 import { TalkButton, TalkLine } from '../../speech/TalkButton';
+import { state as voice } from '../../speech/voice';
+import { VoiceMark } from '../../speech/VoiceMark';
 import { Composer } from '../her/Composer';
 import { LineText } from '../her/Markdown';
 import { rules } from '../workshop/model/benches';
@@ -44,6 +46,7 @@ function Caption() {
     <section class="gb-caption" aria-label="Ashley's last line" aria-live="polite">
       <p class="gb-who">Ashley</p>
       {said ? <div class="gb-said"><LineText hers text={said.text} /></div> : <p class="gb-said quiet">{`Say what you want to work on${name ? `, ${name}` : ''}.`}</p>}
+      {voice.value && <VoiceMark turn={voice.value.turn} />}
       {mark && <p class="gb-this"><span class="gb-this-dot" aria-hidden="true" /><span>This one: <b>{mark.part}</b>{mark.by === 'ashley' ? ', where she pointed' : ', which you marked'}</span></p>}
     </section>
   );

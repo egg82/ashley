@@ -2,17 +2,19 @@
 // and what only this page knows laid over the newest conversation's end (a message on its way, her reply as it landed, a
 // message that got no reply), until a read-back has it. Read back whenever the chat's thread gets a turn (so every tab
 // open on it shows every reply), when its bench changes, and on coming back to the page; while the live feed is down,
-// every `FALLBACK_MS`. Her state goes to `shell/her/state.ts` from here and the stream's room only.
-import { computed, signal } from '@preact/signals';
+// every `FALLBACK_MS`. Her state goes to `shell/her/state.ts` from here and the stream's room only, and her answer to a
+// message said aloud is played from here while this page is shown.
+import { computed, effect, signal } from '@preact/signals';
 import { getBench } from '../../api/benches';
 import { ApiError } from '../../api/client';
 import { deleteChat, getChatConversations, getChatSummary, renameChat, sendInChat } from '../../api/chats';
-import { transcribeChat } from '../../api/speech';
+import { chatsVoiceUrl, transcribeChat } from '../../api/speech';
 import type { BenchDetail, ChatAttachment, ChatPast, ChatSummary } from '../../api/types';
 import { liveUp, onBenchChanged, onResync, onThreadTurn, onTurnFailed } from '../../session/live';
 import { load as reloadSession } from '../../session/session';
-import { herAsked, herNoReply, herReplied, herRoomLeft, herState, herWorking, roomReached } from '../../shell/her/state';
+import { herAsked, herNoReply, herReplied, herRoomLeft, herState, herVoicePlaying, herWorking, roomReached } from '../../shell/her/state';
 import { talk } from '../../speech/talk';
+import { awaitVoice, offer, owns, sounding, stopVoice, voiceRoute } from '../../speech/voice';
 import { missedOf } from '../her/chat';
 import { stillOn } from '../her/owed';
 import { awaiting, failedLine, overlaid, storedLine, type Line } from '../her/overlay';
@@ -96,6 +98,7 @@ async function readBack(): Promise<void> {
   if (mine !== reads) return;
   summary.value = got;
   newest.value = page.talks;
+  offer([...page.talks].reverse().flatMap((c) => c.turns));
   if (older.value.length === 0) {
     cursor = page.next;
     hasMore.value = page.next !== null;
@@ -159,6 +162,8 @@ export async function send(text: string, pasted: string | null = null, aloud = f
   const attachment: ChatAttachment | undefined = pasted === null ? undefined : { title: null, text: pasted };
   const mine = { ...line('person', text), attachment };
   const here = id;
+  if (aloud) awaitVoice(new Set(talks.value.flatMap((t) => t.lines.flatMap((l) => (l.turn === undefined ? [] : [l.turn])))));
+  else stopVoice();
   unanswered.value = null;
   outgoing.value = mine;
   sending.value = true;
@@ -169,7 +174,7 @@ export async function send(text: string, pasted: string | null = null, aloud = f
     if (here !== id) return null;
     reply.value = { line: { ...line('ashley', got.body), follows: got.follows, receipts: got.receipts ?? undefined }, held: got.follows };
     roomReached(true);
-    if (got.body) herReplied();
+    if (got.body) herReplied(owns());
     else herNoReply();
   } catch (error) {
     if (here !== id) return null;
@@ -239,6 +244,7 @@ export function enterChat(chatId: number): void {
   leaveChat();
   id = chatId;
   const thread = `chat:${chatId}`;
+  voiceRoute((turn) => chatsVoiceUrl(chatId, turn));
   summary.value = null;
   bench.value = null;
   newest.value = older.value = [];
@@ -259,6 +265,7 @@ export function enterChat(chatId: number): void {
     }),
     onBenchChanged((b) => b === summary.value?.bench_id && void refresh()),
     onResync(() => void refresh()),
+    effect(() => herVoicePlaying(sounding.value)),
   ];
   void loadChat().then(() => {
     if (id !== chatId) return;
@@ -270,7 +277,7 @@ export function enterChat(chatId: number): void {
   });
 }
 
-/** The page is left: stop reading back, and her state stops answering for it. */
+/** The page is left: stop reading back and playing her voice, and her state stops answering for it. */
 export function leaveChat(): void {
   const was = id;
   id = 0;
@@ -278,5 +285,7 @@ export function leaveChat(): void {
   unsubscribe.forEach((u) => u());
   unsubscribe = [];
   talking.cancel();
-  if (was !== 0) herRoomLeft();
+  if (was === 0) return;
+  stopVoice();
+  herRoomLeft();
 }
