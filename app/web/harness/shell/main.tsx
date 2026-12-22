@@ -50,7 +50,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const me = { id: 1, name: 'Sam Reed', household_id: 1, admin: true };
 const at = '2026-11-27T10:00:00Z';
 const BENCHES = ['Living room shelf', 'Garden irrigation', 'Kitchen refresh'].map((title, i) => (
-  { id: i + 1, title, opened_at: at, closed_at: null, work: [], piece_count: 3, last_changed_at: at, thread: `bench-${i + 1}`, chat_count: i === 0 ? 2 : 1 }));
+  { id: i + 1, title, opened_at: at, closed_at: null, work: [], piece_count: 3, last_changed_at: at, thread: `bench-${i + 1}`, chat_count: i === 0 ? 2 : 1, bench_listed: true }));
 const HOUSEHOLD = {
   id: 1, name: 'Reed household', timezone: 'Europe/London', profile: 'Sam and Jo live here with Kit and the cat.', profile_limit: 2000, locale: 'en-GB',
   unit_system: 'metric', clock: '24h', latitude: 51.5, longitude: -0.12,

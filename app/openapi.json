@@ -14094,6 +14094,10 @@
           "chat_count": {
             "type": "integer",
             "title": "Chat Count"
+          },
+          "bench_listed": {
+            "type": "boolean",
+            "title": "Bench Listed"
           }
         },
         "type": "object",
@@ -14106,10 +14110,11 @@
           "piece_count",
           "last_changed_at",
           "thread",
-          "chat_count"
+          "chat_count",
+          "bench_listed"
         ],
         "title": "BenchSummary",
-        "description": "One of the signed-in person's benches. `closed_at` is null while it is open. `piece_count` is the pieces on its\nlayout now, its shelf not counted; `last_changed_at` is when its last accepted command was decided (a cue of a video's player or a highlight is not one),\nnull for a bench nothing was done on.\n`thread` is the thread its talk is carried on, which a `LiveTurn` names when the talk got a turn. `chat_count` is how\nmany of the person's chats work on it now."
+        "description": "One of the signed-in person's benches. `closed_at` is null while it is open. `piece_count` is the pieces on its\nlayout now, its shelf not counted; `last_changed_at` is when its last accepted command was decided (a cue of a video's player or a highlight is not one),\nnull for a bench nothing was done on.\n`thread` is the thread its talk is carried on, which a `LiveTurn` names when the talk got a turn. `chat_count` is how\nmany of the person's chats work on it now. `bench_listed` is false for a loose chat's own bench, which is no project and is in\nneither bench list."
       },
       "BroughtUp": {
         "properties": {

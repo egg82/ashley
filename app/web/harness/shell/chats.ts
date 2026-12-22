@@ -73,13 +73,13 @@ const added = (seq: number, by_turn: number, piece_id: number, undone_by: number
 const LOG = [added(1, 501, 41, 4), added(2, 503, 42), added(3, 503, 43)];
 
 export const CHAT_BENCH = {
-  bench: { id: 31, title: 'Wall shelf bracket', opened_at: at(20, '09:00'), closed_at: null, work: [], piece_count: 4, last_changed_at: at(20, '10:20'), thread: 'bench-31' },
+  bench: { id: 31, title: 'Wall shelf bracket', opened_at: at(20, '09:00'), closed_at: null, work: [], piece_count: 4, last_changed_at: at(20, '10:20'), thread: 'bench-31', bench_listed: false },
   pieces: PIECES, recent: LOG, asks: [], undo_next: null, shelf: [], links: [{ from_id: 43, kind: 'depends_on', to_id: 41 }], saved: SAVES.filter((s) => s.bench_id === 31),
 };
 
 /** Project 1, with a document saved on it and no chat. */
 export const PROJECT_BENCH = {
-  bench: { id: 1, title: 'Living room shelf', opened_at: at(10, '09:00'), closed_at: null, work: ['Woodworking', '3D printing'], piece_count: 1, last_changed_at: at(15, '10:20'), thread: 'bench-1' },
+  bench: { id: 1, title: 'Living room shelf', opened_at: at(10, '09:00'), closed_at: null, work: ['Woodworking', '3D printing'], piece_count: 1, last_changed_at: at(15, '10:20'), thread: 'bench-1', bench_listed: true },
   pieces: [piece(11, 'document', 'Shelf cut list', '- 3 x 1400 mm oak\n- 6 brackets')], recent: [], asks: [], undo_next: null, links: [],
   shelf: [piece(12, 'code', 'Old sag estimate', 'print(1.9)', { changed_author: 'person', changed_person_id: 1 })],
   saved: SAVES.filter((s) => s.bench_id === 1),

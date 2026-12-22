@@ -45,7 +45,7 @@ function find(node: unknown, pick: (n: Node) => boolean, out: Node[] = []): Node
 }
 
 const bench = (id: number, title: string, opened_at: string, over: Partial<BenchSummary> = {}): BenchSummary =>
-  ({ id, title, opened_at, closed_at: null, work: [], piece_count: 2, last_changed_at: null, thread: 't', chat_count: 0, ...over });
+  ({ id, title, opened_at, closed_at: null, work: [], piece_count: 2, last_changed_at: null, thread: 't', chat_count: 0, bench_listed: true, ...over });
 
 const OLD = bench(1, 'Pump bracket', '2026-11-01T09:00:00Z');
 const NEW = bench(2, 'Balcony watering', '2026-11-20T09:00:00Z', { piece_count: 1 });
