@@ -12,7 +12,7 @@ import { useDrops } from '../her/desk/useDrops';
 import { Thread } from '../her/Thread';
 import { when } from '../her/where';
 import { ChatHead } from './ChatHead';
-import { dropInChat } from './drop';
+import { dropInChat, leftChat } from './drop';
 import { closeLarge, Large } from './Large';
 import {
   enterChat, hasMore, leaveChat, loadChat, loadState, readFurtherBack, readingMore, refresh, send, sending, summary, talking, talks, thinking,
@@ -70,6 +70,7 @@ export function ChatRoom() {
     return () => {
       closeLarge();
       editing.value = null;
+      leftChat(id);
       leaveChat();
     };
   }, [id]);
@@ -98,7 +99,7 @@ export function ChatRoom() {
           {state === 'ready' && <Turns name={person.value?.name ?? ''} />}
         </div>
       </div>
-      <div class="chat-foot"><div class="chat-col"><Composer {...composer} ask="Message Ashley" /><div class="chat-adds"><Attach disabled={composer.disabled} onFiles={(f) => void drops.files(f)} /><AddLink key={id ?? 0} disabled={composer.disabled} /></div></div></div>
+      <div class="chat-foot"><div class="chat-col"><Composer {...composer} ask="Message Ashley" /><div class="chat-adds"><Attach disabled={composer.disabled} from={composer.thread} onFiles={(f) => void drops.files(f)} /><AddLink key={id ?? 0} disabled={composer.disabled} /></div></div></div>
       <Large />
       <Toast />
     </div>

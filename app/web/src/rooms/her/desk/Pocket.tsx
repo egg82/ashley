@@ -45,7 +45,7 @@ export function Pocket({ open, head, thread, composer }: { open: number | null; 
           <TalkLine talk={composer.talking} held={held} />
         </div>
         <Composer {...composer} voice={false} />
-        <Attach disabled={composer.disabled} onFiles={(files) => void drops.files(files)} />
+        <Attach disabled={composer.disabled} from={composer.thread} onFiles={(files) => void drops.files(files)} />
         <div class="pocket-thread">{thread}</div>
         <section class="pocket-board" aria-label="Board">
           <Board open={open} only={full ? undefined : SHORT_LANES} extra={extra} openPart={(part, ref) => setCard({ part, ref })} />
