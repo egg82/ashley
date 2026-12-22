@@ -112,14 +112,15 @@ class BenchFocusTools(Tools):
 
 
 async def _opened(owner: Owner, bench_id: int) -> tuple[Bench, bool] | None:
-    """`owner`'s bench `bench_id`, open, and whether it was reopened for this; None when it is not theirs. Raises
-    WorkshopUnavailable."""
+    """`owner`'s bench `bench_id`, listed or a chat's own, open, and whether it was reopened for this; None when it is
+    not theirs. Raises WorkshopUnavailable."""
     shop = services.get(Workshop)
-    found = next((b for b in await shop.open_benches(owner) if b.id == bench_id), None)
-    if found is not None:
-        return found, False
-    if not any(b.id == bench_id for b in await shop.closed_benches(owner)):
+    try:
+        found = (await shop.read(owner, bench_id)).bench
+    except BenchNotFound:
         return None
+    if found.closed_at is None:
+        return found, False
     try:
         return await shop.reopen(owner, bench_id), True
     except BenchNotFound:
