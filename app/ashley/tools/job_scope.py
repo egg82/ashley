@@ -13,6 +13,7 @@ from dataclasses import replace
 from .. import logs, services
 from ..errands.bench_jobs import BenchJobs, Job, JobsUnavailable
 from ..inference.model import Tier, ToolCall, ToolResult
+from ..senses.held_bench import OnBench
 from . import bench_results
 from .action_judge import Vetting
 from .tools import Catalogue, Tools
@@ -72,6 +73,9 @@ class JobScope(Tools):
 
     async def connection(self, call: ToolCall) -> int | None:
         return await self._inner.connection(call)
+
+    async def bench(self, call: ToolCall) -> OnBench | None:
+        return await self._inner.bench(call)
 
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         return await self._inner.vetted(call, words)

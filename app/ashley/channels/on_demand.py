@@ -16,6 +16,7 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from .. import logs
 from ..inference.model import Entry, Tier, ToolCall, ToolCalls, ToolResult, ToolResults, ToolSpec
+from ..senses.held_bench import OnBench
 from ..tools.action_judge import Vetting
 from ..tools.tools import Catalogue, Tools, ToolsUnavailable
 from . import cut, tool_groups
@@ -198,6 +199,9 @@ class Loading(Tools):
 
     async def connection(self, call: ToolCall) -> int | None:
         return await self._source.connection(call)
+
+    async def bench(self, call: ToolCall) -> OnBench | None:
+        return await self._source.bench(call)
 
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         return await self._source.vetted(call, words)

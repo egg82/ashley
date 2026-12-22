@@ -19,6 +19,7 @@ from respond_support import ALANA, wired as wired
 from test_chat_agree import OK, PASTED, Rig, rig as rig
 
 INSTALL = ToolCall("c1", "bench_propose_install", {"piece_id": 1, "base_version": 1, "enabled": True})
+LAMP = ToolCall("c2", "switch", {"lamp": "hall"})
 
 
 @pytest.fixture(autouse=True)
@@ -127,3 +128,41 @@ def test_a_typed_yes_in_a_chat_on_another_bench_leaves_that_benchs_piece(rig: Ri
     before = _seen(rig, other)
     told = _type_yes(rig, _say(elsewhere))
     assert _seen(rig, other) == before and "not run" in told
+
+
+@pytest.mark.parametrize("typed", [False, True])
+def test_a_yes_on_the_bench_it_was_held_on_runs_it(rig: Rig, typed: bool) -> None:
+    bench = _bench(rig, "Porch")
+    chat = _chat_on(rig, bench)
+    _hold(rig, _say(chat), INSTALL)
+    before = _seen(rig, bench)
+    if typed:
+        assert "not run" not in _type_yes(rig, _say(chat))
+    else:
+        assert _tap(rig) == ["ran"]
+    assert before["pieces"][0]["automation"]["install_proposal"] is None
+    assert _seen(rig, bench)["pieces"][0]["automation"]["install_proposal"] is not None
+
+
+def test_the_other_calls_of_a_proposal_still_run_when_its_bench_call_does_not(rig: Rig) -> None:
+    project, chat = _bench(rig, "Garage"), _loose_chat(rig)
+    _hold(rig, _say(chat), INSTALL, LAMP)
+    _file(rig, chat, project)
+    before = _seen(rig, project)
+    got = _tap(rig)
+    assert got == ["not_run", "ran"] and [c.name for c in rig.tools.ran] == ["switch"]
+    assert _seen(rig, project) == before
+
+
+@pytest.mark.parametrize("typed", [False, True])
+def test_a_proposal_stored_before_benches_were_kept_runs_its_lamp_and_not_its_bench_call(rig: Rig, typed: bool) -> None:
+    bench = _bench(rig, "Porch")
+    chat = _chat_on(rig, bench)
+    _hold(rig, _say(chat), INSTALL, LAMP)
+    scalar(rig.url, "UPDATE proposals SET payload = payload #- '{calls,0,bench}' #- '{calls,1,bench}' RETURNING id")
+    before = _seen(rig, bench)["pieces"]
+    if typed:
+        assert _type_yes(rig, _say(chat)).count("not run") == 1
+    else:
+        assert _tap(rig) == ["not_run", "ran"]
+    assert [c.name for c in rig.tools.ran] == ["switch"] and _seen(rig, bench)["pieces"] == before

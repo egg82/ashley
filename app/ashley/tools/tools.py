@@ -14,6 +14,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from ..inference.model import Tier, ToolCall, ToolResult, ToolSpec
+from ..senses.held_bench import OnBench
 from ..services import Service
 from . import tiers
 from .action_judge import Vetting
@@ -80,6 +81,12 @@ class Tools(Service):
         approvals apply (`decisions.md`, "What she may just do is a setting kept per connection, over the floor"); None when it goes
         through none or this source cannot say. Raises ToolsUnavailable when connections cannot be read. A wrapper
         answers as the source that owns the call does."""
+        return None
+
+    async def bench(self, call: ToolCall) -> OnBench | None:
+        """The bench `call` works, which a held call is run on and no other (`senses.held_bench.same`); None when it works
+        none. Decided by the source that offers the tool, never by its name. A wrapper answers as the source that owns
+        the call does."""
         return None
 
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from .. import logs
 from ..inference.model import ToolCall, ToolResult, ToolSpec
+from ..senses import held_bench
 from ..senses.proposal_payloads import HeldCall
 from .outside_config import OutsideConfig
 from .tools import Tools
@@ -32,15 +33,20 @@ class Ran:
 
 async def run_each(source: Tools, offered: Mapping[str, ToolSpec], call_id: str, held: tuple[HeldCall, ...],
                    turn: tuple[int, int] | None) -> list[Ran]:
-    """Each held call run through `source` when it offers the tool now (`offered`), else left not run."""
+    """Each held call run through `source` when it offers the tool now (`offered`) and works the bench it was held on
+    (`held_bench.same`), else left not run."""
     done: list[Ran] = []
     for i, h in enumerate(held, 1):
         spec = offered.get(h.tool)
-        got = None if spec is None else await source.call(ToolCall(f"{call_id}.{i}", h.tool, h.arguments))
+        call = ToolCall(f"{call_id}.{i}", h.tool, h.arguments)
+        runs = spec is not None and held_bench.same(h.bench, await source.bench(call))
+        got = await source.call(call) if runs else None
         done.append(Ran(h, spec, got))
     ran = sum(1 for r in done if r.got is not None)
+    not_offered = sum(1 for r in done if r.spec is None)
     logs.info(log, "outside.carried_out", conversation=None if turn is None else turn[0],
-              turn=None if turn is None else turn[1], calls=len(held), ran=ran, not_offered=len(held) - ran)
+              turn=None if turn is None else turn[1], calls=len(held), ran=ran, not_offered=not_offered,
+              other_bench=len(held) - ran - not_offered)
     return done
 
 

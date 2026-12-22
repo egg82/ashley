@@ -316,9 +316,9 @@ class Outside(Tools):
         if outside_summary.arguments_chars(arguments) > self._config.max_argument_chars:
             return self._refused(call, "too_long", self._config.too_long)
         try:
-            held = await self._held_calls()
+            held, bench = await self._held_calls(), await self._source.bench(call)
             said = self._config.held if not why else f"{self._config.held} {self._config.why_held.format(why=why)}"
-            if any(h.tool == call.name and h.arguments == arguments for h in held):
+            if any(h.tool == call.name and h.arguments == arguments and h.bench == bench for h in held):
                 return ToolResult(call.id, said, False)
             if len(held) >= self._config.max_calls:
                 return self._refused(call, "too_many", self._config.too_many)
@@ -327,7 +327,7 @@ class Outside(Tools):
                 shown = await self._source.shown(call) or outside_summary.summary(label, arguments)
             except Unshown as e:
                 return self._refused(call, "unshown", str(e))
-            calls = (*held, HeldCall(call.name, arguments, shown, why, label))
+            calls = (*held, HeldCall(call.name, arguments, shown, why, label, bench))
             proposal = Proposal(st.household_id, st.speaker_id, turn[0], turn[1], datetime.now(UTC), HeldCalls(calls))
             stored = await services.get(Proposals).propose(proposal, self._config.proposal_ttl_s)
         except ProposalsUnavailable:

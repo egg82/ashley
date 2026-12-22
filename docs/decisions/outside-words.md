@@ -461,6 +461,12 @@ chat of theirs otherwise takes it as a turn of that chat, on the chat's bench, i
 last closed or was continued from the stream. Anything else (no chat, a deleted one, another participant's) goes to their
 own web thread. Rejected: a second route under the chat, which would let the client name where the change runs.
 
+**An OK acts only on the bench it was given for.** Piece ids are per bench, so a held call keeps the bench it works
+(`HeldCall.bench`, answered by the source that offers the tool, `Tools.bench`), and a tap or `carry_out` runs it only in a turn
+where it works that same bench (`senses.held_bench.same`); elsewhere, as after the chat was filed, it is `not_run` and the other
+calls still run. An add held in a chat with no bench yet runs on the bench that chat has when it is agreed to; a bench call
+stored without the field is not run.
+
 **It survives its pod** as any turn does (`Work in flight survives its pod`): checkpointed in `InFlight` from the person
 turn, the carrying out recorded begun before it runs and the outcome saved after, and the outcome set on the person
 turn in the transaction that ends the work (`InFlight.agreed`). `resume` finishes an agree turn without a model

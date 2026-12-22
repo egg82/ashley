@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ..inference.model import Tier, ToolCall
+from ..senses.held_bench import OnBench
 from ..tools.action_judge import Vetting
 from ..tools.tools import Catalogue
 from .house_guard import Attempt, GuardedTools
@@ -47,6 +48,9 @@ class ReachGuard(GuardedTools):
 
     async def connection(self, call: ToolCall) -> int | None:
         return await self.inner.connection(call)
+
+    async def bench(self, call: ToolCall) -> OnBench | None:
+        return await self.inner.bench(call)
 
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         return await self.inner.vetted(call, words)

@@ -14,7 +14,7 @@
   "too_many": "Too many changes are already waiting for the person's OK, so this one cannot be asked for and was not made.",
   "agreeing_tainted": "Agreeing is only done by the person's own message, after they have seen what is waiting. This message has read outside words, so nothing was agreed.",
   "nothing_to_carry_out": "Nothing is waiting for the person's OK that can be agreed now. Nothing ran.",
-  "not_run": "not run: that tool is not offered in this conversation",
+  "not_run": "not run: that tool is not offered in this conversation, or the change was held on another bench than the one this conversation is on",
   "carry_out_description": "Carry out the changes that were held for the person's OK, exactly as what was shown waiting for their OK beside your earlier reply. Call it only when the person's latest message says yes to that. It takes no arguments and runs what was stored, nothing else.",
   "unlabelled": "Made a change",
   "done_label": "Done:",

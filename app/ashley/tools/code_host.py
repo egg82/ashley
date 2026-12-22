@@ -20,6 +20,7 @@ from ..connections.connections import Connections, ConnectionsUnavailable
 from ..files.intake import Refused as FileRefused
 from ..files.store import StoreUnavailable
 from ..inference.model import ToolCall, ToolResult, ToolSpec
+from ..senses.held_bench import OnBench
 from ..workshop import bench_file
 from ..workshop import rules as workshop_rules
 from ..workshop.model import Owner
@@ -96,6 +97,10 @@ class CodeHostTools(Tools):
             return Catalogue((), None)
         on_bench = self._bench is not None
         return Catalogue(specs(tuple(access), on_bench), INSTRUCTIONS + (BENCH_INSTRUCTIONS if on_bench else ""))
+
+    async def bench(self, call: ToolCall) -> OnBench | None:
+        """This bench for the one tool that puts a file on it."""
+        return OnBench(self._bench) if call.name == TO_BENCH else None
 
     async def call(self, call: ToolCall) -> ToolResult:
         """Never raises: an unknown tool, bad arguments, no connection, or the host failing are each an error result."""

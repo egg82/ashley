@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 
 from .. import logs, services
 from ..inference.model import Tier, ToolCall, ToolResult
+from ..senses.held_bench import OnBench
 from ..trust.kinds import Kind, Kinds, Value, load
 from ..trust.scope import Scope
 from ..trust.trust import Trust, TrustUnavailable
@@ -66,6 +67,9 @@ class Trusting(Tools):
 
     async def connection(self, call: ToolCall) -> int | None:
         return await self._source.connection(call)
+
+    async def bench(self, call: ToolCall) -> OnBench | None:
+        return await self._source.bench(call)
 
     async def vetted(self, call: ToolCall, words: Sequence[str]) -> Vetting | None:
         return await self._source.vetted(call, words)
