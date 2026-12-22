@@ -13,6 +13,8 @@ const WHY: Record<Why, string> = {
   held: 'That piece is held in place. Nothing moved.',
   stale_base: 'This changed while you were writing. Yours is kept beside it.',
   nothing_to_undo: 'Nothing to undo.',
+  already_saved: 'That is already saved.',
+  not_saved: "That isn't saved, so there is nothing to unsave.",
   changed_since: "Can't undo that: the piece has changed since.",
   not_runnable: 'Only code can be run. Nothing ran.',
   bad_automation: "Not saved. That isn't an automation Home Assistant can read: one JSON object of alias, triggers, conditions, actions.",

@@ -35,7 +35,7 @@ export function undoTarget(bench: Pick<BenchDetail, 'recent' | 'undo_next'>): { 
   return { seq: bench.undo_next, command: bench.recent.find((c) => c.seq === bench.undo_next) ?? null };
 }
 
-export const DID: Record<LoggedCommand['type'], string> = { add: 'add', edit: 'edit', move: 'move', remove: 'remove', run: 'run', propose: 'proposal', install: 'install', archive: 'archive', restore: 'restore', undo: 'undo', rename: 'rename', cue: 'cue', point: 'point', surfaced: 'choices shown', link: 'link', unlink: 'unlink' };
+export const DID: Record<LoggedCommand['type'], string> = { add: 'add', edit: 'edit', move: 'move', remove: 'remove', run: 'run', propose: 'proposal', install: 'install', archive: 'archive', restore: 'restore', undo: 'undo', rename: 'rename', cue: 'cue', point: 'point', surfaced: 'choices shown', link: 'link', unlink: 'unlink', save: 'save', unsave: 'unsave' };
 
 /** What no Undo can take back, or that changes nothing on the bench: it is not listed in the stage log. */
 const NOT_LISTED: ReadonlySet<LoggedCommand['type']> = new Set(['undo', 'run', 'propose', 'cue', 'point', 'surfaced']);

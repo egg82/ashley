@@ -4,7 +4,7 @@ import type { BenchDetail } from '../../../api/types';
 import { focusAsk } from '../canvas/state';
 import { away } from '../pieces/marks';
 
-const DID = { add: 'added', edit: 'changed', move: 'moved', remove: 'removed', run: 'ran', propose: 'proposed installing', install: 'installed', archive: 'archived', restore: 'restored', point: 'pointed at', undo: 'undid a change to', link: 'linked', unlink: 'unlinked' } as const;
+const DID = { add: 'added', edit: 'changed', move: 'moved', remove: 'removed', run: 'ran', propose: 'proposed installing', install: 'installed', archive: 'archived', restore: 'restored', point: 'pointed at', undo: 'undid a change to', link: 'linked', unlink: 'unlinked', save: 'saved', unsave: 'unsaved' } as const;
 
 export function Away({ bench }: { bench: BenchDetail }) {
   const there = away.value;
