@@ -6,6 +6,7 @@ import { signal } from '@preact/signals';
 import { ApiError } from '../../api/client';
 import { deleteChat, dropFile } from '../../api/chats';
 import { wordsFor } from '../her/desk/drops';
+import { makeChatIn, rereadProject } from '../project/projects';
 import { sentOn, typedOn, unsentOn } from '../her/unsent';
 import { whyNot } from '../workshop/pieces/why';
 import { loadChats, makeChat } from './chats';
@@ -26,10 +27,11 @@ async function one(chat: number, file: File): Promise<Why | null> {
   }
 }
 
-/** Where a drop got to: working, the empty chat it could not take back, or what went wrong. */
-export const dropped = signal<{ working: boolean; left: number | null; said: string | null }>({ working: false, left: null, said: null });
+/** Where a drop got to: the thread of the page it was made on, and whether it is working, the empty chat it could not take
+ * back, or what went wrong. */
+export const dropped = signal<{ from: string; working: boolean; left: number | null; said: string | null }>({ from: '', working: false, left: null, said: null });
 
-const set = (working: boolean, left: number | null, said: string | null) => { dropped.value = { working, left, said }; };
+const set = (from: string, working: boolean, left: number | null, said: string | null) => { dropped.value = { from, working, left, said }; };
 
 /** Sends each of `files` to chat `chat`: whether any was kept, and each one that was not, by name, with why. */
 async function put(chat: number, files: readonly File[]): Promise<{ kept: boolean; said: string | null }> {
@@ -49,43 +51,45 @@ export async function dropInChat(files: readonly File[]): Promise<void> {
   if (!chat || dropped.value.working || files.length === 0) return;
   const thread = `chat:${chat.id}`;
   const typed = unsentOn(thread);
-  set(true, null, null);
+  set(thread, true, null, null);
   const { kept, said } = await put(chat.id, files);
   await refresh();
-  set(false, null, said);
+  set(thread, false, null, said);
   if (!kept) return;
   sentOn(thread);
   if (await send(wordsFor(typed)) !== null) typedOn(thread, typed);
 }
 
 /** Deletes the chat a drop made when none of its files were kept, so a refused drop leaves nothing behind. */
-async function takeBack(chat: number, why: string | null): Promise<void> {
+async function takeBack(from: string, chat: number, why: string | null): Promise<void> {
   try {
     await deleteChat(chat);
-    set(false, null, `${why} No chat was started.`);
-    void loadChats();
+    set(from, false, null, `${why} No chat was started.`);
   } catch {
-    set(false, chat, `${why} The empty chat it made is still there.`);
+    set(from, false, chat, `${why} The empty chat it made is still there.`);
   }
 }
 
-/** Starts one chat for `files`, and leaves the words typed on `thread` for that chat's page to send. Answers the chat
- * to open; null when there is none, and `dropped` says what happened. */
-export async function dropInNewChat(thread: string, files: readonly File[]): Promise<number | null> {
+/** Starts one chat for `files`, loose or in `project`, and leaves the words typed on `thread` for that chat's page to
+ * send. Answers the chat to open; null when there is none, and `dropped` says what happened. */
+export async function dropInNewChat(thread: string, files: readonly File[], project: number | null = null): Promise<number | null> {
   if (dropped.value.working || files.length === 0) return null;
   const typed = unsentOn(thread);
-  set(true, null, null);
-  const chat = await makeChat();
+  set(thread, true, null, null);
+  const chat = project === null ? await makeChat() : await makeChatIn(project);
   if (chat === null) {
-    set(false, null, "Couldn't start a chat for that. Nothing was sent.");
+    set(thread, false, null, "Couldn't start a chat for that. Nothing was sent.");
     return null;
   }
+  const reread = () => (project === null ? void loadChats() : rereadProject(project));
   const { kept, said } = await put(chat, files);
   if (!kept) {
-    await takeBack(chat, said);
+    await takeBack(thread, chat, said);
+    reread();
     return null;
   }
-  set(false, null, said);
+  if (project !== null) reread();
+  set(thread, false, null, said);
   sentOn(thread);
   sayOnEntering(chat, wordsFor(typed));
   return chat;

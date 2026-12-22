@@ -1,7 +1,7 @@
 // A project, at `/project/<id>`: its title, its chats newest first (each with when it last moved) and a way to start one in
 // it, what was saved in it, what was archived from it (with Restore), and how she works on it (its kinds of work and
-// method, `workshop/bench/Method.tsx`). An open project is renamed in place at its title and closed from its menu; a
-// closed one reopens here.
+// method, `workshop/bench/Method.tsx`). Files dropped on an open project, or chosen with Add a file, start a chat in it
+// holding them. An open project is renamed in place at its title and closed from its menu; a closed one reopens here.
 import { useLocation } from 'preact-iso';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { BenchDetail } from '../../api/types';
@@ -22,6 +22,7 @@ import { close, loadRules, reopen, rules } from '../workshop/model/benches';
 import { glyphOf } from '../workshop/pieces/renderers';
 import { chatPath } from '../chat/chats';
 import { chatInstead, chatsRead, projectChats, renameProject, startChatIn, watchProjectChats } from './projects';
+import { useProjectDrops } from './useProjectDrops';
 
 function Chats({ id }: { id: number }) {
   const rows = projectChats.value.get(id) ?? [];
@@ -143,39 +144,44 @@ function Page({ id }: { id: number }) {
   useEffect(() => watchProjectChats(id), [id]);
   useEffect(() => watchKept(id), [id]);
   const leaving = useOwnChat(id, bench?.bench.bench_listed === false);
-  if (leaving) return <p class="pj-none meta">Reading…</p>;
-  if (!bench) return <Down missing={benchState.value === 'missing'} />;
-  const closed = bench.bench.closed_at !== null;
+  const closed = bench !== null && bench.bench.closed_at !== null;
+  const drops = useProjectDrops(id, closed);
+  if (leaving) return <div class="pj"><p class="pj-none meta">Reading…</p></div>;
+  if (!bench) return <div class="pj"><Down missing={benchState.value === 'missing'} /></div>;
   const start = async () => {
     const to = await startChatIn(id);
     setFailed(to === null);
     if (to !== null) route(to);
   };
   return (
-    <div class="pj-page">
-      <header class="pj-head">
-        {closed ? <h1>{bench.bench.title}</h1> : <RenameTitle edit={edit} title={bench.bench.title} kind="pj-title" label="Project title" max={rules.value?.title_max_chars} />}
-        <span class="pj-acts">
-          {!closed && <button class="btn primary" type="button" onClick={() => void start()}>＋ New chat in this project</button>}
-          {closed ? <Reopen id={id} /> : <Menu id={id} rename={edit.start} />}
-        </span>
-        {failed && <p class="meta pj-note" role="alert">Didn't start a chat. Try again.</p>}
-      </header>
-      <div class="pj-grid">
-        <section aria-labelledby="pj-chats-h">
-          <h2 id="pj-chats-h">Chats</h2>
-          <Chats id={id} />
-          <h2 class="pj-method-h">How she works on this</h2>
-          <Method bench={bench} rules={rules.value} />
-        </section>
-        <section aria-labelledby="pj-saved-h">
-          <h2 id="pj-saved-h">Saved</h2>
-          {kept.value.length
-            ? <SavedList rows={kept.value} here={false} off={() => undefined} anchored />
-            : <p class="pj-none meta">{read.value ? 'Save a result in one of its chats to keep its latest version here.' : 'Reading…'}</p>}
-          <h2 class="pj-method-h">Archive</h2>
-          <Archive bench={bench} />
-        </section>
+    <div class={drops.over ? 'pj dropping' : 'pj'} {...drops.handlers}>
+      <div class="pj-page">
+        <header class="pj-head">
+          {closed ? <h1>{bench.bench.title}</h1> : <RenameTitle edit={edit} title={bench.bench.title} kind="pj-title" label="Project title" max={rules.value?.title_max_chars} />}
+          <span class="pj-acts">
+            {!closed && <button class="btn primary" type="button" onClick={() => void start()}>＋ New chat in this project</button>}
+            {drops.add}
+            {closed ? <Reopen id={id} /> : <Menu id={id} rename={edit.start} />}
+          </span>
+          {failed && <p class="meta pj-note" role="alert">Didn't start a chat. Try again.</p>}
+          {drops.why && <p class="meta pj-note" role="alert">{drops.why}</p>}
+        </header>
+        <div class="pj-grid">
+          <section aria-labelledby="pj-chats-h">
+            <h2 id="pj-chats-h">Chats</h2>
+            <Chats id={id} />
+            <h2 class="pj-method-h">How she works on this</h2>
+            <Method bench={bench} rules={rules.value} />
+          </section>
+          <section aria-labelledby="pj-saved-h">
+            <h2 id="pj-saved-h">Saved</h2>
+            {kept.value.length
+              ? <SavedList rows={kept.value} here={false} off={() => undefined} anchored />
+              : <p class="pj-none meta">{read.value ? 'Save a result in one of its chats to keep its latest version here.' : 'Reading…'}</p>}
+            <h2 class="pj-method-h">Archive</h2>
+            <Archive bench={bench} />
+          </section>
+        </div>
       </div>
     </div>
   );
@@ -192,7 +198,7 @@ export function ProjectRoom() {
   }, [id]);
   return (
     <>
-      <div class="pj" key={id ?? 'none'}>{id === null ? <Down missing /> : <Page id={id} />}</div>
+      {id === null ? <div class="pj"><Down missing /></div> : <Page key={id} id={id} />}
       <Toast />
     </>
   );

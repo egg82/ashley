@@ -60,17 +60,29 @@ export function watchProjectChats(id: number): () => void {
   return () => off.forEach((o) => o());
 }
 
-/** Starts a chat in project `id` and answers its path, or null when it was not made. */
-export async function startChatIn(id: number): Promise<string | null> {
+/** Makes a chat in project `id` and answers its id, or null when it was not made. The lists are left as they were:
+ * `rereadProject` reads them again. */
+export async function makeChatIn(id: number): Promise<number | null> {
   try {
-    const made = await createChat(id);
-    void loadProjectChats(id);
-    void loadBenches();
-    return chatPath(made.id);
+    return (await createChat(id)).id;
   } catch (error) {
     fail(error);
     return null;
   }
+}
+
+/** Reads again what counts project `id`'s chats: its own list and the projects' list. */
+export function rereadProject(id: number): void {
+  void loadProjectChats(id);
+  void loadBenches();
+}
+
+/** Starts a chat in project `id` and answers its path, or null when it was not made. */
+export async function startChatIn(id: number): Promise<string | null> {
+  const made = await makeChatIn(id);
+  if (made === null) return null;
+  rereadProject(id);
+  return chatPath(made);
 }
 
 /** Renames the open project; whether it took. */

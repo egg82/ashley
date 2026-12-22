@@ -8,7 +8,7 @@ const stubs: Record<string, string> = {
   'preact/hooks': `export const useState = (v) => [v, () => {}];`,
   'preact-iso': `export const useLocation = () => ({ route: (to) => globalThis.routed.push(to) });`,
   '../../chat/chats': `export const chatPath = (id) => '/chat/' + id;`,
-  '../../chat/drop': `export const dropInNewChat = async (thread, files) => { globalThis.dropped.push([thread, files.length]); return globalThis.made; };`,
+  '../../chat/drop': `export const dropInNewChat = async (thread, files, project) => { globalThis.dropped.push([thread, files.length, project]); return globalThis.made; };`,
   '../attached': `export const pastedOn = () => {};`,
   '../attached.ts': `export const isLongPaste = () => false;`,
 };
@@ -43,7 +43,7 @@ beforeEach(() => {
 
 test('files open the chat they started', async () => {
   await useDrops('person:1:web', send).files([cat]);
-  assert.deepEqual(g.dropped, [['person:1:web', 1]]);
+  assert.deepEqual(g.dropped, [['person:1:web', 1, null]]);
   assert.deepEqual(g.routed, ['/chat/7']);
 });
 
@@ -67,4 +67,11 @@ test('a drop on a root inside another root is taken once', async () => {
   outer.handlers.onDrop(e);
   await settled();
   assert.deepEqual(sent, ['hello']);
+});
+
+test('a page with no composer leaves dragged text alone', async () => {
+  const e = dropOf('hello');
+  useDrops('project:9', null).handlers.onDrop(e);
+  await settled();
+  assert.deepEqual([e.defaultPrevented, sent, g.dropped], [false, [], []]);
 });

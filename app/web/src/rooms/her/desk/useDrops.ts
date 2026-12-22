@@ -11,23 +11,24 @@ type Send = (text: string, pasted: string | null) => Promise<string | null>;
 const carriesFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false;
 const carriesText = (e: DragEvent) => e.dataTransfer?.types.some((t) => t === 'text/plain' || t === 'text/uri-list') ?? false;
 
-/** Handlers for the Pocket's root, and `files` to call with chosen files, for `thread` and its `send`. `take` takes dropped
- * files in place of the new chat they would start. A drop or paste an inner root took is left to it. */
-export function useDrops(thread: string, send: Send, take?: (files: readonly File[]) => Promise<void>) {
+/** Handlers for a page's root, and `files` to call with chosen files, for `thread` and its `send`; with no `send` the page
+ * takes only files. `take` takes dropped files in place of the new chat they would start, which is in `project` when one
+ * is given. A drop or paste an inner root took is left to it. */
+export function useDrops(thread: string, send: Send | null, take?: (files: readonly File[]) => Promise<void>, project: number | null = null) {
   const { route } = useLocation();
   const [over, setOver] = useState(0);
   const files = async (got: readonly File[]) => {
     if (take) return take(got);
-    const chat = await dropInNewChat(thread, got);
+    const chat = await dropInNewChat(thread, got, project);
     if (chat !== null) route(chatPath(chat));
   };
   const arrive = (text: string, got: readonly File[]) => {
     const kind = classifyDrop(text, got.length);
     if (kind === 'files') void files(got);
     else if (kind === 'chip') pastedOn(thread, text);
-    else if (kind === 'line') void send(text.trim(), null);
+    else if (kind === 'line') void send?.(text.trim(), null);
   };
-  const taking = (e: DragEvent) => carriesFiles(e) || carriesText(e);
+  const taking = (e: DragEvent) => carriesFiles(e) || (send !== null && carriesText(e));
   return {
     over: over > 0,
     files,
