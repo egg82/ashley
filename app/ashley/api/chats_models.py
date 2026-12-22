@@ -3,8 +3,9 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from ..text import NoNul
 from ..workshop.commands import Reason
 from .models import ChatConversationTurn
 
@@ -44,14 +45,42 @@ class ChatFile(BaseModel):
 
 
 class ChatDropped(BaseModel):
-    """A file dropped into a chat, kept and added to the chat's bench (made now, unlisted, when the chat had none) as the
+    """A file or a link put into a chat and added to the chat's bench (made now, unlisted, when the chat had none) as the
     command `seq` adding piece `piece_id` to bench `bench_id`, and drawn under the person's turn `turn_id` that brought
-    it, recorded in the chat's conversation and worded as the file's name."""
+    it, recorded in the chat's conversation and worded as the piece's title (a file's name)."""
 
     seq: int
     piece_id: int | None
     bench_id: int
     turn_id: int
+
+
+class ChatLink(BaseModel):
+    """A website or a video to put into a chat. `url` is one https address: for a `site` any page but a YouTube or Vimeo
+    one, for a `video` a YouTube or Vimeo page or a media file (`workshop.embed`). `start`, a video only, is where it
+    starts in seconds; absent, the address's own start if it names one. `title` absent or only whitespace becomes the
+    address's host; one over the workshop's title length is cut to it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["site", "video"]
+    url: NoNul
+    title: NoNul = ""
+    start: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _a_site_has_no_start(self) -> "ChatLink":
+        if self.kind == "site" and self.start is not None:
+            raise ValueError("only a video has a start")
+        return self
+
+
+class ChatLinkRefused(BaseModel):
+    """The address is not one the kind takes, so nothing was kept: no turn, no bench, no piece."""
+
+    code: Literal["refused"]
+    reason: Literal["bad_site", "bad_video"]
+    detail: str
 
 
 class ChatProject(BaseModel):

@@ -7432,6 +7432,117 @@
         }
       }
     },
+    "/api/chats/{chat_id}/links": {
+      "post": {
+        "summary": "Add Link",
+        "description": "200 `ChatDropped`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `CommandRefused`; 410 `closed`;\n422 `ChatLinkRefused`; 503 `unavailable`. A refused address leaves no turn and makes no bench.",
+        "operationId": "add_link",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatLink"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatDropped"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no chat of yours has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`refused`, with the reason (`full`); logged as the bench's next seq. The turn is kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRefused"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`closed`: the chat's bench is closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`refused`: the address is not one the kind takes (`bad_site`, `bad_video`); a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatLinkRefused"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chat/conversations": {
       "get": {
         "summary": "History",
@@ -14266,7 +14377,7 @@
           "turn_id"
         ],
         "title": "ChatDropped",
-        "description": "A file dropped into a chat, kept and added to the chat's bench (made now, unlisted, when the chat had none) as the\ncommand `seq` adding piece `piece_id` to bench `bench_id`, and drawn under the person's turn `turn_id` that brought\nit, recorded in the chat's conversation and worded as the file's name."
+        "description": "A file or a link put into a chat and added to the chat's bench (made now, unlisted, when the chat had none) as the\ncommand `seq` adding piece `piece_id` to bench `bench_id`, and drawn under the person's turn `turn_id` that brought\nit, recorded in the chat's conversation and worded as the piece's title (a file's name)."
       },
       "ChatFile": {
         "properties": {
@@ -14360,6 +14471,76 @@
         ],
         "title": "ChatFileRefused",
         "description": "Nothing changed on the chat or either bench. `code` is `in_project` for a chat already in a project, with no\n`reason`; or `refused` when the project refused a command the filing replays onto it, `reason` saying why (`full`:\nit has no room for the chat's pieces)."
+      },
+      "ChatLink": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "site",
+              "video"
+            ],
+            "title": "Kind"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "url"
+        ],
+        "title": "ChatLink",
+        "description": "A website or a video to put into a chat. `url` is one https address: for a `site` any page but a YouTube or Vimeo\none, for a `video` a YouTube or Vimeo page or a media file (`workshop.embed`). `start`, a video only, is where it\nstarts in seconds; absent, the address's own start if it names one. `title` absent or only whitespace becomes the\naddress's host; one over the workshop's title length is cut to it."
+      },
+      "ChatLinkRefused": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "refused",
+            "title": "Code"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "bad_site",
+              "bad_video"
+            ],
+            "title": "Reason"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "reason",
+          "detail"
+        ],
+        "title": "ChatLinkRefused",
+        "description": "The address is not one the kind takes, so nothing was kept: no turn, no bench, no piece."
       },
       "ChatList": {
         "properties": {

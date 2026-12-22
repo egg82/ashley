@@ -391,7 +391,8 @@ that made something become chats, a list of their own beside the stream (`ashley
   attached to the chat as the person's turn is stored, so continuing after a close is a new conversation of the same
   chat, and its turns are carried elsewhere marked `chat <id> "<title>"`, as a bench's are.
 - **A loose chat's bench is its own and unlisted** (`benches.listed = false`), made the first time her turn adds a
-  piece there (`bench_add`, `channels/chat_bench`) or the person drops a file, and kept out of the bench lists, the
+  piece there (`bench_add`, `channels/chat_bench`) or the person drops a file or adds a link (`api/chat_drops`: judged
+  first, then a turn of their own with the piece under it, so neither needs a message before it), and kept out of the bench lists, the
   bench search, the voice bench list and the work list; a voice focus or a watch names it by id and reaches it. A
   chat's bench is set once, and read from the chat row, so a turn resumed on another pod works the same bench.
 - **A loose chat joins a project by filing or by becoming one.** A project is a listed open bench; a new chat can start

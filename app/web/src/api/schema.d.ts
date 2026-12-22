@@ -1820,6 +1820,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats/{chat_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Link
+         * @description 200 `ChatDropped`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `CommandRefused`; 410 `closed`;
+         *     422 `ChatLinkRefused`; 503 `unavailable`. A refused address leaves no turn and makes no bench.
+         */
+        post: operations["add_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat/conversations": {
         parameters: {
             query?: never;
@@ -3953,9 +3974,9 @@ export interface components {
         };
         /**
          * ChatDropped
-         * @description A file dropped into a chat, kept and added to the chat's bench (made now, unlisted, when the chat had none) as the
+         * @description A file or a link put into a chat and added to the chat's bench (made now, unlisted, when the chat had none) as the
          *     command `seq` adding piece `piece_id` to bench `bench_id`, and drawn under the person's turn `turn_id` that brought
-         *     it, recorded in the chat's conversation and worded as the file's name.
+         *     it, recorded in the chat's conversation and worded as the piece's title (a file's name).
          */
         ChatDropped: {
             /** Seq */
@@ -3989,6 +4010,47 @@ export interface components {
             code: "refused" | "in_project";
             /** Reason */
             reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved") | null;
+            /** Detail */
+            detail: string;
+        };
+        /**
+         * ChatLink
+         * @description A website or a video to put into a chat. `url` is one https address: for a `site` any page but a YouTube or Vimeo
+         *     one, for a `video` a YouTube or Vimeo page or a media file (`workshop.embed`). `start`, a video only, is where it
+         *     starts in seconds; absent, the address's own start if it names one. `title` absent or only whitespace becomes the
+         *     address's host; one over the workshop's title length is cut to it.
+         */
+        ChatLink: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "site" | "video";
+            /** Url */
+            url: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Start */
+            start?: number | null;
+        };
+        /**
+         * ChatLinkRefused
+         * @description The address is not one the kind takes, so nothing was kept: no turn, no bench, no piece.
+         */
+        ChatLinkRefused: {
+            /**
+             * Code
+             * @constant
+             */
+            code: "refused";
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "bad_site" | "bad_video";
             /** Detail */
             detail: string;
         };
@@ -15173,6 +15235,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatLink"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatDropped"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no chat of yours has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refused`, with the reason (`full`); logged as the bench's next seq. The turn is kept. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandRefused"];
+                };
+            };
+            /** @description `closed`: the chat's bench is closed */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refused`: the address is not one the kind takes (`bad_site`, `bad_video`); a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatLinkRefused"];
                 };
             };
             /** @description `unavailable`: the database could not be reached */

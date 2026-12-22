@@ -88,6 +88,19 @@ def video_well_formed(body: str) -> bool:
     return not body.strip() or video_of(body) is not None
 
 
+def piece_body(format: Literal["site", "video"], url: str, start: int | None) -> str | None:
+    """The body of a piece of `format` showing `url`, a video from `start` seconds when given; None when there is no
+    address or the format does not take it."""
+    url = url.strip()
+    if not url:
+        return None
+    if format == "site":
+        return url if site_well_formed(url) else None
+    fields = {"url": url} if start is None else {"url": url, "start": start}
+    body = json.dumps(fields, ensure_ascii=False)
+    return body if video_well_formed(body) else None
+
+
 def video_of(body: str) -> Video | None:
     """The video `body` holds; None when it is empty or outside the shape above."""
     try:
