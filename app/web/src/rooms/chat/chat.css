@@ -160,6 +160,7 @@
 .gb-said.quiet, .gb-hers.past .gb-said { color: var(--text-2); }
 .gb-hers.past .gb-said { font-size: 18px; }
 .gb-caption .receipt-agreed { font-size: 20px; color: var(--text); }
+.gb-caption .receipt-agreed > span + span { margin-top: 8px; }
 .gb-this { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--text-2); font-size: 17px; }
 .gb-this b { color: var(--text); }
 .gb-this-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
