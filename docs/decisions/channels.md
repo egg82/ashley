@@ -395,7 +395,9 @@ that made something become chats, a list of their own beside the stream (`ashley
   piece there (`bench_add`, `channels/chat_bench`) or the person drops a file or adds a link (`api/chat_drops`: judged
   first, then a turn of their own with the piece under it, so neither needs a message before it), and kept out of the bench lists, the
   bench search, the voice bench list and the work list; a voice focus or a watch names it by id and reaches it. A
-  chat's bench is set once, and read from the chat row, so a turn resumed on another pod works the same bench.
+  chat's bench is set once, and read from the chat row, so a turn resumed on another pod works the same bench. A bench
+  made for a chat is inserted and set in one transaction under the chat's row (`Workshop.open_for_chat`), so of two
+  making one at once the second makes nothing.
   A link names a bench as `/project/<id>`; for an unlisted one (`BenchSummary.bench_listed` false) that page replaces itself
   with the chat, so links are not told apart where they are made, and following her there counts the chat as arrived.
 - **A loose chat joins a project by filing or by becoming one.** A project is a listed open bench; a new chat can start
@@ -407,8 +409,12 @@ that made something become chats, a list of their own beside the stream (`ashley
   it move to the project (the one move of a chat's bench, made in that transaction, never by `Chats.set_bench`). Any
   refusal on the project (`full` for no room) rolls all of it back and is returned. Replay rather than moving rows,
   because a bench's state is its log replayed from empty and a piece's id is the seq that added it: rows moved across
-  would carry seqs the project's log never decided. A chat with no bench just takes the project as its bench; one
-  already in a project is refused `in_project`. Making a chat a project (`POST /api/chats/{id}/project`,
+  would carry seqs the project's log never decided. A chat with no bench just takes the project as its bench
+  (`Workshop.join_chat`); one already in a project is refused `in_project`. That is decided where the write is, not on
+  what the route read: filing and making a project each look again, holding the bench's row, that it is still the
+  chat's own (unlisted, with a chat on it; closed alone does not say so, since a person may close a chat's bench), so of
+  two at once one wins and the other is `in_project`. A request that finds the chat was given its bench since it read
+  it goes on with that bench. Making a chat a project (`POST /api/chats/{id}/project`,
   `Workshop.list_bench`) titles its own bench and lists it, nothing copied. A filed piece's edits are not replayed
   (it arrives at version 1 with its current text), and a facts piece citing another piece keeps the cited id as written.
 - **A chat is its owner's alone.** Another person's chat, one in another household and a deleted one are the same
@@ -424,7 +430,7 @@ that made something become chats, a list of their own beside the stream (`ashley
   who, and a snippet of the text, so a client follows it to the conversation route.
 - **Logs** carry the person, conversation and chat ids and counts (`chat.history`, `chat.past`, `chat.search`,
   `conversation.listed`, `conversation.searched`, `chat.created`, `chat.listed`, `chat.renamed`, `chat.deleted`,
-  `chat.attached`, `chat.benched`, `chat.filed`, `chat.project`, `workshop.filed`, `workshop.listed`), never turn text, a chat's title or the query.
+  `chat.attached`, `chat.benched`, `chat.filed`, `chat.project`, `workshop.filed`, `workshop.listed`, `workshop.joined`), never turn text, a chat's title or the query.
 
 ## A composer never cuts what was typed
 

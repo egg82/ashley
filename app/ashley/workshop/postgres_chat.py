@@ -39,6 +39,18 @@ class PostgresChatBenches(ChatBenches):
         logs.info(log, "workshop.opened", bench=bench.id, person=owner.person_id, chat=chat_id)
         return bench
 
+    async def join_chat(self, owner: Owner, chat_id: int, bench_id: int) -> bool:
+        with translated():
+            async with self._database.connection() as conn:
+                cur = await conn.execute(
+                    "UPDATE chats SET bench_id = %(bench)s WHERE id = %(chat)s AND household_id = %(household)s "
+                    "AND owner_id = %(owner)s AND deleted_at IS NULL AND bench_id IS NULL AND EXISTS (SELECT 1 FROM benches "
+                    "WHERE id = %(bench)s AND household_id = %(household)s AND owner_id = %(owner)s) RETURNING id",
+                    {"bench": bench_id, "chat": chat_id, "household": owner.household_id, "owner": owner.person_id})
+                joined = await cur.fetchone() is not None
+        logs.info(log, "workshop.joined", bench=bench_id, chat=chat_id, now=joined)
+        return joined
+
     async def list_bench(self, owner: Owner, bench_id: int, title: str) -> Bench | None:
         self._titled(title)
         with translated():

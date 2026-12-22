@@ -1,7 +1,7 @@
 """The bench tools of a chat with no bench yet (`Inbound.chat_id`): the bench's own tools offered as on any bench, and
 the bench made the first time she adds a piece (`bench_add`), unlisted and titled as the chat is, and set as the chat's
-(`Chats.set_bench`). A chat whose bench another turn made meanwhile, on this pod or another, gets that one, so a turn
-resumed elsewhere reaches the same bench. Every call after that is the bench's tools'."""
+in one transaction (`Workshop.open_for_chat`). A chat given a bench meanwhile, on this pod or another, gets that one
+and nothing is made, so a turn resumed elsewhere reaches the same bench. Every call after that is the bench's tools'."""
 
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -26,8 +26,12 @@ async def bench_of_chat(owner: Owner, chat_id: int) -> int:
     chat = await services.get(Chats).get(owner.household_id, owner.person_id, chat_id)
     if chat.bench_id is not None:
         return chat.bench_id
-    made = await services.get(Workshop).open(owner, chat.title[:RULES.title_max_chars], listed=False)
-    return await services.get(Chats).set_bench(owner.household_id, owner.person_id, chat_id, made.id)
+    made = await services.get(Workshop).open_for_chat(owner, chat_id, chat.title[:RULES.title_max_chars], listed=False)
+    if made is not None:
+        return made.id
+    bench = (await services.get(Chats).get(owner.household_id, owner.person_id, chat_id)).bench_id
+    assert bench is not None   # it had none to open, and a bench is never taken off a chat that stands
+    return bench
 
 
 class ChatBenchTools(Tools):
