@@ -167,14 +167,16 @@ def at_once(db_url: str, *calls: Callable[[], Response]) -> list[Response]:
             psycopg.connect(db_url, autocommit=True) as watcher:
         holder.execute("LOCK TABLE benches IN EXCLUSIVE MODE")
         running: list[Future[Response]] = [pool.submit(call) for call in calls]
+        held = 0
         for _ in range(400):
             row = watcher.execute(waiting.encode()).fetchone()
             assert row is not None
-            if row[0] >= len(calls) or any(r.done() for r in running):
+            held = int(row[0])
+            if held >= len(calls) or any(r.done() for r in running):
                 break
             watcher.execute("SELECT pg_sleep(0.01)")
-        if row[0] != len(calls):  # not an AssertionError: a harness that missed the race must not count as the defect
-            raise RuntimeError(f"{row[0]} of {len(calls)} calls were waiting together")
+        if held != len(calls):  # not an AssertionError: a harness that missed the race must not count as the defect
+            raise RuntimeError(f"{held} of {len(calls)} calls were waiting together")
         holder.commit()
         return [r.result(timeout=20) for r in running]
 
