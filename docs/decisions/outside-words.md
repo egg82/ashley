@@ -465,7 +465,8 @@ own web thread. Rejected: a second route under the chat, which would let the cli
 (`HeldCall.bench`, answered by the source that offers the tool, `Tools.bench`), and a tap or `carry_out` runs it only in a turn
 where it works that same bench (`senses.held_bench.same`); elsewhere, as after the chat was filed, it is `not_run` and the other
 calls still run. An add held in a chat with no bench yet runs on the bench that chat has when it is agreed to; a bench call
-stored without the field is not run.
+stored without the field is not run. After a filing, a call that could name the closed bench's pieces is refused rather than
+held until she has read the project (`channels.chat_bench.Filed`).
 
 **It survives its pod** as any turn does (`Work in flight survives its pod`): checkpointed in `InFlight` from the person
 turn, the carrying out recorded begun before it runs and the outcome saved after, and the outcome set on the person

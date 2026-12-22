@@ -25,6 +25,9 @@ from ..workshop.workshop import Workshop, WorkshopError
 
 ADDS = "bench_add"
 READS = "bench_read"
+REREAD = ("this chat was filed into a project while you worked, and its pieces were copied there under new ids. This call "
+          "was not made there. Read the bench again with bench_read, see what is already on it, then go on with the ids it "
+          "gives")
 
 
 async def bench_of_chat(owner: Owner, chat_id: int) -> int:
@@ -70,10 +73,7 @@ class Filed:
         self._known = self._read
 
     def refused(self, call: ToolCall, started: float) -> ToolResult:
-        return bench_results.failed(
-            call, started, "filed", "this chat was filed into a project while you worked, and its pieces were copied "
-            "there under new ids. This call was not made there. Read the bench again with bench_read, see what is "
-            "already on it, then go on with the ids it gives", bench=self.bench)
+        return bench_results.failed(call, started, "filed", REREAD, bench=self.bench)
 
 
 async def filed_into(owner: Owner, chat_id: int, closed: int) -> int | None:
