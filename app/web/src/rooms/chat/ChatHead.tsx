@@ -55,6 +55,7 @@ function Menu({ rename: start }: { rename: () => void }) {
     <details class="chat-menu" ref={menu}>
       <summary class="btn sm ghost" aria-label="More for this chat" title="More for this chat">⋯</summary>
       <div class="chat-pop">
+        <a class="btn sm ghost" href={`/chat/${summary.value?.id ?? 0}/bench`}>Bench view</a>
         <button class="btn sm ghost chat-saved-item" type="button" onClick={() => { sheet.value = true; if (menu.current) menu.current.open = false; }}>Saved</button>
         <button class="btn sm ghost" type="button" onClick={() => { start(); if (menu.current) menu.current.open = false; }}>Rename</button>
         {!asking && <button class="btn sm ghost" type="button" onClick={() => setAsking(true)}>Delete</button>}

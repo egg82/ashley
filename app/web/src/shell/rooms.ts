@@ -59,6 +59,12 @@ export function chatOf(path: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** The chat whose bench view a path names (`/chat/<id>/bench`), or null. */
+export function chatBenchOf(path: string): number | null {
+  const m = /^\/chat\/(\d+)\/bench\/?$/.exec(path);
+  return m ? Number(m[1]) : null;
+}
+
 /** The model catalogue page, which the connections room holds for an admin. */
 export const CATALOGUE_PATH = '/settings/connections/catalogue';
 
@@ -73,7 +79,7 @@ export function pathTo(id: NavRoomId, bench: number | null): string {
 
 /** Whether `path` is one of the shell's own routes: a page, a bench, or an earlier path that now redirects. */
 export function isRoomPath(path: string): boolean {
-  return NAV.some((r) => r.path === path) || benchOf(path) !== null || chatOf(path) !== null || path in MOVED;
+  return NAV.some((r) => r.path === path) || benchOf(path) !== null || chatOf(path) !== null || chatBenchOf(path) !== null || path in MOVED;
 }
 
 export interface YouEntry {
