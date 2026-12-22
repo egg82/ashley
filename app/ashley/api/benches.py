@@ -98,11 +98,13 @@ def _piece(piece: Piece, view: BenchView, last: Run | None, installs: Mapping[in
            links: WakeLinks, link_key: bytes = b"", metric: bool = False,
            shadows: Mapping[int, ShadowRun] = MappingProxyType({})) -> BenchPiece:
     change: Change = view.changes[piece.id]
+    version = view.versions[piece.id]
     kind = RULES.kinds.get(piece.kind)
     automation = (automation_of(view.proposals.get(piece.id), installs.get(piece.id), links, shadows.get(piece.id))
                   if kind is not None and kind.format == "automation" else None)
     return BenchPiece(id=piece.id, kind=piece.kind, title=piece.text.title, body=piece.text.body,
-                      piece_version=piece.version, placement=_placement(piece.place),
+                      piece_version=piece.version, version_number=version.number, version_of=version.of,
+                      placement=_placement(piece.place),
                       changed_by=piece.changed_by, changed_at=change.at, changed_author=change.by.author,
                       changed_person_id=change.by.person_id, last_run=None if last is None else piece_run_of(last, link_key),
                       automation=automation, video=_video(piece, kind), reader=_reader(piece, kind),
