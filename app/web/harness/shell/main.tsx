@@ -57,7 +57,8 @@ const HOUSEHOLD = {
 };
 const PEOPLE = { admins_from: 'ashley', people: [me, { id: 2, household_id: 1, name: 'Jo', admin: false }, { id: 3, household_id: 1, name: 'Kit', admin: false }] };
 
-const [WILLOW, RIVER, LINDEN] = ['Willow', 'River', 'Linden'].map((name) => ({ voice_id: name.toLowerCase(), name }));
+const spoken = (name: string) => ({ voice_id: name.toLowerCase(), name });
+const WILLOW = spoken('Willow'), RIVER = spoken('River'), LINDEN = spoken('Linden');
 /** `?voice=unreadable|unwired|gone|down|refused`; anything else lists, with River chosen. */
 function householdVoice(method: string, init?: RequestInit): Response {
   const as = q.get('voice');
