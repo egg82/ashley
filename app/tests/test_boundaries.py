@@ -13,6 +13,7 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
+import pytest
 from source_tree import BRIDGE, KEEPER, Parsed, parse_tree, rel
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -223,8 +224,20 @@ def cycles(graph: dict[str, set[str]]) -> list[set[str]]:
     return sorted(out, key=sorted)
 
 
-def test_the_gate_sees_the_package(package_tree: dict[Path, Parsed]):
-    assert len(units()) > 1 and edges(package_tree), (
+@pytest.fixture(scope="module")
+def package_edges(package_tree: dict[Path, Parsed]) -> dict[str, set[str]]:
+    """The package's import graph, walked once for the tests that judge it, so no test's time grows with the package."""
+    return edges(package_tree)
+
+
+@pytest.fixture(scope="module")
+def fenced(package_tree: dict[Path, Parsed]) -> dict[str, set[str]]:
+    """Who imports each of LIBRARIES, walked once as `package_edges` is."""
+    return importers(LIBRARIES, package_tree)
+
+
+def test_the_gate_sees_the_package(package_edges: dict[str, set[str]]):
+    assert len(units()) > 1 and package_edges, (
         f"no import edges under {PKG}: gate sees nothing"
     )
 
@@ -236,9 +249,9 @@ def test_the_held_cycles_are_what_allowed_is():
     )
 
 
-def test_every_import_edge_is_allowed(package_tree: dict[Path, Parsed]):
+def test_every_import_edge_is_allowed(package_edges: dict[str, set[str]]):
     new = sorted(
-        f"{a} -> {b}" for a, bs in edges(package_tree).items() for b in bs - ALLOWED.get(a, set())
+        f"{a} -> {b}" for a, bs in package_edges.items() for b in bs - ALLOWED.get(a, set())
     )
     assert not new, (
         "imports not in ALLOWED "
@@ -246,18 +259,16 @@ def test_every_import_edge_is_allowed(package_tree: dict[Path, Parsed]):
     )
 
 
-def test_every_allowed_edge_is_used(package_tree: dict[Path, Parsed]):
-    found = edges(package_tree)
+def test_every_allowed_edge_is_used(package_edges: dict[str, set[str]]):
     stale = sorted(
-        f"{a} -> {b}" for a, bs in ALLOWED.items() for b in bs - found.get(a, set())
+        f"{a} -> {b}" for a, bs in ALLOWED.items() for b in bs - package_edges.get(a, set())
     )
     assert not stale, "ALLOWED edges nothing uses (remove them):\n" + "\n".join(stale)
 
 
-def test_each_fenced_library_is_imported_only_by_its_adapter(package_tree: dict[Path, Parsed]):
-    found = importers(LIBRARIES, package_tree)
-    assert all(found.values()), f"a fenced library nothing imports (remove it): {found}"
-    assert found == LIBRARIES, f"fenced libraries imported outside their adapter: {found}"
+def test_each_fenced_library_is_imported_only_by_its_adapter(fenced: dict[str, set[str]]):
+    assert all(fenced.values()), f"a fenced library nothing imports (remove it): {fenced}"
+    assert fenced == LIBRARIES, f"fenced libraries imported outside their adapter: {fenced}"
 
 
 def test_the_bridge_imports_nothing_from_ashley(deployed_tree: dict[Path, Parsed]):
