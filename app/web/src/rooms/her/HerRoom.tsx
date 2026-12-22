@@ -8,7 +8,7 @@ import { watchHouse } from '../../session/house';
 import { person } from '../../session/session';
 import { loadWork } from '../../session/work';
 import {
-  conversationId, enterRoom, leaveRoom, lines, loadChat, loadState, send, sending, startedAt, talking, threadThinking,
+  conversationId, enterRoom, leaveRoom, lines, loadChat, loadState, refresh, send, sending, startedAt, talking, threadThinking,
 } from './chat';
 import { Composer } from './Composer';
 import { Pocket } from './desk/Pocket';
@@ -63,7 +63,7 @@ export function HerRoom() {
       {(state === 'unreachable' || state === 'failed') && <Down failed={state === 'failed'} />}
       {ready && <Earlier open={open} more={more} />}
       {ready && before > 0 && began && <Divider at={began} channel="web" place={null} />}
-      {ready && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open} answer={(words) => void send(words)} />}
+      {ready && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open} answer={(words) => void send(words)} readBack={refresh} />}
       {ready && reading !== 'loading' && before === 0 && !shown.length && !thinking && (
         <p class="chat-quiet meta">Nothing yet. Whatever you say to her, here or anywhere else, shows up here.</p>
       )}

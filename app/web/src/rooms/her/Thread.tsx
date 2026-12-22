@@ -31,8 +31,9 @@ function ContinuedOn({ bench, title, turn }: { bench: number; title: string; tur
   );
 }
 
-function Said({ line, name, conversation, later, offered, answer }: {
+function Said({ line, name, conversation, later, offered, answer, readBack }: {
   line: Line; name: string; conversation: number | null; later: boolean; offered: readonly string[]; answer?: (words: string) => void;
+  readBack: () => Promise<void>;
 }) {
   const hers = line.author === 'ashley';
   const turn = line.turn;
@@ -53,11 +54,11 @@ function Said({ line, name, conversation, later, offered, answer }: {
         <LineText hers={hers} text={line.text} />
         {hers && turn !== undefined && <VoiceMark turn={turn} />}
         {hers && line.receipts && <Changed receipts={line.receipts} />}
-        {hers && line.receipts && <Held receipts={line.receipts} agree={line.agree} />}
+        {hers && line.receipts && <Held receipts={line.receipts} agree={line.agree} readBack={readBack} />}
         {hers && line.receipts && <Facts receipts={line.receipts} />}
         {hers && line.broughtUp && <Brought items={line.broughtUp} folded={later} />}
         {answer && offered.length > 0 && <Choices labels={offered} answer={answer} />}
-        {hers && !line.receipts && line.agree !== undefined && <AgreeButton proposal={line.agree} />}
+        {hers && !line.receipts && line.agree !== undefined && <AgreeButton proposal={line.agree} readBack={readBack} />}
         {!hers && line.agreed && <Agreed agreed={line.agreed} />}
         {line.attachment && <Paste attachment={line.attachment} />}
         {line.runs?.map((r) => <RunDetails key={r.id} run={r} />)}
@@ -82,9 +83,11 @@ function Thinking() {
 
 /** `conversation` is the open conversation the lines are of, which a stored line is remembered from; null when none.
  * `answer` sends a tapped choice as the person's message on this thread; without it no choices are drawn. `under`
- * draws what hangs below a line, a chat's results under the turn that made them. */
-export function Thread({ lines, name, thinking, conversation, answer, under }: {
+ * draws what hangs below a line, a chat's results under the turn that made them. `readBack` reads the room these lines are
+ * of again, which Agree does once it has been taken or refused. */
+export function Thread({ lines, name, thinking, conversation, answer, under, readBack }: {
   lines: readonly Line[]; name: string; thinking: boolean; conversation: number | null; answer?: (words: string) => void;
+  readBack: () => Promise<void>;
   under?: (line: Line) => ComponentChildren;
 }) {
   if (!lines.length && !thinking) return null;
@@ -95,7 +98,7 @@ export function Thread({ lines, name, thinking, conversation, answer, under }: {
         : (
           <Fragment key={l.key}>
             <Said line={l} name={name} conversation={conversation} later={i < lines.length - 1}
-              offered={choicesOn(l, i < lines.length - 1, thinking)} answer={answer} />
+              offered={choicesOn(l, i < lines.length - 1, thinking)} answer={answer} readBack={readBack} />
             {under?.(l)}
           </Fragment>
         ))}
