@@ -51,9 +51,10 @@ export function columnsOf(rows: Row[]): 'tokens' | 'media' {
   return rows.some((r) => r.used.kind === 'tokens') ? 'tokens' : 'media';
 }
 
-/** A provider gets a section when it had calls, or says something about what is left that a quiet window would lose. */
+/** A provider gets a section when it had calls, says something about what is left that a quiet window would lose, or is a
+ * paid one a call can reach, which takes a budget before its first call. */
 export function shown(p: SpendProvider, win: Win): boolean {
-  return p.usage[win].calls > 0 || p.balance.state === 'read' || p.estimate !== null;
+  return p.usage[win].calls > 0 || p.balance.state === 'read' || p.estimate !== null || (p.kind === 'paid' && p.usable);
 }
 
 /** The providers with no section, for the quiet line under the ledger. */

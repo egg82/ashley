@@ -73,7 +73,7 @@ export function SpendRoom() {
         {failed && !s && <Down />}
         {!s && !failed && <span class="meta">Reading the ledger…</span>}
         {s && failed && <span class="sp-warn">Couldn't refresh; these figures are from {timeOf(s.as_of, s.zone)}.</span>}
-        {s && (unused(s) ? <Unused /> : <Read s={s} win={win} />)}
+        {s && (unused(s) ? <><Unused /><Ledger s={s} win="month" /></> : <Read s={s} win={win} />)}
         <RoutesPanel />
       </div>
     </div>
