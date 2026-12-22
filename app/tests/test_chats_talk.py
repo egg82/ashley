@@ -40,7 +40,7 @@ def signed_in(db_url: str, wired: Fakes) -> Generator[As]:
     services.unregister(Workshop)
 
 
-def _chat(client: TestClient, title: str = "Shed plans") -> ChatSummary:
+def new_chat(client: TestClient, title: str = "Shed plans") -> ChatSummary:
     response = client.post("/api/chats", json={"title": title})
     assert response.status_code == 201
     return ChatSummary.model_validate(response.json())
@@ -64,7 +64,7 @@ def _chats(url: str) -> list[tuple[int, str, int | None]]:
 def test_a_message_in_a_chat_lands_on_its_thread_in_a_conversation_of_the_chat(signed_in: As, wired: Fakes,
                                                                                 db_url: str) -> None:
     alana = signed_in(ALANA)
-    chat = _chat(alana)
+    chat = new_chat(alana)
     wired.inference.script = [Reply(spoken="Sure.", text="Sure!")]
     response = alana.post(f"/api/chats/{chat.id}/messages", json={"text": "what screws"})
     assert response.status_code == 200 and response.json()["body"] == "Sure!"
@@ -75,7 +75,7 @@ def test_a_message_in_a_chat_lands_on_its_thread_in_a_conversation_of_the_chat(s
 def test_continuing_a_chat_after_its_conversation_closed_is_a_new_conversation_of_the_same_chat(
         signed_in: As, wired: Fakes, db_url: str) -> None:
     alana = signed_in(ALANA)
-    chat = _chat(alana)
+    chat = new_chat(alana)
     wired.inference.script = [OK, OK]
     assert alana.post(f"/api/chats/{chat.id}/messages", json={"text": "first"}).status_code == 200
     scalar(db_url, "UPDATE conversations SET last_activity_at = now() - interval '30 days' RETURNING id")
@@ -87,7 +87,7 @@ def test_continuing_a_chat_after_its_conversation_closed_is_a_new_conversation_o
 def test_her_first_piece_in_a_chat_makes_its_one_unlisted_bench_and_the_next_piece_goes_on_it(
         signed_in: As, wired: Fakes, db_url: str) -> None:
     alana = signed_in(ALANA)
-    chat = _chat(alana, "Shed plans")
+    chat = new_chat(alana, "Shed plans")
     wired.inference.script = [_adds("parts"), OK, _adds("cuts"), OK]
     assert alana.post(f"/api/chats/{chat.id}/messages", json={"text": "list the parts"}).status_code == 200
     [(_, _, bench)] = _chats(db_url)
@@ -119,7 +119,7 @@ def test_a_stream_turn_that_made_nothing_forms_no_chat(signed_in: As, wired: Fak
 
 
 def test_someone_elses_chat_takes_no_message(signed_in: As, wired: Fakes, db_url: str) -> None:
-    chat = _chat(signed_in(ALANA))
+    chat = new_chat(signed_in(ALANA))
     response = signed_in(SAM).post(f"/api/chats/{chat.id}/messages", json={"text": "hi"})
     assert response.status_code == 404 and response.json()["code"] == "not_found"
     assert _conversations(db_url, f"chat:{chat.id}") == []
