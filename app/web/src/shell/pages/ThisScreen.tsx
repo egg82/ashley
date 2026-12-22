@@ -8,7 +8,7 @@ export function ThisScreen() {
   const leave = () => signOut().then(() => setFailed(false), () => setFailed(true));
   return (
     <section class="page-screen" aria-labelledby="this-screen">
-      <h2 class="label" id="this-screen">This screen</h2>
+      <h2 id="this-screen">This screen</h2>
       <div class="page-screen-acts">
         <button class="btn sm" type="button" aria-pressed={motion.value === 'reduced'} onClick={toggleMotion}>
           {motion.value === 'reduced' ? 'Motion: reduced' : 'Motion: full'}

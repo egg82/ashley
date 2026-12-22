@@ -5,12 +5,47 @@
 .page-head { margin-bottom: 28px; }
 .page-head h1 { font-size: 30px; letter-spacing: -.6px; line-height: 1.24; }
 .page-head .meta { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
-.page .house, .page-grid { display: grid; gap: 28px; align-content: start; }
-.page-grid.house { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 28px; }
 .page-screen { margin-top: 32px; display: grid; gap: 8px; justify-items: start; }
 .page-screen-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 
+/* The house page: the design's two columns, a card for what needs her, the controls and the printers. The parts keep their own
+   markup; only their headings and spacing change here. */
+.page-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+.page-bar .meta { margin: 6px 0 0; }
+.page-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.house-page { display: flex; flex-direction: column; gap: 28px; }
+.house-page > * { width: 100%; box-sizing: border-box; }
+.house-page .page-head { margin-bottom: 0; }
+.house-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; align-items: start; }
+.house-page h2, .house-page .label { margin: 0; font: 600 20px/1.24 var(--display); letter-spacing: normal; color: var(--ink); }
+.house-card { border: 1px solid var(--edge); border-radius: 14px; background: var(--card); padding: 19px; min-width: 0; }
+.house-attn { border-color: color-mix(in srgb, var(--orange) 30%, transparent); }
+.house-page .house-attn h2 { color: var(--orange); margin-bottom: 4px; }
+.house-attn .k-attention { display: grid; gap: 8px; }
+.house-attn .k-attn { gap: 0; font-size: 15px; }
+.house-attn .k-attn > li { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+.house-attn .k-attn-fix { margin-left: auto; }
+.house-attn .k-attn > li + li { border-top: 1px solid var(--line); }
+.house-page .k-controls .k-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.house-page .today-list { gap: 10px; font-size: 15px; }
+.house-printers { display: grid; gap: 12px; }
+.house-printer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.house-printer-grid .k-printer-top h2 { font-size: 17px; }
+
+/* You: the person card as a page: no card head (the page's heading has the name), the kinds as pills. */
+.you-page .person-card-head { display: none; }
+.you-page .person-card { gap: 14px; }
+.you-page .person-card h2 { font: 600 20px/1.24 var(--display); }
+.you-page .pchips { gap: 8px; }
+.you-page .pchip { font: 13px var(--f-body); border-radius: 999px; padding: 6px 12px; color: #b8cbe1; border-color: var(--edge); text-transform: capitalize; }
+.you-page .pchip[aria-pressed="true"] { color: var(--ink); border-color: var(--blue); }
+.you-page .sec-title { margin-top: 22px; align-items: baseline; }
+.you-page .sec-title b { font: 600 20px/1.24 var(--display); }
+.page-screen h2 { font: 600 20px/1.24 var(--display); margin: 0; }
+
 @media (max-width: 740px) {
   .page { padding: 24px 16px 40px; }
-  .page-grid.house { grid-template-columns: 1fr; }
+  .house-pair, .house-printer-grid { grid-template-columns: 1fr; }
+  .house-page .k-controls .k-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .house-card { padding: 14px; }
 }

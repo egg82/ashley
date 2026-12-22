@@ -27,32 +27,49 @@ export function FindPage() {
 function Printers() {
   useEffect(() => housePrinters.watch(), []);
   const list = housePrinters.printers.value;
-  return <>{list?.map((p) => <div key={p.printer_id}>{drawPart('printer', SOURCES, p.printer_id)}</div>)}</>;
+  if (!list?.length) return null;
+  return (
+    <section class="house-printers" aria-labelledby="house-printers">
+      <h2 id="house-printers">3D printers</h2>
+      <div class="house-printer-grid">
+        {list.map((p) => <div key={p.printer_id} class="house-card">{drawPart('printer', SOURCES, p.printer_id)}</div>)}
+      </div>
+    </section>
+  );
 }
 
 export function HousePage() {
   useEffect(() => watchHouse(), []);
   return (
-    <Page title="The house" sub="Who’s home, what needs attention, and control without asking her.">
-      <div class="page-grid house">
+    <div class="page house-page">
+      <header class="page-head page-bar">
+        <div><h1>The house</h1><p class="meta">Who’s home, what needs attention, and control without asking her.</p></div>
+        <div class="page-tools">
+          <a class="btn" href="/kiosk" target="_blank" rel="noopener">Hallway tablet view</a>
+          <a class="btn" href="/settings/devices">Devices &amp; kiosks</a>
+        </div>
+      </header>
+      <div class="house-pair">
         {drawPart('home', SOURCES)}
         <Today />
       </div>
-      <div class="house">
-        {drawPart('attention', SOURCES)}
-        <Printers />
-        <Controls source={SOURCES.controls} />
-      </div>
-    </Page>
+      <div class="house-card house-attn">{drawPart('attention', SOURCES)}</div>
+      <Controls source={SOURCES.controls} />
+      <Printers />
+    </div>
   );
 }
 
 export function YouPage() {
   const who = person.value;
   return (
-    <Page title="You" sub="What she knows about you, and this screen.">
+    <div class="page you-page">
+      <header class="page-head">
+        <h1>What Ashley knows about you</h1>
+        <p class="meta">{who ? `${who.name} · ` : ''}Only you can see your private notes.</p>
+      </header>
       {who && drawPart('person', SOURCES, String(who.id))}
       <ThisScreen />
-    </Page>
+    </div>
   );
 }
