@@ -4260,7 +4260,7 @@ export interface components {
         /**
          * CommandApplied
          * @description The command was accepted as `seq`; `piece_id` is the piece it changed (for an add, the new piece; for a link or
-         *     an unlink, its `from_id`), null for a change of the bench itself (an undo of a rename).
+         *     an unlink, its `from_id`), null for a change of the bench itself (a rename, or an undo of one).
          */
         CommandApplied: {
             /** Seq */
@@ -4293,7 +4293,7 @@ export interface components {
          * CommandRequest
          * @description One change to a bench, told apart by `type`.
          */
-        CommandRequest: components["schemas"]["AddPieceRequest"] | components["schemas"]["RemovePieceRequest"] | components["schemas"]["MovePieceRequest"] | components["schemas"]["EditPieceRequest"] | components["schemas"]["ArchivePieceRequest"] | components["schemas"]["RestorePieceRequest"] | components["schemas"]["InstallPieceRequest"] | components["schemas"]["UndoRequest"] | components["schemas"]["ClearHighlightRequest"] | components["schemas"]["LinkRequest"] | components["schemas"]["UnlinkRequest"] | components["schemas"]["SaveRequest"] | components["schemas"]["UnsaveRequest"];
+        CommandRequest: components["schemas"]["AddPieceRequest"] | components["schemas"]["RemovePieceRequest"] | components["schemas"]["MovePieceRequest"] | components["schemas"]["EditPieceRequest"] | components["schemas"]["ArchivePieceRequest"] | components["schemas"]["RestorePieceRequest"] | components["schemas"]["InstallPieceRequest"] | components["schemas"]["UndoRequest"] | components["schemas"]["ClearHighlightRequest"] | components["schemas"]["LinkRequest"] | components["schemas"]["UnlinkRequest"] | components["schemas"]["SaveRequest"] | components["schemas"]["UnsaveRequest"] | components["schemas"]["RenameBenchRequest"];
         /**
          * ConnectionCatalogue
          * @description What the connection's service has now for a setting to pick from, read live at `read_at`, narrowed to `domains`
@@ -7395,6 +7395,20 @@ export interface components {
             type: "remove";
             /** Piece Id */
             piece_id: number;
+        };
+        /**
+         * RenameBenchRequest
+         * @description Give the bench the title `title` (not only whitespace, at most `title_max_chars`, kept without the space around
+         *     it); refused `bad_title` otherwise. It changes no piece.
+         */
+        RenameBenchRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "rename";
+            /** Title */
+            title: string;
         };
         /**
          * ReplacedFact
