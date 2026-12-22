@@ -53,6 +53,7 @@ export function Talk() {
   }, [shown.length, thinking]);
   return (
     <section class="k-talk" aria-label="Conversation">
+      <h2 class="label">Talk to her</h2>
       <div class="thread" ref={thread} aria-live="polite">
         <Thread lines={shown} name={placeName(device.value?.place)} thinking={thinking} conversation={null} answer={(words) => void send(words)} />
       </div>

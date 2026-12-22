@@ -26,7 +26,7 @@ export function HomeNames({ names, away }: { names: readonly string[] | null | u
 export function Home({ source }: { source: HomeSource }) {
   return (
     <section class="k-home" aria-label="Who is home">
-      <h2 class="label">Home</h2>
+      <h2 class="label">Who is home</h2>
       <HomeNames names={source.home.value} away={source.away?.value} />
     </section>
   );
