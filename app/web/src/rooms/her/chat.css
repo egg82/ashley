@@ -157,6 +157,9 @@
 .agree-btn { border: 1px solid var(--brass); background: none; color: var(--brass); border-radius: 6px; padding: 4px 14px; font: inherit; cursor: pointer; }
 .agree-btn:hover:not(:disabled), .agree-btn:focus-visible { background: var(--brass); color: var(--brass-ink); }
 .agree-btn:disabled { opacity: 0.6; cursor: default; }
+@media (max-width: 600px) {
+  .agree-btn { min-height: 44px; }
+}
 
 /* her voice playing under her line (speech/VoiceMark): brass, since it is hers */
 .voice-mark { margin-top: 8px; display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--brass); }
