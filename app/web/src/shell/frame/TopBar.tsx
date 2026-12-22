@@ -2,7 +2,8 @@
 import { useLocation } from 'preact-iso';
 import { benches } from '../../rooms/workshop/model/benches';
 import { detail } from '../../rooms/workshop/model/bench';
-import { crumbFor } from '../rooms';
+import { summary } from '../../rooms/chat/openChat';
+import { crumbFor, NAV } from '../rooms';
 import { Crumb } from './Crumb';
 import { Icon } from './Icon';
 import { Presence } from './Presence';
@@ -20,7 +21,7 @@ export function TopBar({ drawer, onMenu }: { drawer: boolean; onMenu: () => void
   return (
     <header class="topbar">
       <button class="menu-btn" type="button" aria-label="Menu" aria-expanded={drawer} aria-controls="sidebar" onClick={onMenu}><Icon name="menu" /></button>
-      <Crumb trail={crumbFor(path, benchTitles())} />
+      <Crumb trail={crumbFor(path, benchTitles(), NAV, summary.value?.title)} />
       <div class="spacer" />
       <Presence />
       <WaitingPill />

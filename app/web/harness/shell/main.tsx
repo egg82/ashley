@@ -1,7 +1,8 @@
 // The whole shell, frame and routes, with no server behind it: `fetch` answers the routes the pages read from the Desk
 // harness's fixtures, so any path (`/`, `/board`, `/house`, `/you`, `/settings/household`, `/workshop`) can be opened and
 // looked at. Query: `att` needs (default), zero or unknown for the house glance; `away=1` has her working at a bench the
-// page is not on (the presence pill and the Follow and Stay bar). Paths no route answers are logged to `window.unanswered`.
+// page is not on (the presence pill and the Follow and Stay bar). `/chat/5` is a chat with a document, a 3D model and a code piece
+// under its turns; `/chat/6` is one with nothing yet. Paths no route answers are logged to `window.unanswered`.
 // Built by `node harness/shell/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
@@ -20,6 +21,7 @@ import '../../src/kiosk/kiosk.css';
 import '../../src/rooms/her/desk.css';
 import '../../src/rooms/her/home/home.css';
 import '../../src/rooms/her/board/boardPage.css';
+import '../../src/rooms/chat/chat.css';
 import '../../src/rooms/workshop/workshop.css';
 import '../../src/rooms/memory/memory.css';
 import '../../src/rooms/household/household.css';
@@ -38,6 +40,8 @@ import '../../src/components/parts/errand.css';
 import type { WorkItem } from '../../src/api/types';
 import { NONE, priced, provider, response } from '../../src/rooms/spend/fixtures';
 import { FACTS, PRINTS } from '../person/fixtures';
+import { bracketGlb } from './glb';
+import { chatsAnswer, CHAT_BENCH, KINDS_BODY } from './chats';
 import { ASKING, CONTROLS, CONVERSATION, glanceOf, PRINTERS, WORK } from '../desk/fixtures';
 
 const q = new URLSearchParams(location.search);
@@ -93,12 +97,16 @@ const PERSONA = { sections: [{ section: 'manner', label: 'How I answer', shipped
 
 (window as unknown as { unanswered: string[] }).unanswered = [];
 
-function answer(path: string): Response {
+function answer(path: string, method: string): Response {
+  const chats = chatsAnswer(path, method);
+  if (chats) return chats.status === 204 ? new Response(null, { status: 204 }) : json(chats.body, chats.status);
+  if (path === '/harness/model.glb') return new Response(bracketGlb(), { headers: { 'content-type': 'model/gltf-binary' } });
+  if (path === '/api/benches/31') return json(CHAT_BENCH);
   if (path === '/api/me') return json({ person: me });
   if (path === '/api/health') return json({ status: 'ok', version: 'harness' });
   if (path === '/api/benches') return json({ benches: BENCHES });
   if (path === '/api/benches/closed') return json({ benches: [] });
-  if (path === '/api/workshop/kinds') return json({ kinds: [], limits: {} });
+  if (path === '/api/workshop/kinds') return json(KINDS_BODY);
   if (path === '/api/chat/conversation') return json({ ...CONVERSATION, turns: [...CONVERSATION.turns, ASKING].slice(0, 3) });
   if (path.startsWith('/api/chat/conversations')) return json({ conversations: [], next: null });
   if (path === '/api/work') return json({ entries: [...WORK, ...MORE] });
@@ -128,9 +136,10 @@ class QuietFeed extends EventTarget {
 }
 (window as unknown as { EventSource: unknown }).EventSource = QuietFeed;
 
-window.fetch = async (input: RequestInfo | URL) => {
+window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   await new Promise((r) => setTimeout(r, 100));
-  return answer(typeof input === 'string' ? input : input instanceof URL ? input.pathname : new URL(input.url).pathname);
+  const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.origin);
+  return answer(url.pathname, init?.method ?? 'GET');
 };
 
 if (q.get('away') === '1') setTimeout(() => benchChangedBy(2, 'her'), 1500);

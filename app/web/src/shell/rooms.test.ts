@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { YOU, CATALOGUE_PATH, MOVED, crumbFor, isCataloguePath, isRoomPath, NAV, roomForPath } from './rooms.ts';
+import { YOU, CATALOGUE_PATH, MOVED, chatOf, crumbFor, isCataloguePath, isRoomPath, NAV, roomForPath } from './rooms.ts';
 
 test('the catalogue page is a path under the connections room, and only that path', () => {
   assert.equal(isCataloguePath('/settings/connections/catalogue'), true);
@@ -52,4 +52,14 @@ test('every You row opens a room path, and the check goes red for one that does 
   assert.ok(YOU.length > 0);
   assert.deepEqual(stray(YOU), []);
   assert.deepEqual(stray([...YOU, { path: '/nowhere' }]), ['/nowhere']);
+});
+
+test('/chat/<id> names a chat: its own room, a shell route, and a crumb under Chats with its title', () => {
+  assert.equal(chatOf('/chat/12'), 12);
+  assert.equal(chatOf('/chat/12/'), 12);
+  for (const path of ['/chat', '/chat/x', '/chat/12/more', '/chats/12']) assert.equal(chatOf(path), null, path);
+  assert.equal(roomForPath('/chat/12').id, 'chat');
+  assert.equal(isRoomPath('/chat/12'), true);
+  assert.deepEqual(crumbFor('/chat/12', titles, NAV, 'Radiator clearance'), [{ label: 'Chats', href: null }, { label: 'Radiator clearance', href: null }]);
+  assert.deepEqual(crumbFor('/chat/12', titles, NAV).map((c) => c.label), ['Chats', 'Chat']);
 });

@@ -1,0 +1,72 @@
+// The chats the shell harness answers: a loose list, and chat 5 ("Wall shelf bracket") with a bench of its own and two
+// conversations, a document under a turn of the older one and a 3D model and a code piece under turns of the newer. Chat 6
+// has no conversation and no bench.
+const at = (day: number, time: string) => `2026-12-${String(day).padStart(2, '0')}T${time}:00Z`;
+const turn = (id: number, author: 'person' | 'ashley', text: string, when: string, piece_ids: number[] = []) => ({
+  id, author, text, at: when, follows: false, continued_on: null, attachment: null, runs: [], looks: [], working: false, agree: null,
+  voiced: false, piece_ids, brought_up: [], answer_choices: [],
+});
+const summary = (id: number, title: string, day: number, bench_id: number | null = null) => (
+  { id, title, bench_id, created_at: at(day, '09:00'), last_active_at: at(day, '10:30') });
+
+export const CHATS = [
+  summary(5, 'Wall shelf bracket', 20, 31), summary(4, 'Espresso grinder dial-in', 19), summary(3, 'Radiator clearance', 17),
+  summary(2, "Miso's feeding plan", 14), summary(1, 'Saturday bike route', 9),
+];
+
+const KINDS = [
+  { name: 'document', family: 'stored', label: 'Document', max_chars: 20000, format: 'markdown', language: null },
+  { name: 'code', family: 'stored', label: 'Code', max_chars: 20000, format: 'code', language: 'python' },
+  { name: 'model', family: 'stored', label: '3D model', max_chars: 20000, format: 'code', language: 'build123d' },
+];
+export const KINDS_BODY = { kinds: KINDS, link_kinds: [], max_pieces: 40, title_max_chars: 80, run_languages: ['python'], run_max_chars: 20000, work_kinds: [], max_work_kinds: 3 };
+
+const piece = (id: number, kind: string, title: string, body: string, extra: object = {}) => ({
+  id, kind, title, body, piece_version: 1, placement: { order: id }, changed_by: 1, changed_at: at(20, '10:20'), changed_author: 'ashley',
+  changed_person_id: null, last_run: null, automation: null, video: null, reader: null, pointer: null, file: null, site: null,
+  recipe: null, wake: null, ...extra,
+});
+
+const OUTPUT = {
+  run_outcome: 'ran', exit_code: 0, stdout: '', stderr: '', output_cut: false, report: null,
+  files: [], artifacts: [{ name: 'out/model.glb', size_bytes: 1200, media_type: 'model/gltf-binary', url: '/harness/model.glb', expires_at: null }],
+};
+
+const PIECES = [
+  piece(41, 'document', 'Load notes',
+    '## What a shelf this size carries\n\nWith an **8 mm plate** the bracket holds about 45 kg before it drops more than 1 mm.\n\n- Curved rib: 14 mm more clearance\n- Two anchors per bracket, into the stud\n- Keep the plate flat; the rib is the part that bends'),
+  piece(42, 'model', 'Wall bracket', 'from build123d import *\nshow(Box(215, 154, 8))', {
+    last_run: { run_id: 3, piece_version: 1, started_at: at(20, '10:20'), finished_at: at(20, '10:21'), run_output: OUTPUT } }),
+  piece(43, 'code', 'Drop at 45 kg',
+    'def drop_mm(load_kg, plate_mm=8, rib=True):\n    stiff = plate_mm ** 3 * (1.35 if rib else 1.0)\n    return load_kg * 120 / stiff\n\nprint(round(drop_mm(45), 2))'),
+];
+
+export const CHAT_BENCH = {
+  bench: { id: 31, title: 'Wall shelf bracket', opened_at: at(20, '09:00'), closed_at: null, work: [], piece_count: 3, last_changed_at: at(20, '10:20'), thread: 'bench-31' },
+  pieces: PIECES, recent: [], asks: [], undo_next: null, shelf: [], links: [],
+};
+
+const OLDER = {
+  id: 52, state: 'closed', started_at: at(19, '16:00'), last_activity_at: at(19, '16:10'), turns: [
+    turn(501, 'person', 'How much can a bracket this size hold on a shelf?', at(19, '16:00')),
+    turn(502, 'ashley', 'Around 45 kg before it sags past a millimetre, if the plate is 8 mm. I wrote the numbers down.', at(19, '16:02'), [41]),
+  ] };
+const NEWER = {
+  id: 53, state: 'open', started_at: at(20, '10:10'), last_activity_at: at(20, '10:25'), turns: [
+    turn(503, 'person', 'Draw the bracket with a curved rib, and check the drop at 45 kg.', at(20, '10:10')),
+    turn(504, 'ashley', 'The curved rib gives you 14 mm more clearance. With the thicker plate, the estimated drop is now **0.72 mm** at 45 kg.', at(20, '10:16'), [42, 43]),
+    turn(505, 'person', 'Good. I will print it tonight.', at(20, '10:25')),
+  ] };
+
+/** The answer to a chats route, or null when the path is not one. */
+export function chatsAnswer(path: string, method: string): { status: number; body: unknown } | null {
+  if (path === '/api/chats' && method === 'POST') return { status: 201, body: summary(7, 'New chat', 21) };
+  if (path === '/api/chats') return { status: 200, body: { chats: CHATS, next: null } };
+  const one = /^\/api\/chats\/(\d+)(\/conversations)?$/.exec(path);
+  if (!one) return null;
+  const id = Number(one[1]);
+  if (one[2]) return { status: 200, body: { talks: id === 5 ? [NEWER, OLDER] : [], next: null } };
+  if (method === 'DELETE') return { status: 204, body: null };
+  const found = id === 6 ? summary(6, 'Nothing yet', 21) : CHATS.find((c) => c.id === id);
+  return found ? { status: 200, body: found } : { status: 404, body: { detail: 'not found' } };
+}

@@ -30,6 +30,7 @@ import './rooms/her/chat.css';
 import './rooms/her/desk.css';
 import './rooms/her/home/home.css';
 import './rooms/her/board/boardPage.css';
+import './rooms/chat/chat.css';
 import './rooms/workshop/workshop.css';
 import './rooms/workshop/canvas/canvas.css';
 import './kiosk/kiosk.css';

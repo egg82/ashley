@@ -179,3 +179,7 @@ export type ModelCatalogueModel = components['schemas']['ModelCatalogueModel'];
 export type ModelCatalogueFields = components['schemas']['ModelCatalogueFields'];
 export type TrustSettings = components['schemas']['TrustSettings'];
 export type TrustRow = components['schemas']['TrustRow'];
+export type ChatSummary = components['schemas']['ChatSummary'];
+export type ChatPast = components['schemas']['ChatPast'];
+export type ChatConversations = components['schemas']['ChatConversations'];
+export type ChatList = components['schemas']['ChatList'];

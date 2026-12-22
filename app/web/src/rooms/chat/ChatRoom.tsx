@@ -1,0 +1,82 @@
+// A chat, at `/chat/<id>`: its title, its conversations' turns oldest first with a quiet divider where each began, each result
+// under the turn that made it, and the composer, which sends in this chat. The turns draw as the stream's do (`her/Thread.tsx`).
+// At phone width it is one column.
+import { useLocation } from 'preact-iso';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { person } from '../../session/session';
+import { chatOf } from '../../shell/rooms';
+import { Composer } from '../her/Composer';
+import { Thread } from '../her/Thread';
+import { when } from '../her/where';
+import { ChatHead } from './ChatHead';
+import {
+  enterChat, hasMore, leaveChat, loadChat, loadState, readFurtherBack, readingMore, send, sending, talking, talks, thinking,
+} from './openChat';
+import { Results } from './Results';
+
+function Gone({ missing }: { missing: boolean }) {
+  return (
+    <div class="chat-down" role="alert">
+      <b>{missing ? "That chat isn't here." : "Can't reach Ashley right now."}</b>
+      {missing ? <a class="btn" href="/">Back to Home</a> : <button class="btn" type="button" onClick={() => void loadChat()}>Try again</button>}
+    </div>
+  );
+}
+
+function Turns({ name }: { name: string }) {
+  const all = talks.value;
+  const empty = all.every((t) => !t.lines.length) && !thinking.value;
+  return (
+    <>
+      {hasMore.value && (
+        <p class="past-note meta">
+          {readingMore.value ? 'Reading further back…' : <button class="linkish" type="button" onClick={() => void readFurtherBack()}>Further back</button>}
+        </p>
+      )}
+      {all.map((t, i) => {
+        const last = i === all.length - 1;
+        return (
+          <section key={t.conversation ?? 'new'} class="chat-talk thread" aria-label={`Conversation from ${t.at}`}>
+            {t.lines.length > 0 && i > 0 && <div class="past-divider" role="separator"><span>{when(t.at)}</span></div>}
+            <Thread lines={t.lines} name={name} thinking={last && thinking.value} conversation={t.conversation}
+              answer={last ? (words) => void send(words) : undefined}
+              under={(l) => <Results ids={l.turn === undefined ? undefined : t.pieces.get(l.turn)} />} />
+          </section>
+        );
+      })}
+      {empty && <p class="chat-quiet meta">Nothing yet. Say what you want to work on.</p>}
+    </>
+  );
+}
+
+export function ChatRoom() {
+  const { path } = useLocation();
+  const id = chatOf(path);
+  useEffect(() => {
+    if (id === null) return;
+    enterChat(id);
+    return leaveChat;
+  }, [id]);
+  const state = id === null ? 'missing' : loadState.value;
+  const scroll = useRef<HTMLDivElement>(null);
+  const size = talks.value.reduce((n, t) => n + t.lines.length, 0);
+  // A new line, or her starting to think here, keeps the newest at the foot in view.
+  useLayoutEffect(() => {
+    const el = scroll.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [size, thinking.value, state]);
+  const composer = { thread: `chat:${id ?? 0}`, disabled: sending.value || state !== 'ready', send, talking };
+  return (
+    <div class="chat-room">
+      <ChatHead />
+      <div class="chat-scroll" ref={scroll} aria-live="polite">
+        <div class="chat-col">
+          {state === 'loading' && <p class="chat-quiet meta">Reading…</p>}
+          {(state === 'missing' || state === 'unreachable' || state === 'failed') && <Gone missing={state === 'missing'} />}
+          {state === 'ready' && <Turns name={person.value?.name ?? ''} />}
+        </div>
+      </div>
+      <div class="chat-foot"><div class="chat-col"><Composer {...composer} ask="Message Ashley" /></div></div>
+    </div>
+  );
+}

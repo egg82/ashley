@@ -5,7 +5,10 @@ import { useEffect } from 'preact/hooks';
 import type { Person } from '../../api/types';
 import { benches, loadBenches } from '../../rooms/workshop/model/benches';
 import { onBenchChanged, onResync } from '../../session/live';
+import { PHONE, useMedia } from '../../components/useMedia';
+import { watchChats } from '../../rooms/chat/chats';
 import { benchOf } from '../rooms';
+import { RecentChats } from './RecentChats';
 import { Icon, type IconName } from './Icon';
 
 const PAGES: readonly { path: string; label: string; icon: IconName }[] = [
@@ -28,7 +31,11 @@ function useBenches(): void {
   useEffect(() => {
     void loadBenches();
     const off = [onBenchChanged(() => void loadBenches()), onResync(() => void loadBenches())];
-    return () => off.forEach((o) => o());
+    const chats = watchChats();
+    return () => {
+      off.forEach((o) => o());
+      chats();
+    };
   }, []);
 }
 
@@ -36,6 +43,8 @@ export function Sidebar({ person, open: drawer }: { person: Person; open: boolea
   const { path } = useLocation();
   useBenches();
   const open = benchOf(path);
+  // On a phone the drawer is the Chats tab: the chats come first.
+  const phone = useMedia(PHONE);
   return (
     <aside class={drawer ? 'sidebar open' : 'sidebar'} id="sidebar" aria-label="Navigation">
       <header class="sb-head">
@@ -45,6 +54,7 @@ export function Sidebar({ person, open: drawer }: { person: Person; open: boolea
         </a>
       </header>
       <nav class="sb-nav" aria-label="Pages">
+        {phone && <RecentChats />}
         {PAGES.map((p) => <a key={p.path} class="sb-item" href={p.path} aria-current={here(path, p.path)}><Icon name={p.icon} />{p.label}</a>)}
         <h2 class="sb-title"><a href="/workshop" aria-current={here(path, '/workshop')}>Projects</a></h2>
         <ul class="sb-list">
@@ -52,6 +62,7 @@ export function Sidebar({ person, open: drawer }: { person: Person; open: boolea
             <li key={b.id}><a class="sb-item sb-bench" href={`/workshop/${b.id}`} aria-current={open === b.id ? 'page' : undefined}><Icon name="folder" /><span>{b.title}</span></a></li>
           ))}
         </ul>
+        {!phone && <RecentChats />}
         <h2 class="sb-title">Room screens</h2>
         <a class="sb-item sb-room" href="/kiosk" target="_blank" rel="noopener"><Icon name="screen" />Open a room screen</a>
       </nav>
