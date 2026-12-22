@@ -5,7 +5,7 @@ import { signal } from '@preact/signals';
 import { editing } from '../../rooms/chat/editing';
 import { bench as chatBench, summary as chatSummary } from '../../rooms/chat/openChat';
 import { chatBenchOf, chatOf, pathTo, projectOf, type NavRoomId } from '../rooms';
-import { getBenches } from '../../api/client';
+import { getBenches } from '../../api/benches';
 import { follow, replaces, workingAway, type ChangedBy, type PageState } from './follow';
 
 export interface Elsewhere {

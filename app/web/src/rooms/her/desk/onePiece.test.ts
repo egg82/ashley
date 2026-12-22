@@ -8,14 +8,14 @@ import { build } from 'esbuild';
 // bench and writes each message sent to `globalThis.sent`; the rest of the services do nothing.
 const none = 'const none = () => {};';
 const stubs: [RegExp, string][] = [
-  [/api\/client$/, `const none = async () => ({});
-    export class ApiError extends Error {}
+  [/api\/client$/, `export class ApiError extends Error {}
+    export const getChat = async () => ({}); export const sendChat = async () => ({}); export const getPast = async () => ({});
+    export const getPastPage = async () => ({}); export const rememberTurn = async () => ({});`],
+  [/api\/benches$/, `const none = async () => ({});
     export const getBench = async () => globalThis.fixtures.benchOf(5);
     export const getBenchConversation = async () => globalThis.fixtures.talkOf(5);
     export const getBenchPage = async () => ({ turns: [], next: null });
-    export const getChat = async () => ({}); export const sendChat = async () => ({}); export const getPast = async () => ({});
-    export const getPastPage = async () => ({});
-    export const closeBench = none, getBenches = none, getClosedBenches = none, getWorkshopKinds = none, openBench = none, reopenBench = none; export const rememberTurn = async () => ({});
+    export const closeBench = none, getBenches = none, getClosedBenches = none, getWorkshopKinds = none, openBench = none, reopenBench = none;
     export const applyCommand = async () => ({ piece_id: null });
     export const sendOnBench = async (id, body) => { globalThis.sent.push(body); return { body: 'ok', follows: false }; };`],
   [/api\/speech$/, `export const transcribeChat = async () => ({ text: '' }); export const chatVoiceUrl = (id) => '/chat/' + id;`],

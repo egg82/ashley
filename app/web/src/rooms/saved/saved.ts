@@ -1,7 +1,8 @@
 // What the person kept, for the Saved panel: each save with the newest version's title and kind (read from its bench) and the
 // chat that bench is, so opening it lands on that version in its chat. Saving and unsaving a result is a command on its bench.
 import { signal } from '@preact/signals';
-import { ApiError, applyCommand, getBench } from '../../api/client';
+import { applyCommand, getBench } from '../../api/benches';
+import { ApiError } from '../../api/client';
 import { getChats } from '../../api/chats';
 import { getSaved } from '../../api/saved';
 import type { PieceKind, SavedPiece } from '../../api/types';

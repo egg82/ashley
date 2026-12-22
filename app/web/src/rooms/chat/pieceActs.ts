@@ -1,7 +1,7 @@
 // A change to a result, sent as a bench command from the chat or the project page, and the toast that says what it did.
 import { signal } from '@preact/signals';
-import { ApiError, applyCommand } from '../../api/client';
-import { undoTurn } from '../../api/turnUndo';
+import { applyCommand, undoTurn } from '../../api/benches';
+import { ApiError } from '../../api/client';
 import type { CommandRequest } from '../../api/types';
 import { unreachable } from '../workshop/model/benches';
 import { whyNot } from '../workshop/pieces/why';

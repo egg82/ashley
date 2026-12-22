@@ -1,7 +1,7 @@
 // A bench's pieces under its row on the Pocket's board, one tap to open a piece on its own (`OnePiece.tsx`). Read when
 // opened, from the bench's own read: there is no lighter one.
 import { useState } from 'preact/hooks';
-import { getBench } from '../../../api/client';
+import { getBench } from '../../../api/benches';
 import type { BenchPiece } from '../../../api/types';
 import { loadRules, rules } from '../../workshop/model/benches';
 import { glyphOf } from '../../workshop/pieces/renderers';

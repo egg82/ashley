@@ -1,5 +1,5 @@
 // Where a piece found on a bench opens: the page that draws it, with the anchor the shell scrolls to.
-import { getBench } from '../../api/client';
+import { getBench } from '../../api/benches';
 import { getChatConversations, getChats } from '../../api/chats';
 import { getSaved } from '../../api/saved';
 import { chatPath } from '../chat/chats';

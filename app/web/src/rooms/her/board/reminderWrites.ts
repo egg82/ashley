@@ -2,7 +2,8 @@
 // repeating one a standing errand. A write that went through reads the board again.
 import { signal } from '@preact/signals';
 import { createReminder, setReminderMethod } from '../../../api/board';
-import { ApiError, getWorkshopKinds } from '../../../api/client';
+import { getWorkshopKinds } from '../../../api/benches';
+import { ApiError } from '../../../api/client';
 import type { ReminderRequest } from '../../../api/types';
 import { load as reloadSession } from '../../../session/session';
 import { loadWork } from '../../../session/work';

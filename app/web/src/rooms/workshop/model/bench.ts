@@ -1,7 +1,8 @@
 // The bench open on this screen: as the server last answered it, read back whenever the live feed says it changed (her
 // change, another tab's, this page's own), and every change to it a command sent from here, one at a time.
 import { signal } from '@preact/signals';
-import { ApiError, applyCommand, getBench } from '../../../api/client';
+import { applyCommand, getBench } from '../../../api/benches';
+import { ApiError } from '../../../api/client';
 import type { BenchDetail, CommandRequest, RefusalReason } from '../../../api/types';
 import { liveUp, onBenchChanged, onResync } from '../../../session/live';
 import { roomReached } from '../../../shell/her/state';

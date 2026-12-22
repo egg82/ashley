@@ -1,7 +1,8 @@
 // The person's open benches as last read (Find reads them), what a bench allows (the kinds and limits, read once), and
 // closing and reopening a bench.
 import { signal } from '@preact/signals';
-import { ApiError, closeBench, getBenches, getWorkshopKinds, reopenBench } from '../../../api/client';
+import { closeBench, getBenches, getWorkshopKinds, reopenBench } from '../../../api/benches';
+import { ApiError } from '../../../api/client';
 import type { BenchSummary, WorkshopKinds } from '../../../api/types';
 import { load as reloadSession } from '../../../session/session';
 import { roomReached } from '../../../shell/her/state';

@@ -4,7 +4,8 @@
 // open on it shows every reply), when its bench changes, and on coming back to the page; while the live feed is down,
 // every `FALLBACK_MS`. Her state goes to `shell/her/state.ts` from here and the stream's room only.
 import { computed, signal } from '@preact/signals';
-import { ApiError, getBench } from '../../api/client';
+import { getBench } from '../../api/benches';
+import { ApiError } from '../../api/client';
 import { deleteChat, getChatConversations, getChatSummary, renameChat, sendInChat } from '../../api/chats';
 import { transcribeChat } from '../../api/speech';
 import type { BenchDetail, ChatAttachment, ChatPast, ChatSummary } from '../../api/types';
