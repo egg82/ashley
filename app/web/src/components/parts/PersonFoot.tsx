@@ -1,9 +1,9 @@
 // The person card's footer: where the rest of what she holds about the person lives today. Links only, so each setting has
-// one home: the board's lane on the Desk, and the Household room's panels by their heading ids.
+// one home: the board's page, and the Household room's panels by their heading ids.
 export const FOOT: readonly { label: string; href: string }[] = [
-  { label: 'Reminders', href: '/#desk-board' },
-  { label: 'Quiet hours', href: '/household#hh-quiet-h' },
-  { label: 'What she may just do', href: '/household#hh-trust-h' },
+  { label: 'Reminders', href: '/board' },
+  { label: 'Quiet hours', href: '/settings/household#hh-quiet-h' },
+  { label: 'What she may just do', href: '/settings/household#hh-trust-h' },
 ];
 
 export function PersonFoot() {

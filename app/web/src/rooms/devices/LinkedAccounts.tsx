@@ -23,7 +23,7 @@ export function LinkedAccounts() {
         {got === 'unknown' && <span class="unk">Couldn't check</span>}
         {Array.isArray(got) && got.length === 0 && <p class="meta">No accounts are linked to you yet.</p>}
         {Array.isArray(got) && got.length > 0 && <ul class="la">{got.map((a) => <Row key={a.id} a={a} />)}</ul>}
-        <a class="btn sm ghost la-manage" href="/connections">Manage in Connections</a>
+        <a class="btn sm ghost la-manage" href="/settings/connections">Manage in Connections</a>
       </div>
     </div>
   );

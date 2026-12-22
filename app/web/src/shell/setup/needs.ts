@@ -48,8 +48,8 @@ export function areaStatus(area: AreaId, f: SetupFacts): Status {
 
 /** The work kinds Set up raises, each with where its action goes. */
 export const SETUP_KINDS = {
-  signin_waiting: { sub: 'sign-in provider', act: 'Let in', path: '/household', phrase: ['a sign-in to let in', 'sign-ins to let in'] },
-  satellite_host: { sub: 'voice satellite', act: 'Set host', path: '/devices', phrase: ['a satellite to give a host', 'satellites to give a host'] },
+  signin_waiting: { sub: 'sign-in provider', act: 'Let in', path: '/settings/household', phrase: ['a sign-in to let in', 'sign-ins to let in'] },
+  satellite_host: { sub: 'voice satellite', act: 'Set host', path: '/settings/devices', phrase: ['a satellite to give a host', 'satellites to give a host'] },
 } as const;
 export type SetupKind = keyof typeof SETUP_KINDS;
 

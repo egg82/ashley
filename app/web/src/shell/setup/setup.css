@@ -30,8 +30,15 @@
 .sf-needs .b-lane { --lc: var(--warn); }
 .sf-foot { margin: 4px 0 0; }
 
+/* the frame's sidebar takes 263px, so the needs column gives way to the areas column sooner than the viewport says */
+@media (max-width: 1620px) {
+  .sf { grid-template-columns: 250px minmax(0, 1fr); }
+  .sf-right { display: none; }
+  .sf-left > .sf-needs { display: grid; margin-bottom: 18px; }
+}
+
 @media (max-width: 1000px) {
-  .sf { grid-template-columns: 210px minmax(0, 1fr) 240px; }
+  .sf { grid-template-columns: 210px minmax(0, 1fr); }
 }
 
 @media (max-width: 760px) {

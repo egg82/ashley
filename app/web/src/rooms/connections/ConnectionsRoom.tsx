@@ -38,7 +38,7 @@ function useReturn(): void {
     if (!link && !connect) return;
     if (link) said.value = link;
     if (connect) returned.value = connect;
-    route('/connections', true);
+    route('/settings/connections', true);
   }, [query.link, query.connect]);
 }
 

@@ -156,6 +156,6 @@ test('a change a one-shot errand made names that errand by its own id', () => {
 test('a Set up row offers a way to the area that holds its action, and no other kind does', () => {
   const signin = item({ kind: 'signin_waiting', state: 'waiting_on_you', lane: 'waiting', target_id: 'ab12cd34ef56' });
   const host = item({ kind: 'satellite_host', state: 'waiting_on_you', lane: 'waiting', target_id: '9' });
-  assert.deepEqual(offers(signin, null), [{ kind: 'open', path: '/household', act: 'Let in' }]);
-  assert.deepEqual(offers(host, null), [{ kind: 'open', path: '/devices', act: 'Set host' }]);
+  assert.deepEqual(offers(signin, null), [{ kind: 'open', path: '/settings/household', act: 'Let in' }]);
+  assert.deepEqual(offers(host, null), [{ kind: 'open', path: '/settings/devices', act: 'Set host' }]);
 });
