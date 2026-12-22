@@ -16,6 +16,7 @@ import { closeLarge, Large } from './Large';
 import {
   enterChat, hasMore, leaveChat, loadChat, loadState, readFurtherBack, readingMore, send, sending, summary, talking, talks, thinking,
 } from './openChat';
+import { AddLink } from './AddLink';
 import { Results } from './Results';
 import { Toast } from './Toast';
 import { TurnUndo } from './TurnUndo';
@@ -96,7 +97,7 @@ export function ChatRoom() {
           {state === 'ready' && <Turns name={person.value?.name ?? ''} />}
         </div>
       </div>
-      <div class="chat-foot"><div class="chat-col"><Composer {...composer} ask="Message Ashley" /><Attach disabled={composer.disabled} onFiles={(f) => void drops.files(f)} /></div></div>
+      <div class="chat-foot"><div class="chat-col"><Composer {...composer} ask="Message Ashley" /><div class="chat-adds"><Attach disabled={composer.disabled} onFiles={(f) => void drops.files(f)} /><AddLink key={id ?? 0} disabled={composer.disabled} /></div></div></div>
       <Large />
       <Toast />
     </div>
