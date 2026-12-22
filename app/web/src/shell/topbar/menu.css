@@ -4,9 +4,8 @@
 .mark-menu > summary::-webkit-details-marker { display: none; }
 .mark-menu > summary:hover, .mark-menu[open] > summary { background: rgba(77,163,255,.1); }
 .mark-menu > summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.mark-dock { display: block; width: 34px; height: 34px; }
 .mark-still { display: grid; place-items: center; }
-.mark-dock, .mark-still { grid-area: 1 / 1; }
+.mark-still { grid-area: 1 / 1; }
 .mark-still * { animation: none !important; }
 .menu-panel { position: absolute; left: 0; top: calc(100% + 6px); z-index: 50; width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 80px); overflow-y: auto; display: grid; gap: 14px; padding: 12px; background: var(--ink-1); }
 .menu-group { display: grid; gap: 6px; justify-items: start; }
@@ -24,4 +23,4 @@
 .crumb a:hover { color: var(--text); }
 .pill.warn { border-color: var(--warn); color: var(--warn); font-size: 12.5px; height: 28px; padding: 0 11px; cursor: pointer; }
 .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.topbar:has(.mark-menu[open]) { z-index: 70; } /* above her travelling body (#her), which can be docked behind the panel */
+.topbar:has(.mark-menu[open]) { z-index: 70; }

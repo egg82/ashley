@@ -1,5 +1,5 @@
 // Where the camera card draws: the first `[data-interrupt]` spot a room lays out, else (null) today's fixed corner.
-// The same chain as `shell/her/dock.ts`, which finds her dock; a room added later gets the corner until it lays one out.
+// A room added later gets the corner until it lays one out.
 import { useEffect, useState } from 'preact/hooks';
 
 export const SLOT = '[data-interrupt]';
