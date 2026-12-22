@@ -1628,6 +1628,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chats
+         * @description 200 `ChatList`, the person's chats newest activity first, `limit` at a time from `before` (a `next` a page
+         *     returned); `project` is a bench id for the chats on that bench or `loose` for those on none; 401 `unauthorized`;
+         *     422 `refused` for a `before` no page returned; 503 `unavailable`.
+         */
+        get: operations["chats"];
+        put?: never;
+        /**
+         * Create Chat
+         * @description 201 `ChatSummary`, a new loose chat with no conversation yet, titled `title` or "New chat"; 401 `unauthorized`;
+         *     403 `forbidden`; 503 `unavailable`.
+         */
+        post: operations["create_chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{chat_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Chat
+         * @description 200 `ChatSummary`; 401 `unauthorized`; 404 `not_found`; 503 `unavailable`.
+         */
+        get: operations["get_chat"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Chat
+         * @description 204 once the chat is gone from the list and from every read; its conversations are kept. 401 `unauthorized`; 403
+         *     `forbidden`; 404 `not_found`, as for one already deleted; 503 `unavailable`.
+         */
+        delete: operations["delete_chat"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename Chat
+         * @description 200 `ChatSummary` with the new `title`, trimmed and cut to the workshop's title length; 401 `unauthorized`; 403
+         *     `forbidden`; 404 `not_found`; 422 `refused` for a title of only whitespace; 503 `unavailable`.
+         */
+        patch: operations["rename_chat"];
+        trace?: never;
+    };
+    "/api/chats/{chat_id}/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chat Conversations
+         * @description 200 `ChatConversations`: the chat's conversations with a turn, newest activity first, `limit` at a time from
+         *     `before` (a `next` a page returned), each with its turns oldest first as `GET /api/chat/conversation` shows them,
+         *     `piece_ids` on her answers on the chat's bench; 401 `unauthorized`; 404 `not_found`; 422 `refused` for a `before`
+         *     no page returned; 503 `unavailable`.
+         */
+        get: operations["chat_conversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat/conversations": {
         parameters: {
             query?: never;
@@ -3686,6 +3766,28 @@ export interface components {
             answer_choices: string[];
         };
         /**
+         * ChatConversations
+         * @description A page of a chat's conversations, newest activity first. `next` is the `before` that reads the following page,
+         *     null on the last.
+         */
+        ChatConversations: {
+            /** Talks */
+            talks: components["schemas"]["ChatPast"][];
+            /** Next */
+            next: string | null;
+        };
+        /**
+         * ChatList
+         * @description A page of `ChatSummary`, newest activity first. `next` is the `before` that reads the following page, null on the
+         *     last.
+         */
+        ChatList: {
+            /** Chats */
+            chats: components["schemas"]["ChatSummary"][];
+            /** Next */
+            next: string | null;
+        };
+        /**
          * ChatLook
          * @description A picture she was given of a bench for a message, as the page shows it under her answer: of piece `piece_id`
          *     of bench `bench_id`, or of the whole bench when `piece_id` is null; a look through a camera has a null `bench_id`. `url` is a link to the picture (same site, no
@@ -3721,6 +3823,49 @@ export interface components {
              * @default false
              */
             said_aloud: boolean;
+        };
+        /**
+         * ChatNew
+         * @description A chat to start. A `title` that is absent or only whitespace becomes "New chat"; one over the workshop's title
+         *     length is cut to it.
+         */
+        ChatNew: {
+            /** Title */
+            title?: string | null;
+        };
+        /**
+         * ChatPast
+         * @description One conversation of a chat with its turns, oldest first, as `ChatConversation` shows a web thread's. `state` is as
+         *     of the read.
+         */
+        ChatPast: {
+            /** Id */
+            id: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "idle" | "closed";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Last Activity At
+             * Format: date-time
+             */
+            last_activity_at: string;
+            /** Turns */
+            turns: components["schemas"]["ChatConversationTurn"][];
+        };
+        /**
+         * ChatRename
+         * @description The new `title` of a chat: not only whitespace, and cut to the workshop's title length.
+         */
+        ChatRename: {
+            /** Title */
+            title: string;
         };
         /**
          * ChatReply
@@ -3790,6 +3935,29 @@ export interface components {
             name: string;
             /** Text */
             text: string;
+        };
+        /**
+         * ChatSummary
+         * @description One chat of the signed-in person. `bench_id` is the bench the chat works on, null for a loose chat.
+         *     `last_active_at` is when its latest conversation last had a turn, or `created_at` while it has none.
+         */
+        ChatSummary: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Bench Id */
+            bench_id: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Last Active At
+             * Format: date-time
+             */
+            last_active_at: string;
         };
         /**
          * ChoiceRequest
@@ -13891,6 +14059,372 @@ export interface operations {
                 };
             };
             /** @description `unavailable`: a system her reply needs could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chats: {
+        parameters: {
+            query?: {
+                limit?: number;
+                before?: string | null;
+                project?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatList"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refused`: `before` is not one a page returned, or a title is only whitespace; a path or query outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatNew"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSummary"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSummary"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no chat of yours has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no chat of yours has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSummary"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no chat of yours has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_conversations: {
+        parameters: {
+            query?: {
+                limit?: number;
+                before?: string | null;
+            };
+            header?: never;
+            path: {
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatConversations"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no chat of yours has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refused`: `before` is not one a page returned, or a title is only whitespace; a path or query outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
             503: {
                 headers: {
                     [name: string]: unknown;

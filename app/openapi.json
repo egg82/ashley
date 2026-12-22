@@ -6399,6 +6399,502 @@
         }
       }
     },
+    "/api/chats": {
+      "get": {
+        "summary": "Chats",
+        "description": "200 `ChatList`, the person's chats newest activity first, `limit` at a time from `before` (a `next` a page\nreturned); `project` is a bench id for the chats on that bench or `loose` for those on none; 401 `unauthorized`;\n422 `refused` for a `before` no page returned; 503 `unavailable`.",
+        "operationId": "chats",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(loose|[0-9]{1,18})$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`refused`: `before` is not one a page returned, or a title is only whitespace; a path or query outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Chat",
+        "description": "201 `ChatSummary`, a new loose chat with no conversation yet, titled `title` or \"New chat\"; 401 `unauthorized`;\n403 `forbidden`; 503 `unavailable`.",
+        "operationId": "create_chat",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatNew"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chats/{chat_id}": {
+      "get": {
+        "summary": "Get Chat",
+        "description": "200 `ChatSummary`; 401 `unauthorized`; 404 `not_found`; 503 `unavailable`.",
+        "operationId": "get_chat",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no chat of yours has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Rename Chat",
+        "description": "200 `ChatSummary` with the new `title`, trimmed and cut to the workshop's title length; 401 `unauthorized`; 403\n`forbidden`; 404 `not_found`; 422 `refused` for a title of only whitespace; 503 `unavailable`.",
+        "operationId": "rename_chat",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRename"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no chat of yours has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Chat",
+        "description": "204 once the chat is gone from the list and from every read; its conversations are kept. 401 `unauthorized`; 403\n`forbidden`; 404 `not_found`, as for one already deleted; 503 `unavailable`.",
+        "operationId": "delete_chat",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no chat of yours has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chats/{chat_id}/conversations": {
+      "get": {
+        "summary": "Chat Conversations",
+        "description": "200 `ChatConversations`: the chat's conversations with a turn, newest activity first, `limit` at a time from\n`before` (a `next` a page returned), each with its turns oldest first as `GET /api/chat/conversation` shows them,\n`piece_ids` on her answers on the chat's bench; 401 `unauthorized`; 404 `not_found`; 422 `refused` for a `before`\nno page returned; 503 `unavailable`.",
+        "operationId": "chat_conversations",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Chat Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 5,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatConversations"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no chat of yours has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`refused`: `before` is not one a page returned, or a title is only whitespace; a path or query outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chat/conversations": {
       "get": {
         "summary": "History",
@@ -12855,6 +13351,64 @@
         "title": "ChatConversationTurn",
         "description": "A turn of a conversation a web thread carries. `runs` are the scripts she ran to answer, in the order they ran,\non her turn that is the final answer to the person's message that asked for them (not on a held line before it);\nempty on every other turn. `looks` are the pictures of a bench she was given, placed the same way. `working` is\ntrue on the person's turn still owed its answer while her work on it is in flight (a runner has it, or a resumed\none will), so a page shows her still on it rather than the message missed; false on every other turn. `agree` is\nthe id of the held proposal (`POST /api/chat/agree`) on her turn whose receipts hold it, while the person\nreading can still agree to it; null on every other turn, and on a conversation read for another thread than the\nperson's own. `voiced` is true on her turn that has a voice stored (`Turn.spoken`). `receipts` is what code\nstored beside her words on that turn, whether or not `agree` is still offered. `agreed` is what became of the held\ncalls a person's agreeing turn carried out, shown beside that turn; null on every other turn. `piece_ids` is, on a bench's\ntalk, the sorted ids of the pieces her commands touched in answering the person's message, on her turn that is the\nfinal answer to it (as `runs` are); empty on every other turn and on every other conversation. `brought_up` is\nwhat her tools brought up on her turn, each once, in the order brought up (code sets it from what a tool read or\nput up, never from her words); empty on every other turn. `answer_choices` are the answers her turn offered to its own\nquestion, in her order, which a page draws as buttons while it is the conversation's latest turn, a tap sending the\nlabel as the person's message; empty on every other turn."
       },
+      "ChatConversations": {
+        "properties": {
+          "talks": {
+            "items": {
+              "$ref": "#/components/schemas/ChatPast"
+            },
+            "type": "array",
+            "title": "Talks"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          }
+        },
+        "type": "object",
+        "required": [
+          "talks",
+          "next"
+        ],
+        "title": "ChatConversations",
+        "description": "A page of a chat's conversations, newest activity first. `next` is the `before` that reads the following page,\nnull on the last."
+      },
+      "ChatList": {
+        "properties": {
+          "chats": {
+            "items": {
+              "$ref": "#/components/schemas/ChatSummary"
+            },
+            "type": "array",
+            "title": "Chats"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chats",
+          "next"
+        ],
+        "title": "ChatList",
+        "description": "A page of `ChatSummary`, newest activity first. `next` is the `before` that reads the following page, null on the\nlast."
+      },
       "ChatLook": {
         "properties": {
           "id": {
@@ -12954,6 +13508,82 @@
         ],
         "title": "ChatMessage",
         "description": "A message on the person's own web thread: `text` as `ChatRequest`, and the `attachment` they pasted with it,\nwhich is kept with their turn and shown folded under it. `said_aloud` says the words came from the page's record\nbutton (tap to talk), which offers her to answer aloud (`channels.aloud`)."
+      },
+      "ChatNew": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "title": "ChatNew",
+        "description": "A chat to start. A `title` that is absent or only whitespace becomes \"New chat\"; one over the workshop's title\nlength is cut to it."
+      },
+      "ChatPast": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "idle",
+              "closed"
+            ],
+            "title": "State"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "last_activity_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Activity At"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/ChatConversationTurn"
+            },
+            "type": "array",
+            "title": "Turns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "started_at",
+          "last_activity_at",
+          "turns"
+        ],
+        "title": "ChatPast",
+        "description": "One conversation of a chat with its turns, oldest first, as `ChatConversation` shows a web thread's. `state` is as\nof the read."
+      },
+      "ChatRename": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "ChatRename",
+        "description": "The new `title` of a chat: not only whitespace, and cut to the workshop's title length."
       },
       "ChatReply": {
         "properties": {
@@ -13122,6 +13752,49 @@
         ],
         "title": "ChatRunFile",
         "description": "A text file a run left in its working directory."
+      },
+      "ChatSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "bench_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bench Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_active_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Active At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "bench_id",
+          "created_at",
+          "last_active_at"
+        ],
+        "title": "ChatSummary",
+        "description": "One chat of the signed-in person. `bench_id` is the bench the chat works on, null for a loose chat.\n`last_active_at` is when its latest conversation last had a turn, or `created_at` while it has none."
       },
       "ChoiceRequest": {
         "properties": {

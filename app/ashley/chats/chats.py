@@ -68,6 +68,15 @@ class Page:
     next: Cursor | None
 
 
+@dataclass(frozen=True)
+class Members:
+    """Up to the asked number of conversation ids of one chat, newest activity first. `next` is the cursor of the
+    following page, None on the last."""
+
+    ids: tuple[int, ...]
+    next: Cursor | None
+
+
 Bench = int | Literal["loose"] | None
 """Which chats a list holds: None every one, `"loose"` those with no bench, a bench id those on that bench."""
 
@@ -82,6 +91,22 @@ class Chats(Service):
         """A new loose chat of `owner_id`, titled `title`, with no conversation yet, now. Raises ValueError (before
         touching the database) for a blank title or one holding a NUL; UnknownOwner. Logs `chat.created` with its id and
         the owner."""
+
+    @abstractmethod
+    async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str) -> Chat:
+        """The chat `conversation_id`, which the owner took part in, is in; when it is in none, a new loose chat titled
+        `title` it is made one of, in one transaction, so two callers at once make one chat and never leave an empty
+        one. A chat it is already in is returned as it stands, deleted or not. Raises ValueError (before touching the
+        database) as `create` does; UnknownConversation; ChatNotFound when the conversation's chat is another person's.
+        Logs `chat.formed` with the chat, the conversation and whether the chat was made now."""
+
+    @abstractmethod
+    async def conversations(self, household_id: int, owner_id: int, chat_id: int, limit: int,
+                            after: Cursor | None = None) -> Members:
+        """The ids of the chat's conversations the owner took part in, that have a turn and are no evaluation's, newest
+        activity first (ties by id, higher first); `next` is set when more follow, and passing it as `after` reads them.
+        Raises ChatNotFound; ValueError (before touching the database) for a `limit` below 1. Reads only; logs
+        `chat.conversations` with the chat, the count and whether more follow."""
 
     @abstractmethod
     async def get(self, household_id: int, owner_id: int, chat_id: int) -> Chat:
@@ -124,6 +149,13 @@ class NullChats(Chats):
     """What a process without a database sees: every call raises ChatsUnavailable."""
 
     async def create(self, household_id: int, owner_id: int, title: str) -> Chat:
+        raise ChatsUnavailable("no chats are wired")
+
+    async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str) -> Chat:
+        raise ChatsUnavailable("no chats are wired")
+
+    async def conversations(self, household_id: int, owner_id: int, chat_id: int, limit: int,
+                            after: Cursor | None = None) -> Members:
         raise ChatsUnavailable("no chats are wired")
 
     async def get(self, household_id: int, owner_id: int, chat_id: int) -> Chat:
