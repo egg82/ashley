@@ -18,7 +18,7 @@ const built = await build({
       import { LocationProvider } from 'preact-iso';
       import { TabBar } from './TabBar.tsx';
       import { Sidebar } from './Sidebar.tsx';
-      export const tabs = (path, drawer) => renderToString(h(LocationProvider, { url: path }, h(TabBar, { drawer, onChats() {} })));
+      export const tabs = (path) => renderToString(h(LocationProvider, { url: path }, h(TabBar, {})));
       export const side = (open) => renderToString(h(LocationProvider, { url: '/' }, h(Sidebar, { person: { name: 'Sam Lee' }, open })));`,
     resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'tsx',
   },
@@ -26,20 +26,20 @@ const built = await build({
   loader: { '.css': 'empty', '.woff2': 'empty', '.woff': 'empty' },
 });
 const { tabs, side } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as {
-  tabs: (path: string, drawer: boolean) => string;
+  tabs: (path: string) => string;
   side: (open: boolean) => string;
 };
 
-test('the tab bar has the design\'s five tabs, the current page marked, and Chats opens the drawer', () => {
-  const html = tabs('/house', false);
+test('the tab bar has the design\'s five tabs, the current page marked, and Chats goes to all chats', () => {
+  const html = tabs('/house');
   const labels = [...html.matchAll(/<\/svg>([A-Za-z]+)</g)].map((m) => m[1]);
   assert.deepEqual(labels, ['Home', 'Chats', 'Find', 'House', 'Board']);
   assert.match(html, /href="\/house" aria-current="page"/);
-  assert.match(html, /<button[^>]*aria-expanded="false"[^>]*aria-controls="sidebar"/);
-  assert.match(tabs('/', true), /aria-expanded="true"/);
+  assert.match(html, /href="\/chat"/);
+  assert.doesNotMatch(html, /<button/);
 });
 
-test('the sidebar is the drawer the buttons point at, open only when asked', () => {
+test('the sidebar is the drawer the menu button points at, open only when asked', () => {
   assert.match(side(true), /<aside class="sidebar open" id="sidebar"/);
   assert.match(side(false), /<aside class="sidebar" id="sidebar"/);
 });
