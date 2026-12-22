@@ -78,6 +78,7 @@ button.b-opens:hover, button.b-opens[aria-expanded="true"] { color: var(--blue-h
 .pocket-more { min-height: 44px; justify-self: stretch; }
 .pocket .b-acts .btn.sm, .pocket .b-agree { min-height: 44px; }
 .pocket .house .k-control { min-height: 44px; }
+.pocket .keep { min-height: 44px; margin-block: -13px; }
 .pocket.dropping { outline: 2px dashed var(--blue-hi); outline-offset: -4px; }
 .pocket-attach { display: grid; gap: 4px; }
 .pocket-attach .btn { min-height: 44px; }
@@ -90,6 +91,11 @@ button.b-opens:hover, button.b-opens[aria-expanded="true"] { color: var(--blue-h
 .b-form input:focus, .b-form select:focus { outline: none; border-color: var(--blue); }
 .b-form-acts { display: flex; gap: 6px; }
 .b-form .b-note { margin: 0; }
+@media (max-width: 740px) {
+  .b-add .btn.sm, .b-form .btn, .b-form input, .b-form select { min-height: 44px; }
+  button.b-opens { min-height: 44px; margin-block: -12px; }
+  a.b-title { padding-block: 12px; margin-block: -12px; }
+}
 /* one piece on its own: the piece read only, then talk about it */
 .pocket-list { display: contents; }
 .pocket-list[hidden] { display: none; }
