@@ -1,29 +1,36 @@
-// The kiosk at /kiosk: a shared screen paired as a device, outside the person shell. Her mark and the glance on one
-// side, the conversation on the other; stacked when the screen stands upright. When she has arranged the screen, her mark
-// stays as a fixed frame and the pieces she chose are laid out beside it (`Board`); a layout that cannot be read or is not
-// whole leaves the fixed page above. An unpaired screen shows the pairing form.
+// The kiosk at /kiosk: a shared screen paired as a device, outside the person shell. A head with the clock (or, on a
+// screen she arranged, only her state), then cards on four columns: who is home, the controls, today and tomorrow, and the
+// conversation. When she has arranged the screen, the pieces she chose are the cards (`Board`); a layout that cannot be
+// read or is not whole leaves the fixed page above. An unpaired screen shows the pairing form.
 import { useEffect } from 'preact/hooks';
 import { AshleyMark } from '../components/AshleyMark';
 import { CameraFeed } from '../camera/CameraFeed';
 import { kioskCard } from '../camera/card';
 import { Announcement } from '../speech/Announcement';
 import { Board } from './Board';
+import { Clock } from '../components/parts/Clock';
 import { Controls } from '../components/parts/Controls';
+import { Home } from '../components/parts/Home';
 import { Glance } from './Glance';
-import { kioskControls } from './sources';
+import { kioskControls, kioskHome } from './sources';
 import { layout, mark, pairing, start, startFeed, startPolling } from './state';
 import { Pairing } from './Pairing';
 import { Talk } from './Talk';
 
 const WORD = { idle: 'idle', listening: 'listening', thinking: 'thinking', speaking: 'speaking', unreachable: "can't reach her" };
 
-function Her({ size = 112 }: { size?: number }) {
+// The head: the clock on the fixed page, a line saying what the screen is, and her state with her mark.
+function Head({ clock }: { clock: boolean }) {
   const state = mark.value;
   return (
-    <div class="k-her k-drift">
-      <AshleyMark state={state} size={size} />
-      <span class={`her-word${state === 'unreachable' ? ' unreachable' : ''}`}>{WORD[state]}</span>
-    </div>
+    <header class="k-head">
+      {clock && <Clock />}
+      <small class="k-note">Shared screen · nothing private here</small>
+      <div class="k-her k-drift">
+        <span class={`pill her-word${state === 'unreachable' ? ' unreachable' : ''}`}>{WORD[state]}</span>
+        <AshleyMark state={state} size={56} />
+      </div>
+    </header>
   );
 }
 
@@ -68,7 +75,7 @@ export function Kiosk() {
   if (arranged)
     return (
       <main class="kiosk k-laid">
-        <header class="k-frame"><Her size={72} /></header>
+        <Head clock={false} />
         <Board layout={arranged} />
         <Announcement />
         <Takeover />
@@ -76,14 +83,13 @@ export function Kiosk() {
     );
   return (
     <main class="kiosk">
-      <section class="k-side">
-        <div class="k-top">
-          <Her />
-          <Glance />
-        </div>
-        <Controls source={kioskControls} />
-      </section>
-      <Talk />
+      <Head clock />
+      <div class="k-deck">
+        <div class="k-p k-c-home"><Home source={kioskHome} /></div>
+        <div class="k-p k-c-controls"><Controls source={kioskControls} /></div>
+        <div class="k-p k-c-agenda"><Glance /></div>
+        <div class="k-p k-c-talk"><Talk /></div>
+      </div>
       <Announcement />
       <Takeover />
     </main>

@@ -8,20 +8,13 @@ export function Agenda({ events }: { events: readonly AgendaEvent[] | null | und
   if (events == null) return <span class="unk">unknown</span>;
   if (!events.length) return <span class="k-none">Nothing today or tomorrow</span>;
   return (
-    <div class="k-agenda">
-      {DAYS.map(([day, name]) => {
-        const rows = ofDay(events, day);
-        return rows.length > 0 && (
-          <section key={day} class="k-day" aria-label={name}>
-            <h3 class="label">{name}</h3>
-            <ul>
-              {rows.map((e, i) => (
-                <li key={`${i}-${e.title}`}><time class="k-when">{whenOf(e.time)}</time><span class="k-what">{e.title}</span></li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
+    <ul class="k-agenda">
+      {DAYS.flatMap(([day, name]) => ofDay(events, day).map((e, i) => (
+        <li key={`${day}-${i}-${e.title}`}>
+          <span class="k-what">{e.title}</span>
+          <time class="meta k-when">{name} · {whenOf(e.time)}</time>
+        </li>
+      )))}
+    </ul>
   );
 }
