@@ -19,6 +19,7 @@ from .bench_recipe_models import PieceRecipe
 from .bench_wake_models import PieceWake
 from .bench_site_models import PieceSite
 from .bench_install_models import PieceAutomation
+from .bench_link_models import BenchLink as BenchLink, LinkRequest, UnlinkRequest
 from .bench_run_models import PieceRun
 from .skill_models import WorkKind
 
@@ -193,14 +194,6 @@ class LoggedCommand(BaseModel):
     undone_by: int | None
 
 
-class BenchLink(BaseModel):
-    """Piece `from_id` is `kind` (one of `WorkshopKinds.link_kinds`) of piece `to_id`."""
-
-    from_id: int
-    kind: str
-    to_id: int
-
-
 class BenchDetail(BaseModel):
     """A bench as a screen shows it: the bench, its pieces in order, and its latest commands, oldest first.
     `undo_next` is the `seq` an Undo should name now (one of `recent`'s), null when there is nothing to undo. `shelf`
@@ -335,31 +328,6 @@ class TurnRefused(BaseModel):
     reason: Reason
     refused: list[TurnRefusal]
     detail: str
-
-
-class LinkRequest(BaseModel):
-    """Link piece `from_id` to piece `to_id` as `kind`: both on the layout. Refused `no_such_piece` for an end that is
-    not, `bad_link` for a piece linked to itself or a kind `link_kinds` does not have, `already_linked` when it is. A
-    link changes neither piece: not its version, nor what it last changed by."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    type: Literal["link"]
-    from_id: int
-    kind: NoNul = Field(min_length=1, max_length=64)
-    to_id: int
-
-
-class UnlinkRequest(BaseModel):
-    """Take away the link of `kind` from piece `from_id` to piece `to_id`; refused as a link is, and `not_linked` when
-    there is no such link."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    type: Literal["unlink"]
-    from_id: int
-    kind: NoNul = Field(min_length=1, max_length=64)
-    to_id: int
 
 
 class ClearHighlightRequest(BaseModel):
