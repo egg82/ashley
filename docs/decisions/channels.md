@@ -355,10 +355,11 @@ a shared device starts out unknown.
   voice identification, a hint (`channel-adapters.md`, "A voice names the speaker as a hint, never as a credential").
   Until one names someone, the speaker is unknown and gets shared facts only.
 
-## A person reads back their earlier conversations
+## A person reads back their earlier conversations, and chats form from the stream
 
 A conversation that has closed is not gone: `Conversations.of_person` lists the ones a person took part in and
-`GET /api/chat/conversations/{id}` reads one (`app/ashley/api/history.py`), on any channel they spoke on.
+`GET /api/chat/conversations/{id}` reads one (`app/ashley/api/history.py`), on any channel they spoke on. The ones
+that made something become chats, a list of their own beside the stream (`ashley.chats.chats.Chats`, #428, #430).
 
 - **Taking part is the only key.** A conversation is the person's when they are a participant (started with, or spoke in
   it), in their household. Any other id, and one that does not exist, is the same 404, so nobody learns a conversation
@@ -369,18 +370,40 @@ A conversation that has closed is not gone: `Conversations.of_person` lists the 
   client as an opaque `next` and taken back as `before`. A conversation with no turn is not listed. The service reports
   each one's kind, state, when it started and was last active, the channel and place it started on (unknown for old
   rows) and its turn count; turns come from reading one by id.
-- **Read only.** Nothing posts into a closed conversation; the composer always talks to the open one. A reply to an
-  earlier conversation would start a new one, as it always has.
-- **Her room is one stream.** The open conversation stays as it was; scrolling up past it loads earlier conversations
-  inline, newest first, each under a quiet divider giving when and where it happened. With no open conversation the
-  earlier ones still show, so a page opened after thirty quiet minutes is not blank. Rejected: a separate list of
-  past conversations, a second place to look for what she said.
+- **Read only.** Nothing posts into a closed conversation; the composer always talks to the open one. Continuing an
+  earlier one starts a new conversation, in the same chat when the earlier one has one.
+- **Her room is one stream.** Everything said to her lands in the person's stream (`person:<id>:web`). The open
+  conversation stays as it was; scrolling up past it loads earlier conversations inline, newest first, each under a
+  quiet divider giving when and where it happened. With no open conversation the earlier ones still show, so a page
+  opened after thirty quiet minutes is not blank. Rejected: a list of every past conversation, a second place to look
+  for what she said; the chat list holds only the ones worth going back to.
+- **A chat is a row grouping conversations**, not a second store of turns: an owner, a title, the bench its results
+  land on (none for a loose chat until it makes something), when it was made, and a soft delete (table `chats`). A
+  conversation names its chat in `conversations.chat_id`, null until it forms one and never changed once set, so it
+  is listed and checked without a classifier. A conversation stays the time-boxed session it is: a closed one takes
+  no turn, and continuing a chat opens a new conversation with the same `chat_id`.
+- **A stream conversation forms a chat** once her turn adds a piece (`channels/bench_changes.made`), something from it
+  is saved, or the person continues or files it. A quick "lights off" is a `command` conversation that makes nothing,
+  so it stays in the stream and in Find and never lists. The web's "New chat" makes a chat at once. Its title is the
+  provisional one a bench opened from an ask gets (the person's first words) until the person renames it; nothing keys
+  behaviour on it.
+- **A loose chat's bench is its own and unlisted** (`benches.listed = false`), made the first time her turn adds a
+  piece there or the person drops a file, and kept out of the bench lists and the bench search. A chat's bench is set
+  once.
+- **A chat is its owner's alone.** Another person's chat, one in another household and a deleted one are the same
+  not-found as one that never existed. Deleting is soft: the person never sees it again, and its conversations and
+  turns stay for her memory under the same hearing rule, still naming it.
+- **When a chat was last active is read from its conversations** (the latest `last_activity_at`, or when it was made),
+  never stored. The list is newest activity first, keyset-paged as above, loose chats or one bench's. Rejected: a
+  chat per conversation, which lists every "lights off" and loses the time box that closes a conversation; a stored
+  last-active time, a second copy a write could forget to bump (`workshop.md` rejects stored counters the same way).
 - **Search reads the same set.** `GET /api/chat/search` (`Conversations.search`) ranks the person's own turns by full
   text across every conversation they took part in, leaving out in SQL what the page withholds (a turn said privately to
   someone else), an evaluation's conversation and her quiet turns. A hit carries the conversation and turn ids, when,
   who, and a snippet of the text, so a client follows it to the conversation route.
-- **Logs** carry the person, conversation ids and counts (`chat.history`, `chat.past`, `chat.search`,
-  `conversation.listed`, `conversation.searched`), never turn text or the query.
+- **Logs** carry the person, conversation and chat ids and counts (`chat.history`, `chat.past`, `chat.search`,
+  `conversation.listed`, `conversation.searched`, `chat.created`, `chat.listed`, `chat.renamed`, `chat.deleted`,
+  `chat.attached`, `chat.benched`), never turn text, a chat's title or the query.
 
 ## A composer never cuts what was typed
 
