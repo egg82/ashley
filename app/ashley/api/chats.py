@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse, Response
 
 from .. import logs, services
 from ..channels import chat_turns, pasted
+from ..channels.agree import waiting
 from ..chats.chats import Bench, Chat, ChatNotFound, Chats, ChatsUnavailable, Cursor, UnknownBench
 from ..conversations.conversations import Conversations, ConversationsUnavailable
 from ..conversations.inflight import InFlightUnavailable
@@ -175,7 +176,8 @@ async def chat_conversations(signed_in: Person, chat_id: ChatId, limit: Annotate
     try:
         chat = await services.get(Chats).get(who.household_id, who.id, chat_id)
         members = await services.get(Chats).conversations(who.household_id, who.id, chat_id, limit, after)
-        past = [await _past(who.household_id, who.id, chat, i) for i in members.ids]
+        held = await waiting(who.id, who.household_id)
+        past = [await _past(who.household_id, who.id, chat, i, held) for i in members.ids]
     except ChatNotFound:
         return not_found()
     except (ChatsUnavailable, ConversationsUnavailable, RunsUnavailable, InFlightUnavailable, WorkshopError):
@@ -221,7 +223,8 @@ async def _pointing(owner: Owner, chat: Chat, body: ChatMessage) -> str | None:
     return pointing_note(pointed, body.part)
 
 
-async def _past(household_id: int, person_id: int, chat: Chat, conversation_id: int) -> ChatPast | None:
+async def _past(household_id: int, person_id: int, chat: Chat, conversation_id: int,
+                held: tuple[int, int] | None) -> ChatPast | None:
     found = await services.get(Conversations).get(conversation_id)
     if found is None:
         return None
@@ -234,6 +237,6 @@ async def _past(household_id: int, person_id: int, chat: Chat, conversation_id: 
         return (await shop.turn_pieces(owner, chat.bench_id, turns),
                 await shop.own_turn_pieces(owner, chat.bench_id, turns))
 
-    turns = await conversation_turns(household_id, heard, None, touched)
+    turns = await conversation_turns(household_id, heard, held, touched)
     return ChatPast(id=found.id, state=found.state, started_at=found.started_at,
                     last_activity_at=found.last_activity_at, turns=turns)

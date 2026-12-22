@@ -10,7 +10,10 @@ import pytest
 from agree_support import Recording
 from ashley import services
 from ashley.api import chats as chats_routes
+from ashley.channels import agree
 from ashley.channels.agree import waiting
+from ashley.channels.live_turn import Showing
+from ashley.channels.model import Inbound
 from ashley.chats.chats import Chats
 from ashley.inference.inference import Inference
 from ashley.inference.model import ToolCall, ToolCalls
@@ -20,6 +23,7 @@ from ashley.people.model import Person
 from ashley.people.people import People
 from ashley.settings import Settings
 from ashley.tools.action_judge import ActionJudge
+from ashley.tools.everyday import Everyday
 from ashley.tools.tools import Tools
 from ashley.workshop.workshop import Workshop
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
@@ -91,17 +95,18 @@ def rig(db_url: str, wired: Fakes) -> Generator[Rig]:
         services.register(People, wired.people)
         services.register(Inference, wired.inference)
         services.register(ActionJudge, ActionJudge.null())
+        services.register(Everyday, Everyday.null())
         services.register(Tools, tools)
         yield Rig(As(app, client), wired, tools, db_url)
     services.unregister(Workshop)
     services.unregister(ActionJudge)
+    services.unregister(Everyday)
 
 
 def _refused(response: Response, code: str) -> None:
     assert response.status_code == 409 and response.json()["code"] == code
 
 
-@pytest.mark.xfail(strict=True, reason="#496")
 def test_the_chat_holding_it_offers_agree_on_that_answer_and_another_chat_does_not(rig: Rig) -> None:
     chat, other = rig.chat(), rig.chat("Porch")
     rig.held(f"/api/chats/{chat}/messages")
@@ -111,7 +116,6 @@ def test_the_chat_holding_it_offers_agree_on_that_answer_and_another_chat_does_n
     assert len(rig.turns(other)) == 2 and rig.offered(other) == []
 
 
-@pytest.mark.xfail(strict=True, reason="#496")
 def test_a_proposal_held_for_someone_else_is_offered_to_neither_and_refused(rig: Rig) -> None:
     chat = rig.chat()
     rig.held(f"/api/chats/{chat}/messages")
@@ -124,7 +128,6 @@ def test_a_proposal_held_for_someone_else_is_offered_to_neither_and_refused(rig:
     assert rig.count() == before and rig.tools.ran == []
 
 
-@pytest.mark.xfail(strict=True, reason="#496")
 def test_a_lapsed_one_is_neither_offered_nor_taken(rig: Rig) -> None:
     chat = rig.chat()
     rig.held(f"/api/chats/{chat}/messages")
@@ -136,7 +139,6 @@ def test_a_lapsed_one_is_neither_offered_nor_taken(rig: Rig) -> None:
     assert rig.count() == before and rig.tools.ran == []
 
 
-@pytest.mark.xfail(strict=True, reason="#496")
 def test_one_a_later_hold_replaced_is_neither_offered_nor_taken(rig: Rig) -> None:
     first, second = rig.chat(), rig.chat("Porch")
     rig.held(f"/api/chats/{first}/messages")
@@ -147,7 +149,6 @@ def test_one_a_later_hold_replaced_is_neither_offered_nor_taken(rig: Rig) -> Non
     assert rig.agreed_in() == [] and rig.tools.ran == []
 
 
-@pytest.mark.xfail(strict=True, reason="#496")
 def test_what_waits_is_read_once_however_many_conversations_the_chat_has(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
     chat = rig.chat()
     rig.held(f"/api/chats/{chat}/messages")
@@ -163,7 +164,6 @@ def test_what_waits_is_read_once_however_many_conversations_the_chat_has(rig: Ri
     assert len({t["id"] for t in rig.turns(chat)}) == 4 and asked == [ALANA.id]
 
 
-@pytest.mark.xfail(strict=True, reason="#496")
 def test_the_tap_is_a_turn_of_the_chat_with_what_became_of_it_and_a_second_is_refused(rig: Rig) -> None:
     chat = rig.chat()
     talk = rig.held(f"/api/chats/{chat}/messages")
@@ -180,7 +180,6 @@ def test_the_tap_is_a_turn_of_the_chat_with_what_became_of_it_and_a_second_is_re
     assert rig.count() == before and len(rig.tools.ran) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="#496")
 def test_a_tap_after_the_chats_conversation_closed_is_a_new_conversation_of_the_same_chat(rig: Rig) -> None:
     chat = rig.chat()
     talk = rig.held(f"/api/chats/{chat}/messages")
@@ -190,7 +189,6 @@ def test_a_tap_after_the_chats_conversation_closed_is_a_new_conversation_of_the_
     assert landed != talk and rig.agreed_in() == [landed] and rig.chat_of(landed) == chat
 
 
-@pytest.mark.xfail(strict=True, reason="#496")
 def test_the_tap_works_the_chats_bench(rig: Rig) -> None:
     chat = rig.chat()
     rig.held(f"/api/chats/{chat}/messages")
@@ -202,7 +200,18 @@ def test_the_tap_works_the_chats_bench(rig: Rig) -> None:
                            "WHERE c.id = %s", (chat,)) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="#496")
+def test_the_tap_works_a_bench_the_chat_already_has(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
+    bench = int(scalar(rig.url, "INSERT INTO benches (household_id, owner_id, title) VALUES (%s, %s, 'Shed') RETURNING id",
+                       (ALANA.household_id, ALANA.id)))
+    chat = rig.chat()
+    scalar(rig.url, "UPDATE chats SET bench_id = %s WHERE id = %s RETURNING id", (bench, chat))
+    rig.held(f"/api/chats/{chat}/messages")
+    began: list[Inbound] = []
+    monkeypatch.setattr(agree, "Showing", lambda inbound: began.append(inbound) or Showing(inbound))
+    assert rig.tap(rig.proposal).status_code == 200
+    assert [(i.thread, i.chat_id, i.bench_id) for i in began] == [(f"chat:{chat}", chat, bench)]
+
+
 def test_one_held_on_the_stream_then_continued_as_a_chat_is_agreed_to_there_once(rig: Rig) -> None:
     talk = rig.held("/api/chat/messages")
     proposal = rig.proposal
@@ -228,6 +237,14 @@ def test_a_chat_the_stream_still_carries_gets_the_tap_in_that_same_conversation(
     assert rig.turns(chat)[-1]["agreed"] is not None
 
 
+def test_a_chat_the_stream_carried_until_it_closed_gets_the_tap_as_its_own_conversation(rig: Rig) -> None:
+    talk = rig.held("/api/chat/messages")
+    chat = _in_chat_of(rig, talk, ALANA.id)
+    scalar(rig.url, "UPDATE conversations SET last_activity_at = now() - interval '2 hours' RETURNING id")
+    landed = rig.tap(rig.proposal).json()["conversation_id"]
+    assert landed != talk and rig.chat_of(landed) == chat
+
+
 @pytest.mark.parametrize(("owner", "deleted"), [(ALANA.id, True), (SAM.id, False)])
 def test_a_deleted_chat_or_another_persons_gets_nothing_and_the_tap_lands_on_the_stream(
         rig: Rig, owner: int, deleted: bool) -> None:
@@ -235,11 +252,10 @@ def test_a_deleted_chat_or_another_persons_gets_nothing_and_the_tap_lands_on_the
     _in_chat_of(rig, talk, owner, deleted)
     scalar(rig.url, "UPDATE conversations SET last_activity_at = now() - interval '2 hours' RETURNING id")
     landed = rig.tap(rig.proposal).json()["conversation_id"]
-    assert rig.chat_of(landed) is None
+    assert rig.chat_of(landed) is None and len(rig.tools.ran) == 1
     assert scalar(rig.url, "SELECT thread FROM conversations WHERE id = %s", (landed,)) == STREAM
 
 
-@pytest.mark.xfail(strict=True, reason="#496")
 def test_chats_out_of_reach_is_a_503_that_leaves_it_waiting(rig: Rig) -> None:
     chat = rig.chat()
     rig.held(f"/api/chats/{chat}/messages")
