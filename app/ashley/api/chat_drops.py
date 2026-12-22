@@ -4,6 +4,7 @@ the person's own turn in the conversation the chat's thread carries, worded as t
 piece of that turn, so it is drawn under the turn that brought it. The name stays out of the logs."""
 
 import logging
+from collections.abc import Awaitable, Callable
 
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
@@ -15,9 +16,10 @@ from ..chats.chats import ChatError, ChatNotFound, Chats, ChatsUnavailable
 from ..conversations.conversations import ConversationClosed, ConversationsUnavailable
 from ..files.intake import Refused, take
 from ..files.store import StoreUnavailable
+from ..people.model import Person
 from ..workshop import bench_file
 from ..workshop.model import By, Owner
-from ..workshop.workshop import BenchClosed, WorkshopError
+from ..workshop.workshop import Applied, BenchClosed, WorkshopError
 from .bench_files import CODES, read_body
 from .benches import RULES
 from .chats import ONE, WRITE, ChatId, not_found, unavailable
@@ -46,34 +48,54 @@ async def drop_file(signed_in: Uploading, chat_id: ChatId, request: Request,
     413 `too_large`; 415 `unsupported`; 422 `refused` for an empty file; 503 `unavailable`. A file the bytes refuse
     leaves no turn and makes no bench."""
     who = signed_in.person
-    owner = Owner(who.household_id, who.id)
-    try:
-        await services.get(Chats).get(who.household_id, who.id, chat_id)
-    except ChatNotFound:
-        return not_found()
-    except ChatsUnavailable:
-        return unavailable()
+    if missing := await _missing(who, chat_id):
+        return missing
     data = await read_body(request, bench_file.CONFIG.max_bytes)
     if data is None:
         status, code, detail = CODES["too_large"]
         return JSONResponse(status_code=status, content=ErrorResponse(code=code, detail=detail).model_dump())
     try:
         stored = await take(who.household_id, data, x_file_name, x_file_type, bench_file.CONFIG)
-        bench = await bench_of_chat(owner, chat_id)
-        _, turn = await person_turn.stored(chat_turns.on_chat(who.household_id, who.id, chat_id, bench, stored.name), who)
-        applied = await bench_file.add_stored(owner, bench, By(who.id, turn=turn.id), stored, RULES)
     except Refused as e:
         status, code, detail = CODES[e.reason]
         return JSONResponse(status_code=status, content=ErrorResponse(code=code, detail=detail).model_dump())
+    except StoreUnavailable:
+        return unavailable()
+
+    async def add(owner: Owner, bench: int, by: By) -> Applied:
+        return await bench_file.add_stored(owner, bench, by, stored, RULES)
+
+    return await _placed(who, chat_id, stored.name, add, "chat.dropped", "the bench refused that file")
+
+
+async def _missing(who: Person, chat_id: int) -> JSONResponse | None:
+    """404 or 503 when the person has no such chat or chats cannot be read, asked before anything is read or written."""
+    try:
+        await services.get(Chats).get(who.household_id, who.id, chat_id)
+    except ChatNotFound:
+        return not_found()
+    except ChatsUnavailable:
+        return unavailable()
+    return None
+
+
+async def _placed(who: Person, chat_id: int, words: str, add: Callable[[Owner, int, By], Awaitable[Applied]],
+                  event: str, refusal: str) -> ChatDropped | JSONResponse:
+    """What a person puts into a chat, once judged: the chat's bench (made now when it has none), their own turn worded
+    `words`, and `add`'s piece on that turn, logged as `event` with ids alone."""
+    owner = Owner(who.household_id, who.id)
+    try:
+        bench = await bench_of_chat(owner, chat_id)
+        _, turn = await person_turn.stored(chat_turns.on_chat(who.household_id, who.id, chat_id, bench, words), who)
+        applied = await add(owner, bench, By(who.id, turn=turn.id))
     except ChatNotFound:
         return not_found()
     except BenchClosed:
         return JSONResponse(status_code=410, content=ErrorResponse(code="closed", detail="the chat's bench is closed").model_dump())
-    except (ChatError, WorkshopError, StoreUnavailable, ConversationsUnavailable, ConversationClosed):
+    except (ChatError, WorkshopError, ConversationsUnavailable, ConversationClosed):
         return unavailable()
-    logs.info(log, "chat.dropped", chat=chat_id, bench=bench, turn=turn.id, seq=applied.seq, outcome=applied.outcome)
+    logs.info(log, event, chat=chat_id, bench=bench, turn=turn.id, seq=applied.seq, outcome=applied.outcome)
     if applied.outcome != "accepted":
-        refused = CommandRefused(code="refused", reason=applied.outcome, seq=applied.seq,
-                                 detail="the bench refused that file")
+        refused = CommandRefused(code="refused", reason=applied.outcome, seq=applied.seq, detail=refusal)
         return JSONResponse(status_code=409, content=refused.model_dump())
     return ChatDropped(seq=applied.seq, piece_id=applied.piece_id, bench_id=bench, turn_id=turn.id)
