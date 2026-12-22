@@ -1,7 +1,7 @@
-// "Pick up where you left off": the three newest chats as cards, each linking to its page, with a link to all of them. Draws nothing while there are none,
-// so Home has no gap where it goes.
+// "Pick up where you left off": the three newest chats as cards, each with how many results it made and when it last moved,
+// linking to its page, with a link to all of them. Draws nothing while there are none, so Home has no gap where it goes.
+import { rowMeta } from '../../chat/chatRow';
 import { chatPath, chats } from '../../chat/chats';
-import { moment } from '../../memory/facts';
 
 const SHOWN = 3;
 
@@ -19,7 +19,7 @@ export function WhereYouLeftOff() {
           <li key={c.id}>
             <a class="home-left-card" href={chatPath(c.id)}>
               <b>{c.title}</b>
-              <span class="meta">{moment(c.last_active_at)}</span>
+              <span class="meta">{rowMeta(c)}</span>
             </a>
           </li>
         ))}

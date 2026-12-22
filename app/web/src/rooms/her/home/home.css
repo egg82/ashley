@@ -46,7 +46,7 @@
 @media (max-width: 860px) {
   .home-lanes, .home-glance-grid, .home-left-cards { grid-template-columns: 1fr; }
   .home-left-cards { gap: 8px; }
-  .home-left-card { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 0; padding: 12px 14px; }
+  .home-left-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; min-height: 0; padding: 12px 14px; }
   .home-left-card .meta { flex: none; }
 }
 @media (max-width: 740px) {
