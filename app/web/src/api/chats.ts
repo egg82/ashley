@@ -7,10 +7,11 @@ function sendJson(method: string, path: string, body: unknown): Promise<Response
   return fetch(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 }
 
-/** A page of the person's chats, newest activity first; `project` `loose` keeps those on no bench, a bench's id those on it. */
-export async function getChats(limit: number, project: string | null = null): Promise<ChatList> {
+/** A page of the person's chats, newest activity first, after the `before` a page returned; `project` `loose` keeps those on no bench, a bench's id those on it. */
+export async function getChats(limit: number, project: string | null = null, before: string | null = null): Promise<ChatList> {
   const query = new URLSearchParams({ limit: String(limit) });
   if (project !== null) query.set('project', project);
+  if (before !== null) query.set('before', before);
   return answer(await fetch(`/api/chats?${query}`), 200, 'GET /api/chats');
 }
 

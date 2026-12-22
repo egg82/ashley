@@ -21,7 +21,7 @@ export function Frame({ person, children }: { person: Person; children: Componen
         {children}
       </main>
       <SavedPanel />
-      <TabBar drawer={drawer.open} onChats={drawer.toggle} />
+      <TabBar />
     </div>
   );
 }

@@ -1,9 +1,9 @@
 // The sidebar's "Recent chats": the person's newest loose chats, each linking to its page, and a + that starts a new one and
-// opens it. The list is read and kept current by the sidebar (`rooms/chat/chats.ts`).
+// opens it, and "All chats" under them. The list is read and kept current by the sidebar (`rooms/chat/chats.ts`).
 import { useLocation } from 'preact-iso';
 import { useState } from 'preact/hooks';
 import { chatPath, chats, startChat } from '../../rooms/chat/chats';
-import { chatOf } from '../rooms';
+import { chatOf, isChatList } from '../rooms';
 import { Icon } from './Icon';
 
 /** How many of the chats the sidebar lists. */
@@ -30,6 +30,7 @@ export function RecentChats() {
           <li key={c.id}><a class="sb-item sb-chat" href={chatPath(c.id)} aria-current={open === c.id ? 'page' : undefined}><span>{c.title}</span></a></li>
         ))}
       </ul>
+      <a class="sb-item sb-all" href="/chat" aria-current={isChatList(path) ? 'page' : undefined}>All chats →</a>
     </section>
   );
 }

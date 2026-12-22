@@ -1,5 +1,5 @@
 // The chat's title, renamed in place (Enter or leaving the box saves, Esc puts it back), and its menu: Rename, Move to project and Make it a project (for a chat in none), and Delete. A
-// deleted chat leaves the lists and the person lands on Home; its conversations are kept.
+// deleted chat leaves the lists and the person lands on All chats; its conversations are kept.
 import { useLocation } from 'preact-iso';
 import { useMemo, useState } from 'preact/hooks';
 import { MoreMenu } from '../../shell/frame/MoreMenu';
@@ -14,7 +14,7 @@ function Menu({ rename: start }: { rename: () => void }) {
   const [failed, setFailed] = useState(false);
   const { route } = useLocation();
   const gone = async () => {
-    if (await remove()) route('/');
+    if (await remove()) route('/chat');
     else setFailed(true);
   };
   return (
