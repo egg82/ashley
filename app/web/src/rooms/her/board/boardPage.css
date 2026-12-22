@@ -44,5 +44,5 @@
 @media (max-width: 740px) {
   .board-cols { grid-template-columns: 1fr; gap: 28px; }
   .b-trust { top: auto; right: 12px; left: 12px; bottom: 76px; width: auto; max-height: 70vh; }
-  .board-cols .b-lane[data-tiles] .b-acts .btn.sm, .board-cols .b-lane[data-tiles] .b-agree { min-height: 44px; }
+  .board-page .btn, .board-cols .b-lane[data-tiles] .b-agree { min-height: 44px; }
 }
