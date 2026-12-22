@@ -459,7 +459,7 @@ that made something become chats, a list of their own beside the stream (`ashley
   who, and a snippet of the text, so a client follows it to the conversation route.
 - **Logs** carry the person, conversation and chat ids and counts (`chat.history`, `chat.past`, `chat.search`,
   `conversation.listed`, `conversation.searched`, `chat.created`, `chat.listed`, `chat.renamed`, `chat.deleted`,
-  `chat.attached`, `chat.benched`, `chat.bench_followed`, `chat.filed`, `chat.project`, `workshop.filed`, `workshop.listed`, `workshop.joined`), never turn text, a chat's title or the query.
+  `chat.attached`, `chat.bench_followed`, `chat.filed`, `chat.project`, `workshop.filed`, `workshop.listed`, `workshop.joined`), never turn text, a chat's title or the query.
 
 ## A composer never cuts what was typed
 
