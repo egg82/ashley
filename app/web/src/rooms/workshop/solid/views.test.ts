@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { SIDES, VIEWS, distanceToFit, extentText, orthoHalfHeight, sideNamed, unit } from './views.ts';
+import { SIDES, VIEWS, cellOf, distanceToFit, extentText, orthoHalfHeight, sideNamed, unit } from './views.ts';
 
 test('the sheet is isometric, front, top, right, and no view looks along its own up', () => {
   assert.deepEqual(VIEWS.map((v) => v.id), ['iso', 'front', 'top', 'right']);
@@ -64,4 +64,14 @@ test('the back looks from +Y, the left from -X and the bottom from -Z; an unknow
   assert.deepEqual(sideNamed('bottom')?.toward, [0, 0, -1]);
   assert.equal(sideNamed('sideways'), null);
   assert.equal(sideNamed(null), null);
+});
+
+test('one view fills the canvas, and four views tile it top row first', () => {
+  assert.deepEqual(cellOf(0, 800, 600, true), { x: 0, y: 0, w: 800, h: 600 });
+  assert.deepEqual([0, 1, 2, 3].map((i) => cellOf(i, 800, 600, false)), [
+    { x: 0, y: 300, w: 400, h: 300 },
+    { x: 400, y: 300, w: 400, h: 300 },
+    { x: 0, y: 0, w: 400, h: 300 },
+    { x: 400, y: 0, w: 400, h: 300 },
+  ]);
 });

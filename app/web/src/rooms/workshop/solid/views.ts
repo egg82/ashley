@@ -52,6 +52,15 @@ function trim(n: number): string {
   return n.toFixed(Math.abs(n) >= 100 ? 0 : 1).replace(/\.0$/, '');
 }
 
+/** Where view `i` of a sheet draws on a canvas `w` × `h`, in WebGL's bottom-up pixels: one view fills the canvas, four
+ *  take a 2 × 2 grid read left to right from the top. */
+export function cellOf(i: number, w: number, h: number, single: boolean): { x: number; y: number; w: number; h: number } {
+  if (single) return { x: 0, y: 0, w, h };
+  const cw = Math.floor(w / 2);
+  const ch = Math.floor(h / 2);
+  return { x: (i % 2) * cw, y: ch - Math.floor(i / 2) * ch, w: cw, h: ch };
+}
+
 /** A model's extent as the person reads it: "120 × 80 × 40 mm". */
 export function extentText(size: Vec3): string {
   return `${size.map(trim).join(' × ')} mm`;
