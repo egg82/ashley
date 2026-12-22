@@ -1,24 +1,42 @@
-// Files dropped (or attached) on a chat that already has a bench: they go onto that bench, and the person's words go in the
-// chat. A chat with no bench yet has none to put them on, so those drops take the stream's way (`desk/dropOnBench.ts`): a new
-// bench opens for them. The drop's piece is not yet named in the chat message: `ChatMessage` has no `piece_id`.
-import { uploadAll } from '../workshop/model/upload';
-import { whyNot } from '../workshop/pieces/why';
+// Files dropped (or attached) on a chat: each goes to the chat (`POST /api/chats/{id}/files`), which keeps it on the chat's
+// bench (making one when the chat had none) as a turn of its own, drawn under that turn once the chat is read back. The
+// person's words typed beside them go in the chat as a message, as they did for a bench.
+import { ApiError } from '../../api/client';
+import { dropFile } from '../../api/chats';
 import { dropped } from '../her/desk/dropOnBench';
 import { wordsFor } from '../her/desk/drops';
 import { sentOn, typedOn, unsentOn } from '../her/unsent';
-import { send, summary } from './openChat';
+import { whyNot } from '../workshop/pieces/why';
+import { refresh, send, summary } from './openChat';
 
-/** Puts `files` on the open chat's bench and sends the typed words in the chat; `dropped` says how it went. */
+type Why = Parameters<typeof whyNot>[0];
+
+const BY_STATUS: Record<number, Why> = { 410: 'closed', 413: 'too_large', 415: 'unsupported', 422: 'empty' };
+
+/** How one file ended: null when it was kept, otherwise why not. */
+async function one(chat: number, file: File): Promise<Why | null> {
+  try {
+    const got = await dropFile(chat, file);
+    if (got.status === 200) return null;
+    return 'refused' in got ? got.refused.reason : BY_STATUS[got.status] ?? 'failed';
+  } catch (error) {
+    return error instanceof ApiError ? 'failed' : 'unreachable';
+  }
+}
+
+/** Puts `files` in the open chat, one call each, and sends the typed words in the chat; `dropped` says how it went. */
 export async function dropInChat(files: readonly File[]): Promise<void> {
   const chat = summary.value;
-  if (!chat || chat.bench_id === null || dropped.value.working || files.length === 0) return;
+  if (!chat || dropped.value.working || files.length === 0) return;
   const thread = `chat:${chat.id}`;
   const typed = unsentOn(thread);
   dropped.value = { working: true, bench: null, said: null };
-  const outcomes = await uploadAll(chat.bench_id, files);
-  const refused = outcomes.find((o) => !o.ok);
-  const why = refused && !refused.ok ? whyNot(refused.why) : null;
-  if (!outcomes.some((o) => o.ok)) {
+  const results: (Why | null)[] = [];
+  for (const file of files) results.push(await one(chat.id, file));
+  await refresh();
+  const refused = results.find((r) => r !== null) ?? null;
+  const why = refused === null ? null : whyNot(refused);
+  if (!results.includes(null)) {
     dropped.value = { working: false, bench: null, said: why ?? 'None of it was kept.' };
     return;
   }

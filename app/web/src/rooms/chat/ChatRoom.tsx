@@ -12,10 +12,12 @@ import { Thread } from '../her/Thread';
 import { when } from '../her/where';
 import { ChatHead } from './ChatHead';
 import { dropInChat } from './drop';
+import { closeLarge, Large } from './Large';
 import {
   enterChat, hasMore, leaveChat, loadChat, loadState, readFurtherBack, readingMore, send, sending, summary, talking, talks, thinking,
 } from './openChat';
 import { Results } from './Results';
+import { editing } from './VersionEdit';
 
 function Gone({ missing }: { missing: boolean }) {
   return (
@@ -58,7 +60,11 @@ export function ChatRoom() {
   useEffect(() => {
     if (id === null) return;
     enterChat(id);
-    return leaveChat;
+    return () => {
+      closeLarge();
+      editing.value = null;
+      leaveChat();
+    };
   }, [id]);
   const state = id === null ? 'missing' : loadState.value;
   const scroll = useRef<HTMLDivElement>(null);
@@ -74,7 +80,7 @@ export function ChatRoom() {
     if (state === 'ready' && at) document.getElementById(at)?.scrollIntoView({ block: 'center' });
   }, [url, state]);
   const composer = { thread: `chat:${id ?? 0}`, disabled: sending.value || state !== 'ready', send, talking };
-  const drops = useDrops(composer.thread, send, summary.value?.bench_id == null ? undefined : dropInChat);
+  const drops = useDrops(composer.thread, send, dropInChat);
   return (
     <div class={drops.over ? 'chat-room dropping' : 'chat-room'} {...drops.handlers}>
       <ChatHead />
@@ -86,6 +92,7 @@ export function ChatRoom() {
         </div>
       </div>
       <div class="chat-foot"><div class="chat-col"><Composer {...composer} ask="Message Ashley" /><Attach disabled={composer.disabled} onFiles={(f) => void drops.files(f)} /></div></div>
+      <Large />
     </div>
   );
 }

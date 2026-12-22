@@ -1,5 +1,6 @@
 // The chats the shell harness answers: a loose list, and chat 5 ("Wall shelf bracket") with a bench of its own and two
-// conversations, a document under a turn of the older one and a 3D model and a code piece under turns of the newer. Chat 6
+// conversations, a document under a turn of the older one, a 3D model and a code piece under her turn of the newer, and a second version of the model
+// (made by the person, from the first) under their turn after it. Chat 6
 // has no conversation and no bench.
 const at = (day: number, time: string) => `2026-12-${String(day).padStart(2, '0')}T${time}:00Z`;
 const turn = (id: number, author: 'person' | 'ashley', text: string, when: string, piece_ids: number[] = []) => ({
@@ -24,7 +25,7 @@ export const KINDS_BODY = { kinds: KINDS, link_kinds: [], max_pieces: 40, title_
 const piece = (id: number, kind: string, title: string, body: string, extra: object = {}) => ({
   id, kind, title, body, piece_version: 1, placement: { order: id }, changed_by: 1, changed_at: at(20, '10:20'), changed_author: 'ashley',
   changed_person_id: null, last_run: null, automation: null, video: null, reader: null, pointer: null, file: null, site: null,
-  recipe: null, wake: null, ...extra,
+  recipe: null, wake: null, version_number: 1, version_of: null, ...extra,
 });
 
 const OUTPUT = {
@@ -37,7 +38,7 @@ const PIECES = [
     '## What a shelf this size carries\n\nWith an **8 mm plate** the bracket holds about 45 kg before it drops more than 1 mm.\n\n- Curved rib: 14 mm more clearance\n- Two anchors per bracket, into the stud\n- Keep the plate flat; the rib is the part that bends'),
   piece(42, 'model', 'Wall bracket', 'from build123d import *\nshow(Box(215, 154, 8))', {
     last_run: { run_id: 3, piece_version: 1, started_at: at(20, '10:20'), finished_at: at(20, '10:21'), run_output: OUTPUT } }),
-  piece(44, 'model', 'Wall bracket, thicker plate', 'from build123d import *\nshow(Box(215, 154, 10))'),
+  piece(44, 'model', 'Wall bracket', 'from build123d import *\nshow(Box(215, 154, 10))', { version_number: 2, version_of: 42, changed_author: 'person', changed_person_id: 1 }),
   piece(43, 'code', 'Drop at 45 kg',
     'def drop_mm(load_kg, plate_mm=8, rib=True):\n    stiff = plate_mm ** 3 * (1.35 if rib else 1.0)\n    return load_kg * 120 / stiff\n\nprint(round(drop_mm(45), 2))'),
 ];
@@ -68,11 +69,13 @@ const NEWER = {
   id: 53, state: 'open', started_at: at(20, '10:10'), last_activity_at: at(20, '10:25'), turns: [
     turn(503, 'person', 'Draw the bracket with a curved rib, and check the drop at 45 kg.', at(20, '10:10')),
     turn(504, 'ashley', 'The curved rib gives you 14 mm more clearance. With the thicker plate, the estimated drop is now **0.72 mm** at 45 kg.', at(20, '10:16'), [42, 43]),
-    turn(505, 'person', 'Good. I will print it tonight.', at(20, '10:25')),
+    turn(505, 'person', 'Good. I made the plate thicker, and I will print it tonight.', at(20, '10:25'), [44]),
   ] };
 
 /** The answer to a chats route, or null when the path is not one. */
 export function chatsAnswer(path: string, method: string, search = ''): { status: number; body: unknown } | null {
+  if (method === 'POST' && /^\/api\/benches\/\d+\/pieces\/\d+\/versions$/.test(path)) return { status: 200, body: { seq: 9, piece_id: 45 } };
+  if (method === 'POST' && /^\/api\/chats\/\d+\/files$/.test(path)) return { status: 200, body: { seq: 10, piece_id: 46, bench_id: 31, turn_id: 506 } };
   if (path === '/api/saved') {
     const bench = new URLSearchParams(search).get('bench_id');
     return { status: 200, body: { saved: SAVES.filter((s) => bench === null || s.bench_id === Number(bench)), next_before: null } };
