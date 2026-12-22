@@ -1,13 +1,16 @@
 """A bench command as it arrives on the wire, made into the Workshop's own Command, by the signed-in person."""
 
-from ..workshop.commands import KEEP, Add, Archive, Command, Edit, Install, Link, Move, Point, Remove, Restore, Undo, Unlink
+from ..workshop.commands import (KEEP, Add, Archive, Command, Edit, Install, Link, Move, Point, Remove, Restore, Save, Undo,
+                                 Unlink, Unsave)
 from ..workshop.install_piece import automation_id_for
 from ..workshop.model import Box, By, Pin, Place, Text
+from .bench_saved_models import SaveRequest, UnsaveRequest
 from .workshop_models import (AddPieceRequest, ArchivePieceRequest, ClearHighlightRequest, EditPieceRequest, InstallPieceRequest,
                               LinkRequest, MovePieceRequest, RemovePieceRequest, RestorePieceRequest, UndoRequest, UnlinkRequest)
 
 Request = (AddPieceRequest | RemovePieceRequest | MovePieceRequest | EditPieceRequest | ArchivePieceRequest
-           | RestorePieceRequest | InstallPieceRequest | UndoRequest | ClearHighlightRequest | LinkRequest | UnlinkRequest)
+           | RestorePieceRequest | InstallPieceRequest | UndoRequest | ClearHighlightRequest | LinkRequest | UnlinkRequest
+           | SaveRequest | UnsaveRequest)
 
 
 def command_of(request: Request, person_id: int, bench_id: int) -> Command:
@@ -30,6 +33,8 @@ def command_of(request: Request, person_id: int, bench_id: int) -> Command:
         return Restore(by, request.piece_id)
     if isinstance(request, (LinkRequest, UnlinkRequest)):
         return (Link if isinstance(request, LinkRequest) else Unlink)(by, request.from_id, request.kind, request.to_id)
+    if isinstance(request, (SaveRequest, UnsaveRequest)):
+        return (Save if isinstance(request, SaveRequest) else Unsave)(by, request.piece_id)
     return Undo(by, request.seq)
 
 

@@ -46,7 +46,7 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   piece's body is a URL or a file descriptor, not words. Rejected: indexing the command log, which holds every old
   version and would find text a piece no longer says.
 - **Every change is a Command** (`ashley.workshop.commands`): add, remove, move, edit, run, propose, install, archive,
-  restore, undo, rename, cue, point, link, unlink and surfaced (the choice rows shown to the person, `decisions.md`, "Each choice she
+  restore, undo, rename, cue, point, link, unlink, save, unsave and surfaced (the choice rows shown to the person, `decisions.md`, "Each choice she
   sets is shown to the person once"),
   frozen records in one
   closed union, each naming who made it, the person or her. One pure function, `ashley.workshop.decide.decide`, judges a
@@ -131,6 +131,20 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   both carry her `By.turn`, so "undo that" takes a turn's links back with its pieces. A screen takes no link. Rejected:
   links as a field of the piece's text set by Edit, which would bump its version and make a stale link refuse an edit;
   deleting a removed piece's links, which would leave its undo bringing it back unlinked.
+- **Saved is a Command** (`ashley.workshop.saves`): `Save` marks a piece the person wants to find again (the Saved
+  panel, #432) and `Unsave` takes the mark off. `decide` refuses a Save of a piece not on the layout, a shelved one
+  included, and an Unsave of one on neither the layout nor the shelf (`no_such_piece`); a repeat is refused as a
+  link's is (`already_saved`, `not_saved`), not accepted as a no-op. Like a link, a save changes no piece (not its
+  version or `changed_by`), so it never makes an edit stale or an edit's undo wait on it; each undoes the other through
+  the ordinary undo rules. The saves are rows of `bench_saves` (bench, piece, the `seq` that saved it) written in the
+  command's transaction, and `BenchState.saved` holds the same set, so replay from empty rebuilds them. A row stays
+  while its piece is removed or shelved, so an undone Remove or a Restore brings the piece back saved; a flag on the
+  `bench_pieces` row, as `shelved` is, would be lost with the row a Remove deletes. A saved piece is read as the
+  newest version of its chain, walked over `version_of` links on each read (`saves.newest`): of the pieces on the
+  layout made as later versions of it, those with no later version of their own, the one made last (highest id).
+  Nothing stored follows a new version, so nothing can disagree with the bench. Served as `BenchDetail.saved` and,
+  across the person's own benches newest save first, `GET /api/saved` (`bench_id` narrows it to one bench, `before`
+  pages). Rejected: a separate saved store beside the bench, which could disagree with it and would need its own undo.
 - **Layout is an order, plus a person's pin and box** (`ashley.workshop.model.Place`): the pieces hold orders 0 to
   n-1, the reading order her `bench_read` and the lists use, and the mindmap places each by its links and its own
   size, parents first whichever piece is older. A piece stays where it was while its links are the ones it was placed

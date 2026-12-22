@@ -18,6 +18,7 @@ from .model import Author, Bench, By, Change, Match, Owner, Piece
 from .proposals import Proposal
 from .reactions import Unseen
 from .reader import Passage
+from .saves import SavedPiece
 
 
 class WorkshopError(Exception):
@@ -91,7 +92,8 @@ class BenchView:
     bench (`record_site_frame`), by address. `surfaced` holds every (piece id, choice row by name and value) an accepted
     `Surfaced` named, however old (`surfacing.unshown` reads it). `links` is its links whose two ends are both on the
     layout, by from, kind and to (`links.visible`): one with an end removed or shelved is kept and shows again when the
-    piece is back."""
+    piece is back. `saved` is its saved pieces on the layout or shelf, the newest save first, each with the newest
+    version of its chain (`saves.newest`)."""
 
     bench: Bench
     pieces: tuple[Piece, ...]
@@ -104,6 +106,7 @@ class BenchView:
     frames: Mapping[str, SiteFrame] = field(default_factory=lambda: dict[str, SiteFrame]())
     surfaced: frozenset[tuple[int, ShownRow]] = frozenset()
     links: tuple[PieceLink, ...] = ()
+    saved: tuple[SavedPiece, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -245,6 +248,13 @@ class Workshop(Service):
         returned. A command with no turn, a Run and the like, an Undo and a command already undone are not part of
         the group; an empty group is `nothing_to_undo`. After it commits, publishes `BenchChanged`. Raises what `apply`
         raises."""
+
+    async def saved(self, owner: Owner, bench_id: int | None, before: int | None, limit: int) -> tuple[SavedPiece, ...]:
+        """`owner`'s saved pieces across all their benches, open or closed (only bench `bench_id`'s when it is set, none
+        when it is not theirs), on a layout or shelf, the newest save first, at most `limit`, only those saved before the
+        save whose `SavedPiece.id` is `before` when it is set. Raises
+        WorkshopUnavailable. Reads only. Not abstract: an implementation that keeps no saves raises WorkshopUnavailable."""
+        raise WorkshopUnavailable("this workshop keeps no saves")
 
     @abstractmethod
     async def turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> dict[int, tuple[int, ...]]:

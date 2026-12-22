@@ -20,6 +20,7 @@ from .bench_wake_models import PieceWake
 from .bench_site_models import PieceSite
 from .bench_install_models import PieceAutomation
 from .bench_link_models import BenchLink as BenchLink, LinkRequest, UnlinkRequest
+from .bench_saved_models import SavedPiece, SaveRequest, UnsaveRequest
 from .bench_run_models import PieceRun
 from .skill_models import WorkKind
 
@@ -199,7 +200,8 @@ class BenchDetail(BaseModel):
     `undo_next` is the `seq` an Undo should name now (one of `recent`'s), null when there is nothing to undo. `shelf`
     is its archived pieces, the most recently archived first: off the layout, not counted toward `max_pieces`, each
     kept whole with its last run, to restore. `links` is the links between pieces on the layout, by from, kind and to;
-    a link with an end removed or shelved is kept and listed again once that piece is back. `asks` says what started each
+    a link with an end removed or shelved is kept and listed again once that piece is back. `saved` is its saved
+    pieces on the layout or shelf, the newest save first. `asks` says what started each
     turn of hers `recent` names in `by_turn` (`TurnAsk`), for the turns the owner may hear."""
 
     bench: BenchSummary
@@ -209,6 +211,7 @@ class BenchDetail(BaseModel):
     undo_next: int | None
     shelf: list[BenchPiece]
     links: list[BenchLink]
+    saved: list[SavedPiece]
 
 
 class AddPieceRequest(BaseModel):
@@ -343,7 +346,8 @@ class ClearHighlightRequest(BaseModel):
 
 class CommandRequest(RootModel[Annotated[AddPieceRequest | RemovePieceRequest | MovePieceRequest | EditPieceRequest
                                          | ArchivePieceRequest | RestorePieceRequest | InstallPieceRequest
-                                         | UndoRequest | ClearHighlightRequest | LinkRequest | UnlinkRequest,
+                                         | UndoRequest | ClearHighlightRequest | LinkRequest | UnlinkRequest | SaveRequest
+                                         | UnsaveRequest,
                                          Field(discriminator="type")]]):
     """One change to a bench, told apart by `type`."""
 

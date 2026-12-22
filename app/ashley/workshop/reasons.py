@@ -7,14 +7,15 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
                  "not_installable", "incomplete", "no_proposal", "needs_person", "bad_wake", "not_video", "bad_cue",
                  "bad_reader", "not_reader", "bad_passage", "bad_file", "bad_facts", "bad_controls",
                  "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body", "bad_citation", "bad_rows",
-                 "bad_session", "bad_link", "already_linked", "not_linked", "held"]
+                 "bad_session", "bad_link", "already_linked", "not_linked", "held", "already_saved", "not_saved"]
 """Why a command was refused:
 - `unknown_kind`: an Add of a kind `kinds.json` does not have.
 - `bad_title`: a title (a piece's, or a Rename's) empty, only whitespace, or longer than `title_max_chars`.
 - `too_long`: a body longer than its kind's `max_chars`.
 - `full`: an Add, a Restore, or an Undo that would bring a piece back, on a bench already holding `max_pieces`.
 - `no_such_piece`: a Remove, Move, Edit, Run or Archive of a piece not on the bench's layout (a shelved piece is not),
-  or a Restore of one not on its shelf, or a Link or Unlink with an end not on the layout.
+  or a Restore of one not on its shelf, or a Link or Unlink with an end not on the layout, or a Save of a piece not
+  on the layout, or an Unsave of one on neither the layout nor the shelf.
 - `bad_place`: a Move to an order past the last piece's, setting a pin or box outside the rules' `layout`, or a hold on
   a bench (a screen's), or on the order of another held piece.
 - `held`: her Move, Remove or Archive of a held piece of a device's screen, or her Undo that would move, remove, hold or
@@ -24,10 +25,13 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
 - `nothing_to_undo`: an Undo naming a command that was refused, is an Undo, a Run or a Propose, is not earlier than
   it, is older than the last `undo_window` commands, or does not exist.
 - `changed_since`: an Undo whose command's piece has been changed by a later command, or (for a Remove) is back; for a
-  Link or Unlink, whose link a later command made or took away.
+  Link or Unlink, whose link a later command made or took away; for a Save or Unsave, whose piece a later command
+  saved or unsaved.
 - `bad_link`: a Link or Unlink of a piece to itself, or of a kind `workshop.json`'s `link_kinds` does not have.
 - `already_linked`: a Link of two pieces already linked so.
 - `not_linked`: an Unlink of a link the bench does not hold.
+- `already_saved`: a Save of a piece already saved.
+- `not_saved`: an Unsave of a piece not saved.
 - `not_runnable`: a Run of a piece whose kind's format is not `code`.
 - `bad_automation`: an Add or Edit of an automation piece whose body is not empty and not an automation config
   (`workshop.automation_config`).
@@ -75,4 +79,5 @@ REASONS: tuple[Reason, ...] = ("unknown_kind", "bad_title", "too_long", "full", 
                                "bad_site", "bad_video", "not_installable", "incomplete", "no_proposal", "needs_person",
                                "bad_wake", "not_video", "bad_cue", "bad_reader", "not_reader", "bad_passage", "bad_file", "bad_facts",
                                "bad_controls", "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body",
-                               "bad_citation", "bad_rows", "bad_session", "bad_link", "already_linked", "not_linked", "held")
+                               "bad_citation", "bad_rows", "bad_session", "bad_link", "already_linked", "not_linked", "held",
+                               "already_saved", "not_saved")
