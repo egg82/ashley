@@ -45,7 +45,7 @@ class Benches(Workshop):
         at = datetime(2026, 10, 29, tzinfo=UTC)
         return [Bench(i, owner.household_id, owner.person_id, "B", at, None) for i in self.open_of.get(owner.person_id, ())]
 
-    async def open(self, owner: Owner, title: str) -> Bench:
+    async def open(self, owner: Owner, title: str, listed: bool = True) -> Bench:
         raise NotImplementedError
 
     async def close(self, owner: Owner, bench_id: int) -> Bench:

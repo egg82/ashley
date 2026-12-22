@@ -174,8 +174,9 @@ class Workshop(Service):
         return NullWorkshop()
 
     @abstractmethod
-    async def open(self, owner: Owner, title: str) -> Bench:
-        """A new open bench of `owner`'s titled `title`, with no pieces and no commands; its thread is `bench:<id>`.
+    async def open(self, owner: Owner, title: str, listed: bool = True) -> Bench:
+        """A new open bench of `owner`'s titled `title`, with no pieces and no commands; its thread is `bench:<id>`. An
+        unlisted one (a chat's own) is left out of the bench lists and the bench search, and found by its id.
         Raises ValueError (before touching the database) for a title empty, only whitespace, longer than
         `title_max_chars` or holding a NUL character; UnknownOwner; WorkshopUnavailable. Logs `workshop.opened` with the bench and person ids."""
 
@@ -321,7 +322,7 @@ class Workshop(Service):
 class NullWorkshop(Workshop):
     """What an unwired process sees: every call raises WorkshopUnavailable."""
 
-    async def open(self, owner: Owner, title: str) -> Bench:
+    async def open(self, owner: Owner, title: str, listed: bool = True) -> Bench:
         raise WorkshopUnavailable("no workshop is wired")
 
     async def of_kind(self, household_id: int, kind: str) -> tuple[Placed, ...]:

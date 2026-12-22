@@ -31,9 +31,10 @@ def _bench(row: tuple[Any, ...]) -> Bench:
                  int(row[7]), None if row[8] is None else _utc(row[8]), tuple(row[9]))
 
 
-async def insert_bench(conn: Conn, owner: Owner, title: str) -> Bench:
-    cur = await conn.execute(f"INSERT INTO benches (household_id, owner_id, title) VALUES (%s, %s, %s) RETURNING {_BENCH}",
-                             (owner.household_id, owner.person_id, title))
+async def insert_bench(conn: Conn, owner: Owner, title: str, listed: bool = True) -> Bench:
+    cur = await conn.execute(
+        f"INSERT INTO benches (household_id, owner_id, title, listed) VALUES (%s, %s, %s, %s) RETURNING {_BENCH}",
+        (owner.household_id, owner.person_id, title, listed))
     row = await cur.fetchone()
     assert row is not None
     return _bench(row)
