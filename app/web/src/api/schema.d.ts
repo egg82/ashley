@@ -4063,6 +4063,20 @@ export interface components {
             detail: string;
         };
         /**
+         * ChatLastLine
+         * @description The newest turn a chat's page shows: its `text`, cut to 200 characters, as written (hers is Markdown). `said_by`
+         *     is `ashley` for a turn of hers, `person` for one the signed-in person said, `other` for anyone else's.
+         */
+        ChatLastLine: {
+            /**
+             * Said By
+             * @enum {string}
+             */
+            said_by: "person" | "ashley" | "other";
+            /** Text */
+            text: string;
+        };
+        /**
          * ChatLink
          * @description A website or a video to put into a chat. `url` is one https address: for a `site` any page but a YouTube or Vimeo
          *     one, for a `video` a YouTube or Vimeo page or a media file (`workshop.embed`). `start`, a video only, is where it
@@ -4289,7 +4303,9 @@ export interface components {
          * ChatSummary
          * @description One chat of the signed-in person. `bench_id` is the bench the chat works on, a project's or a loose chat's own
          *     unlisted one, null while it has none. `last_active_at` is when its latest conversation last had a turn, or
-         *     `created_at` while it has none.
+         *     `created_at` while it has none. `last_line` is null while the chat's page shows no turn, or when its turns could not
+         *     be read. `results` counts the distinct pieces the page draws under its turns (their `piece_ids` in
+         *     `GET /api/chats/{id}/conversations`, those the bench still holds), null when it could not be counted.
          */
         ChatSummary: {
             /** Id */
@@ -4308,6 +4324,9 @@ export interface components {
              * Format: date-time
              */
             last_active_at: string;
+            last_line: components["schemas"]["ChatLastLine"] | null;
+            /** Results */
+            results: number | null;
         };
         /**
          * ChoiceRequest

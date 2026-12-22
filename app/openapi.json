@@ -14676,6 +14676,30 @@
         "title": "ChatFileRefused",
         "description": "Nothing changed on the chat or either bench. `code` is `in_project` for a chat already in a project, with no\n`reason`; or `refused` when the project refused a command the filing replays onto it, `reason` saying why (`full`:\nit has no room for the chat's pieces)."
       },
+      "ChatLastLine": {
+        "properties": {
+          "said_by": {
+            "type": "string",
+            "enum": [
+              "person",
+              "ashley",
+              "other"
+            ],
+            "title": "Said By"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "said_by",
+          "text"
+        ],
+        "title": "ChatLastLine",
+        "description": "The newest turn a chat's page shows: its `text`, cut to 200 characters, as written (hers is Markdown). `said_by`\nis `ashley` for a turn of hers, `person` for one the signed-in person said, `other` for anyone else's."
+      },
       "ChatLink": {
         "properties": {
           "kind": {
@@ -15202,6 +15226,27 @@
             "type": "string",
             "format": "date-time",
             "title": "Last Active At"
+          },
+          "last_line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatLastLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "results": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results"
           }
         },
         "type": "object",
@@ -15210,10 +15255,12 @@
           "title",
           "bench_id",
           "created_at",
-          "last_active_at"
+          "last_active_at",
+          "last_line",
+          "results"
         ],
         "title": "ChatSummary",
-        "description": "One chat of the signed-in person. `bench_id` is the bench the chat works on, a project's or a loose chat's own\nunlisted one, null while it has none. `last_active_at` is when its latest conversation last had a turn, or\n`created_at` while it has none."
+        "description": "One chat of the signed-in person. `bench_id` is the bench the chat works on, a project's or a loose chat's own\nunlisted one, null while it has none. `last_active_at` is when its latest conversation last had a turn, or\n`created_at` while it has none. `last_line` is null while the chat's page shows no turn, or when its turns could not\nbe read. `results` counts the distinct pieces the page draws under its turns (their `piece_ids` in\n`GET /api/chats/{id}/conversations`, those the bench still holds), null when it could not be counted."
       },
       "ChoiceRequest": {
         "properties": {
