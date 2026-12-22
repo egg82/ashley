@@ -133,3 +133,4 @@ mention of `decisions.md`: the title is an entry below, or a `###` heading or bo
 
 - [Inference sits behind an interface](decisions/inference.md): anything that could move to a local model sits behind an interface; any reachable model can answer, and which one is data.
 - [A household chooses the model for its chat](decisions/inference.md): a household picks the model for its chat-facing tasks in the Usage room, a third layer over the routes.
+- [A household chooses the voice it hears](decisions/inference.md): a person picks one of the provider's stock voices by name; a choice that cannot be spoken is heard in the shipped voice.
