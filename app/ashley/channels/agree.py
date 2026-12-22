@@ -28,7 +28,7 @@ from ..people.people import PeopleUnavailable
 from ..senses.proposal_payloads import OUTSIDE
 from ..senses.proposals import ProposalRefused, Proposals, ProposalsUnavailable, refusal
 from ..tools import outside_config
-from . import person_turn, speaker
+from . import chat_turns, person_turn, speaker
 from .checkpoint import Checkpoint, dumps
 from .inflight import Saved
 from .landing import Landing
@@ -69,15 +69,15 @@ class Agreed:
 
 
 async def agree(inbound: Inbound) -> Agreed:
-    """The held calls of proposal `inbound.agree` carried out for `inbound.speaker_id`, the person turn stored in the
-    conversation of `inbound.thread` with what became of them. Raises ValueError unless `agree` is set, `text` is empty,
+    """The held calls of proposal `inbound.agree` carried out for `inbound.speaker_id`, the person turn stored with what
+    became of them on `inbound.thread`, or in the speaker's chat they were held in (`chat_turns.held_in`). Raises ValueError unless `agree` is set, `text` is empty,
     `speaker_id` is set, `author` is `person` and `taint` is None, AgreeRefused, AgreeUnavailable."""
     proposal_id = _checked(inbound)
     started = time.perf_counter()
     config = outside_config.load()
     try:
         who = await speaker.who(inbound)
-        await _open(inbound, proposal_id, config.proposal_ttl_s)
+        inbound = await chat_turns.held_in(inbound, await _open(inbound, proposal_id, config.proposal_ttl_s))
         conversation, said = await person_turn.stored(replace(inbound, text=config.agreed_turn), who.speaker)
         showing = Showing(inbound)
         showing.stored()
@@ -123,8 +123,9 @@ def _refused(inbound: Inbound, reason: AgreeRefusal) -> AgreeRefused:
     return AgreeRefused(reason)
 
 
-async def _open(inbound: Inbound, proposal_id: int, ttl_s: float) -> None:
-    """Raises AgreeRefused unless the proposal waits, was held for this speaker and has not lapsed; ProposalsUnavailable."""
+async def _open(inbound: Inbound, proposal_id: int, ttl_s: float) -> int:
+    """The conversation the proposal was held in. Raises AgreeRefused unless it waits, was held for this speaker and has
+    not lapsed; ProposalsUnavailable."""
     found = await services.get(Proposals).find(proposal_id, OUTSIDE)
     if found is None:
         raise _refused(inbound, "gone")
@@ -132,6 +133,7 @@ async def _open(inbound: Inbound, proposal_id: int, ttl_s: float) -> None:
         raise _refused(inbound, "not_yours")
     if refusal(found, found.turn_id + 1, datetime.now(UTC), ttl_s) == "expired":
         raise _refused(inbound, "expired")
+    return found.conversation_id
 
 
 async def _finished(work: Saved, saved: Checkpoint, showing: Showing) -> AgreedOutcome:

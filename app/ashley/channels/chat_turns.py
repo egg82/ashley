@@ -4,10 +4,11 @@ closed starts a new conversation of the same chat; the bench of a chat turn is t
 web stream that added a piece to a bench forms a chat of its conversation (`Chats.form`), titled as that bench is."""
 
 import logging
+from dataclasses import replace
 
 from .. import logs, services
-from ..chats.chats import ChatError, Chats, ChatsUnavailable
-from ..conversations.conversations import ConversationsUnavailable
+from ..chats.chats import ChatError, ChatNotFound, Chats, ChatsUnavailable
+from ..conversations.conversations import Conversations, ConversationsUnavailable
 from .model import Inbound
 
 log = logging.getLogger("ashley.channels")
@@ -41,6 +42,28 @@ async def attached(inbound: Inbound, conversation_id: int) -> None:
         return
     if got != inbound.chat_id:
         logs.warning(log, "chat.attach_skipped", chat=inbound.chat_id, conversation=conversation_id, held_by=got)
+
+
+async def held_in(inbound: Inbound, conversation_id: int) -> Inbound:
+    """The tap `inbound` (`Inbound.agree`, made on the speaker's own web thread) on the thread where what it agrees to was
+    held, in `conversation_id`: as it is while that thread still carries the conversation, else as a turn of the
+    speaker's chat the conversation is in, else as it is. Reads only. Raises ConversationsUnavailable, also when chats
+    cannot be reached."""
+    conversations = services.get(Conversations)
+    held = await conversations.get(conversation_id)
+    if held is None or held.chat_id is None or inbound.speaker_id is None:
+        return inbound
+    own = await conversations.on_thread(inbound.household_id, inbound.thread)
+    if own is not None and own.id == held.id and own.state != "closed":
+        return inbound
+    try:
+        chat = await services.get(Chats).get(inbound.household_id, inbound.speaker_id, held.chat_id)
+    except ChatNotFound:
+        return inbound
+    except ChatsUnavailable as e:
+        raise ConversationsUnavailable("chats cannot be reached") from e
+    on = on_chat(inbound.household_id, inbound.speaker_id, chat.id, chat.bench_id, inbound.text)
+    return replace(on, agree=inbound.agree)
 
 
 async def bench_of(inbound: Inbound) -> int | None:

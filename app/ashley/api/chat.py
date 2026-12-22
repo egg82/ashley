@@ -65,7 +65,7 @@ def inbound_from(signed_in: SignedIn, body: ChatRequest) -> Inbound:
 
 def agree_inbound(signed_in: SignedIn, body: AgreeRequest) -> Inbound:
     """The tap as the turn loop takes it: on the person's own thread like their message, with no text and the proposal
-    named in `agree`."""
+    named in `agree`. Agreeing moves it to the chat the proposal was held in (`channels.chat_turns.held_in`)."""
     who = signed_in.person
     return Inbound(household_id=who.household_id, thread=thread_of(signed_in), text="", kind="chat", medium="text",
                    audience="owner", speaker_id=who.id, shared=False, place=None, channel="web", later=True,

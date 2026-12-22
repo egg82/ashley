@@ -274,7 +274,8 @@ class AgreeRequest(BaseModel):
 
 
 class AgreeReply(BaseModel):
-    """What agreeing did: `agreed`, what became of each held call, also kept on the agreeing turn in `conversation_id`
+    """What agreeing did: `agreed`, what became of each held call, also kept on the agreeing turn in `conversation_id`,
+    one of the chat's when the calls were held in a chat of theirs, else of the person's own thread
     (`ChatConversationTurn.agreed`). No turn of hers is stored."""
 
     conversation_id: int
@@ -306,8 +307,8 @@ class ChatConversationTurn(ChatTurn):
     true on the person's turn still owed its answer while her work on it is in flight (a runner has it, or a resumed
     one will), so a page shows her still on it rather than the message missed; false on every other turn. `agree` is
     the id of the held proposal (`POST /api/chat/agree`) on her turn whose receipts hold it, while the person
-    reading can still agree to it; null on every other turn, and on a conversation read for another thread than the
-    person's own. `voiced` is true on her turn that has a voice stored (`Turn.spoken`). `receipts` is what code
+    reading can still agree to it; null on every other turn, and on a read of neither the person's own thread nor
+    their chat. `voiced` is true on her turn that has a voice stored (`Turn.spoken`). `receipts` is what code
     stored beside her words on that turn, whether or not `agree` is still offered. `agreed` is what became of the held
     calls a person's agreeing turn carried out, shown beside that turn; null on every other turn. `piece_ids` is, on a bench's
     talk, the sorted ids of the pieces her commands touched in answering the person's message, on her turn that is the

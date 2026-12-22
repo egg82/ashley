@@ -449,10 +449,17 @@ or that the run was `interrupted`; no turn of hers is stored, since code never w
 never includes what a call returned: a result can be outside words, and a turn's record is carried into later turns, so
 a result in it would be a way back in. The page shows it as quiet lines beside "Agreed.", worded in the web code
 (`ChatConversationTurn.agreed`, `AgreeReply.agreed`); her history carries it as a line marked as the app's
-(`ashley.channels.history_receipts.agreed_line`), as receipts are. Agree reaches only the person's own web thread: the
-page's button and the push notification's action both post `POST /api/chat/agree`, which stores on that thread, so
-no spoken, Discord or push wording of the outcome exists. The notification's action shows nothing on success; the
+(`ashley.channels.history_receipts.agreed_line`), as receipts are. Agree reaches only a thread the person
+reads on the web: every button and the push notification's action post `POST /api/chat/agree`, which stores in the chat the
+calls were held in or on the person's own thread, so no spoken, Discord or push wording of the outcome exists. The notification's action shows nothing on success; the
 outcome is on the page.
+
+**The tap lands where the calls were held**, whichever page or notification it came from: once the refusals have passed,
+`ashley.channels.chat_turns.held_in` reads the proposal's own conversation, never an id the client sends. A conversation
+the person's web thread still carries takes it there, in the same conversation, also when a piece made it a chat. One in a
+chat of theirs otherwise takes it as a turn of that chat, on the chat's bench, in a new conversation of the chat when the
+last closed or was continued from the stream. Anything else (no chat, a deleted one, another participant's) goes to their
+own web thread. Rejected: a second route under the chat, which would let the client name where the change runs.
 
 **It survives its pod** as any turn does (`Work in flight survives its pod`): checkpointed in `InFlight` from the person
 turn, the carrying out recorded begun before it runs and the outcome saved after, and the outcome set on the person
@@ -461,8 +468,8 @@ turn in the transaction that ends the work (`InFlight.agreed`). `resume` finishe
 never repeated, and a proposal gone by then ends the work with no outcome.
 
 **What the page and the notification are told.** `ChatConversationTurn.agree` is the proposal's id, on her final answer to
-the turn it was held in, while that proposal is the person's own and unexpired (`agree.waiting`; null on every other
-turn and on a bench or kiosk read). A reply with held receipts is queued with `Outbound.receipts`
+the turn it was held in, while that proposal is the person's own and unexpired (`agree.waiting`, read
+once for the person's own thread or their chat's page; null on every other turn and on a bench or kiosk read). A reply with held receipts is queued with `Outbound.receipts`
 (`outbox.receipts`), and its notification carries
 `Notification.agree`, read from `Receipts.proposal_id`; the service worker offers an Agree action that POSTs it from the notification. A refused tap says why in place.
 
