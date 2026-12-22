@@ -28,6 +28,12 @@ async function filing(response: Response, route: string): Promise<ChatSummary | 
   return answer(response, 200, route);
 }
 
+/** The chat conversation `id` of the person's is in: a new loose one when it was in none, after which the stream no longer
+ * carries that conversation on. */
+export async function continueAsChat(id: number): Promise<ChatSummary> {
+  return answer(await fetch(`/api/chat/conversations/${id}/chat`, { method: 'POST' }), 200, 'POST /api/chat/conversations/{id}/chat');
+}
+
 /** Files loose chat `id` into open project `project`. A refusal (409) is an answer: nothing changed, and `code` and `reason` say why. */
 export async function fileChat(id: number, project: number): Promise<ChatSummary | ChatFileRefused> {
   return filing(await sendJson('POST', `/api/chats/${id}/file`, { project }), 'POST /api/chats/{id}/file');

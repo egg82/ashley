@@ -8,9 +8,11 @@ import { watchHouse } from '../../session/house';
 import { person } from '../../session/session';
 import { loadWork } from '../../session/work';
 import {
-  conversationId, enterRoom, leaveRoom, lines, loadChat, loadState, refresh, send, sending, startedAt, talking, threadThinking,
+  conversationId, enterRoom, leaveRoom, lines, loadChat, loadState, refresh, send, sending, standing, startedAt, talking, threadThinking,
 } from './chat';
 import { Composer } from './Composer';
+import { continueReset } from './continue';
+import { ContinueChat } from './ContinueChat';
 import { Pocket } from './desk/Pocket';
 import { useDrops } from './desk/useDrops';
 import { Divider, Earlier } from './Earlier';
@@ -35,6 +37,7 @@ function Down({ failed }: { failed: boolean }) {
 export function HerRoom() {
   useEffect(() => {
     earlierReset();
+    continueReset();
     enterRoom();
     void loadWork();
     const stopHouse = watchHouse();
@@ -61,9 +64,13 @@ export function HerRoom() {
     <div class="thread" ref={thread} aria-live="polite" onScroll={nearTop}>
       {state === 'loading' && <p class="chat-quiet meta">Reading…</p>}
       {(state === 'unreachable' || state === 'failed') && <Down failed={state === 'failed'} />}
-      {ready && <Earlier open={open} more={more} />}
+      {ready && (
+        <Earlier open={open} more={more}
+          under={(c) => <ContinueChat conversation={c.id} standing={c} lines={c.lines} busy={false} />} />
+      )}
       {ready && before > 0 && began && <Divider at={began} channel="web" place={null} />}
       {ready && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open} answer={(words) => void send(words)} readBack={refresh} />}
+      {ready && open !== null && <ContinueChat conversation={open} standing={standing.value} lines={shown} busy={sending.value || thinking} />}
       {ready && reading !== 'loading' && before === 0 && !shown.length && !thinking && (
         <p class="chat-quiet meta">Nothing yet. Whatever you say to her, here or anywhere else, shows up here.</p>
       )}
