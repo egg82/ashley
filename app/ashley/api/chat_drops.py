@@ -1,7 +1,8 @@
-"""A file dropped into a chat (`POST /api/chats/{id}/files`): the bytes judged and kept as an upload to a bench is
-(`api.bench_files`), the chat's bench made when it has none (`channels.chat_bench.bench_of_chat`), the drop recorded as
-the person's own turn in the conversation the chat's thread carries, worded as the file's name, and the file added as a
-piece of that turn, so it is drawn under the turn that brought it. The name stays out of the logs."""
+"""A file or a link a person puts into a chat (`POST /api/chats/{id}/files`, `.../links`). Each is judged before anything
+is written: a file's bytes as an upload to a bench is (`api.bench_files`), a link's address by `workshop.embed`. Then the
+chat's bench is made when it has none (`channels.chat_bench.bench_of_chat`), the thing recorded as the person's own turn
+in the conversation the chat's thread carries, worded as the piece's title (a file's name), and added as a piece of that
+turn, so it is drawn under the turn that brought it. The name, the address and the title stay out of the logs."""
 
 import logging
 from collections.abc import Awaitable, Callable
@@ -17,15 +18,16 @@ from ..conversations.conversations import ConversationClosed, ConversationsUnava
 from ..files.intake import Refused, take
 from ..files.store import StoreUnavailable
 from ..people.model import Person
-from ..workshop import bench_file
-from ..workshop.model import By, Owner
-from ..workshop.workshop import Applied, BenchClosed, WorkshopError
+from ..workshop import bench_file, embed
+from ..workshop.commands import Add
+from ..workshop.model import By, Owner, Text
+from ..workshop.workshop import Applied, BenchClosed, Workshop, WorkshopError
 from .bench_files import CODES, read_body
 from .benches import RULES
 from .chats import ONE, WRITE, ChatId, not_found, unavailable
-from .chats_models import ChatDropped
+from .chats_models import ChatDropped, ChatLink, ChatLinkRefused
 from .models import ErrorResponse
-from .person import Uploading
+from .person import Person as SignedInPerson, Uploading
 from .workshop_models import CommandRefused
 
 log = logging.getLogger("ashley.api")
@@ -66,6 +68,34 @@ async def drop_file(signed_in: Uploading, chat_id: ChatId, request: Request,
         return await bench_file.add_stored(owner, bench, by, stored, RULES)
 
     return await _placed(who, chat_id, stored.name, add, "chat.dropped", "the bench refused that file")
+
+
+@router.post("/api/chats/{chat_id}/links", response_model=ChatDropped, responses={
+    **WRITE, 404: ONE[404],
+    409: {"model": CommandRefused, "description": "`refused`, with the reason (`full`); logged as the bench's next seq. "
+          "The turn is kept."},
+    410: {"model": ErrorResponse, "description": "`closed`: the chat's bench is closed"},
+    422: {"model": ChatLinkRefused, "description": "`refused`: the address is not one the kind takes (`bad_site`, "
+          "`bad_video`); a path or body outside its model gets FastAPI's own validation error, which is not this "
+          "schema"}})
+async def add_link(signed_in: SignedInPerson, chat_id: ChatId, body: ChatLink) -> ChatDropped | JSONResponse:
+    """200 `ChatDropped`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `CommandRefused`; 410 `closed`;
+    422 `ChatLinkRefused`; 503 `unavailable`. A refused address leaves no turn and makes no bench."""
+    who = signed_in.person
+    if missing := await _missing(who, chat_id):
+        return missing
+    shown = embed.piece_body(body.kind, body.url, body.start)
+    if shown is None:
+        refused = ChatLinkRefused(code="refused", reason="bad_site" if body.kind == "site" else "bad_video",
+                                  detail="that address cannot be shown")
+        return JSONResponse(status_code=422, content=refused.model_dump())
+    limit = RULES.title_max_chars
+    title = " ".join(body.title.split())[:limit].strip() or (embed.https_host(body.url.strip()) or "")[:limit]
+
+    async def add(owner: Owner, bench: int, by: By) -> Applied:
+        return await services.get(Workshop).apply(owner, bench, Add(by, body.kind, Text(title, shown)))
+
+    return await _placed(who, chat_id, title, add, "chat.linked", "the bench refused that link")
 
 
 async def _missing(who: Person, chat_id: int) -> JSONResponse | None:

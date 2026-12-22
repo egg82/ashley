@@ -1,8 +1,9 @@
 """A person's own changes from a chat, through the real app over a real database: a command or an upload sent with
 `turn_id`, one of their turns in a conversation of their chat on the bench, is logged with it and drawn under that turn
 in the chat's conversations; a turn of someone else's, or of theirs off this bench's chat, is refused and adds
-nothing."""
+nothing. A file or a link put into the chat itself brings its own turn, and the chat's bench when it has none."""
 
+import logging
 from collections.abc import Generator
 
 import pytest
@@ -144,3 +145,70 @@ def test_a_drop_into_a_loose_chat_makes_one_unlisted_bench_and_draws_under_the_t
 def test_a_drop_into_someone_elses_chat_is_not_found(box: Box) -> None:
     chat = ChatSummary.model_validate(box(ALANA).post("/api/chats", json={}).json()).id
     assert drop(box(SAM), chat)[0] == 404
+
+
+def link(client: TestClient, chat: int, **sent: object) -> tuple[int, dict[str, object]]:
+    response = client.post(f"/api/chats/{chat}/links", json=sent)
+    return response.status_code, response.json()
+
+
+def loose(client: TestClient) -> int:
+    return ChatSummary.model_validate(client.post("/api/chats", json={}).json()).id
+
+
+TURNS = "SELECT count(*) FROM turns t JOIN conversations c ON c.id = t.conversation_id WHERE c.chat_id = %s"
+PAGE = "https://example.org/shed?plan=2"
+CLIP = "https://youtu.be/dQw4w9WgXcQ"
+
+
+def test_a_link_into_a_chat_with_no_bench_and_no_message_makes_both_and_draws_under_its_own_turn(
+        box: Box, db_url: str) -> None:
+    alana = box(ALANA)
+    chat = loose(alana)
+    first = ChatDropped.model_validate(link(alana, chat, kind="site", url=f"  {PAGE} ")[1])
+    second = ChatDropped.model_validate(link(alana, chat, kind="video", url=CLIP, start=90, title=" The  roof ")[1])
+    assert second.bench_id == first.bench_id and second.turn_id != first.turn_id
+    assert run_scalar(db_url, "SELECT count(*) FROM benches WHERE owner_id = %s AND NOT listed", (ALANA.id,)) == 1
+    talks = ChatConversations.model_validate(alana.get(f"/api/chats/{chat}/conversations").json()).talks
+    assert [(t.id, t.author, t.text, t.piece_ids) for c in talks for t in c.turns] == [
+        (first.turn_id, "person", "example.org", [first.piece_id]),
+        (second.turn_id, "person", "The roof", [second.piece_id])]
+    pieces = BenchDetail.model_validate(alana.get(f"/api/benches/{first.bench_id}").json()).pieces
+    assert [(p.kind, p.title, p.body) for p in pieces] == [
+        ("site", "example.org", PAGE), ("video", "The roof", f'{{"url": "{CLIP}", "start": 90}}')]
+    assert pieces[1].video is not None and pieces[1].video.start == 90
+
+
+def test_an_address_the_kind_does_not_take_leaves_no_turn_and_makes_no_bench(box: Box, db_url: str) -> None:
+    alana = box(ALANA)
+    chat = loose(alana)
+    for kind, url, reason in (("site", "http://example.org/", "bad_site"), ("site", CLIP, "bad_site"),
+                              ("site", "   ", "bad_site"), ("video", PAGE, "bad_video"), ("video", "", "bad_video")):
+        status, got = link(alana, chat, kind=kind, url=url)
+        assert (status, got["code"], got["reason"]) == (422, "refused", reason), url
+    assert link(alana, chat, kind="site", url=PAGE, start=1)[0] == 422
+    assert link(alana, chat, kind="video", url=CLIP, start=10**9)[1]["reason"] == "bad_video"
+    assert run_scalar(db_url, TURNS, (chat,)) == 0
+    assert run_scalar(db_url, "SELECT count(*) FROM benches WHERE owner_id = %s", (ALANA.id,)) == 0
+    assert ChatSummary.model_validate(alana.get(f"/api/chats/{chat}").json()).bench_id is None
+
+
+def test_a_link_into_someone_elses_chat_is_not_found_and_one_into_a_closed_bench_is_gone(box: Box, db_url: str) -> None:
+    alana = box(ALANA)
+    bench, chat = on_bench(alana)
+    assert link(box(SAM), chat, kind="site", url=PAGE)[0] == 404
+    assert run_scalar(db_url, TURNS, (chat,)) == 0
+    alana = box(ALANA)
+    assert alana.post(f"/api/benches/{bench}/close").status_code == 200
+    status, got = link(alana, chat, kind="site", url=PAGE)
+    assert (status, got["code"]) == (410, "closed")
+    assert BenchDetail.model_validate(alana.get(f"/api/benches/{bench}").json()).pieces == []
+
+
+def test_a_link_is_logged_by_ids_alone(box: Box, caplog: pytest.LogCaptureFixture) -> None:
+    alana = box(ALANA)
+    chat = loose(alana)
+    caplog.set_level(logging.INFO, logger="ashley")
+    assert link(alana, chat, kind="site", url=PAGE, title="Secret shed")[0] == 200
+    assert any("chat.linked" in r.getMessage() for r in caplog.records)
+    assert not [r for r in caplog.records if "shed" in f"{r.getMessage()} {r.__dict__}".lower()]
