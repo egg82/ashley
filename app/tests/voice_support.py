@@ -112,6 +112,7 @@ class FakeSpeech(Inference):
     heard: list[bytes] = field(default_factory=list[bytes])
     languages: list[str | None] = field(default_factory=list[str | None])
     spoken: list[str] = field(default_factory=list[str])
+    households: list[int | None] = field(default_factory=list[int | None])
     warmed: list[SpeechTask | EmbedTask | VoiceprintTask] = field(
         default_factory=list[SpeechTask | EmbedTask | VoiceprintTask])
 
@@ -134,9 +135,10 @@ class FakeSpeech(Inference):
         self.warmed.append(task)
 
     async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
-                    timings: bool = False) -> Speech:
+                    timings: bool = False, household_id: int | None = None) -> Speech:
         assert task == "speak"
         self.spoken.append(text)
+        self.households.append(household_id)
         if isinstance(self.audio, Exception):
             raise self.audio
         audio = self.audio

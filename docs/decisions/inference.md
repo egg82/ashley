@@ -315,3 +315,20 @@ laid over the deployment's routes data and checked by the same `routes.overlay` 
   cannot see.
 - Rejected: choosing the tasks by name in code, and overriding `action_judge` behind a confirmation. A confirmation
   is a tap the person being persuaded would give.
+
+## A household chooses the voice it hears
+
+A household picks her voice in Settings, by name, from the speech provider's own list (`ashley.inference.voices`). It
+starts with none, which is the voice the `speak` route names.
+
+- **A choice belongs to one provider.** It is stored with the provider's route name (`household_voices`, one row per
+  household) and sent only to a route of that provider; any other route speaks in its own voice.
+- **A chosen voice never silences her.** When it does not start, the same route is called as shipped and
+  `inference.voice_fallback` is logged with ids only. Its failure does not rest the provider, which every household
+  shares and which may refuse one voice and serve the rest; the shipped call's failure does.
+- **The caller names the household.** `Inference.speak` takes `household_id`, since a clip is fetched by its token and
+  serves no conversation, so the router could not find the household from one as it does for a model choice.
+- **Only the provider's premade voices are offered.** The account is the deployment's and every household reads the list,
+  so a clone made in it, which may be a real person's voice, is not named to them.
+- **Only a person chooses**, through `app/ashley/api/household_voice.py` (`tests/test_settings_boundary.py`). A list
+  that cannot be read (a key that may not list voices) leaves the choice in force and the page says so.

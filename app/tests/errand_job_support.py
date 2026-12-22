@@ -125,7 +125,7 @@ class ScriptedInference(Inference):
         raise AssertionError("an errand does not listen")
 
     async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
-                    timings: bool = False) -> Speech:
+                    timings: bool = False, household_id: int | None = None) -> Speech:
         raise AssertionError("an errand does not speak")
 
 

@@ -97,7 +97,7 @@ class Scripted(Inference):
         raise NotImplementedError
 
     async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
-                    timings: bool = False) -> Speech:
+                    timings: bool = False, household_id: int | None = None) -> Speech:
         raise NotImplementedError
 
     async def embed(self, texts: Sequence[str], role: EmbedRole, *, conversation_id: int | None = None) -> Embedded:

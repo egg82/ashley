@@ -25,13 +25,18 @@ from .inference.postgres_provider_budget_write import PostgresProviderBudgetWrit
 from .inference.postgres_provider_budgets import PostgresProviderBudgets
 from .inference.postgres_route_choice_write import PostgresRouteChoiceWriter
 from .inference.postgres_route_choices import PostgresRouteChoices
+from .inference.postgres_voice_choice_write import PostgresVoiceChoiceWriter
+from .inference.postgres_voices import PostgresHouseholdVoices
 from .inference.provider_budget_write import ProviderBudgetWriter
 from .inference.provider_budgets import ProviderBudgets
 from .inference.provider_keys import ConnectionProviderKeys
 from .inference.route_choice_write import RouteChoiceWriter
+from .inference.routed_voices import RoutedVoices
 from .inference.router import RoutedInference
 from .inference.routes import Routes
 from .inference.stored_catalogue import StoredCatalogue
+from .inference.voice_choice_write import VoiceChoiceWriter
+from .inference.voices import HouseholdVoices, VoiceOffers
 from .settings import Settings
 from .wiring_providers import env_addressed, env_compatible, env_keys, providers
 
@@ -42,8 +47,8 @@ def wire_inference(settings: Settings, narrow: Callable[[Routes], Routes],
     (`ashley.inference.compatible`) and Wyoming (`ashley.inference.wyoming_kind`), whose keys and addresses are the first
     household's connections where it has them and the env's elsewhere, read again every `REFRESH_S`; routes are
     checked against every provider a key could turn on, and a household's choices are laid over them. The spend page
-    reads the keyed providers' balances and sets the household's choices and budgets. The model catalogue prices every call from
-    the image's snapshot, the stored fetch and a person's overrides (`ashley.inference.stored_catalogue`).
+    reads the keyed providers' balances and sets the household's choices and budgets; the household page, its voice.
+    The model catalogue prices every call from the image's snapshot, the stored fetch and a person's overrides (`ashley.inference.stored_catalogue`).
 
     Returns the read of which providers a call can reach now, by route name: the keyless ones and those a key or
     address turns on, after the keys are read again when due."""
@@ -62,13 +67,17 @@ def wire_inference(settings: Settings, narrow: Callable[[Routes], Routes],
     services.register(RouteChoiceWriter, PostgresRouteChoiceWriter(database))
     services.register(ProviderBudgets, PostgresProviderBudgets(database))
     services.register(ProviderBudgetWriter, PostgresProviderBudgetWriter(database))
+    voices = PostgresHouseholdVoices(database)
+    services.register(HouseholdVoices, voices)
+    services.register(VoiceChoiceWriter, PostgresVoiceChoiceWriter(database))
+    services.register(VoiceOffers, RoutedVoices(routes, keyed))
     catalogue = StoredCatalogue(catalogue_snapshot.load(), PostgresCatalogue(database), catalogue_config.load())
     services.register(ModelCatalogue, catalogue)
     services.register(CatalogueOverrideWriter, PostgresCatalogueOverrideWriter(database))
     services.register(Inference, RoutedInference(
         narrow(routes), wired, PostgresSpendLedger(database), catalogue,
         image_cap=ImageCap(partial(image_quota.drawn, database), image_quota.load()), keyed=keyed,
-        households=households))
+        households=households, voices=voices))
     services.register(ProviderBalances, SourcedBalances(keyed.balance_sources))
 
     async def usable() -> frozenset[str]:

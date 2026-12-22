@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from dataclasses import dataclass
 
 from .provider import Wired
-from .speech import Alignment, AudioFormat, no_alignment
+from .speech import Alignment, AudioFormat, Voice, no_alignment
 
 
 @dataclass(frozen=True)
@@ -59,3 +59,20 @@ class Speaker(Wired):
         """Open what the next `speak` would otherwise open first (a connection), so it starts sooner; nothing billed.
         This default has nothing to prepare. Raises ProviderFailed; never anything else."""
         return None
+
+
+class VoicedSpeaker(Speaker):
+    """A speaker whose route params name one of several voices, so a household may choose another of the same
+    provider's (`ashley.inference.voices`)."""
+
+    @abstractmethod
+    async def voices(self, timeout_s: float) -> tuple[Voice, ...]:
+        """The voices any household may choose, by name; nothing billed. Raises ProviderFailed; never anything else."""
+
+    @abstractmethod
+    def voice_of(self, params: Mapping[str, object]) -> str | None:
+        """The id of the voice `params` name, None when they name none."""
+
+    @abstractmethod
+    def in_voice(self, params: Mapping[str, object], voice_id: str) -> Mapping[str, object]:
+        """`params` with `voice_id` (one of this provider's) as the voice, all else kept."""

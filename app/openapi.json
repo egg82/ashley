@@ -5609,6 +5609,112 @@
         }
       }
     },
+    "/api/household/voice": {
+      "get": {
+        "summary": "Read Household Voice",
+        "description": "200 `HouseholdVoiceResponse`; 401 `unauthorized`; 503 `unavailable`.",
+        "operationId": "read_household_voice",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdVoiceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the choice could not be read or written, or a new one could not be checked against the provider's list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Write Household Voice",
+        "description": "200 `HouseholdVoiceResponse` as stored; 401 `unauthorized`; 403 `forbidden`; 422 `HouseholdVoiceRefused`; 503\n`unavailable`.",
+        "operationId": "write_household_voice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HouseholdVoiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdVoiceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the choice could not be read or written, or a new one could not be checked against the provider's list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a voice the provider does not offer now; nothing was stored. A body outside the request's schema gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdVoiceRefused"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/people": {
       "get": {
         "summary": "List People",
@@ -17793,6 +17899,105 @@
         "title": "HouseholdRequest",
         "description": "Every field the household page sets, whole: a field left out is refused, never kept or cleared."
       },
+      "HouseholdVoiceRefused": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "refused",
+            "title": "Code",
+            "default": "refused"
+          },
+          "reason": {
+            "type": "string",
+            "const": "not_offered",
+            "title": "Reason"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "detail"
+        ],
+        "title": "HouseholdVoiceRefused",
+        "description": "`not_offered`: the provider's list does not offer that voice now."
+      },
+      "HouseholdVoiceRequest": {
+        "properties": {
+          "voice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "voice_id"
+        ],
+        "title": "HouseholdVoiceRequest",
+        "description": "`voice_id` is one of the offered `voices`; null goes back to the shipped voice."
+      },
+      "HouseholdVoiceResponse": {
+        "properties": {
+          "chosen_voice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoiceModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shipped_voice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoiceModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "voices": {
+            "items": {
+              "$ref": "#/components/schemas/VoiceModel"
+            },
+            "type": "array",
+            "title": "Voices"
+          },
+          "listing": {
+            "type": "string",
+            "enum": [
+              "listed",
+              "unreadable",
+              "unwired"
+            ],
+            "title": "Listing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chosen_voice",
+          "shipped_voice",
+          "voices",
+          "listing"
+        ],
+        "title": "HouseholdVoiceResponse",
+        "description": "`chosen_voice` is the household's choice, by the name it was chosen by; null means the shipped voice. `voices` is what\nthe provider offers now, by name, without the shipped voice; `shipped_voice` is that one, null when the provider's list does\nnot name it. `listing` says how `voices` was read: `listed`; `unreadable` when the provider's list could not be read,\nwith `voices` empty and the choice still in force; `unwired` when no speech provider that offers voices has a key.\nA `chosen_voice` not in a `listed` `voices` is no longer offered; if it cannot be spoken the shipped voice is heard."
+      },
       "InstallPieceRequest": {
         "properties": {
           "type": {
@@ -25413,6 +25618,25 @@
         ],
         "title": "VoiceMedia",
         "description": "The first line: the media type of the audio that follows (`audio/mpeg`, `audio/wav`), for the page to open its\nbuffer with."
+      },
+      "VoiceModel": {
+        "properties": {
+          "voice_id": {
+            "type": "string",
+            "title": "Voice Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "voice_id",
+          "name"
+        ],
+        "title": "VoiceModel",
+        "description": "One voice of the speech provider: `voice_id` is what a choice sends back, `name` what a person reads."
       },
       "VoiceSpan": {
         "properties": {

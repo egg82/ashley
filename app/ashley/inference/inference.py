@@ -129,9 +129,12 @@ class Inference(Service):
 
     @abstractmethod
     async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
-                    timings: bool = False) -> Speech:
+                    timings: bool = False, household_id: int | None = None) -> Speech:
         """Her voice saying `text` (non-empty, already in the spellings the voice should say), from the first of the
-        task's routes whose provider starts answering; the route's params pick the voice.
+        task's routes whose provider starts answering, for `household_id` (None: not known) to hear. The voice is the one
+        that household chose (`voices.HouseholdVoices`) on a route of the choice's provider, else the route's own. A
+        chosen voice that does not start, or a choice that cannot be read, is heard in the route's own voice instead
+        (logged `inference.voice_fallback` or `inference.voice_unreadable`), one more call recorded.
 
         Returns once the provider has accepted the request and its first bytes are ready, so a route that fails before
         that moves on to the next; a failure after audio has started ends the stream early (the caller hears a cut-off
@@ -218,5 +221,5 @@ class NullInference(Inference):
         raise InferenceUnavailable("Inference is not wired")
 
     async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
-                    timings: bool = False) -> Speech:
+                    timings: bool = False, household_id: int | None = None) -> Speech:
         raise InferenceUnavailable("Inference is not wired")

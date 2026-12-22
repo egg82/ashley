@@ -43,7 +43,7 @@ class Spoken(FakeSpeech):
     lines: list[dict[str, Any]] = LINES
 
     async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
-                    timings: bool = False) -> Speech:
+                    timings: bool = False, household_id: int | None = None) -> Speech:
         self.spoken.append(text)
         self.asked.append(timings)
         if not timings:
@@ -113,7 +113,7 @@ def test_without_timings_the_response_is_the_plain_audio_byte_for_byte(speech: S
 def test_a_provider_with_no_timings_gives_the_media_and_audio_lines_only(speech: Spoken, said: Said) -> None:
     class Plain(Spoken):
         async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
-                        timings: bool = False) -> Speech:
+                        timings: bool = False, household_id: int | None = None) -> Speech:
             return await FakeSpeech.speak(self, task, text, conversation_id=conversation_id)
 
     plain = Plain(audio=AUDIO)

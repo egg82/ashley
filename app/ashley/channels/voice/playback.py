@@ -22,7 +22,8 @@ async def speech_for(token: str, timings: bool = False) -> tuple[Clip, Voiced] |
         if clip is None:
             return None
         respelled = await _respelled(clip) if timings else ()
-        speech = await services.get(Inference).speak("speak", clip.body, timings=timings and respelled is not None)
+        speech = await services.get(Inference).speak(
+            "speak", clip.body, timings=timings and respelled is not None, household_id=clip.household_id)
         return clip, Voiced(speech, clip.body, respelled or ())
     except (ClipsUnavailable, InferenceUnavailable) as e:
         raise PlaybackUnavailable() from e

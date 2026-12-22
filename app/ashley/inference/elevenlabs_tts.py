@@ -20,14 +20,15 @@ import httpx2
 
 from .provider import ProviderFailed, status_failure
 from .elevenlabs_timed import Timed
-from .speech import no_alignment
-from .speech_provider import Speaker, SpeechStream
+from .elevenlabs_voices import premade
+from .speech import Voice, no_alignment
+from .speech_provider import SpeechStream, VoicedSpeaker
 
 _FORMAT = re.compile(r"mp3_\d+_\d+|pcm_(\d+)")
 _DEFAULT_FORMAT = "mp3_44100_128"
 
 
-class ElevenLabsSpeaker(Speaker):
+class ElevenLabsSpeaker(VoicedSpeaker):
     def __init__(self, name: str, client: httpx2.AsyncClient) -> None:
         self._name = name
         self._client = client
@@ -46,6 +47,16 @@ class ElevenLabsSpeaker(Speaker):
         output_format = params.get("output_format", _DEFAULT_FORMAT)
         if not isinstance(output_format, str) or not _FORMAT.fullmatch(output_format):
             raise ValueError("output_format must be an mp3 format such as mp3_44100_128, or pcm_<rate>")
+
+    async def voices(self, timeout_s: float) -> tuple[Voice, ...]:
+        return await premade(self._client, timeout_s)
+
+    def voice_of(self, params: Mapping[str, object]) -> str | None:
+        voice = params.get("voice_id")
+        return voice if isinstance(voice, str) else None
+
+    def in_voice(self, params: Mapping[str, object], voice_id: str) -> Mapping[str, object]:
+        return {**params, "voice_id": voice_id}
 
     async def warm(self, timeout_s: float) -> None:
         try:
