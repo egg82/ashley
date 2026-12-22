@@ -43,10 +43,10 @@ def specs() -> tuple[ToolSpec, ToolSpec]:
                  "when the picture changes or every_s passes. Replaces a bench watch already on that camera.",
                  {"type": "object", "required": ["camera", "reason", "every_s"],
                   "properties": {"camera": _CAMERA, "reason": reason, "every_s": every}},
-                 outside=True, tier="runs", label="Started watching the bench"),
+                 outside=True, tier="runs", label="Started a camera watch"),
         ToolSpec(STOP, "Stop the bench watch on a camera.",
                  {"type": "object", "required": ["camera"], "properties": {"camera": _CAMERA}},
-                 outside=False, tier="runs", label="Stopped watching the bench"))
+                 outside=False, tier="runs", label="Stopped a camera watch"))
 
 
 class BenchWatchTools(Tools):

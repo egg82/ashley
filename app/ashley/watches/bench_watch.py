@@ -69,7 +69,7 @@ class BenchWatch(Kind):
         return _logged(watch, to_items(made, WATCHES.max_value_chars), outcome, started)
 
     def said(self, watch: Watch, changes: Sequence[Change]) -> str:
-        return f"Bench watch {watch.label}: {'the picture changed' if _moved(changes) else 'time to look again'}"
+        return f"Camera watch {watch.label}: {'the picture changed' if _moved(changes) else 'time to look again'}"
 
     def note(self, watch: Watch, changes: Sequence[Change]) -> str:
         return MOVED_NOTE if _moved(changes) else DUE_NOTE

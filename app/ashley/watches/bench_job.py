@@ -50,7 +50,7 @@ class BenchJob(Kind):
         return found
 
     def said(self, watch: Watch, changes: Sequence[Change]) -> str:
-        return f"Bench jobs {watch.label}: {_said[_which(changes)]}"
+        return f"Jobs {watch.label}: {_said[_which(changes)]}"
 
     def note(self, watch: Watch, changes: Sequence[Change]) -> str:
         return _notes[_which(changes)]

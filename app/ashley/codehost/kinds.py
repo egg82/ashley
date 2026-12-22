@@ -25,7 +25,7 @@ _READS = "She only reads, only in a chat that is yours alone, and only what your
 GITLAB = ConnectionKind(
     name="gitlab", title="GitLab", what="your code",
     blurb=f"Let her read your repositories on GitLab: the projects your token reads, their files, and a file or "
-          f"snapshot put on a bench. {_READS}",
+          f"snapshot put in a project or chat. {_READS}",
     connected="Connected. She can read your repositories in your own chat.",
     removed="Removed. She can’t read your GitLab now.",
     holders=frozenset({"person"}), schemes=frozenset({"https"}), address_placeholder="https://git.example",
@@ -42,7 +42,7 @@ GITLAB = ConnectionKind(
 GITHUB = ConnectionKind(
     name="github", title="GitHub", what="your code",
     blurb=f"Let her read your repositories on GitHub: the projects your token reads, their files, and a file or "
-          f"snapshot put on a bench. {_READS}",
+          f"snapshot put in a project or chat. {_READS}",
     connected="Connected. She can read your repositories in your own chat.",
     removed="Removed. She can’t read your GitHub now.",
     holders=frozenset({"person"}), schemes=frozenset(), address_placeholder="", fixed_address=github.API,

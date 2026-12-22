@@ -9,6 +9,7 @@ import type { Line } from './chat';
 import { HouseholdLine } from './HouseholdLine';
 import { KeepButton, KeepNote } from './KeepButton';
 import { LineText } from './Markdown';
+import { continuedLabel } from './overlay';
 import { Paste } from './Paste';
 import { Fold } from './Fold';
 import { RunDetails } from './RunDetails';
@@ -26,7 +27,7 @@ import { VoiceMark } from '../../speech/VoiceMark';
 function ContinuedOn({ bench, title, turn }: { bench: number; title: string; turn: number | undefined }) {
   return (
     <p class="receipt receipt-done" id={turn === undefined ? undefined : `turn-${turn}`}>
-      <a class="continued" href={`/project/${bench}`}><span aria-hidden="true">{'\u2192'}</span> Continued in project {'\u201C'}{title}{'\u201D'}</a>
+      <a class="continued" href={`/project/${bench}`}><span aria-hidden="true">{'\u2192'}</span> {continuedLabel(title)}</a>
     </p>
   );
 }

@@ -54,7 +54,7 @@ SETTINGS = (
 HOME_ASSISTANT = ConnectionKind(
     name="home_assistant", title="Home Assistant", what="the house",
     blurb="Let her see and run the household’s house: its lights and rooms, who is home, and the automations you "
-          "approve on a bench.",
+          "approve in a project or chat.",
     connected="Connected. She reaches this household’s house now.",
     removed="Removed. She can’t reach the house now.",
     holders=frozenset({"household"}), schemes=SCHEMES, address_placeholder="http://homeassistant.local:8123",

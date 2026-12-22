@@ -25,10 +25,10 @@ FOCUS_SPEC = ToolSpec(FOCUS, "Work on one of their benches by voice, from here: 
                       "open or closed (a closed one is opened again). From now on, while they keep talking to you by "
                       "voice, the talk is that bench's and you have its tools.",
                       {"type": "object", "properties": {"bench_id": {"type": "integer", "description": "the bench"}},
-                       "required": ["bench_id"]}, outside=False, tier="runs", label="Went to a bench")
+                       "required": ["bench_id"]}, outside=False, tier="runs", label="Went to a project or chat")
 LEAVE_SPEC = ToolSpec(LEAVE, "Stop working on the bench by voice: their next words are no longer the bench's. What you "
                       "say in this turn is still said there.", {"type": "object", "properties": {}}, outside=False,
-                      tier="runs", label="Left the bench")
+                      tier="runs", label="Left the project or chat")
 INSTRUCTIONS = ("When you know who is talking by their voice, their benches are listed for you, and you can work "
                 "with them on one from here. With no list you cannot reach a bench from here, so say so. "
                 "When they ask to open, go back to or carry on with one of them, call focus_bench with its bench_id "

@@ -67,7 +67,7 @@ async def _make(owner: Owner, bench_id: int, view: BenchView, taken: tuple[Findi
     talk = await services.get(Conversations).for_thread(owner.household_id, thread_of(bench_id), "brainstorm",
                                                         [owner.person_id], channel="web")
     turn = await services.get(Conversations).add_turn(talk.id, NewTurn(
-        author="household", text=f"While the bench was idle, linked pieces that belong together. {said}.",
+        author="household", text=f"While the pieces sat idle, linked pieces that belong together. {said}.",
         heard="private", owner_id=owner.person_id, cause=Cause("bench", bench_id)))
     by = replace(HER, turn=turn.id)
     made = 0

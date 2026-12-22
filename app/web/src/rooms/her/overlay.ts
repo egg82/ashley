@@ -44,6 +44,12 @@ export interface Line {
   choices?: readonly string[];
 }
 
+/** What the link line on a turn that was continued elsewhere says. The place is a project or a loose chat's own, which
+ * the turn does not tell apart, so it is named by its title alone. */
+export function continuedLabel(title: string): string {
+  return `Continued in \u201C${title}\u201D`;
+}
+
 /** A stored turn as the line it shows. */
 export function storedLine(t: ChatConversationTurn): Line {
   return { key: `t${t.id}`, author: t.author, text: t.text, at: t.at, turn: t.id, follows: t.follows, runs: t.runs, looks: t.looks, working: t.working, continuedOn: t.continued_on ?? undefined, attachment: t.attachment ?? undefined, agree: t.agree ?? undefined, receipts: t.receipts ?? undefined, agreed: t.agreed ?? undefined, broughtUp: t.brought_up.length ? t.brought_up : undefined, choices: t.answer_choices.length ? t.answer_choices : undefined };
