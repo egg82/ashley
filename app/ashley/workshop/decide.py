@@ -11,8 +11,8 @@ from . import automation_config, embed, facts, pins, reader, shadow, surfacing
 from .bodies import BODIES
 from .commands import (Add, Added, Archive, Archived, Command, Cue, Cued, Edit, Edited, Effect, Install, Installed, Link, Move, Moved,
                        Point, Pointed, Propose, Proposed, Ran, Reason, Remove, Removed, Rename, Renamed, Restore, Restored,
-                       Run, Shown, Surfaced, Undo, Unlink)
-from . import links as link_rules
+                       Run, Save, Shown, Surfaced, Undo, Unlink, Unsave)
+from . import links as link_rules, saves as save_rules
 from .effects import apply, inverse, shelved, titled
 from .model import By, Piece, Place, Text
 from .rules import BodyFormat, Kind, Rules
@@ -27,7 +27,8 @@ class BenchState:
     piece from the proposal it names on, so a caller holding the bench elsewhere may pass just those. `shelf` is the archived pieces, the most recently archived first, each at the place it left;
     it is passed whole. `title` is the bench's title as it stands, which a Rename records as what it replaced. `links`
     is every link the bench holds, those with an end off the layout included (`links`); `decide` reads it for a Link,
-    an Unlink and an Undo of one."""
+    an Unlink and an Undo of one. `saved` is the ids of every saved piece, off the layout or not (`saves`), read the
+    same way for a Save, an Unsave and an Undo of one."""
 
     pieces: tuple[Piece, ...] = ()
     next_seq: int = 1
@@ -36,6 +37,7 @@ class BenchState:
     shelf: tuple[Piece, ...] = ()
     title: str = ""
     links: link_rules.Links = frozenset()
+    saved: save_rules.Saves = frozenset()
 
     def piece(self, piece_id: int) -> Piece | None:
         return next((p for p in self.pieces if p.id == piece_id), None)
@@ -98,6 +100,8 @@ def decide(state: BenchState, command: Command, rules: Rules) -> Decision:
     - Rename: `bad_title`. Its effect, `Renamed`, changes no piece.
     - Link, Unlink: `links.judged`'s (`no_such_piece`, `bad_link`, then `already_linked` or `not_linked`). Its effect,
       `Linked` or `Unlinked`, changes no piece, not its version or `changed_by`; each undoes the other.
+    - Save, Unsave: `saves.judged`'s (`no_such_piece`, then `already_saved` or `not_saved`). Its effect, `Saved` or
+      `Unsaved`, changes no piece; each undoes the other.
     - Archive: `no_such_piece` (not on the layout), `required`. The piece goes to the front of the shelf, the others move up.
     - Restore: `no_such_piece` (not on the shelf), `full`. The piece goes last, at the size it had.
     - Undo: `nothing_to_undo` (an Undo cannot be undone: there is no redo; nor can a Run, which ran, a Propose, a Cue, a Point or a Surfaced; nor
@@ -110,7 +114,8 @@ def decide(state: BenchState, command: Command, rules: Rules) -> Decision:
       old order or last when fewer pieces remain; an Edit restores the earlier text (the version still rises); a Move
       returns the piece to its earlier place (or last); an Archive restores the piece to its old order (or last); a
       Restore archives it again; an Install is taken back by an `Uninstalled` naming it; a Rename by a `Renamed` back to
-      the title it replaced; a Link by an `Unlinked` and an Unlink by a `Linked`, whether or not its ends are on the layout.
+      the title it replaced; a Link by an `Unlinked` and an Unlink by a `Linked`, whether or not its ends are on the layout;
+      a Save by an `Unsaved` and an Unsave by a `Saved`, whether or not the piece is on the layout.
     Add and Edit of a `by_code` kind's piece (`job`) are refused `bad_body` unless the jobs' runner (`By.runner`) made
     them, and its body must be that kind's (`job_body`); so is an Undo of such an Edit by anyone else.
     A large piece's (`image`, `file`) body must be a stored file (`stored_file`), `bad_file` otherwise, and an Edit
@@ -133,7 +138,8 @@ def decide(state: BenchState, command: Command, rules: Rules) -> Decision:
     undos = MappingProxyType({**state.undos, seq: command.seq}) if isinstance(command, Undo) else state.undos
     return Accepted(seq, checked, replace(after, pieces=apply(state.pieces, checked, seq),
                                           shelf=shelved(state.shelf, checked, seq), effects=effects, undos=undos,
-                                          title=titled(state.title, checked), links=link_rules.linked(state.links, checked)))
+                                          title=titled(state.title, checked), links=link_rules.linked(state.links, checked),
+                                          saved=save_rules.saved(state.saved, checked)))
 
 
 def replay(commands: Iterable[Command], rules: Rules, title: str = "") -> list[Decision]:
@@ -159,6 +165,8 @@ def _effect_of(state: BenchState, command: Command, rules: Rules, seq: int) -> E
         return _rename(state, command, rules)
     if isinstance(command, (Link, Unlink)):
         return link_rules.judged(state.pieces, state.links, command, rules.link_kinds)
+    if isinstance(command, (Save, Unsave)):
+        return save_rules.judged(state.pieces, state.shelf, state.saved, command)
     if isinstance(command, Install) and command.by.person_id is None:
         return "needs_person"
     piece = state.piece(command.piece_id)
@@ -362,7 +370,7 @@ def _undo(state: BenchState, command: Undo, rules: Rules, seq: int) -> Effect | 
     if isinstance(done, Edited) and not command.by.runner and _by_code(state, done.piece_id, rules):
         return "bad_body"
     undone = inverse(done, state.pieces, state.shelf, state.title, state.effects, state.undos, command.seq, seq,
-                     state.links)
+                     state.links, state.saved)
     if undone is None:
         return "changed_since"
     if rules.layout is None and pins.undoes_hold(state.pieces, undone, command.by):

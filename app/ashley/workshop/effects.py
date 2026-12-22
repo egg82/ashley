@@ -3,19 +3,21 @@
 from collections.abc import Mapping
 from dataclasses import replace
 
-from . import links as link_rules
+from . import links as link_rules, saves as save_rules
 from .commands import (Added, Archived, Cued, Edited, Effect, Installed, Linked, Moved, Pointed, Proposed, Ran, Removed,
-                       Renamed, Restored, Shown, Uninstalled, Unlinked, piece_of)
+                       Renamed, Restored, Saved, Shown, Uninstalled, Unlinked, Unsaved, piece_of)
 from .links import Links
+from .saves import Saves
 from .model import Piece
 from .pins import arranged, inserted, withdrawn
 
 
 def apply(pieces: tuple[Piece, ...], effect: Effect, seq: int) -> tuple[Piece, ...]:
     """`pieces` (in order) after `effect`, made by command `seq`, laid out so their orders are 0 to n-1 again, a held piece's kept where it can be (`pins`). A
-    `Ran`, `Cued`, `Pointed`, `Shown`, `Proposed`, `Installed`, `Uninstalled`, `Renamed`, `Linked` or `Unlinked` leaves them as they are (what an install changes is
+    `Ran`, `Cued`, `Pointed`, `Shown`, `Proposed`, `Installed`, `Uninstalled`, `Renamed`, `Linked`, `Unlinked`, `Saved` or `Unsaved` leaves them as they are (what an install changes is
     outside the bench); an archive takes the piece out as a removal does, a restore puts it in as an add."""
-    if isinstance(effect, (Ran, Cued, Pointed, Shown, Proposed, Installed, Uninstalled, Renamed, Linked, Unlinked)):
+    if isinstance(effect, (Ran, Cued, Pointed, Shown, Proposed, Installed, Uninstalled, Renamed, Linked, Unlinked, Saved,
+                           Unsaved)):
         return pieces
     if isinstance(effect, (Added, Restored)):
         return inserted(list(pieces), effect.piece)
@@ -47,12 +49,14 @@ def _changes_nothing(effect: Effect) -> bool:
 
 
 def _target(effect: Effect) -> tuple[object, ...]:
-    """What `effect` changed, as undo tells changes apart: the bench (a rename), a link, or a piece. A link is not a
-    change of either end piece."""
+    """What `effect` changed, as undo tells changes apart: the bench (a rename), a link, a piece's save, or a piece. A
+    link is not a change of either end piece, nor a save of its piece."""
     if isinstance(effect, Renamed):
         return ("bench",)
     if isinstance(effect, (Linked, Unlinked)):
         return ("link", effect.link)
+    if isinstance(effect, (Saved, Unsaved)):
+        return ("saved", effect.piece_id)
     return ("piece", piece_of(effect))
 
 
@@ -69,17 +73,19 @@ def settled(effect: Effect, effects: Mapping[int, Effect], undos: Mapping[int, i
 
 def inverse(effect: Effect, pieces: tuple[Piece, ...], shelf: tuple[Piece, ...], title: str,
             effects: Mapping[int, Effect], undos: Mapping[int, int], done_seq: int, seq: int,
-            links: Links = frozenset()) -> Effect | None:
+            links: Links = frozenset(), saves: Saves = frozenset()) -> Effect | None:
     """The effect that undoes `effect` (what command `done_seq` did) as command `seq`, on `pieces`, `shelf`, `links` and bench
     `title` as they stand, `effects` as done so far and `undos` (undo `seq` to the `seq` it undid); None when the piece has changed
     since (`settled` fails, or a removed piece is back, or `effect` is a `Ran`, `Cued`, `Pointed`, `Shown` or `Proposed`, which nothing undoes). An
     archive is undone by restoring the piece to its old order (or last), a restore by archiving it again, an install
     by an `Uninstalled` naming it, a rename by renaming the bench back, a link by unlinking and an unlink by linking
-    (`links.inverse`)."""
+    (`links.inverse`), a save by unsaving and an unsave by saving (`saves.inverse`)."""
     if isinstance(effect, (Ran, Cued, Pointed, Shown, Proposed, Uninstalled)):
         return None
     if isinstance(effect, (Linked, Unlinked)):
         return link_rules.inverse(effect, links) if settled(effect, effects, undos, done_seq) else None
+    if isinstance(effect, (Saved, Unsaved)):
+        return save_rules.inverse(effect, saves) if settled(effect, effects, undos, done_seq) else None
     if isinstance(effect, Installed) and effect.shadow:
         return Uninstalled(effect.piece_id, done_seq, effect.automation_id)
     if isinstance(effect, Renamed):

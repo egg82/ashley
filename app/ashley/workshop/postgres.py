@@ -17,7 +17,7 @@ from ..live.events import BenchChanged, BenchCued, Event, ScreenChanged, Shown
 from ..live.live import Live
 from ..text import has_nul
 from . import postgres_frames as frames
-from . import postgres_links
+from . import postgres_links, postgres_saves
 from . import postgres_reactions as reactions
 from . import postgres_rows as rows
 from . import postgres_search as finding
@@ -30,6 +30,7 @@ from .postgres_turn import undo_all
 from .postgres_turn_pieces import changes_of_turn, pieces_by_turn
 from .postgres_screen import PostgresScreens
 from .proposals import pending
+from .saves import SavedPiece
 from . import screen_seed
 from .rules import Rules, load_screen
 from .reactions import Unseen
@@ -175,8 +176,14 @@ class PostgresWorkshop(Workshop):
                 measured = await frames.site_frames(conn, bench_id)
                 shown = await rows.surfaced(conn, bench_id)
                 links = await postgres_links.visible(conn, bench_id)
+                saved = await postgres_saves.of_bench(conn, bench_id)
         return BenchView(found[0], pieces, tuple(recent), changed, undo_next, shelf, proposals, pointers, measured, shown,
-                         links)
+                         links, saved)
+
+    async def saved(self, owner: Owner, bench_id: int | None, before: int | None, limit: int) -> tuple[SavedPiece, ...]:
+        with _translated():
+            async with self._database.connection() as conn:
+                return await postgres_saves.of_owner(conn, owner, bench_id, before, limit)
 
     async def record_site_frame(self, household_id: int, bench_id: int, url: str, frame: SiteFrame) -> None:
         if has_nul(url) or has_nul(frame.title):

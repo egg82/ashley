@@ -9,7 +9,8 @@ from typing import Any, get_args
 
 from .commands import (Add, Added, Archive, Archived, Command, Cue, CueAction, Cued, Edit, Edited, Effect, Install,
                        Installed, KEEP, Keep, Link, Linked, Move, Moved, Point, Pointed, Propose, Proposed, Ran, Remove, Removed, Rename,
-                       Renamed, Restore, Restored, Run, Shown, ShownRow, Surfaced, Undo, Uninstalled, Unlink, Unlinked, type_of)
+                       Renamed, Restore, Restored, Run, Save, Saved, Shown, ShownRow, Surfaced, Undo, Uninstalled, Unlink, Unlinked,
+                       Unsave, Unsaved, type_of)
 from .links import PieceLink
 from .model import SIZES, Box, By, Piece, Pin, Place, Size, Text
 from .reader import Passage
@@ -92,6 +93,10 @@ def _decode(raw: Json, by: By) -> Command:
         return Archive(by, int(raw["piece_id"]))
     if kind == "restore":
         return Restore(by, int(raw["piece_id"]))
+    if kind == "save":
+        return Save(by, int(raw["piece_id"]))
+    if kind == "unsave":
+        return Unsave(by, int(raw["piece_id"]))
     if kind == "undo":
         return Undo(by, int(raw["seq"]))
     if kind == "rename":
@@ -120,6 +125,10 @@ def encode_effect(effect: Effect) -> Json:
         return {"type": "linked", **_link(effect.link)}
     if isinstance(effect, Unlinked):
         return {"type": "unlinked", **_link(effect.link)}
+    if isinstance(effect, Saved):
+        return {"type": "saved", "piece_id": effect.piece_id}
+    if isinstance(effect, Unsaved):
+        return {"type": "unsaved", "piece_id": effect.piece_id}
     if isinstance(effect, Ran):
         return {"type": "ran", "piece_id": effect.piece_id, "version": effect.version}
     if isinstance(effect, Cued):
@@ -161,6 +170,10 @@ def decode_effect(raw: Json) -> Effect:
         return Linked(_link_of(raw))
     if kind == "unlinked":
         return Unlinked(_link_of(raw))
+    if kind == "saved":
+        return Saved(int(raw["piece_id"]))
+    if kind == "unsaved":
+        return Unsaved(int(raw["piece_id"]))
     if kind == "ran":
         return Ran(int(raw["piece_id"]), int(raw["version"]))
     if kind == "cued":

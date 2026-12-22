@@ -44,6 +44,7 @@ from .bench_site_models import PieceSite, site_of
 from .bench_install_models import automation_of
 from .bench_wake_models import wake_of
 from .bench_run_models import piece_run_of
+from .bench_saved_models import saved_piece
 from .models import ErrorResponse
 from .person import Person
 from .skill_models import WorkKind
@@ -237,7 +238,8 @@ async def detail_of(owner: Owner, bench_id: int, key: bytes, origin: str | None 
                        asks=await asks_of(owner, {r.by.turn for r in view.recent if r.by.turn is not None}),
                        undo_next=view.undo_next,
                        shelf=[_piece(p, view, runs.get(p.id), installs, links, key, metric, shadows) for p in view.shelf],
-                       links=[BenchLink(from_id=k.from_id, kind=k.kind, to_id=k.to_id) for k in view.links])
+                       links=[BenchLink(from_id=k.from_id, kind=k.kind, to_id=k.to_id) for k in view.links],
+                       saved=[saved_piece(s) for s in view.saved])
 
 
 @router.post("/api/benches/{bench_id}/close", response_model=BenchSummary, responses={**WRITE_ERRORS, **BENCH_ERRORS})
