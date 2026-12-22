@@ -1,5 +1,5 @@
 // The right Saved panel: what the person kept, the newest save first, each as its newest version's picture, title and kind and
-// opening at that version in its chat (the bench's page when no chat is on it). In a chat it lists that chat's bench's saves,
+// opening at that version in the chat that made it (the project's page when no chat draws it). In a chat it lists that chat's bench's saves,
 // on a project that project's, anywhere else every save. It takes no width while it has none; it folds to an edge, and on a
 // phone it is a sheet the chat's menu opens.
 import { useLocation } from 'preact-iso';

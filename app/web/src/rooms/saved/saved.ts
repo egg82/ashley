@@ -1,11 +1,11 @@
 // What the person kept, for the Saved panel: each save with the newest version's title and kind (read from its bench) and the
-// chat that bench is, so opening it lands on that version in its chat. Saving and unsaving a result is a command on its bench.
+// chat the server says draws that version, so opening it lands on it there. Saving and unsaving a result is a command on its bench.
 import { signal } from '@preact/signals';
 import { applyCommand, getBench } from '../../api/benches';
 import { ApiError } from '../../api/client';
 import { getChats } from '../../api/chats';
 import { getSaved } from '../../api/saved';
-import type { PieceKind, SavedPiece } from '../../api/types';
+import type { PieceKind, SavedList, SavedPiece } from '../../api/types';
 import { onBenchChanged, onResync } from '../../session/live';
 import { load as reloadSession } from '../../session/session';
 import { loadRules, rules } from '../workshop/model/benches';
@@ -20,7 +20,7 @@ export interface Kept {
   thumb: Thumb;
   /** Whether a later version than the one saved is the newest. */
   newer: boolean;
-  /** The chat the bench is, or null when it is no chat's. */
+  /** The chat that draws the newest version; for a bench that is no project, its own chat when none draws it; else null. */
   chat: number | null;
 }
 
@@ -43,16 +43,18 @@ async function chatOn(bench: number): Promise<number | null> {
   return (await getChats(1, String(bench))).chats[0]?.id ?? null;
 }
 
-async function resolve(saves: readonly SavedPiece[]): Promise<readonly Kept[]> {
+async function resolve(saves: SavedList['saved']): Promise<readonly Kept[]> {
   const benches = [...new Set(saves.map((s) => s.bench_id))];
-  const [details, chats] = await Promise.all([Promise.all(benches.map(getBench)), Promise.all(benches.map(chatOn))]);
+  const details = await Promise.all(benches.map(getBench));
+  // A bench that is no project has no page of its own to fall back on.
+  const own = new Map(await Promise.all(details.flatMap((d, i) => (d.bench.bench_listed || !saves.some((s) => s.bench_id === benches[i] && s.chat_id === null)
+    ? [] : [chatOn(benches[i]!).then((chat) => [benches[i]!, chat] as const)]))));
   const pieces = new Map(benches.flatMap((b, i) => details[i]!.pieces.concat(details[i]!.shelf).map((p) => [`${b}:${p.id}`, p] as const)));
-  const chatOfBench = new Map(benches.map((b, i) => [b, chats[i]!] as const));
   return saves.flatMap((save) => {
     const piece = pieces.get(`${save.bench_id}:${save.newest_id}`);
     if (!piece) return [];
     const of = rules.value?.kinds.find((k) => k.name === piece.kind);
-    return [{ save, title: piece.title, kind: of?.label ?? piece.kind, of, thumb: thumbOf(piece, of), newer: save.newest_id !== save.piece_id, chat: chatOfBench.get(save.bench_id) ?? null }];
+    return [{ save, title: piece.title, kind: of?.label ?? piece.kind, of, thumb: thumbOf(piece, of), newer: save.newest_id !== save.piece_id, chat: save.chat_id ?? own.get(save.bench_id) ?? null }];
   });
 }
 

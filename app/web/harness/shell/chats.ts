@@ -63,7 +63,7 @@ const PIECES = [
 ];
 
 const save = (id: number, bench_id: number, piece_id: number, newest_id: number, day: number) => (
-  { id, bench_id, piece_id, newest_id, saved_at: at(day, '11:00') });
+  { id, bench_id, piece_id, newest_id, saved_at: at(day, '11:00'), chat_id: bench_id === 31 ? 5 : null });
 /** What is saved: the load notes and the bracket (whose newest version is the thicker plate) of the chat's bench, and a cut list of project 1. */
 const SAVES = [save(9, 31, 42, 44, 20), save(8, 31, 41, 41, 19), save(7, 1, 11, 11, 15)];
 
