@@ -175,11 +175,13 @@ def test_making_a_chat_a_project_lists_its_own_bench_with_nothing_copied(signed_
                                                                         db_url: str) -> None:
     alana = signed_in(ALANA)
     chat, own = _worked(alana, wired)
+    assert _read(alana, own)["bench"]["bench_listed"] is False
     before = _shape(_read(alana, own))
     response = alana.post(f"/api/chats/{chat.id}/project", json={"title": "  Garden shed  "})
     assert response.status_code == 200 and response.json()["bench_id"] == own
     [listed] = alana.get("/api/benches").json()["benches"]
     assert (listed["id"], listed["title"], listed["chat_count"]) == (own, "Garden shed", 1)
+    assert listed["bench_listed"] is True and _read(alana, own)["bench"]["bench_listed"] is True
     assert _shape(_read(alana, own)) == before
     assert scalar(db_url, "SELECT count(*) FROM benches") == 1
     again = alana.post(f"/api/chats/{chat.id}/project", json={"title": "Again"})

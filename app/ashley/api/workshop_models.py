@@ -94,7 +94,8 @@ class BenchSummary(BaseModel):
     layout now, its shelf not counted; `last_changed_at` is when its last accepted command was decided (a cue of a video's player or a highlight is not one),
     null for a bench nothing was done on.
     `thread` is the thread its talk is carried on, which a `LiveTurn` names when the talk got a turn. `chat_count` is how
-    many of the person's chats work on it now."""
+    many of the person's chats work on it now. `bench_listed` is false for a loose chat's own bench, which is no project and is in
+    neither bench list."""
 
     id: int
     title: str
@@ -105,6 +106,7 @@ class BenchSummary(BaseModel):
     last_changed_at: datetime | None
     thread: str
     chat_count: int
+    bench_listed: bool
 
 
 class BenchList(BaseModel):

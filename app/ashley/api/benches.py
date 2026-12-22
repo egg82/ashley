@@ -87,7 +87,7 @@ def not_found() -> JSONResponse:
 def summary(bench: Bench) -> BenchSummary:
     return BenchSummary(id=bench.id, title=bench.title, opened_at=bench.opened_at, closed_at=bench.closed_at,
                         work=list(bench.work), piece_count=bench.piece_count, last_changed_at=bench.last_changed_at, thread=bench.thread,
-                        chat_count=bench.chat_count)
+                        chat_count=bench.chat_count, bench_listed=bench.listed)
 
 
 def _placement(place: Place) -> PiecePlace:

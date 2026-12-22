@@ -87,7 +87,7 @@ export function benchOf(n: number): BenchDetail {
   const pieces = seedsFor(n).map((s, i) => piece(i + 1, s, i, (n - i) * 7));
   return {
     bench: { id: 1, title: 'Balcony watering', opened_at: new Date(Date.now() - 86_400_000).toISOString(), closed_at: null, work: [],
-      piece_count: pieces.length, last_changed_at: new Date().toISOString(), thread: 'bench-1', chat_count: 0 },
+      piece_count: pieces.length, last_changed_at: new Date().toISOString(), thread: 'bench-1', chat_count: 0, bench_listed: true },
     pieces, recent: recentOf(Math.min(n, 5)), undo_next: n >= 3 ? 7 : null, shelf: [], links: linksFor(n), saved: [],
     asks: [
       { turn_id: 41, by: 'person', speaker: 'Alana', excerpt: 'put the overflow tray on the list and move the sensor next to it, then check what the soil probe needs', cause: null },
