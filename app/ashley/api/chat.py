@@ -28,7 +28,7 @@ from ..workshop.workshop import WorkshopError
 from . import chat_looks, chat_pieces
 from .chat_pieces import Pieces, Touched
 from .chat_runs import under_answers
-from .chat_standing import standing
+from .chat_standing import OwnConversation, standing
 from .chat_models import ChatAttachment, ChatMessage, ChatRequest
 from .receipt_models import wire_agreed, wire_brought_up, wire_receipts
 from .models import AgreeReply, AgreeRequest, ChatConversation, ChatConversationTurn, ChatReply, ErrorResponse
@@ -142,7 +142,7 @@ async def _looks(household_id: int, conversation_id: int) -> list[Look]:
         return []
 
 
-@router.get("/api/chat/conversation", response_model=ChatConversation, responses=_SIGNED_IN)
+@router.get("/api/chat/conversation", response_model=OwnConversation, responses=_SIGNED_IN)
 async def conversation(signed_in: Person, request: Request) -> ChatConversation | JSONResponse:
     """200 `ChatConversation`; 401 `unauthorized`; 503 `unavailable`."""
     person = signed_in.person
@@ -160,13 +160,21 @@ async def conversation_on(household_id: int, thread: str, request: Request, held
     try:
         found = await services.get(Conversations).on_thread(household_id, thread)
         if found is None or found.state == "closed":
-            return ChatConversation(thread=thread, conversation_id=None, started_at=None, turns=[])
+            return _read(ChatConversation(thread=thread, conversation_id=None, started_at=None, turns=[]), asker)
         turns = await conversation_turns(household_id, found, held, touched)
         chat_id, continuable = (None, False) if asker is None else await standing(household_id, asker, found)
     except (ConversationsUnavailable, RunsUnavailable, InFlightUnavailable, WorkshopError):
         return _unavailable()
-    return ChatConversation(thread=thread, conversation_id=found.id, started_at=found.started_at, turns=turns,
-                            chat_id=chat_id, continuable=continuable)
+    read = ChatConversation(thread=thread, conversation_id=found.id, started_at=found.started_at, turns=turns)
+    return _read(read, asker, (chat_id, continuable))
+
+
+def _read(read: ChatConversation, asker: int | None,
+          chat: tuple[int | None, bool] = (None, False)) -> ChatConversation:
+    """`read` as `asker`'s own thread shows it (`OwnConversation`); `read` itself on any other."""
+    if asker is None:
+        return read
+    return OwnConversation(**dict(read), chat_id=chat[0], continuable=chat[1])
 
 
 async def conversation_turns(household_id: int, found: Conversation, held: tuple[int, int] | None = None,

@@ -332,16 +332,12 @@ class ChatConversationTurn(ChatTurn):
 class ChatConversation(BaseModel):
     """The conversation a web thread carries (a person's own, or the kiosk's), oldest turn first, while it is open or
     idle. Once it has closed, or before the first message, `conversation_id` and `started_at` are null and `turns` is
-    empty: the next message starts a new one. `thread` is the web thread, which a `LiveTurn` names when it got a turn.
-    On the person's own thread, `chat_id` is their chat the conversation is in, and `continuable` whether it can be
-    continued as one (`POST /api/chat/conversations/{id}/chat`); null and false on any other read."""
+    empty: the next message starts a new one. `thread` is the web thread, which a `LiveTurn` names when it got a turn."""
 
     thread: str
     conversation_id: int | None
     started_at: datetime | None
     turns: list[ChatConversationTurn]
-    chat_id: int | None = None
-    continuable: bool = False
 
 
 _PUSH = push_config.load()

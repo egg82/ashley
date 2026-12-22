@@ -74,7 +74,8 @@ def test_another_person_sees_none_of_it(web: World) -> None:
     web.conversations.by_thread[(HOME, "person:1:web")] = conversation(31, (turn(1, "person", f"alana {MARK}"),))
     fake = install(31, 1)
     got = web.get(ELLA)
-    assert got.json() == {"thread": "person:2:web", "conversation_id": None, "started_at": None, "turns": []}
+    assert got.json() == {"thread": "person:2:web", "conversation_id": None, "started_at": None, "turns": [],
+                          "chat_id": None, "continuable": False}
     assert MARK not in got.text and 31 not in fake.asked
 
 
