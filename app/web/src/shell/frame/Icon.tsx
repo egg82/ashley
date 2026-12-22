@@ -6,6 +6,8 @@ const PATHS = {
   house: 'M3 11 12 3l9 8M5 9v11h14V9M10 20v-6h4v6',
   folder: 'M3 7a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
   screen: 'M3 5h18v11H3zM8 20h8M12 16v4',
+  chat: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
+  menu: 'M4 7h16M4 12h16M4 17h16',
   settings: 'M4 7h9m4 0h3M4 17h3m4 0h9M15 4v6M9 14v6',
 } as const;
 

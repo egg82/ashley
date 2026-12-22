@@ -10,7 +10,7 @@
 .page-screen { margin-top: 32px; display: grid; gap: 8px; justify-items: start; }
 .page-screen-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 
-@media (max-width: 760px) {
+@media (max-width: 740px) {
   .page { padding: 24px 16px 40px; }
   .page-grid.house { grid-template-columns: 1fr; }
 }
