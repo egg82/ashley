@@ -9,7 +9,7 @@ import { glyphOf, PieceBody } from '../workshop/pieces/renderers';
 import { setSaved } from '../saved/saved';
 import { bench, piecesById, refresh } from './openChat';
 
-function SaveToggle({ bench: at, piece, saved }: { bench: number; piece: BenchPiece; saved: boolean }) {
+export function SaveToggle({ bench: at, piece, saved }: { bench: number; piece: BenchPiece; saved: boolean }) {
   const [failed, setFailed] = useState(false);
   const toggle = async () => {
     const took = await setSaved(at, piece.id, !saved);

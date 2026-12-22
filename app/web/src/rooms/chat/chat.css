@@ -48,3 +48,50 @@
   .chat-foot .compose { margin-bottom: 10px; }
   .chat-foot .pocket-attach .btn { height: 44px; padding: 0 14px; }
 }
+
+/* the bench view (`ChatBench.tsx`): the design's #garage. Full screen with no sidebar; the stage large on the left, her
+   caption and the talk button on the right; one column on a phone. */
+.gb { position: fixed; inset: 0; overflow: auto; padding: 24px 32px 32px; background: var(--bg); }
+.gb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.gb-head h1 { margin: 0; font: 600 30px/1.2 var(--display); letter-spacing: -.5px; overflow-wrap: anywhere; }
+.gb-head .meta { margin: 4px 0 0; }
+.gb-exit { flex: none; height: 40px; }
+.gb-grid { display: grid; grid-template: 'main caption' auto 'main foot' 1fr / minmax(0, 1.85fr) minmax(0, 1fr); gap: 22px 28px; align-items: start; }
+.gb-main { grid-area: main; display: grid; gap: 14px; min-width: 0; }
+.gb-stage { min-width: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: var(--card); }
+.gb-stage .chat-piece-head { padding: 12px 16px; }
+.gb-stage .chat-piece-head b { font-size: 18px; }
+.gb-stage .pbody { margin: 0; padding: 16px; max-width: none; font-size: 17px; }
+.gb-stage .mview { aspect-ratio: auto; height: min(50vh, 640px); min-height: 280px; border: 0; border-radius: 0; }
+.gb-stage.empty, .gb-quiet { display: grid; place-items: center; min-height: 240px; margin: 0; padding: 24px; text-align: center; color: var(--text-2); font-size: 18px; }
+.gb-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.gb-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; max-width: 260px; height: 44px; padding: 0 14px 0 8px; border: 1px solid var(--line-hi); border-radius: 22px;
+  background: var(--ink-3); color: var(--text); font: 500 14px var(--f-body); cursor: pointer; }
+.gb-chip:hover { border-color: var(--blue); }
+.gb-chip[aria-pressed="true"] { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 18%, var(--ink-3)); }
+.gb-chip-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb-caption { grid-area: caption; padding-left: 16px; border-left: 3px solid var(--blue); }
+.gb-who { margin: 0 0 6px; color: var(--blue-hi); font-size: 15px; }
+.gb-said { font: 500 28px/1.35 var(--display); letter-spacing: -.3px; overflow-wrap: anywhere; }
+.gb-said p { margin: 0 0 .5em; }
+.gb-said.quiet { color: var(--text-2); }
+.gb-foot { grid-area: foot; display: grid; gap: 12px; min-width: 0; }
+.gb-talk { display: flex; align-items: center; gap: 16px; }
+.gb-talk .talk-btn { width: 88px; height: 88px; border-radius: 24px; font-size: 30px; background: var(--blue); border-color: var(--blue); color: var(--ink-0); }
+.gb-talk .talk-btn.live { background: var(--hot, #e0714e); border-color: var(--hot, #e0714e); }
+.gb-talk-say { font: 600 22px var(--display); }
+.gb-foot .talk-line { margin: 0; font-size: 16px; }
+.gb-type summary { cursor: pointer; padding: 10px 0; color: var(--text-2); font-size: 16px; }
+.gb-type .compose { margin: 6px 0 0; }
+.gb-type .compose textarea { font-size: 18px; }
+@media (prefers-reduced-motion: no-preference) {
+  .gb-chip, .gb-talk .talk-btn { transition: border-color .15s, background-color .15s; }
+}
+@media (max-width: 740px) {
+  .gb { padding: 16px 16px 28px; }
+  .gb-head h1 { font-size: 24px; }
+  .gb-grid { grid-template: 'caption' auto 'main' auto 'foot' auto / minmax(0, 1fr); gap: 20px; }
+  .gb-foot { position: sticky; bottom: -28px; z-index: 2; margin: 0 -16px -28px; padding: 12px 16px 16px; border-top: 1px solid var(--line); background: var(--bg); }
+  .gb-stage .mview { height: 34vh; min-height: 220px; }
+  .gb-said { font-size: 22px; }
+}

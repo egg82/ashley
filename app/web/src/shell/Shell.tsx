@@ -21,7 +21,8 @@ import { MannerRoom } from '../rooms/household/MannerRoom';
 import { SpendRoom } from '../rooms/spend/SpendRoom';
 import { WorkshopRoom } from '../rooms/workshop/WorkshopRoom';
 import { SigninRoom } from '../signin/SigninRoom';
-import { NAV, roomForPath, type RoomId } from './rooms';
+import { ChatBench } from '../rooms/chat/ChatBench';
+import { chatBenchOf, NAV, roomForPath, type RoomId } from './rooms';
 import { CameraFeed } from '../camera/CameraFeed';
 import { screenCard } from '../camera/card';
 import { Announcement } from '../speech/Announcement';
@@ -91,7 +92,8 @@ export function Shell() {
   useEffect(() => { if (moved) route(moved, true); }, [moved]);
   const who = person.value;
   const target: RoomId = status.value === 'signed-in' && revealed.value && who ? roomForPath(path).id : 'signin';
-  const { view: View, label } = VIEWS[target];
+  const bare = target === 'chat' && chatBenchOf(path) !== null;
+  const { view: View, label } = bare ? { view: ChatBench, label: 'Bench view' } : VIEWS[target];
   useEffect(scrollToAnchor, [url, target]);
   if (moved) return null;
   const room = (
@@ -101,7 +103,7 @@ export function Shell() {
   );
   return (
     <>
-      {who && target !== 'signin' ? <Frame person={who}>{room}</Frame> : room}
+      {who && target !== 'signin' && !bare ? <Frame person={who}>{room}</Frame> : room}
       {who && target !== 'signin' && <Announcement />}
       {who && target !== 'signin' && <CameraFeed card={screenCard} />}
     </>
