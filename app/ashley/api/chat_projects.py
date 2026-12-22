@@ -56,7 +56,7 @@ async def file_chat(signed_in: Person, chat_id: ChatId, body: ChatFile) -> ChatS
         else:
             filed = await services.get(Workshop).file(owner, chat.bench_id, body.project)
             if filed.outcome != "filed":
-                return _refused(filed.outcome)
+                return _refused(None if filed.outcome == "in_project" else filed.outcome)
         logs.info(log, "chat.filed", chat=chat_id, bench=body.project)
         return await summary(await services.get(Chats).get(who.household_id, who.id, chat_id))
     except ChatNotFound:

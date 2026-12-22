@@ -8,10 +8,10 @@ from .commands import Reason
 
 @dataclass(frozen=True)
 class Filed:
-    """`outcome` is `filed`, or the reason the bench filed into refused the first command that it refused, in which
-    case nothing changed on either bench. `pieces` is how many pieces were carried over and `chats` how many chats
+    """`outcome` is `filed`; `in_project` when the bench to file was listed or had no chat on it; or the reason the
+    bench filed into refused the first command that it refused. Nothing changed on either bench unless `filed`. `pieces` is how many pieces were carried over and `chats` how many chats
     moved with them; both 0 when refused."""
 
-    outcome: Literal["filed"] | Reason
+    outcome: Literal["filed", "in_project"] | Reason
     pieces: int
     chats: int

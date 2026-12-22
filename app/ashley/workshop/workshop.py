@@ -199,11 +199,12 @@ class Workshop(Service, TurnReads):
         Raises BenchNotFound; WorkshopUnavailable. Logs `workshop.reopened` with the bench id when it reopens."""
 
     async def file(self, owner: Owner, bench_id: int, into: int) -> Filed:
-        """File bench `bench_id`, open or closed, into open bench `into`, all or nothing in one transaction: its pieces
-        are replayed onto `into` (`postgres_file.replayed`), it is closed as it stands, and the chats on it move to
-        `into`. When `into` refuses a command, nothing changes and the reason is returned. Raises ValueError for one
-        bench filed into itself; BenchNotFound for either; BenchClosed when `into` is closed; WorkshopUnavailable. Logs
-        `workshop.filed` with both ids, the counts and the outcome. Not abstract: one that files nothing is unavailable."""
+        """File a chat's own bench `bench_id`, open or closed, into open bench `into`, all or nothing in one transaction:
+        its pieces are replayed onto `into` (`postgres_file.replayed`), it is closed as it stands, and the chats on it
+        move to `into`. `in_project` when, under its lock, it is listed or no chat is on it; when `into` refuses a command,
+        that reason; nothing changes either way. Raises ValueError for one bench filed into itself; BenchNotFound for
+        either; BenchClosed when `into` is closed; WorkshopUnavailable. Logs `workshop.filed` with both ids, the counts
+        and the outcome. Not abstract: one that files nothing is unavailable."""
         raise WorkshopUnavailable("this workshop files no bench")
 
     async def list_bench(self, owner: Owner, bench_id: int, title: str) -> Bench:
