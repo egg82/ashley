@@ -1,7 +1,8 @@
 // A project, at `/project/<id>`: its title, its chats newest first (each with its last line, how many results it made and
-// when it last moved) and a way to start one in it, what was saved in it, what was archived from it (with Restore), and how she works on it (its kinds of work and
-// method, `workshop/bench/Method.tsx`). Files dropped on an open project, or chosen with Add a file, start a chat in it
-// holding them. An open project is renamed in place at its title and closed from its menu; a closed one reopens here.
+// when it last moved) and a way to start one in it, what was saved in it, what was archived from it (with Restore), and how
+// she works on it (its kinds of work and method, `workshop/bench/Method.tsx`). Files dropped on an open project, or chosen
+// with Add a file, start a chat in it holding them. Its Log (`ProjectLog.tsx`) lists the latest changes. An open project is
+// renamed in place at its title and closed from its menu; a closed one reopens here.
 import { useLocation } from 'preact-iso';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { BenchDetail } from '../../api/types';
@@ -20,6 +21,7 @@ import { benchState, detail, enterBench, leaveBench, loadBench, refresh } from '
 import { close, loadRules, reopen, rules } from '../workshop/model/benches';
 import { glyphOf } from '../workshop/pieces/renderers';
 import { chatPath } from '../chat/chats';
+import { ProjectLog } from './ProjectLog';
 import { lastLine, rowMeta } from './chatRow';
 import { chatInstead, chatsRead, projectChats, renameProject, startChatIn, watchProjectChats } from './projects';
 import { useProjectDrops } from './useProjectDrops';
@@ -161,6 +163,7 @@ function Page({ id }: { id: number }) {
           <span class="pj-acts">
             {!closed && <button class="btn primary" type="button" onClick={() => void start()}>＋ New chat in this project</button>}
             {drops.add}
+            <ProjectLog bench={bench} />
             {closed ? <Reopen id={id} /> : <Menu id={id} rename={edit.start} />}
           </span>
           {failed && <p class="meta pj-note" role="alert">Didn't start a chat. Try again.</p>}

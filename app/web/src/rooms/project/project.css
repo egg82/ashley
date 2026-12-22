@@ -26,9 +26,20 @@
 .pj-go { flex: none; color: var(--muted); font-size: 18px; }
 .pj-none { margin: 10px 0 0; }
 .pj .saved-list { padding: 0; }
+.pj-log ul { list-style: none; margin: 0; padding: 0; }
+.pj-log > p { margin: 0; }
+.pj-log-entry > .linkish { margin: 4px 0 8px; }
+.pj-log summary { display: list-item; padding: 12px 0; cursor: pointer; border-bottom: 1px solid var(--line); }
+.pj-log summary small { display: block; }
+.pj-log details .pj-chats { padding-left: 18px; }
+.pj-log .pj-chat { padding: 12px 0; }
+.pj-log-what { overflow-wrap: anywhere; }
+.pj-log-what b { color: inherit; font-weight: 600; }
+.pj-log-go { border: 0; background: none; padding: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.pj-log-go:hover b { color: var(--blue); }
 @media (max-width: 980px) {
   .pj-page { width: calc(100% - 32px); padding-top: 20px; }
   .pj-head h1, .pj-head input.pj-title { font-size: 26px; }
   .pj-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .pj-chat, .pj .saved-row .btn, .pj .saved-version, .pj-acts .pocket-attach .btn { min-height: 44px; }
+  .pj-chat, .pj .saved-row .btn, .pj .saved-version, .pj-acts .pocket-attach .btn, .pj-log .btn, .pj-log .linkish, .pj-log summary { min-height: 44px; }
 }
