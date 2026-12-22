@@ -81,6 +81,8 @@ HINTS: dict[Reason, str] = {
     "bad_link": "a link joins two different pieces, by a kind bench_link offers",
     "already_linked": "those pieces are already linked so; nothing changed",
     "not_linked": "there is no such link to take away; bench_read lists each piece's links",
+    "already_saved": "that piece is already saved; nothing changed",
+    "not_saved": "that piece is not saved, so there is nothing to unsave",
     "bad_session": 'a session piece\'s body is {"source": "herdr", "session": "<id>"} and, for a person with more '
                    'than one machine, "machine": "<its name>", as claude_sessions lists them',
 }
