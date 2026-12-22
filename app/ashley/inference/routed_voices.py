@@ -20,7 +20,7 @@ class RoutedVoices(VoiceOffers):
         self._keyed = keyed
 
     async def now(self) -> VoiceOffer | None:
-        await self._keyed.refresh()
+        await self._keyed.update()
         wired = self._keyed.current()
         for route in self._routes.for_task("speak"):
             provider = wired.get(route.provider)

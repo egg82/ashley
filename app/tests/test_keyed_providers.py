@@ -196,8 +196,8 @@ def build(key: str) -> Built:
     return Built((Keyed(key),), {}, close)
 
 
-def inference(keys: Keys, clock: list[float]) -> RoutedInference:
-    k = KeyedProviders([replace(ANTHROPIC, build=build)], keys, {}, clock=lambda: clock[0], refresh_s=30)
+def inference(keys: Keys, clock: list[float], k: KeyedProviders | None = None) -> RoutedInference:
+    k = k or KeyedProviders([replace(ANTHROPIC, build=build)], keys, {}, clock=lambda: clock[0], refresh_s=30)
     data = {"cooldown_s": 300, "tasks": {t: [{"provider": "anthropic", "model": "m", "timeout_s": 5}] for t in TASKS}}
     return RoutedInference(parse(data, k.checkers()), [], MemoryLedger(), NONE, clock=lambda: clock[0], keyed=k)
 
@@ -220,4 +220,15 @@ def test_a_rotated_key_stops_a_resting_provider_resting() -> None:
     with pytest.raises(InferenceUnavailable):
         asyncio.run(routed.generate("chat", PROMPT, Answer))
     keys.now, clock[0] = {"anthropic": KeyInForce("anthropic", "topped-up", 3)}, 30.0
+    assert asyncio.run(routed.generate("chat", PROMPT, Answer)).text == "topped-up"
+
+
+def test_a_read_by_another_caller_still_stops_a_resting_provider_resting() -> None:
+    keys, clock = Keys({"anthropic": KeyInForce("anthropic", "spent", 3)}), [0.0]
+    k = KeyedProviders([replace(ANTHROPIC, build=build)], keys, {}, clock=lambda: clock[0], refresh_s=30)
+    routed = inference(keys, clock, k)
+    with pytest.raises(InferenceUnavailable):
+        asyncio.run(routed.generate("chat", PROMPT, Answer))
+    keys.now, clock[0] = {"anthropic": KeyInForce("anthropic", "topped-up", 3)}, 30.0
+    asyncio.run(k.balance_sources())
     assert asyncio.run(routed.generate("chat", PROMPT, Answer)).text == "topped-up"
