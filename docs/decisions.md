@@ -30,7 +30,7 @@ mention of `decisions.md`: the title is an entry below, or a `###` heading or bo
 - [A conversation is one thing; channels carry it, several at once](decisions/channels.md): a conversation has participants, history and a state, and belongs to no channel.
 - [Every channel shares one turn loop; adapters live at the edge](decisions/channels.md): an adapter turns what arrived into an `Inbound` and delivers the `Outbound` that `channels.respond` returns.
 - [Most channels are shared devices, so who is talking is its own answer](decisions/channels.md): every request carries the channel's audience and the speaker, which on a shared device starts out unknown.
-- [A person reads back their earlier conversations](decisions/channels.md): a closed conversation is not gone; a person reads the ones they took part in, on any channel.
+- [A person reads back their earlier conversations, and chats form from the stream](decisions/channels.md): a closed conversation is not gone; a person reads the ones they took part in, on any channel, and the ones that made something are listed as chats.
 - [A composer never cuts what was typed](decisions/channels.md): the web composers grow to about eight lines, and the client does not enforce the length limit by truncating.
 
 ## Channel adapters
