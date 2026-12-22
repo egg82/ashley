@@ -24,6 +24,8 @@ const talksPage = [
 ];
 const calls: string[] = [];
 let benchId: number | null = 9;
+/** Her answer to a message is held until this settles. */
+let answered: Promise<unknown> = Promise.resolve();
 globalThis.fetch = (async (input: string, init?: { method?: string }) => {
   calls.push(`${init?.method ?? 'GET'} ${input}`);
   const ok = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -31,20 +33,23 @@ globalThis.fetch = (async (input: string, init?: { method?: string }) => {
   if (input.startsWith('/api/chats/5/conversations')) return ok({ talks: talksPage, next: null });
   if (input === '/api/benches/9') return ok({ bench: { id: 9 }, pieces: [piece(7)], shelf: [piece(8)], recent: [], asks: [], undo_next: null, links: [] });
   if (input === '/api/workshop/kinds') return ok({ kinds: [] });
-  if (input === '/api/chats/5/messages') return ok({ body: 'sure', follows: false });
+  if (input === '/api/chats/5/messages') {
+    await answered;
+    return ok({ body: 'sure', follows: false });
+  }
   if (input.startsWith('/api/chats?')) return ok({ chats: [], next: null });
   return ok({}, 404);
 }) as unknown as typeof fetch;
 
 const built = await build({
   stdin: {
-    contents: "export * from './openChat.ts';",
+    contents: "export * from './openChat.ts'; export { herState } from '../../shell/her/state.ts'; export { status } from '../../session/session.ts';",
     resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts',
   },
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
   loader: { '.css': 'empty', '.woff2': 'empty', '.woff': 'empty' },
 });
-const chat = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./openChat');
+const chat = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./openChat') & Pick<typeof import('../../shell/her/state'), 'herState'> & Pick<typeof import('../../session/session'), 'status'>;
 const settled = () => new Promise((r) => setTimeout(r, 30));
 
 test('a chat reads its conversations oldest first, each turn with the pieces it made, from the chat bench', async () => {
@@ -110,4 +115,33 @@ test('words left for a chat are sent once, when its page is entered', async () =
   } finally {
     chat.leaveChat();
   }
+});
+
+test('a later line of hers read back is a moment of speaking, but not on the first read or while a message is going', async (t) => {
+  const open = talksPage[0]!;
+  const had = open.turns;
+  t.after(() => {
+    chat.leaveChat();
+    open.turns = had;
+  });
+  // Until the session is known she reads as thinking, which outranks a moment of speaking.
+  chat.status.value = 'signed-in';
+  chat.enterChat(5);
+  await settled();
+  assert.notEqual(chat.herState.value, 'speaking');
+  let answer = () => {};
+  answered = new Promise<void>((r) => (answer = r));
+  const going = chat.send('and another');
+  open.turns = [...open.turns, turn(5, 'ashley', 'looking')];
+  await chat.refresh();
+  assert.notEqual(chat.herState.value, 'speaking');
+  chat.leaveChat();
+  answer();
+  await going;
+  chat.enterChat(5);
+  await settled();
+  assert.notEqual(chat.herState.value, 'speaking');
+  open.turns = [...open.turns, turn(6, 'ashley', 'found it')];
+  await chat.refresh();
+  assert.equal(chat.herState.value, 'speaking');
 });
