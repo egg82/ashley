@@ -69,6 +69,16 @@ class Page:
 
 
 @dataclass(frozen=True)
+class TurnChat:
+    """The chat a person turn is in, with the chat's bench; `answered` when a turn of hers answers it, which is what her
+    pieces are drawn under."""
+
+    chat_id: int
+    bench_id: int | None
+    answered: bool
+
+
+@dataclass(frozen=True)
 class Members:
     """Up to the asked number of conversation ids of one chat, newest activity first. `next` is the cursor of the
     following page, None on the last."""
@@ -150,6 +160,12 @@ class Chats(Service):
         """Whether `turn_id` is a turn `owner_id` said, in a conversation they took part in, of one of their chats (not
         deleted) whose bench is `bench_id`. Reads only."""
 
+    @abstractmethod
+    async def of_turns(self, household_id: int, owner_id: int, turns: frozenset[int]) -> dict[int, TurnChat]:
+        """For each of `turns` that is a person's or the household's turn in a conversation `conversations` reads for one
+        of `owner_id`'s chats (not deleted), that chat (`TurnChat`); any other turn has no entry. One statement. Reads
+        only."""
+
 
 class NullChats(Chats):
     """What a process without a database sees: every call raises ChatsUnavailable."""
@@ -184,4 +200,7 @@ class NullChats(Chats):
         raise ChatsUnavailable("no chats are wired")
 
     async def turn_on_bench(self, household_id: int, owner_id: int, turn_id: int, bench_id: int) -> bool:
+        raise ChatsUnavailable("no chats are wired")
+
+    async def of_turns(self, household_id: int, owner_id: int, turns: frozenset[int]) -> dict[int, TurnChat]:
         raise ChatsUnavailable("no chats are wired")

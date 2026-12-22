@@ -46,7 +46,7 @@ from .bench_site_models import PieceSite, site_of
 from .bench_install_models import automation_of
 from .bench_wake_models import wake_of
 from .bench_run_models import piece_run_of
-from .bench_saved_models import saved_piece
+from .bench_saved_chats import with_chats
 from .models import ErrorResponse
 from .person import Person
 from .skill_models import WorkKind
@@ -227,14 +227,15 @@ async def read_bench(signed_in: Person, bench_id: int, request: Request) -> Benc
         return await detail_of(owner_of(signed_in), bench_id, services.get(DeploymentSecrets).link_key().encode(), settings.public_url)
     except BenchNotFound:
         return not_found()
-    except (WorkshopUnavailable, RunsUnavailable, InstallsUnavailable, ShadowsUnavailable):
+    except (WorkshopUnavailable, RunsUnavailable, InstallsUnavailable, ShadowsUnavailable, ChatsUnavailable):
         return unavailable()
 
 
 async def detail_of(owner: Owner, bench_id: int, key: bytes, origin: str | None = None) -> BenchDetail:
     """Bench `bench_id` as `owner` sees it, its files' links minted under `key`. With an `origin` (where this page is
     reached, possibly empty), an open bench's site addresses not yet measured are measured in the background
-    (`bench_frames`). Raises BenchNotFound, WorkshopUnavailable, RunsUnavailable, InstallsUnavailable and ShadowsUnavailable."""
+    (`bench_frames`). Raises BenchNotFound, WorkshopUnavailable,
+    RunsUnavailable, InstallsUnavailable, ShadowsUnavailable and ChatsUnavailable."""
     view = await services.get(Workshop).read(owner, bench_id)
     if origin is not None and view.bench.closed_at is None:
         measure_in_background(owner, view, RULES, origin)
@@ -251,7 +252,7 @@ async def detail_of(owner: Owner, bench_id: int, key: bytes, origin: str | None 
                        undo_next=view.undo_next,
                        shelf=[_piece(p, view, runs.get(p.id), installs, links, key, metric, shadows) for p in view.shelf],
                        links=[BenchLink(from_id=k.from_id, kind=k.kind, to_id=k.to_id) for k in view.links],
-                       saved=[saved_piece(s) for s in view.saved])
+                       saved=await with_chats(owner, view.saved))
 
 
 @router.post("/api/benches/{bench_id}/close", response_model=BenchSummary, responses={**WRITE_ERRORS, **BENCH_ERRORS})

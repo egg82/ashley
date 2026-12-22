@@ -13,13 +13,16 @@ class SavedPiece(BaseModel):
     """Piece `piece_id` of bench `bench_id` is saved, since `saved_at`. `newest_id` is the newest version of what was
     saved: the pieces on the layout made as later versions of it (linked `version_of`, from the newer to the older), of
     those with no later version of their own the one made last; `piece_id` itself when there is none. `id` orders the
-    person's saves, the newest save the highest, and is what `before` takes to page past it."""
+    person's saves, the newest save the highest, and is what `before` takes to page past it. `chat_id` is the person's
+    own chat, not deleted, on bench `bench_id`, whose conversations list `newest_id` in a turn's `piece_ids`: of
+    several, the one whose turn made it; null when none does."""
 
     id: int
     bench_id: int
     piece_id: int
     newest_id: int
     saved_at: datetime
+    chat_id: int | None
 
 
 class SavedList(BaseModel):
@@ -51,6 +54,6 @@ class UnsaveRequest(BaseModel):
     piece_id: int
 
 
-def saved_piece(saved: saves.SavedPiece) -> SavedPiece:
+def saved_piece(saved: saves.SavedPiece, chat_id: int | None) -> SavedPiece:
     return SavedPiece(id=saved.id, bench_id=saved.bench_id, piece_id=saved.piece_id, newest_id=saved.newest_id,
-                      saved_at=saved.saved_at)
+                      saved_at=saved.saved_at, chat_id=chat_id)

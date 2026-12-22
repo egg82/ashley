@@ -12,6 +12,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 
 from .. import logs, services
+from ..chats.chats import ChatsUnavailable
 from ..connections.deployment_secrets import DeploymentSecrets
 from ..files.store import ObjectStore, StoreUnavailable
 from ..looks import links
@@ -45,7 +46,7 @@ async def read_look(request: Request) -> LookPage | JSONResponse:
         whole = await detail_of(Owner(grant.household_id, grant.person_id), grant.bench_id, key)
     except BenchNotFound:
         return _error(404, "not_found", "that bench is gone")
-    except (WorkshopUnavailable, RunsUnavailable, InstallsUnavailable, ShadowsUnavailable):
+    except (WorkshopUnavailable, RunsUnavailable, InstallsUnavailable, ShadowsUnavailable, ChatsUnavailable):
         return _error(503, "unavailable", "the bench cannot be reached right now")
     if grant.piece_id is not None:
         only = [p for p in whole.pieces if p.id == grant.piece_id]

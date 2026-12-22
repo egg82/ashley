@@ -7,8 +7,8 @@ import psycopg
 
 from .. import logs
 from ..db.database import Database, DatabaseUnavailable
-from .chats import (Bench, Chat, ChatNotFound, Chats, ChatsUnavailable, Cursor, Members, Page, UnknownBench, UnknownConversation,
-                    UnknownOwner)
+from .chats import (Bench, Chat, ChatNotFound, Chats, ChatsUnavailable, Cursor, Members, Page, TurnChat, UnknownBench,
+                    UnknownConversation, UnknownOwner)
 
 log = logging.getLogger("ashley.chats")
 
@@ -42,6 +42,15 @@ _TURN_ON_BENCH = f"""
     JOIN chats h ON h.id = c.chat_id AND h.household_id = c.household_id
     WHERE t.id = %(turn)s AND t.household_id = %(household)s AND t.author = 'person' AND t.speaker_id = %(owner)s
       AND h.owner_id = %(owner)s AND h.deleted_at IS NULL AND h.bench_id = %(bench)s AND {_TAKES_PART}"""
+
+_OF_TURNS = f"""
+    SELECT t.id, h.id, h.bench_id, EXISTS (SELECT 1 FROM turns a WHERE a.conversation_id = t.conversation_id
+                                           AND a.answers = t.id AND NOT a.follows)
+    FROM turns t
+    JOIN conversations c ON c.id = t.conversation_id AND c.household_id = t.household_id
+    JOIN chats h ON h.id = c.chat_id AND h.household_id = c.household_id
+    WHERE t.id = ANY(%(turns)s) AND t.household_id = %(household)s AND t.author <> 'ashley' AND NOT c.eval
+      AND h.owner_id = %(owner)s AND h.deleted_at IS NULL AND {_TAKES_PART}"""
 
 _OF_CHAT = f"""
     SELECT c.id, c.last_activity_at FROM conversations c
@@ -215,6 +224,17 @@ class PostgresChats(Chats):
     async def turn_on_bench(self, household_id: int, owner_id: int, turn_id: int, bench_id: int) -> bool:
         return await self._one(_TURN_ON_BENCH, {"turn": turn_id, "household": household_id, "owner": owner_id,
                                                 "bench": bench_id}) is not None
+
+    async def of_turns(self, household_id: int, owner_id: int, turns: frozenset[int]) -> dict[int, TurnChat]:
+        if not turns:
+            return {}
+        try:
+            async with self._database.connection() as conn:
+                rows = await (await conn.execute(
+                    _OF_TURNS, {"turns": sorted(turns), "household": household_id, "owner": owner_id})).fetchall()
+        except _DOWN as e:
+            raise ChatsUnavailable("database unreachable") from e
+        return {int(t): TurnChat(int(c), None if b is None else int(b), bool(a)) for t, c, b, a in rows}
 
     async def _one(self, query: LiteralString, params: dict[str, object]) -> tuple[Any, ...] | None:
         try:
