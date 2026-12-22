@@ -9,6 +9,7 @@ Logs `voice.aloud` (conversation, outcome: `said`, `not_offered`) for each reply
 import logging
 
 from .. import logs, services
+from ..chats.chats import Chats, ChatsUnavailable
 from ..conversations.conversations import Conversations, ConversationsUnavailable
 from ..inference.inference import Inference, InferenceUnavailable
 from ..inference.reply import Reply
@@ -54,10 +55,26 @@ async def voiced_of(household_id: int, thread: str, turn_id: int, timings: bool)
     for mapping its alignment back onto `spoken`."""
     try:
         body = await services.get(Conversations).spoken(household_id, thread, turn_id, VOICE_S)
-        if body is None:
-            return None
+    except ConversationsUnavailable as e:
+        raise AloudUnavailable() from e
+    return await _voiced(household_id, body, timings)
+
+
+async def voiced_in_chat(household_id: int, owner_id: int, chat_id: int, turn_id: int, timings: bool) -> Voiced | None:
+    """`voiced_of` for a turn the owner's chat shows them (`Chats.spoken`), whichever thread it was said on."""
+    try:
+        body = await services.get(Chats).spoken(household_id, owner_id, chat_id, turn_id, VOICE_S)
+    except ChatsUnavailable as e:
+        raise AloudUnavailable() from e
+    return await _voiced(household_id, body, timings)
+
+
+async def _voiced(household_id: int, body: str | None, timings: bool) -> Voiced | None:
+    if body is None:
+        return None
+    try:
         said, respelled = (await services.get(Lexicons).of(household_id)).respell_spans(body)
         return Voiced(await services.get(Inference).speak(
             "speak", said, timings=timings, household_id=household_id), said, respelled)
-    except (ConversationsUnavailable, InferenceUnavailable) as e:
+    except InferenceUnavailable as e:
         raise AloudUnavailable() from e

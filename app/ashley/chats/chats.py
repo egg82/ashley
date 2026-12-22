@@ -185,6 +185,12 @@ class Chats(Service):
         only."""
 
     @abstractmethod
+    async def spoken(self, household_id: int, owner_id: int, chat_id: int, turn_id: int, within_s: int) -> str | None:
+        """What she said aloud with turn `turn_id` (`Turn.spoken`), when the chat is `owner_id`'s and not deleted, the
+        turn is one it shows them (in a conversation `conversations` reads, not said privately to another person), has
+        `spoken` and was stored at most `within_s` seconds ago by the database's clock; None otherwise. Reads only."""
+
+    @abstractmethod
     async def on_page(self, household_id: int, owner_id: int, chat_ids: frozenset[int], quiet: str,
                       chars: int) -> dict[int, OnPage]:
         """For each of `chat_ids` that is a chat of `owner_id` (not deleted), what its page shows (`OnPage`) of the turns
@@ -229,6 +235,9 @@ class NullChats(Chats):
         raise ChatsUnavailable("no chats are wired")
 
     async def of_turns(self, household_id: int, owner_id: int, turns: frozenset[int]) -> dict[int, TurnChat]:
+        raise ChatsUnavailable("no chats are wired")
+
+    async def spoken(self, household_id: int, owner_id: int, chat_id: int, turn_id: int, within_s: int) -> str | None:
         raise ChatsUnavailable("no chats are wired")
 
     async def on_page(self, household_id: int, owner_id: int, chat_ids: frozenset[int], quiet: str,

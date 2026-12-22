@@ -8,6 +8,7 @@ import pytest
 from ashley import services
 from ashley.api.chats_models import ChatConversations
 from ashley.channels import spoken
+from ashley.chats.chats import Chats
 from ashley.inference.inference import Inference
 from ashley.inference.reply import Reply
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
@@ -79,3 +80,22 @@ def test_anything_but_the_owners_own_voiced_turn_of_that_chat_is_one_404(signed_
     assert alana.delete(f"/api/chats/{chat.id}").status_code == 204
     assert _voice(alana, chat.id, turn) == missing, "a deleted chat"
     assert speech.spoken == [], "nothing was synthesised for a turn that is not theirs to hear"
+
+
+def test_a_turn_said_in_her_stream_plays_in_the_chat_that_conversation_became(signed_in: As, wired: Fakes,
+                                                                              db_url: str) -> None:
+    alana = signed_in(ALANA)
+    wired.inference.script = [SAID]
+    assert alana.post("/api/chat/messages", json={"text": "lights on", "said_aloud": True}).status_code == 200
+    turn, talk = scalar(db_url, "SELECT json_build_array(id, conversation_id) FROM turns WHERE spoken IS NOT NULL")
+    assert alana.portal is not None
+    chat = alana.portal.call(services.get(Chats).form, ALANA.household_id, ALANA.id, talk, "Lights")
+    assert _hers(alana, chat.id) == [(turn, True)]
+    speech = FakeSpeech(audio=b"ID3-voice")
+    services.register(Inference, speech)
+    assert _voice(alana, chat.id, turn) == (200, "ID3-voice")
+    missing = _voice(alana, chat.id + 100, turn)
+    assert _voice(signed_in(SAM), chat.id, turn) == missing, "another person's chat"
+    scalar(db_url, "UPDATE turns SET visibility = 'private', owner_id = %s WHERE id = %s RETURNING id", (SAM.id, turn))
+    assert _voice(signed_in(ALANA), chat.id, turn) == missing, "said privately to another, so the chat leaves it out"
+    assert speech.spoken == ["Done, it is on."]
