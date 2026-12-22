@@ -76,6 +76,24 @@ def test_the_list_pages_and_filters_by_project(signed_in: As) -> None:
     assert alana.get("/api/chats?before=nonsense").status_code == 422
 
 
+@pytest.mark.xfail(strict=True, reason="#481: loose reads as having no bench")
+def test_the_loose_list_keeps_a_chat_with_its_own_bench_until_it_is_made_a_project(signed_in: As, db_url: str) -> None:
+    alana = signed_in(ALANA)
+    bare, own = _made(alana, "bare"), _made(alana, "own")
+    filed = alana.post("/api/chats", json={"project": opened(alana).id}).json()["id"]
+    run(ascalar(db_url, "WITH made AS (INSERT INTO benches (household_id, owner_id, title, listed) "
+                        "VALUES (%s, %s, 'own', false) RETURNING id) UPDATE chats SET bench_id = made.id FROM made "
+                        "WHERE chats.id = %s RETURNING chats.id", (ALANA.household_id, ALANA.id, own.id)))
+
+    def loose() -> list[int]:
+        return [c.id for c in ChatList.model_validate(alana.get("/api/chats?project=loose").json()).chats]
+
+    assert loose() == [own.id, bare.id]
+    assert filed not in loose()
+    assert alana.post(f"/api/chats/{own.id}/project", json={"title": "Shed"}).status_code == 200
+    assert loose() == [bare.id]
+
+
 def test_a_blank_title_is_the_placeholder_and_a_long_one_is_cut_to_the_workshops_length(signed_in: As) -> None:
     alana = signed_in(ALANA)
     cap = rules.load().title_max_chars

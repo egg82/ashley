@@ -155,6 +155,35 @@ def test_the_list_filters_loose_chats_or_one_benchs(db_url: str) -> None:
     run(scenario())
 
 
+@pytest.mark.xfail(strict=True, reason="#481: loose reads as having no bench")
+def test_a_chat_on_an_unlisted_bench_is_loose_until_the_bench_is_listed(db_url: str) -> None:
+    home = household(db_url)
+    alana = person(db_url, home)
+
+    async def scenario() -> None:
+        async with chats_on(db_url) as chats:
+            bare = await chats.create(home, alana, "No bench")
+            own = await chats.create(home, alana, "Own bench")
+            filed = await chats.create(home, alana, "Project")
+            last = await chats.create(home, alana, "No bench either")
+            hidden = await bench(db_url, home, alana)
+            await ascalar(db_url, "UPDATE benches SET listed = false WHERE id = %s RETURNING id", (hidden,))
+            await chats.set_bench(home, alana, own.id, hidden)
+            await chats.set_bench(home, alana, filed.id, await bench(db_url, home, alana))
+            seen: list[int] = []
+            page = await chats.of_owner(home, alana, 1, bench="loose")
+            seen += ids(page.items)
+            while page.next is not None:
+                page = await chats.of_owner(home, alana, 1, page.next, "loose")
+                seen += ids(page.items)
+            assert seen == [last.id, own.id, bare.id]
+            assert ids((await chats.of_owner(home, alana, 10, bench=hidden)).items) == [own.id]
+            await ascalar(db_url, "UPDATE benches SET listed = true WHERE id = %s RETURNING id", (hidden,))
+            assert ids((await chats.of_owner(home, alana, 10, bench="loose")).items) == [last.id, bare.id]
+
+    run(scenario())
+
+
 def test_a_rename_is_kept_and_a_blank_one_refused(db_url: str) -> None:
     home = household(db_url)
     alana = person(db_url, home)
