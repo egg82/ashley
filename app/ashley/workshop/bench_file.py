@@ -29,7 +29,15 @@ async def add_file(owner: Owner, bench_id: int, by: By, data: bytes, raw_name: s
     Add can still be refused (`full`); the `Applied` says."""
     config = config or CONFIG
     stored = await take(owner.household_id, data, raw_name, declared, config)
+    return stored, await add_stored(owner, bench_id, by, stored, rules, config)
+
+
+async def add_stored(owner: Owner, bench_id: int, by: By, stored: Stored, rules: Rules,
+                     config: FilesConfig | None = None) -> Applied:
+    """Add the kept file `stored` to bench `bench_id` last, as `add_file` does once the bytes are kept. Raises the
+    Workshop's own errors."""
+    config = config or CONFIG
     kind = config.piece_kind(stored.media_type)
     body = stored_file.body_of(stored_file.StoredFile(stored.sha256, stored.size, stored.media_type, stored.name))
     title = stored.name[:rules.title_max_chars].strip() or "file"
-    return stored, await services.get(Workshop).apply(owner, bench_id, Add(by, kind, Text(title, body)))
+    return await services.get(Workshop).apply(owner, bench_id, Add(by, kind, Text(title, body)))
