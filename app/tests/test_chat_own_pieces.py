@@ -7,7 +7,7 @@ from collections.abc import Generator
 
 import pytest
 from ashley import services
-from ashley.api.chats_models import ChatConversations, ChatSummary
+from ashley.api.chats_models import ChatConversations, ChatDropped, ChatSummary
 from ashley.api.person import person_signed_in, person_uploading
 from ashley.api.workshop_models import BenchDetail
 from ashley.conversations.model import NewTurn
@@ -20,6 +20,7 @@ from ashley.signin.model import SignedIn
 from ashley.workshop.workshop import Workshop
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from contract.conversations_support import ascalar, run, service
+from contract.conversations_support import scalar as run_scalar
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from files_support import PNG
@@ -112,3 +113,34 @@ def test_a_turn_not_of_the_person_on_this_benchs_chat_is_refused_and_adds_nothin
         assert (refused.status_code, refused.json()["code"]) == (422, "refused")
         assert upload(alana, bench, turn)[0] == 422
     assert BenchDetail.model_validate(alana.get(f"/api/benches/{bench}").json()).pieces == []
+
+
+def drop(client: TestClient, chat: int, data: bytes = PNG) -> tuple[int, dict[str, object]]:
+    response = client.post(f"/api/chats/{chat}/files", content=data,
+                           headers={"content-type": "application/octet-stream", "x-file-name": "plan%20v2.png"})
+    return response.status_code, response.json()
+
+
+def test_a_drop_into_a_loose_chat_makes_one_unlisted_bench_and_draws_under_the_turn_that_brought_it(
+        box: Box, db_url: str) -> None:
+    alana = box(ALANA)
+    response = alana.post("/api/chats", json={})
+    chat = ChatSummary.model_validate(response.json()).id
+    assert drop(alana, chat, b"")[0] == 422
+    assert run_scalar(db_url, "SELECT count(*) FROM turns t JOIN conversations c ON c.id = t.conversation_id "
+                              "WHERE c.chat_id = %s", (chat,)) == 0
+    status, first = drop(alana, chat)
+    assert status == 200
+    got = ChatDropped.model_validate(first)
+    second = ChatDropped.model_validate(drop(alana, chat)[1])
+    assert second.bench_id == got.bench_id and second.turn_id != got.turn_id
+    assert run_scalar(db_url, "SELECT count(*) FROM benches WHERE owner_id = %s AND NOT listed", (ALANA.id,)) == 1
+    assert ChatSummary.model_validate(alana.get(f"/api/chats/{chat}").json()).bench_id == got.bench_id
+    talks = ChatConversations.model_validate(alana.get(f"/api/chats/{chat}/conversations").json()).talks
+    assert [(t.id, t.author, t.text, t.piece_ids) for c in talks for t in c.turns] == [
+        (got.turn_id, "person", "plan v2.png", [got.piece_id]), (second.turn_id, "person", "plan v2.png", [second.piece_id])]
+
+
+def test_a_drop_into_someone_elses_chat_is_not_found(box: Box) -> None:
+    chat = ChatSummary.model_validate(box(ALANA).post("/api/chats", json={}).json()).id
+    assert drop(box(SAM), chat)[0] == 404

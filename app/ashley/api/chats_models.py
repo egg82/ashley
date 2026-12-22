@@ -43,6 +43,17 @@ class ChatFile(BaseModel):
     project: int = Field(ge=1)
 
 
+class ChatDropped(BaseModel):
+    """A file dropped into a chat, kept and added to the chat's bench (made now, unlisted, when the chat had none) as the
+    command `seq` adding piece `piece_id` to bench `bench_id`, and drawn under the person's turn `turn_id` that brought
+    it, recorded in the chat's conversation and worded as the file's name."""
+
+    seq: int
+    piece_id: int | None
+    bench_id: int
+    turn_id: int
+
+
 class ChatProject(BaseModel):
     """The title of the project a loose chat becomes: not only whitespace, and cut to the workshop's title length."""
 
