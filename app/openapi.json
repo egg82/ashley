@@ -7198,6 +7198,158 @@
         }
       }
     },
+    "/api/chats/{chat_id}/files": {
+      "post": {
+        "summary": "Drop File",
+        "description": "200 `ChatDropped`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `CommandRefused`; 410 `closed`;\n413 `too_large`; 415 `unsupported`; 422 `refused` for an empty file; 503 `unavailable`. A file the bytes refuse\nleaves no turn and makes no bench.",
+        "operationId": "drop_file",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Chat Id"
+            }
+          },
+          {
+            "name": "x-file-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "file",
+              "title": "X-File-Name"
+            }
+          },
+          {
+            "name": "x-file-type",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-File-Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatDropped"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no chat of yours has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`refused`, with the reason (`full`); logged as the bench's next seq. The bytes stay stored and the turn is kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRefused"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`closed`: the chat's bench is closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`too_large`: over `files.json`'s `max_bytes`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`unsupported`: the bytes are no type a bench takes, or not the type `X-File-Type` says",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chat/conversations": {
       "get": {
         "summary": "History",
@@ -13847,6 +13999,42 @@
         ],
         "title": "ChatConversations",
         "description": "A page of a chat's conversations, newest activity first. `next` is the `before` that reads the following page,\nnull on the last."
+      },
+      "ChatDropped": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "piece_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Id"
+          },
+          "bench_id": {
+            "type": "integer",
+            "title": "Bench Id"
+          },
+          "turn_id": {
+            "type": "integer",
+            "title": "Turn Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "piece_id",
+          "bench_id",
+          "turn_id"
+        ],
+        "title": "ChatDropped",
+        "description": "A file dropped into a chat, kept and added to the chat's bench (made now, unlisted, when the chat had none) as the\ncommand `seq` adding piece `piece_id` to bench `bench_id`, and drawn under the person's turn `turn_id` that brought\nit, recorded in the chat's conversation and worded as the file's name."
       },
       "ChatFile": {
         "properties": {

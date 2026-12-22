@@ -1776,6 +1776,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats/{chat_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drop File
+         * @description 200 `ChatDropped`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `CommandRefused`; 410 `closed`;
+         *     413 `too_large`; 415 `unsupported`; 422 `refused` for an empty file; 503 `unavailable`. A file the bytes refuse
+         *     leaves no turn and makes no bench.
+         */
+        post: operations["drop_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat/conversations": {
         parameters: {
             query?: never;
@@ -3881,6 +3903,22 @@ export interface components {
             talks: components["schemas"]["ChatPast"][];
             /** Next */
             next: string | null;
+        };
+        /**
+         * ChatDropped
+         * @description A file dropped into a chat, kept and added to the chat's bench (made now, unlisted, when the chat had none) as the
+         *     command `seq` adding piece `piece_id` to bench `bench_id`, and drawn under the person's turn `turn_id` that brought
+         *     it, recorded in the chat's conversation and worded as the file's name.
+         */
+        ChatDropped: {
+            /** Seq */
+            seq: number;
+            /** Piece Id */
+            piece_id: number | null;
+            /** Bench Id */
+            bench_id: number;
+            /** Turn Id */
+            turn_id: number;
         };
         /**
          * ChatFile
@@ -14857,6 +14895,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatFileRefused"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    drop_file: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-file-name"?: string;
+                "x-file-type"?: string;
+            };
+            path: {
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatDropped"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no chat of yours has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refused`, with the reason (`full`); logged as the bench's next seq. The bytes stay stored and the turn is kept. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandRefused"];
+                };
+            };
+            /** @description `closed`: the chat's bench is closed */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `too_large`: over `files.json`'s `max_bytes` */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unsupported`: the bytes are no type a bench takes, or not the type `X-File-Type` says */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
