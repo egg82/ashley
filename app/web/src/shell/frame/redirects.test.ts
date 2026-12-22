@@ -13,8 +13,13 @@ test('each path of the earlier shell goes to its place under Settings, keeping i
   assert.equal(redirectFor('/settings', '', ''), '/settings/household');
 });
 
+test("a bench's old page is its project's", () => {
+  assert.equal(redirectFor('/workshop/12', '', ''), '/project/12');
+  assert.equal(redirectFor('/workshop/12/', '?q=a', '#b'), '/project/12?q=a#b');
+});
+
 test('a path that has not moved, or that only starts like one, stays', () => {
-  for (const path of ['/', '/find', '/board', '/settings/devices', '/workshop/3', '/connections/other', '/household/x']) {
+  for (const path of ['/', '/find', '/board', '/settings/devices', '/workshop', '/workshop/x', '/project/3', '/connections/other', '/household/x']) {
     assert.equal(redirectFor(path, '?link=x', ''), null, path);
   }
 });

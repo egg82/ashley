@@ -39,19 +39,13 @@ export const MOVED: Readonly<Record<string, string>> = {
   '/settings': '/settings/household',
 };
 
-/** The room a path names, its own or one under it (`/workshop/12`); any path no room claims opens her room. */
+/** The room a path names, its own or one under it (`/project/12`); any path no room claims opens her room. */
 export function roomForPath(path: string): NavRoom {
   return roomIn(NAV, path);
 }
 
 function roomIn(rows: readonly NavRoom[], path: string): NavRoom {
   return rows.find((r) => r.path === path || (r.path !== '/' && path.startsWith(`${r.path}/`))) ?? rows[0]!;
-}
-
-/** The bench a path names (`/workshop/<id>`), or null. */
-export function benchOf(path: string): number | null {
-  const m = /^\/workshop\/(\d+)\/?$/.exec(path);
-  return m ? Number(m[1]) : null;
 }
 
 /** The project a path names (`/project/<id>`), or null. */
@@ -72,6 +66,14 @@ export function chatBenchOf(path: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** Where `path` lives now, when it is an earlier one: a row of `MOVED`, or a bench's old page (`/workshop/<id>`), which is
+ * its project's. Null for a path that has not moved. */
+export function movedTo(path: string): string | null {
+  const at = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  const bench = /^\/workshop\/(\d+)$/.exec(at);
+  return bench ? `/project/${bench[1]}` : MOVED[at] ?? null;
+}
+
 /** The model catalogue page, which the connections room holds for an admin. */
 export const CATALOGUE_PATH = '/settings/connections/catalogue';
 
@@ -79,14 +81,14 @@ export function isCataloguePath(path: string): boolean {
   return path === CATALOGUE_PATH || path === `${CATALOGUE_PATH}/`;
 }
 
-/** The path of room `id`, or of bench `bench` in the workshop. */
+/** The path of room `id`, or of the project holding bench `bench`. */
 export function pathTo(id: NavRoomId, bench: number | null): string {
-  return bench === null ? NAV.find((r) => r.id === id)!.path : `/workshop/${bench}`;
+  return bench === null ? NAV.find((r) => r.id === id)!.path : `/project/${bench}`;
 }
 
-/** Whether `path` is one of the shell's own routes: a page, a bench, or an earlier path that now redirects. */
+/** Whether `path` is one of the shell's own routes: a page, a project, a chat, or an earlier path that now redirects. */
 export function isRoomPath(path: string): boolean {
-  return NAV.some((r) => r.path === path) || benchOf(path) !== null || projectOf(path) !== null || chatOf(path) !== null || chatBenchOf(path) !== null || path in MOVED;
+  return NAV.some((r) => r.path === path) || projectOf(path) !== null || chatOf(path) !== null || chatBenchOf(path) !== null || movedTo(path) !== null;
 }
 
 export interface YouEntry {
@@ -112,7 +114,7 @@ export interface Crumb {
 
 /** Where `path` sits: the page's name, `Projects › <bench title>`, `Chats › <chat title>` (`<project title> › <chat title>` for a chat in a project), `Settings › <area>`, `Settings › Connections › Model catalogue`. `titles` holds the open benches' titles by id. */
 export function crumbFor(path: string, titles: ReadonlyMap<number, string>, rows: readonly NavRoom[] = NAV, chat?: string, project?: { id: number; title: string }): Crumb[] {
-  const bench = benchOf(path) ?? projectOf(path);
+  const bench = projectOf(path);
   if (chatOf(path) !== null) {
     const head = project ? { label: project.title, href: `/project/${project.id}` } : { label: 'Chats', href: null };
     return [head, { label: chat ?? 'Chat', href: null }];

@@ -1,16 +1,13 @@
 // A result's text edited in place as a new version: its title and body in two boxes, saved as a piece of its own made from
 // this one (which stays as it was), drawn under the person's newest turn. Esc or Cancel leaves it as it was.
-import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { BenchPiece, NewVersionRequest, PieceKind } from '../../api/types';
 import { newVersion } from '../../api/versions';
 import { rules } from '../workshop/model/benches';
 import { whyNot } from '../workshop/pieces/why';
+import { editing } from './editing';
 import { refresh } from './openChat';
 import { ownTurn, showPiece } from './versions';
-
-/** The piece being edited as a new version, if one is. */
-export const editing = signal<number | null>(null);
 
 const FAILED = "Not saved. It didn't go through; what you typed is still here.";
 

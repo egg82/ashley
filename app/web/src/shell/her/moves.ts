@@ -2,9 +2,8 @@
 // while the person is in the middle of something (`follow.ts`), her mark shows its away state and the
 // page offers to follow. The one owner of `elsewhere`; each open tab decides by its own state.
 import { signal } from '@preact/signals';
-import { dragging } from '../../rooms/workshop/canvas/state';
-import { draftsOn } from '../../rooms/workshop/model/drafts';
-import { benchOf, pathTo, type NavRoomId } from '../rooms';
+import { editing } from '../../rooms/chat/editing';
+import { pathTo, projectOf, type NavRoomId } from '../rooms';
 import { getBenches } from '../../api/client';
 import { follow, replaces, workingAway, type ChangedBy, type PageState } from './follow';
 
@@ -33,11 +32,9 @@ function textOf(el: Element | null): string | null {
 }
 
 function pageNow(): PageState {
-  const bench = benchOf(here());
   return {
     focusedText: textOf(document.activeElement),
-    dragging: dragging.value !== null,
-    editing: bench !== null && draftsOn(bench).length > 0,
+    editing: editing.value !== null,
   };
 }
 
@@ -48,7 +45,7 @@ export function go(path: string): void {
   dispatchEvent(new PopStateEvent('popstate'));
 }
 
-/** The live feed says she moved this person's page to `room` (a bench in the workshop when `bench` is set). */
+/** The live feed says she moved this person's page to `room` (a bench's project when `bench` is set). */
 export function herMoved(room: NavRoomId, bench: number | null): void {
   const path = pathTo(room, bench);
   const now = follow(here(), path, pageNow());
@@ -60,7 +57,7 @@ export function herMoved(room: NavRoomId, bench: number | null): void {
 /** The live feed says command `by` changed bench `bench`: when the page is not on it and she made it, her mark shows she
  * is working there, named by the bench's title. The page itself stays where it is. */
 export function benchChangedBy(bench: number, by: ChangedBy): void {
-  if (!workingAway(benchOf(here()), bench, by) || !replaces(elsewhere.value?.kind ?? null, 'working')) return;
+  if (!workingAway(projectOf(here()), bench, by) || !replaces(elsewhere.value?.kind ?? null, 'working')) return;
   const offer: Elsewhere = { room: 'workshop', path: pathTo('workshop', bench), kind: 'working', title: null };
   elsewhere.value = offer;
   void getBenches().then((open) => {

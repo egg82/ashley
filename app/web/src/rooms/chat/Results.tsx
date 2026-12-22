@@ -11,7 +11,8 @@ import { bench, piecesById, refresh } from './openChat';
 import { PieceFrame } from './PieceFrame';
 import { PieceMenu } from './PieceMenu';
 import { ResultControls } from './ResultControls';
-import { editing, VersionEdit } from './VersionEdit';
+import { editing } from './editing';
+import { VersionEdit } from './VersionEdit';
 import { VersionChips } from './VersionChips';
 import { continueFrom, savedAs, takesEdit } from './versions';
 
