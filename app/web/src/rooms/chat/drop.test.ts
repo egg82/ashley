@@ -19,6 +19,8 @@ const stubs: Record<string, string> = {
     export const sayOnEntering = (chat, text) => { globalThis.entering.push([chat, text]); };`,
   './chats': `export const loadChats = async () => {};
     export const makeChat = async () => { globalThis.made += 1; return globalThis.newChat; };`,
+  '../project/projects': `export const makeChatIn = async (id) => { globalThis.madeIn.push(id); return globalThis.newChat; };
+    export const rereadProject = (id) => { globalThis.reread.push(id); };`,
   '../../api/chats': `export const dropFile = async (chat, file) => { globalThis.uploads.push([chat, file.name]); return globalThis.answers.shift(); };
     export const deleteChat = async (id) => {
       if (globalThis.deleteFails) throw new Error('500');
@@ -34,7 +36,7 @@ const built = await build({
   } }],
 });
 const g = globalThis as unknown as { chat: { id: number; bench_id: number | null }; sent: string[]; uploads: unknown[]; answers: unknown[]; refreshes: number;
-  made: number; newChat: number | null; entering: unknown[]; deleted: number[]; deleteFails: boolean };
+  made: number; madeIn: number[]; reread: number[]; newChat: number | null; entering: unknown[]; deleted: number[]; deleteFails: boolean };
 g.chat = { id: 5, bench_id: 9 };
 const { dropInChat, dropInNewChat, dropped, typedOn, unsentOn } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./drop') & typeof import('../her/unsent');
 const cat = new File(['x'], 'cat.jpg', { type: 'image/jpeg' });
@@ -48,12 +50,14 @@ beforeEach(() => {
   g.answers = [];
   g.refreshes = 0;
   g.made = 0;
+  g.madeIn = [];
+  g.reread = [];
   g.newChat = 7;
   g.entering = [];
   g.deleted = [];
   g.deleteFails = false;
   typedOn('person:1:web', '');
-  dropped.value = { working: false, left: null, said: null };
+  dropped.value = { from: '', working: false, left: null, said: null };
 });
 
 test('each file is its own call to the chat, then the chat is read back and the words go in it', async () => {
@@ -135,4 +139,23 @@ test('no chat made, nothing sent', async () => {
   g.newChat = null;
   assert.equal(await dropInNewChat('person:1:web', [cat]), null);
   assert.deepEqual(g.uploads, []);
+});
+
+test('a drop on a project starts one chat in it for all its files', async () => {
+  g.answers = [kept, kept];
+  assert.equal(await dropInNewChat('project:9', [cat, dog], 9), 7);
+  assert.deepEqual([g.madeIn, g.made], [[9], 0]);
+  assert.deepEqual(g.uploads, [[7, 'cat.jpg'], [7, 'dog.jpg']]);
+  assert.deepEqual(g.entering, [[7, 'I put this here.']]);
+  assert.deepEqual(g.reread, [9]);
+  assert.equal(dropped.value.from, 'project:9');
+});
+
+test('a wholly refused project drop takes its chat back and reads the project again', async () => {
+  g.answers = [{ status: 413 }];
+  assert.equal(await dropInNewChat('project:9', [cat], 9), null);
+  assert.deepEqual(g.deleted, [7]);
+  assert.deepEqual(g.reread, [9]);
+  assert.equal(dropped.value.from, 'project:9');
+  assert.match(dropped.value.said ?? '', /cat\.jpg: .*No chat was started/);
 });
