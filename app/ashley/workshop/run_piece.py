@@ -30,12 +30,11 @@ from . import rules as workshop_rules
 from .commands import Run
 from .model import Owner, Piece
 from .model_report import REPORT
-from .rules import Rules
+from .rules import MODEL_LANGUAGE, Rules
 from .workshop import Applied, Workshop, WorkshopError
 
 CONFIG = runs_config.load()
 RULES = workshop_rules.load()
-MODEL_LANGUAGE = "build123d"
 CIRCUIT_LANGUAGE = "circuit"
 
 

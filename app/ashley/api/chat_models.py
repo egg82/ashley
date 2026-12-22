@@ -16,6 +16,7 @@ class ChatRequest(BaseModel):
 
 ATTACHMENT_MAX_CHARS = 20000
 ATTACHMENT_TITLE_MAX_CHARS = 120
+PART_MAX_CHARS = 120
 
 
 class ChatAttachment(BaseModel):
@@ -32,10 +33,16 @@ class ChatAttachment(BaseModel):
 class ChatMessage(ChatRequest):
     """A message on the person's own web thread: `text` as `ChatRequest`, and the `attachment` they pasted with it,
     which is kept with their turn and shown folded under it. `said_aloud` says the words came from the page's record
-    button (tap to talk), which offers her to answer aloud (`channels.aloud`)."""
+    button (tap to talk), which offers her to answer aloud (`channels.aloud`). `pointing` and `part` are what "this
+    one" means, told to her with the message and never stored."""
 
     attachment: ChatAttachment | None = None
     said_aloud: bool = False
+    pointing: int | None = Field(default=None, ge=1, description="The piece on the chat's bench the person is pointing "
+                                 "at as they send this (one that is not there is dropped).")
+    part: NoNul | None = Field(default=None, min_length=1, max_length=PART_MAX_CHARS, description="The part of the "
+                               "`pointing` piece, a model, the person marked: a part's name as its latest run's report "
+                               "gives it (`ReportPart.name`). Ignored without `pointing`.")
 
 
 class KioskMessage(ChatRequest):

@@ -15,7 +15,7 @@ from .commands import (Add, Added, Archive, Archived, Command, Cue, Cued, Edit, 
 from . import links as link_rules, saves as save_rules
 from .effects import apply, inverse, shelved, titled
 from .model import By, Piece, Place, Text
-from .rules import BodyFormat, Kind, Rules
+from .rules import MODEL_LANGUAGE, BodyFormat, Kind, Rules
 
 
 @dataclass(frozen=True)
@@ -93,7 +93,8 @@ def decide(state: BenchState, command: Command, rules: Rules) -> Decision:
     - Cue: `no_such_piece`, `unknown_kind`, `not_video` (its kind's format is not one of `PLAYED`), `bad_cue` (a seek without
       `seconds` or outside 0 to `embed.MAX_START`, a play or pause with `seconds`). Its effect, `Cued`, changes no
       piece.
-    - Point: `no_such_piece`, `unknown_kind`, `not_reader` (its kind's format is not `reader`), `stale_base`,
+    - Point: `no_such_piece`, `unknown_kind`, `not_model` (a part on a piece that is not a model, `rules.MODEL_LANGUAGE`),
+      `not_reader` (a passage, or neither, on a piece that is neither a reader nor, for neither, a model), `stale_base`,
       `bad_passage` (a passage that is not a non-empty range inside one paragraph of the piece's text; none is allowed
       and takes the highlight away). Its effect, `Pointed`, changes no piece.
     - Surfaced: `no_such_piece`, then `surfacing.judged`'s (`unknown_kind`, `bad_rows`). Its effect, `Shown`, changes no piece.
@@ -301,14 +302,17 @@ def _point(piece: Piece, command: Point, rules: Rules) -> Effect | Reason:
     kind = rules.kinds.get(piece.kind)
     if kind is None:
         return "unknown_kind"
-    if kind.format != "reader":
+    model = kind.format == "code" and kind.language == MODEL_LANGUAGE
+    if command.part is not None and not model:
+        return "not_model"
+    if kind.format != "reader" and (command.passage is not None or not model):
         return "not_reader"
     if command.base_version != piece.version:
         return "stale_base"
     page = reader.page_of(piece.text.body)
     if command.passage is not None and (page is None or not reader.holds(page, command.passage)):
         return "bad_passage"
-    return Pointed(piece.id, piece.version, command.passage)
+    return Pointed(piece.id, piece.version, command.passage, command.part)
 
 
 def _installable(piece: Piece, rules: Rules) -> Reason | None:

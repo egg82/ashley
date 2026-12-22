@@ -127,14 +127,16 @@ class Cue:
 
 @dataclass(frozen=True)
 class Point:
-    """Highlight `passage` of piece `piece_id`, a reader piece, as it is at `base_version`; None takes the highlight
-    away. It changes no piece's text, place or `changed_by`, and is never undone. The bench keeps the latest one for
-    each piece, which a screen shows for as long as the piece is at that version."""
+    """Highlight `passage` of piece `piece_id`, a reader piece, or point at its part named `part`, a model piece, as it
+    is at `base_version`; neither takes the highlight or the pointer away. It changes no piece's text, place or
+    `changed_by`, and is never undone. The bench keeps the latest one for each piece, which a screen shows for as long
+    as the piece is at that version."""
 
     by: By
     piece_id: int
     base_version: int
     passage: Passage | None
+    part: str | None = None
 
 
 @dataclass(frozen=True)
@@ -291,12 +293,13 @@ class Cued:
 
 @dataclass(frozen=True)
 class Pointed:
-    """Piece `piece_id` at `version` has `passage` highlighted (None: no highlight). It changes no piece and is never
-    undone."""
+    """Piece `piece_id` at `version` has `passage` highlighted, or its part `part` pointed at (both None: neither). It
+    changes no piece and is never undone."""
 
     piece_id: int
     version: int
     passage: Passage | None
+    part: str | None = None
 
 
 @dataclass(frozen=True)

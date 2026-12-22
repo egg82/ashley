@@ -19,17 +19,19 @@ from ..workshop import reader as workshop_reader
 from ..workshop.bench_file import needs_bytes
 from ..workshop.commands import Add, Command, Edit, Link, Point, type_of
 from ..workshop.model import HER, By, Owner, Piece, Text
-from ..workshop.rules import Rules
+from ..workshop.rules import MODEL_LANGUAGE, Rules
 from ..workshop.workshop import Applied, BenchClosed, BenchNotFound, Workshop, WorkshopUnavailable
 from ..files import config as files_config
 from ..tidy import config as tidy_config
 from ..tidy.offer import to_check
 from ..tidy.tidy import Tidy
 from ..files.store import StoreUnavailable
+from ..runs.runs import RunsUnavailable
 from . import bench_config, bench_file_text, bench_lead, bench_now, bench_page, bench_results, bench_view
 from .tainted import her
 from .bench_args import (COMMAND_TOOLS, BadArguments, NewLink, check_names, command_of, new_links_of, offset_of,
-                         piece_id_of, quote_of, replacement_of, seq_of, whole_turn_of)
+                         part_of, piece_id_of, quote_of, replacement_of, seq_of, whole_turn_of)
+from .bench_parts import part_names
 from .bench_citations import Citations, PeopleTurns
 from .bench_config import BenchToolsConfig
 from .bench_reference import References, Refused, Said
@@ -114,7 +116,7 @@ class BenchTools(Tools):
         except BenchClosed:
             return bench_results.failed(call, started, "closed", "this bench is closed and takes no change",
                                         bench=self._bench)
-        except (WorkshopUnavailable, StoreUnavailable):
+        except (WorkshopUnavailable, StoreUnavailable, RunsUnavailable):
             return bench_results.failed(call, started, "unavailable", "the bench cannot be reached right now",
                                         bench=self._bench)
 
@@ -182,7 +184,7 @@ class BenchTools(Tools):
         return await self._apply(call, started, edit, whole=False)
 
     async def _point(self, call: ToolCall, started: float) -> ToolResult:
-        piece_id, quote = piece_id_of(call.arguments), quote_of(call.arguments)
+        piece_id, quote, part = piece_id_of(call.arguments), quote_of(call.arguments), part_of(call.arguments)
         view = await services.get(Workshop).read(self._owner, self._bench)
         current = next((p for p in view.pieces if p.id == piece_id), None)
         if current is None:
@@ -196,7 +198,11 @@ class BenchTools(Tools):
             if passage is None:
                 raise BadArguments("quote must occur exactly once in the page's text, inside one paragraph: copy it "
                                    "exactly from bench_read_piece, with more words around it if it repeats")
-        return await self._apply(call, started, Point(HER, piece_id, current.version, passage), whole=False)
+        if part is not None and kind is not None and kind.language == MODEL_LANGUAGE:
+            names = await part_names(self._owner, self._bench, piece_id)
+            if part not in names:
+                raise BadArguments(f"part must be the name of one of the parts its latest run reported: {', '.join(names) or 'it reported none'}")
+        return await self._apply(call, started, Point(HER, piece_id, current.version, passage, part), whole=False)
 
     async def _command(self, call: ToolCall, started: float) -> ToolResult:
         command = command_of(call.name, await self._references.resolve(call.name, call.arguments))

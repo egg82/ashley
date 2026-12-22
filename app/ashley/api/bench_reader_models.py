@@ -30,3 +30,11 @@ class PiecePointer(BaseModel):
     paragraph: int = Field(ge=0)
     start: int = Field(ge=0)
     end: int = Field(ge=1)
+
+
+class PiecePartPointer(BaseModel):
+    """The part of a model piece she pointed at: `part`, a part's name in its latest run's report (`ReportPart.name`).
+    `seq` is the command that pointed at it. Null when there is none, or the piece has changed since."""
+
+    seq: int
+    part: str

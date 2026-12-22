@@ -1742,7 +1742,8 @@ export interface paths {
          * Send In Chat
          * @description Her turn on the chat's thread, `chat:<id>`, as `POST /api/chat/messages` takes one on the stream: the
          *     conversation the thread carries, a new one of the same chat when the last closed, working the chat's bench. 200
-         *     `ChatReply`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 422 `refused`; 503 `unavailable`.
+         *     `ChatReply`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 422 `refused`; 503 `unavailable`. A `pointing`
+         *     piece on the chat's bench, and its `part`, are told to her with the message; one not there is dropped.
          */
         post: operations["send_in_chat"];
         delete?: never;
@@ -3706,6 +3707,7 @@ export interface components {
          *     Assistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and
          *     for a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for
          *     a reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).
+         *     `part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).
          *     `file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).
          *     `site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).
          *     `recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).
@@ -3749,6 +3751,7 @@ export interface components {
             video: components["schemas"]["PieceVideo"] | null;
             reader: components["schemas"]["PieceReader"] | null;
             pointer: components["schemas"]["PiecePointer"] | null;
+            part_pointer: components["schemas"]["PiecePartPointer"] | null;
             file: components["schemas"]["PieceFile"] | null;
             site: components["schemas"]["PieceSite"] | null;
             recipe: components["schemas"]["PieceRecipe"] | null;
@@ -3985,7 +3988,7 @@ export interface components {
              */
             code: "refused" | "in_project";
             /** Reason */
-            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved") | null;
+            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved") | null;
             /** Detail */
             detail: string;
         };
@@ -4025,7 +4028,8 @@ export interface components {
          * ChatMessage
          * @description A message on the person's own web thread: `text` as `ChatRequest`, and the `attachment` they pasted with it,
          *     which is kept with their turn and shown folded under it. `said_aloud` says the words came from the page's record
-         *     button (tap to talk), which offers her to answer aloud (`channels.aloud`).
+         *     button (tap to talk), which offers her to answer aloud (`channels.aloud`). `pointing` and `part` are what "this
+         *     one" means, told to her with the message and never stored.
          */
         ChatMessage: {
             /** Text */
@@ -4036,6 +4040,16 @@ export interface components {
              * @default false
              */
             said_aloud: boolean;
+            /**
+             * Pointing
+             * @description The piece on the chat's bench the person is pointing at as they send this (one that is not there is dropped).
+             */
+            pointing?: number | null;
+            /**
+             * Part
+             * @description The part of the `pointing` piece, a model, the person marked: a part's name as its latest run's report gives it (`ReportPart.name`). Ignored without `pointing`.
+             */
+            part?: string | null;
         };
         /**
          * ChatNew
@@ -4304,7 +4318,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
             /** Seq */
             seq: number;
             /** Detail */
@@ -6027,7 +6041,7 @@ export interface components {
              */
             type: "add" | "remove" | "move" | "edit" | "run" | "propose" | "install" | "archive" | "restore" | "undo" | "rename" | "cue" | "point" | "surfaced" | "link" | "unlink" | "save" | "unsave";
             /** Outcome */
-            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved");
+            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved");
             /** Piece Id */
             piece_id: number | null;
             /** By Turn */
@@ -6867,6 +6881,17 @@ export interface components {
             format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "diagram" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session";
             /** Language */
             language: string | null;
+        };
+        /**
+         * PiecePartPointer
+         * @description The part of a model piece she pointed at: `part`, a part's name in its latest run's report (`ReportPart.name`).
+         *     `seq` is the command that pointed at it. Null when there is none, or the piece has changed since.
+         */
+        PiecePartPointer: {
+            /** Seq */
+            seq: number;
+            /** Part */
+            part: string;
         };
         /**
          * PiecePlace
@@ -8459,7 +8484,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
         };
         /**
          * TurnRefused
@@ -8476,7 +8501,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
             /** Refused */
             refused: components["schemas"]["TurnRefusal"][];
             /** Detail */

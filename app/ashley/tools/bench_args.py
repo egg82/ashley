@@ -71,6 +71,11 @@ def quote_of(args: Mapping[str, object]) -> str:
     return _str(args, "quote")
 
 
+def part_of(args: Mapping[str, object]) -> str | None:
+    """The optional `part` argument, None when absent or empty. Raises BadArguments."""
+    return (_str(args, "part") or None) if "part" in args else None
+
+
 def start_of(args: Mapping[str, object]) -> int | None:
     """The optional `start` of a video, in seconds, None when absent. Raises BadArguments."""
     return _int(args, "start") if "start" in args else None

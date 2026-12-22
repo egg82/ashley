@@ -14,7 +14,7 @@ from ..text import NoNul
 from .bench_ask_models import TurnAsk
 from .bench_embed_models import PieceVideo
 from .bench_file_models import PieceFile
-from .bench_reader_models import PiecePointer, PieceReader
+from .bench_reader_models import PiecePartPointer, PiecePointer, PieceReader
 from .bench_recipe_models import PieceRecipe
 from .bench_wake_models import PieceWake
 from .bench_site_models import PieceSite
@@ -132,6 +132,7 @@ class BenchPiece(BaseModel):
     Assistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and
     for a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for
     a reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).
+    `part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).
     `file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).
     `site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).
     `recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).
@@ -157,6 +158,7 @@ class BenchPiece(BaseModel):
     video: PieceVideo | None
     reader: PieceReader | None
     pointer: PiecePointer | None
+    part_pointer: PiecePartPointer | None
     file: PieceFile | None
     site: PieceSite | None
     recipe: PieceRecipe | None
