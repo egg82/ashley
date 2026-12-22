@@ -1,7 +1,7 @@
 // The chats the shell harness answers: a loose list, and chat 5 ("Wall shelf bracket") with a bench of its own and two
 // conversations, a document under a turn of the older one, a 3D model and a code piece under her turn of the newer, and a second version of the model
-// (made by the person, from the first) under their turn after it. Chat 6
-// has no conversation and no bench.
+// (made by the person, from the first) under their turn after it, then her
+// answer. A link put into a chat lands after that in chat 5. Chat 6 has no conversation and no bench.
 const at = (day: number, time: string) => `2026-12-${String(day).padStart(2, '0')}T${time}:00Z`;
 const turn = (id: number, author: 'person' | 'ashley', text: string, when: string, piece_ids: number[] = []) => ({
   id, author, text, at: when, follows: false, continued_on: null, attachment: null, runs: [], looks: [], working: false, agree: null,
@@ -95,12 +95,18 @@ const NEWER = {
     turn(503, 'person', 'Draw the bracket with a curved rib, and check the drop at 45 kg.', at(20, '10:10')),
     turn(504, 'ashley', 'The curved rib gives you 14 mm more clearance. With the thicker plate, the estimated drop is now **0.72 mm** at 45 kg.', at(20, '10:16'), [42, 43]),
     turn(505, 'person', 'Good. I made the plate thicker, and I will print it tonight.', at(20, '10:25'), [44]),
+    turn(506, 'ashley', 'That should hold. Tell me how the print comes out.', at(20, '10:26')),
   ] };
 
 /** The answer to a chats route, or null when the path is not one. */
 export function chatsAnswer(path: string, method: string, search = ''): { status: number; body: unknown } | null {
   if (method === 'POST' && /^\/api\/benches\/\d+\/pieces\/\d+\/versions$/.test(path)) return { status: 200, body: { seq: 9, piece_id: 45 } };
-  if (method === 'POST' && /^\/api\/chats\/\d+\/files$/.test(path)) return { status: 200, body: { seq: 10, piece_id: 46, bench_id: 31, turn_id: 506 } };
+  if (method === 'POST' && /^\/api\/chats\/\d+\/files$/.test(path)) return { status: 200, body: { seq: 10, piece_id: 46, bench_id: 31, turn_id: 507 } };
+  if (method === 'POST' && /^\/api\/chats\/\d+\/links$/.test(path)) {
+    PIECES.push(piece(47, 'site', 'example.org', 'https://example.org/shelf-guide', { changed_author: 'person', changed_person_id: 1 }));
+    NEWER.turns.push(turn(508, 'person', 'example.org', at(20, '10:30'), [47]));
+    return { status: 200, body: { seq: 11, piece_id: 47, bench_id: 31, turn_id: 508 } };
+  }
   if (path === '/api/saved') {
     const bench = new URLSearchParams(search).get('bench_id');
     return { status: 200, body: { saved: SAVES.filter((s) => bench === null || s.bench_id === Number(bench)), next_before: null } };
