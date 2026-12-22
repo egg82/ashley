@@ -351,17 +351,27 @@ class ClearHighlightRequest(BaseModel):
     base_version: int
 
 
+class RenameBenchRequest(BaseModel):
+    """Give the bench the title `title` (not only whitespace, at most `title_max_chars`, kept without the space around
+    it); refused `bad_title` otherwise. It changes no piece."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["rename"]
+    title: NoNul
+
+
 class CommandRequest(RootModel[Annotated[AddPieceRequest | RemovePieceRequest | MovePieceRequest | EditPieceRequest
                                          | ArchivePieceRequest | RestorePieceRequest | InstallPieceRequest
                                          | UndoRequest | ClearHighlightRequest | LinkRequest | UnlinkRequest | SaveRequest
-                                         | UnsaveRequest,
+                                         | UnsaveRequest | RenameBenchRequest,
                                          Field(discriminator="type")]]):
     """One change to a bench, told apart by `type`."""
 
 
 class CommandApplied(BaseModel):
     """The command was accepted as `seq`; `piece_id` is the piece it changed (for an add, the new piece; for a link or
-    an unlink, its `from_id`), null for a change of the bench itself (an undo of a rename)."""
+    an unlink, its `from_id`), null for a change of the bench itself (a rename, or an undo of one)."""
 
     seq: int
     piece_id: int | None

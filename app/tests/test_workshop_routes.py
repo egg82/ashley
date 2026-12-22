@@ -313,3 +313,13 @@ def test_a_nul_in_a_bench_message_is_422(signed_in: As, wired: Fakes) -> None:
     alana = signed_in(ALANA)
     bench = opened(alana)
     assert alana.post(f"/api/benches/{bench.id}/messages", json={"text": "a\u0000b"}).status_code == 422
+
+
+def test_a_persons_rename_reads_back_and_a_blank_name_is_refused(signed_in: As, wired: Fakes) -> None:
+    alana = signed_in(ALANA)
+    bench = opened(alana)
+    assert command(alana, bench.id, {"type": "rename", "title": " A book "}) == (200, {"seq": 1, "piece_id": None})
+    assert BenchDetail.model_validate(alana.get(f"/api/benches/{bench.id}").json()).bench.title == "A book"
+    status, raw = command(alana, bench.id, {"type": "rename", "title": "  "})
+    assert (status, raw["reason"]) == (409, "bad_title")
+    assert BenchDetail.model_validate(alana.get(f"/api/benches/{bench.id}").json()).bench.title == "A book"

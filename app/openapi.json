@@ -14937,7 +14937,7 @@
           "piece_id"
         ],
         "title": "CommandApplied",
-        "description": "The command was accepted as `seq`; `piece_id` is the piece it changed (for an add, the new piece; for a link or\nan unlink, its `from_id`), null for a change of the bench itself (an undo of a rename)."
+        "description": "The command was accepted as `seq`; `piece_id` is the piece it changed (for an add, the new piece; for a link or\nan unlink, its `from_id`), null for a change of the bench itself (a rename, or an undo of one)."
       },
       "CommandRefused": {
         "properties": {
@@ -15051,6 +15051,9 @@
           },
           {
             "$ref": "#/components/schemas/UnsaveRequest"
+          },
+          {
+            "$ref": "#/components/schemas/RenameBenchRequest"
           }
         ],
         "title": "CommandRequest",
@@ -15066,6 +15069,7 @@
             "link": "#/components/schemas/LinkRequest",
             "move": "#/components/schemas/MovePieceRequest",
             "remove": "#/components/schemas/RemovePieceRequest",
+            "rename": "#/components/schemas/RenameBenchRequest",
             "restore": "#/components/schemas/RestorePieceRequest",
             "save": "#/components/schemas/SaveRequest",
             "undo": "#/components/schemas/UndoRequest",
@@ -22312,6 +22316,27 @@
         ],
         "title": "RemovePieceRequest",
         "description": "Take piece `piece_id` off the bench."
+      },
+      "RenameBenchRequest": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "rename",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "title"
+        ],
+        "title": "RenameBenchRequest",
+        "description": "Give the bench the title `title` (not only whitespace, at most `title_max_chars`, kept without the space around\nit); refused `bad_title` otherwise. It changes no piece."
       },
       "ReplacedFact": {
         "properties": {
