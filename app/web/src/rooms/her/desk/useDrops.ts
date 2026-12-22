@@ -10,11 +10,13 @@ type Send = (text: string, pasted: string | null) => Promise<string | null>;
 const carriesFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false;
 const carriesText = (e: DragEvent) => e.dataTransfer?.types.some((t) => t === 'text/plain' || t === 'text/uri-list') ?? false;
 
-/** Handlers for the Pocket's root, and `files` to call with chosen files, for `thread` and its `send`. */
-export function useDrops(thread: string, send: Send) {
+/** Handlers for the Pocket's root, and `files` to call with chosen files, for `thread` and its `send`. `take` takes dropped
+ * files in place of the new bench they would open. */
+export function useDrops(thread: string, send: Send, take?: (files: readonly File[]) => Promise<void>) {
   const { route } = useLocation();
   const [over, setOver] = useState(0);
   const files = async (got: readonly File[]) => {
+    if (take) return take(got);
     const bench = await dropOnBench(thread, got);
     if (bench !== null) route(`/workshop/${bench}`);
   };
