@@ -223,8 +223,6 @@ def test_two_chats_racing_for_the_last_room_leave_one_of_them_as_it_was(box: Box
     assert detail(client, chats[lost][1]) == before[lost]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="both are 200: the chat is filed, and its closed bench is also listed as a project")
 def test_filing_and_making_a_project_at_once_leaves_the_chat_in_one_project(box: Box, db_url: str) -> None:
     client = box(ALANA)
     project, _ = furnished_project(client, db_url)
