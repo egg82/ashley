@@ -3,7 +3,7 @@ pages by an opaque cursor, one conversation reads with its speakers named, one t
 as one that does not exist, and the logs carry ids and counts, never turns."""
 
 from collections.abc import Generator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -15,6 +15,7 @@ from ashley.api.person import person_signed_in
 from ashley.conversations.conversations import Conversations, ConversationsUnavailable
 from ashley.conversations.model import Carried, Conversation, Cursor, Match, NewTurn, Page, Summary, Turn
 from ashley.main import create_app
+from ashley.people.model import Household
 from ashley.people.people import People
 from ashley.settings import Settings
 from ashley.signin.model import SignedIn
@@ -182,3 +183,14 @@ def test_a_turn_of_the_household_is_on_the_wire_spoken_by_the_households_name(cl
     conversations.stored[WOKEN.id] = WOKEN
     got = PastConversation.model_validate(client.get("/api/chat/conversations/8").json())
     assert [(t.author, t.speaker) for t in got.lines] == [("household", HOME.name), ("ashley", None)]
+
+
+def test_a_turn_of_an_unnamed_household_has_no_speaker(client: TestClient, conversations: FakeHistory) -> None:
+    class Unnamed(FakePeople):
+        async def household(self, household_id: int) -> Household | None:
+            return replace(HOME, name="")
+
+    services.register(People, Unnamed())
+    conversations.stored[WOKEN.id] = WOKEN
+    got = PastConversation.model_validate(client.get("/api/chat/conversations/8").json())
+    assert [(t.author, t.speaker) for t in got.lines] == [("household", None), ("ashley", None)]

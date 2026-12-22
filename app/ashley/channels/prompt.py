@@ -90,7 +90,8 @@ def _role(turn: Turn) -> Role:
 
 def _said(turn: Turn, names: Mapping[int, str], household: Household) -> str:
     if turn.author == "household":
-        return f"[From the {household.name} household, not words anyone said] {turn.text}"
+        whose = f"the {household.name} household" if household.name else "the household"
+        return f"[From {whose}, not words anyone said] {turn.text}"
     name = names.get(turn.speaker_id) if turn.author == "person" and turn.speaker_id is not None else None
     return (f"{name}: {turn.text}" if name is not None else turn.text) + _attached(turn.attachment)
 
@@ -113,5 +114,5 @@ def _who(turn: Turn, names: Mapping[int, str], household: Household) -> str:
     if turn.author == "ashley":
         return "You"
     if turn.author == "household":
-        return household.name
+        return household.name or "The household"
     return names.get(turn.speaker_id, "Someone") if turn.speaker_id is not None else "Someone"

@@ -1,4 +1,4 @@
-"""The HouseholdWriter service (`ashley.services`): a signed-in person sets their own household's timezone, profile,
+"""The HouseholdWriter service (`ashley.services`): a signed-in person sets their own household's name, timezone, profile,
 locale, unit system and clock, and their own quiet hours. Kept apart from `People`, which channels read, so nothing that reads a household can
 write it: only the household route and the wiring import this module (a boundary test holds that). Callers import only
 this module and `model`; the Postgres implementation lives beside it.

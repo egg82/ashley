@@ -6,6 +6,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from ..people import model
+from ..people.fields import NAME_MAX
 from ..text import NoNul
 
 
@@ -54,8 +55,10 @@ def _trimmed(value: Any) -> Any:
     return value.strip() if isinstance(value, str) else value
 
 
-PersonName = Annotated[NoNul, Field(min_length=1, max_length=80), BeforeValidator(_trimmed)]
+PersonName = Annotated[NoNul, Field(min_length=1, max_length=NAME_MAX), BeforeValidator(_trimmed)]
 """A new person's name, trimmed and then 1 to 80 characters."""
+HouseholdName = Annotated[NoNul, Field(max_length=NAME_MAX), BeforeValidator(_trimmed)]
+"""A household's name, trimmed and then at most 80 characters; empty when it has none."""
 
 
 class AddPersonRequest(BaseModel):

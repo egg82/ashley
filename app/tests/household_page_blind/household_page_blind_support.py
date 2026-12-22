@@ -26,7 +26,7 @@ URL = "/api/household"
 
 NEUTRAL_DEFAULTS: dict[str, Any] = {"profile": "", "locale": "en-US", "unit_system": "imperial", "clock": "24h",
                                     "latitude": None, "longitude": None}
-FIELDS = ("timezone", "profile", "locale", "unit_system", "clock", "latitude", "longitude")
+FIELDS = ("name", "timezone", "profile", "locale", "unit_system", "clock", "latitude", "longitude")
 
 
 @dataclass(frozen=True)
@@ -74,7 +74,7 @@ def as_(client: TestClient, people: People, who: str | None) -> None:
 
 def body(**changes: Any) -> dict[str, Any]:
     """A request every field of which is valid, with `changes` applied."""
-    return {"timezone": "Europe/Paris", "profile": "Two adults and a cat.", "locale": "fr-FR", "unit_system": "metric",
+    return {"name": "home", "timezone": "Europe/Paris", "profile": "Two adults and a cat.", "locale": "fr-FR", "unit_system": "metric",
             "clock": "12h", "latitude": 48.85, "longitude": 2.35, **changes}
 
 

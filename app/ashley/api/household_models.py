@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..people.fields import PROFILE_MAX
 from ..people.model import Clock, UnitSystem
 from ..text import NoNul
+from .people_models import HouseholdName
 
 
 class Household(BaseModel):
@@ -15,7 +16,7 @@ class Household(BaseModel):
     household, as prose (empty when none is set), at most `profile_limit` characters. `locale` is a BCP 47 tag (`en-US`)
     for how dates and numbers are written; `unit_system` the units she speaks in; `clock` whether times are written on
     a 12- or 24-hour clock. `latitude` and `longitude` are the house's own location in degrees, both null until a person
-    sets one; place search reads it before Home Assistant's. `name` is set by the admin and only read here."""
+    sets one; place search reads it before Home Assistant's. `name` is what the household is called, empty when it has no name."""
 
     id: int
     name: str
@@ -34,6 +35,7 @@ class HouseholdRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    name: HouseholdName
     timezone: str = Field(max_length=64)
     profile: NoNul = Field(max_length=PROFILE_MAX)
     locale: str = Field(max_length=35)

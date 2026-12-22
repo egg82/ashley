@@ -42,12 +42,11 @@ def test_any_person_of_the_household_may_write_it(client: TestClient, people: Pe
     assert stored(client)["profile"] == f"set by {who}"
 
 
-def test_the_name_is_read_here_and_never_set_here(client: TestClient) -> None:
+def test_the_name_is_set_here_and_a_body_without_it_is_refused(client: TestClient) -> None:
+    assert put(client, body(name="renamed")).json()["name"] == "renamed"
     before = stored(client)
-    got = put(client, {**body(), "name": "renamed"})
-    assert got.status_code == 422
+    assert put(client, {k: v for k, v in body().items() if k != "name"}).status_code == 422
     assert stored(client) == before
-    assert put(client, body()).json()["name"] == before["name"]
 
 
 def test_a_write_from_another_site_is_403_and_stores_nothing(client: TestClient) -> None:
