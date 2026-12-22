@@ -416,7 +416,8 @@ that made something become chats, a list of their own beside the stream (`ashley
   two at once one wins and the other is `in_project`. A request that finds the chat was given its bench since it read
   it goes on with that bench. Making a chat a project (`POST /api/chats/{id}/project`,
   `Workshop.list_bench`) titles its own bench and lists it, nothing copied. A filed piece's edits are not replayed
-  (it arrives at version 1 with its current text), and a facts piece citing another piece keeps the cited id as written.
+  (it arrives at version 1 with its current text). A facts piece citing another piece cites it by its new id, cited
+  pieces being added first; one citing a piece that is not being filed refuses the filing as `bad_citation`.
 - **A chat is its owner's alone.** Another person's chat, one in another household and a deleted one are the same
   not-found as one that never existed. Deleting is soft: the person never sees it again, and its conversations and
   turns stay for her memory under the same hearing rule, still naming it.
