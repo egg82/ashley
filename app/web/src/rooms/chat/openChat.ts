@@ -238,6 +238,11 @@ function fallback(here: number): void {
   if (here === id) timer = setTimeout(() => fallback(here), FALLBACK_MS);
 }
 
+/** Whether chat `chatId`'s page is the one shown. */
+export function isShown(chatId: number): boolean {
+  return id === chatId;
+}
+
 /** Leaves `text` to be sent in chat `chatId` once its page has been read. */
 export function sayOnEntering(chatId: number, text: string): void {
   waiting = { chat: chatId, text };

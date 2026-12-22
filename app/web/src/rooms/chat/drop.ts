@@ -4,13 +4,13 @@
 // as a message.
 import { signal } from '@preact/signals';
 import { ApiError } from '../../api/client';
-import { deleteChat, dropFile } from '../../api/chats';
+import { deleteChat, dropFile, sendInChat } from '../../api/chats';
 import { wordsFor } from '../her/desk/drops';
 import { makeChatIn, rereadProject } from '../project/projects';
 import { sentOn, typedOn, unsentOn } from '../her/unsent';
 import { whyNot } from '../workshop/pieces/why';
 import { loadChats, makeChat } from './chats';
-import { refresh, sayOnEntering, send, summary } from './openChat';
+import { isShown, refresh, sayOnEntering, send, summary } from './openChat';
 
 type Why = Parameters<typeof whyNot>[0];
 
@@ -52,7 +52,19 @@ async function put(chat: number, files: readonly File[]): Promise<{ kept: boolea
   return { kept, said: refused.join(' ') || null };
 }
 
-/** Puts `files` in the open chat, one call each, and sends the typed words in the chat; `dropped` says how it went. */
+/** Sends `text` in chat `chat`, whose page may have been left since; whether it went. */
+async function sayIn(chat: number, text: string): Promise<boolean> {
+  if (isShown(chat)) return (await send(text)) === null;
+  try {
+    await sendInChat(chat, { text, said_aloud: false });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Puts `files` in the open chat, one call each, and sends the typed words in that chat, also when its page has been left
+ * by then; `dropped` says how it went. */
 export async function dropInChat(files: readonly File[]): Promise<void> {
   const chat = summary.value;
   if (!chat || files.length === 0) return;
@@ -61,11 +73,11 @@ export async function dropInChat(files: readonly File[]): Promise<void> {
   const typed = unsentOn(thread);
   set(thread, true, null, null);
   const { kept, said } = await put(chat.id, files);
-  await refresh();
+  if (isShown(chat.id)) await refresh();
   set(thread, false, null, said);
   if (!kept) return;
   sentOn(thread);
-  if (await send(wordsFor(typed)) !== null) typedOn(thread, typed);
+  if (!(await sayIn(chat.id, wordsFor(typed)))) typedOn(thread, typed);
 }
 
 /** Deletes the chat a drop made when none of its files were kept, so a refused drop leaves nothing behind. */

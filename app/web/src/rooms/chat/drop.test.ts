@@ -16,12 +16,14 @@ const stubs: Record<string, string> = {
   './openChat': `export const summary = { value: globalThis.chat };
     export const refresh = async () => { globalThis.refreshes += 1; };
     export const send = async (text) => { globalThis.sent.push(text); return null; };
+    export const isShown = (chat) => globalThis.shown === chat;
     export const sayOnEntering = (chat, text) => { globalThis.entering.push([chat, text]); };`,
   './chats': `export const loadChats = async () => {};
     export const makeChat = async () => { globalThis.made += 1; return globalThis.newChat; };`,
   '../project/projects': `export const makeChatIn = async (id) => { globalThis.madeIn.push(id); return globalThis.newChat; };
     export const rereadProject = (id) => { globalThis.reread.push(id); };`,
   '../../api/chats': `export const dropFile = async (chat, file) => { globalThis.uploads.push([chat, file.name]); return globalThis.answers.shift(); };
+    export const sendInChat = async (chat, body) => { if (globalThis.sendFails) throw new Error('503'); globalThis.sentTo.push([chat, body.text]); };
     export const deleteChat = async (id) => {
       if (globalThis.deleteFails) throw new Error('500');
       globalThis.deleted.push(id);
@@ -36,7 +38,8 @@ const built = await build({
   } }],
 });
 const g = globalThis as unknown as { chat: { id: number; bench_id: number | null }; sent: string[]; uploads: unknown[]; answers: unknown[]; refreshes: number;
-  made: number; madeIn: number[]; reread: number[]; newChat: number | null; entering: unknown[]; deleted: number[]; deleteFails: boolean };
+  made: number; madeIn: number[]; reread: number[]; newChat: number | null; entering: unknown[]; deleted: number[]; deleteFails: boolean;
+  shown: number; sentTo: unknown[]; sendFails: boolean };
 g.chat = { id: 5, bench_id: 9 };
 const { dropInChat, dropInNewChat, dropped, typedOn, unsentOn } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./drop') & typeof import('../her/unsent');
 const cat = new File(['x'], 'cat.jpg', { type: 'image/jpeg' });
@@ -46,6 +49,9 @@ const dog = new File(['y'], 'dog.jpg', { type: 'image/jpeg' });
 
 beforeEach(() => {
   g.sent = [];
+  g.shown = 5;
+  g.sentTo = [];
+  g.sendFails = false;
   g.uploads = [];
   g.answers = [];
   g.refreshes = 0;
@@ -68,6 +74,29 @@ test('each file is its own call to the chat, then the chat is read back and the 
   assert.deepEqual(g.sent, ['I put this here.']);
   assert.equal(dropped.value.working, false);
   assert.equal(dropped.value.said, null);
+});
+
+test('leaving the chat during the upload still sends the words there, and nowhere else', async () => {
+  g.answers = [kept];
+  typedOn('chat:5', 'Is this the right cat?');
+  const done = dropInChat([cat]);
+  g.shown = 6;
+  await done;
+  assert.deepEqual(g.sent, []);
+  assert.deepEqual(g.sentTo, [[5, 'Is this the right cat?']]);
+  assert.equal(g.refreshes, 0);
+  assert.equal(unsentOn('chat:5'), '');
+});
+
+test('words that could not be sent after leaving are kept as that chat\'s draft', async () => {
+  g.answers = [kept];
+  g.sendFails = true;
+  typedOn('chat:5', 'Is this the right cat?');
+  const done = dropInChat([cat]);
+  g.shown = 6;
+  await done;
+  assert.equal(unsentOn('chat:5'), 'Is this the right cat?');
+  typedOn('chat:5', '');
 });
 
 test('a chat with no bench yet takes the drop just the same', async () => {
