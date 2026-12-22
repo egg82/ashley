@@ -57,6 +57,18 @@ const HOUSEHOLD = {
 };
 const PEOPLE = { admins_from: 'ashley', people: [me, { id: 2, household_id: 1, name: 'Jo', admin: false }, { id: 3, household_id: 1, name: 'Kit', admin: false }] };
 
+const [WILLOW, RIVER, LINDEN] = ['Willow', 'River', 'Linden'].map((name) => ({ voice_id: name.toLowerCase(), name }));
+/** `?voice=unreadable|unwired|gone|down|refused`; anything else lists, with River chosen. */
+function householdVoice(method: string, init?: RequestInit): Response {
+  const as = q.get('voice');
+  if (as === 'down') return json({ code: 'unavailable', detail: '' }, 503);
+  if (method === 'PUT' && as === 'refused') return json({ code: 'refused', reason: 'not_offered', detail: '' }, 422);
+  if (as === 'unreadable' || as === 'unwired') return json({ chosen_voice: RIVER, shipped_voice: null, voices: [], listing: as });
+  const sent = method === 'PUT' ? (JSON.parse(String(init?.body)) as { voice_id: string | null }).voice_id : RIVER.voice_id;
+  const chosen = as === 'gone' ? { voice_id: 'ash', name: 'Ash' } : [RIVER, LINDEN].find((v) => v.voice_id === sent) ?? null;
+  return json({ chosen_voice: chosen, shipped_voice: WILLOW, voices: [RIVER, LINDEN], listing: 'listed' });
+}
+
 const day = (h: number, m: number) => `2026-11-27T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`;
 const flags = { can_tap: false, can_undo: false };
 const MORE: WorkItem[] = [
@@ -99,7 +111,7 @@ const PERSONA = { sections: [{ section: 'manner', label: 'How I answer', shipped
 
 (window as unknown as { unanswered: string[] }).unanswered = [];
 
-function answer(path: string, method: string, search = ''): Response {
+function answer(path: string, method: string, search = '', init?: RequestInit): Response {
   if (method === 'POST' && /^\/api\/chats\/\d+\/file$/.test(path)) {
     return q.get('refuse') ? json({ code: 'refused', reason: 'full', detail: 'the project refused it' }, 409) : json(FILED);
   }
@@ -129,6 +141,7 @@ function answer(path: string, method: string, search = ''): Response {
   if (path === '/api/house/controls') return json({ controls: CONTROLS });
   if (path === '/api/house/printers') return json({ printers: PRINTERS });
   if (path === '/api/household') return json(HOUSEHOLD);
+  if (path === '/api/household/voice') return householdVoice(method, init);
   if (path === '/api/household/quiet') return json({ quiet: { start: 22, end: 7, timezone: 'Europe/London' } });
   if (path === '/api/people') return json(PEOPLE);
   if (path === '/api/trust') return json(TRUST);
@@ -160,7 +173,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   await new Promise((r) => setTimeout(r, 100));
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.origin);
   if (url.pathname === '/api/benches/1/commands') renamed(init);
-  return answer(url.pathname, init?.method ?? 'GET', url.search);
+  return answer(url.pathname, init?.method ?? 'GET', url.search, init);
 };
 
 if (q.get('away') === '1') setTimeout(() => benchChangedBy(2, 'her'), 1500);
