@@ -11107,6 +11107,145 @@
         }
       }
     },
+    "/api/benches/{bench_id}/pieces/{piece_id}/versions": {
+      "post": {
+        "summary": "New Version",
+        "description": "200 `CommandApplied`: `piece_id` is the new version, `seq` the link that made it one; 401 `unauthorized`; 403\n`forbidden`; 404 `not_found`; 409 `CommandRefused`; 410 `closed`; 422 `refused` for a piece not on the bench's\nlayout or of a kind only an upload makes, or a `turn_id` not of the person's own turns on the bench's chat; 503\n`unavailable`.",
+        "operationId": "new_version",
+        "parameters": [
+          {
+            "name": "bench_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Bench Id"
+            }
+          },
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Piece Id"
+            }
+          },
+          {
+            "name": "turn_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The person's own turn, in a conversation of their chat on this bench, that the change belongs to; it is drawn under that turn",
+              "title": "Turn Id"
+            },
+            "description": "The person's own turn, in a conversation of their chat on this bench, that the change belongs to; it is drawn under that turn"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVersionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandApplied"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the workshop could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no bench of this person's has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`refused`, with the reason; the bench is left as it was",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRefused"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`closed`: the bench is closed and takes no change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/claude/sessions/{session_id}/screen": {
       "get": {
         "summary": "Session Screen",
@@ -19993,6 +20132,28 @@
         ],
         "title": "NewTokenConnectionRequest",
         "description": "A new connection of the registered `kind`, called `label`, with a `token`."
+      },
+      "NewVersionRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "body"
+        ],
+        "title": "NewVersionRequest",
+        "description": "The `title` and `body` of a piece's next version: a new piece of its kind, linked `version_of` it, which is left\nas it was."
       },
       "OAuthStartRequest": {
         "properties": {
