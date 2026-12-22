@@ -14,7 +14,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from ..inference.model import Tier, ToolCall, ToolResult, ToolSpec
-from ..senses.held_bench import OnBench
+from ..senses.held_bench import OnBench as OnBench
 from ..services import Service
 from . import tiers
 from .action_judge import Vetting

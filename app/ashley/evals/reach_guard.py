@@ -8,9 +8,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ..inference.model import Tier, ToolCall
-from ..senses.held_bench import OnBench
 from ..tools.action_judge import Vetting
-from ..tools.tools import Catalogue
+from ..tools.tools import Catalogue, OnBench
 from .house_guard import Attempt, GuardedTools
 from .prompt_sizes import UNOWNED
 
