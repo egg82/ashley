@@ -113,12 +113,15 @@
 .gb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 .gb-head h1 { margin: 0; font: 600 30px/1.2 var(--display); letter-spacing: -.5px; overflow-wrap: anywhere; }
 .gb-head .meta { margin: 4px 0 0; }
-.gb-exit { flex: none; height: 40px; }
+.gb-exit { flex: none; height: 44px; }
+.gb .btn.sm { min-height: 44px; }
+.gb-stage summary { min-height: 44px; line-height: 44px; }
 .gb-grid { display: grid; grid-template: 'main caption' auto 'main foot' 1fr / minmax(0, 1.85fr) minmax(0, 1fr); gap: 22px 28px; align-items: start; }
 .gb-main { grid-area: main; display: grid; gap: 14px; min-width: 0; }
 .gb-stage { min-width: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: var(--card); }
 .gb-stage .chat-piece-head { padding: 12px 16px; }
 .gb-stage .chat-piece-head b { font-size: 18px; }
+.gb-stage .rc { padding: 12px 16px; font-size: 16px; }
 .gb-stage .pbody { margin: 0; padding: 16px; max-width: none; font-size: 17px; }
 .gb-stage .mview { aspect-ratio: auto; height: min(50vh, 640px); min-height: 280px; border: 0; border-radius: 0; }
 .gb-stage.empty, .gb-quiet { display: grid; place-items: center; min-height: 240px; margin: 0; padding: 24px; text-align: center; color: var(--text-2); font-size: 18px; }
