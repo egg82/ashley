@@ -5,7 +5,8 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
 ## Benches carry files, photographs and 3D
 
 - **Uploads and downloads are large pieces**: `image` and `file` kinds (above); a person uploads by dropping or attaching
-  a file in a chat or on Home, and downloads any file piece. A PDF or a zip is a `file` piece; `document` stays Markdown in Postgres.
+  a file in a chat or on Home (where one drop starts one new chat,
+  `rooms/chat/drop.ts`), and downloads any file piece. A PDF or a zip is a `file` piece; `document` stays Markdown in Postgres.
   - **An upload is the request's raw bytes** (`POST /api/benches/{id}/files`, `ashley.api.bench_files`), judged and
     kept by `ashley.files.intake.take` and added by an ordinary Add (`ashley.workshop.bench_file.add_file`), so the piece
     is live, logged and undoable like any other. The name and the type the browser gave ride in the headers `X-File-Name`

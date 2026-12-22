@@ -1,13 +1,15 @@
-// Files dropped (or attached) on a chat: each goes to the chat (`POST /api/chats/{id}/files`), which keeps it on the chat's
-// bench (making one when the chat had none) as a turn of its own, drawn under that turn once the chat is read back. The
-// person's words typed beside them go in the chat as a message, as they did for a bench.
+// Files dropped or attached: each goes to a chat (`POST /api/chats/{id}/files`), which keeps it on the chat's bench
+// (making one when the chat had none) as a turn of its own, drawn under that turn once the chat is read back. On a chat
+// they go to that chat; anywhere else one drop starts one new chat. The person's words typed beside them go in the chat
+// as a message.
+import { signal } from '@preact/signals';
 import { ApiError } from '../../api/client';
-import { dropFile } from '../../api/chats';
-import { dropped } from '../her/desk/dropOnBench';
+import { deleteChat, dropFile } from '../../api/chats';
 import { wordsFor } from '../her/desk/drops';
 import { sentOn, typedOn, unsentOn } from '../her/unsent';
 import { whyNot } from '../workshop/pieces/why';
-import { refresh, send, summary } from './openChat';
+import { loadChats, makeChat } from './chats';
+import { refresh, sayOnEntering, send, summary } from './openChat';
 
 type Why = Parameters<typeof whyNot>[0];
 
@@ -24,23 +26,67 @@ async function one(chat: number, file: File): Promise<Why | null> {
   }
 }
 
+/** Where a drop got to: working, the empty chat it could not take back, or what went wrong. */
+export const dropped = signal<{ working: boolean; left: number | null; said: string | null }>({ working: false, left: null, said: null });
+
+const set = (working: boolean, left: number | null, said: string | null) => { dropped.value = { working, left, said }; };
+
+/** Sends each of `files` to chat `chat`: whether any was kept, and each one that was not, by name, with why. */
+async function put(chat: number, files: readonly File[]): Promise<{ kept: boolean; said: string | null }> {
+  let kept = false;
+  const refused: string[] = [];
+  for (const file of files) {
+    const why = await one(chat, file);
+    if (why === null) kept = true;
+    else refused.push(`${file.name}: ${whyNot(why)}`);
+  }
+  return { kept, said: refused.join(' ') || null };
+}
+
 /** Puts `files` in the open chat, one call each, and sends the typed words in the chat; `dropped` says how it went. */
 export async function dropInChat(files: readonly File[]): Promise<void> {
   const chat = summary.value;
   if (!chat || dropped.value.working || files.length === 0) return;
   const thread = `chat:${chat.id}`;
   const typed = unsentOn(thread);
-  dropped.value = { working: true, bench: null, said: null };
-  const results: (Why | null)[] = [];
-  for (const file of files) results.push(await one(chat.id, file));
+  set(true, null, null);
+  const { kept, said } = await put(chat.id, files);
   await refresh();
-  const refused = results.find((r) => r !== null) ?? null;
-  const why = refused === null ? null : whyNot(refused);
-  if (!results.includes(null)) {
-    dropped.value = { working: false, bench: null, said: why ?? 'None of it was kept.' };
-    return;
-  }
-  dropped.value = { working: false, bench: null, said: why };
+  set(false, null, said);
+  if (!kept) return;
   sentOn(thread);
   if (await send(wordsFor(typed)) !== null) typedOn(thread, typed);
+}
+
+/** Deletes the chat a drop made when none of its files were kept, so a refused drop leaves nothing behind. */
+async function takeBack(chat: number, why: string | null): Promise<void> {
+  try {
+    await deleteChat(chat);
+    set(false, null, `${why} No chat was started.`);
+    void loadChats();
+  } catch {
+    set(false, chat, `${why} The empty chat it made is still there.`);
+  }
+}
+
+/** Starts one chat for `files`, and leaves the words typed on `thread` for that chat's page to send. Answers the chat
+ * to open; null when there is none, and `dropped` says what happened. */
+export async function dropInNewChat(thread: string, files: readonly File[]): Promise<number | null> {
+  if (dropped.value.working || files.length === 0) return null;
+  const typed = unsentOn(thread);
+  set(true, null, null);
+  const chat = await makeChat();
+  if (chat === null) {
+    set(false, null, "Couldn't start a chat for that. Nothing was sent.");
+    return null;
+  }
+  const { kept, said } = await put(chat, files);
+  if (!kept) {
+    await takeBack(chat, said);
+    return null;
+  }
+  set(false, null, said);
+  sentOn(thread);
+  sayOnEntering(chat, wordsFor(typed));
+  return chat;
 }

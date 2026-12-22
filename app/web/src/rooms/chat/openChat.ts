@@ -43,6 +43,7 @@ let id = 0;
 let reads = 0;
 let cursor: string | null = null;
 let localKey = 0;
+let waiting: { chat: number; text: string } | null = null;
 let unsubscribe: (() => void)[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -227,6 +228,11 @@ function fallback(here: number): void {
   if (here === id) timer = setTimeout(() => fallback(here), FALLBACK_MS);
 }
 
+/** Leaves `text` to be sent in chat `chatId` once its page has been read. */
+export function sayOnEntering(chatId: number, text: string): void {
+  waiting = { chat: chatId, text };
+}
+
 /** The page is shown for chat `chatId`: read it, then read it back whenever its thread gets a turn, until it is left. */
 export function enterChat(chatId: number): void {
   leaveChat();
@@ -254,7 +260,12 @@ export function enterChat(chatId: number): void {
     onResync(() => void refresh()),
   ];
   void loadChat().then(() => {
-    if (id === chatId) timer = setTimeout(() => fallback(chatId), FALLBACK_MS);
+    if (id !== chatId) return;
+    timer = setTimeout(() => fallback(chatId), FALLBACK_MS);
+    if (waiting?.chat !== chatId) return;
+    const { text } = waiting;
+    waiting = null;
+    void send(text);
   });
 }
 
