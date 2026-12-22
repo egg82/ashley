@@ -147,6 +147,14 @@
 .sp-meter i { display: block; height: 100%; background: var(--blue); }
 .sp-down-tag { color: var(--warn); font: 13px/1.4 var(--f-mono); }
 .sp-est-line { display: flex; align-items: center; gap: 8px; }
+.sp-budget { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; }
+.sp-budget-in { display: inline-flex; align-items: center; gap: 4px; }
+.sp-in { width: 96px; height: 28px; padding: 0 8px; border: 1px solid var(--line-hi); border-radius: var(--r-1); background: var(--ink-1); color: var(--text); font: 13px/1 var(--f-mono); }
+.sp-in:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 1px; }
+.sp-in[aria-invalid="true"] { border-color: var(--warn); }
+.sp-budget-said { flex-basis: 100%; font-size: 13px; }
+.sp-budget-said.ok { color: var(--text-2); }
+.sp-budget-said.bad { color: var(--warn); }
 .sp-est-tag { padding: 1px 8px; border: 1px dashed var(--blue-hi); border-radius: 4px; color: var(--blue-hi); font: 13px/1.5 var(--f-mono); }
 
 /* who answers */
