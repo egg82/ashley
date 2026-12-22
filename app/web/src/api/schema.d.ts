@@ -3955,8 +3955,6 @@ export interface components {
          * @description The conversation a web thread carries (a person's own, or the kiosk's), oldest turn first, while it is open or
          *     idle. Once it has closed, or before the first message, `conversation_id` and `started_at` are null and `turns` is
          *     empty: the next message starts a new one. `thread` is the web thread, which a `LiveTurn` names when it got a turn.
-         *     On the person's own thread, `chat_id` is their chat the conversation is in, and `continuable` whether it can be
-         *     continued as one (`POST /api/chat/conversations/{id}/chat`); null and false on any other read.
          */
         ChatConversation: {
             /** Thread */
@@ -3967,13 +3965,6 @@ export interface components {
             started_at: string | null;
             /** Turns */
             turns: components["schemas"]["ChatConversationTurn"][];
-            /** Chat Id */
-            chat_id?: number | null;
-            /**
-             * Continuable
-             * @default false
-             */
-            continuable: boolean;
         };
         /**
          * ChatConversationTurn
@@ -6739,6 +6730,25 @@ export interface components {
         OutsideActionsResponse: {
             /** Outside Actions */
             outside_actions: components["schemas"]["OutsideAction"][];
+        };
+        /**
+         * OwnConversation
+         * @description The read of a person's own thread: `chat_id` is their chat the conversation is in, and `continuable` whether it
+         *     can be continued as one (`POST /api/chat/conversations/{id}/chat`).
+         */
+        OwnConversation: {
+            /** Thread */
+            thread: string;
+            /** Conversation Id */
+            conversation_id: number | null;
+            /** Started At */
+            started_at: string | null;
+            /** Turns */
+            turns: components["schemas"]["ChatConversationTurn"][];
+            /** Chat Id */
+            chat_id: number | null;
+            /** Continuable */
+            continuable: boolean;
         };
         /**
          * PastConversation
@@ -14836,7 +14846,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ChatConversation"];
+                    "application/json": components["schemas"]["OwnConversation"];
                 };
             };
             /** @description `unauthorized`: no live session */
