@@ -1,7 +1,10 @@
 """The bench tools of a chat with no bench yet (`Inbound.chat_id`): the bench's own tools offered as on any bench, and
 the bench made the first time she adds a piece (`bench_add`), unlisted and titled as the chat is, and set as the chat's
 in one transaction (`Workshop.open_for_chat`). A chat given a bench meanwhile, on this pod or another, gets that one
-and nothing is made, so a turn resumed elsewhere reaches the same bench. Every call after that is the bench's tools'."""
+and nothing is made, so a turn resumed elsewhere reaches the same bench. Every call after that is the bench's tools'.
+
+A chat filed into a project while her turn works its own bench takes the turn with it (`Filed`, kept by
+`channels.landing`): from the first call the closed bench refuses, the turn's bench tools are the project's."""
 
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -15,10 +18,12 @@ from ..tools.bench_specs import INSTRUCTIONS, specs
 from ..tools.bench_tools import RULES
 from ..tools.composite import CompositeTools
 from ..tools.tools import Catalogue, Tools
+from ..workshop import facts
 from ..workshop.model import Owner
 from ..workshop.workshop import Workshop, WorkshopError
 
 ADDS = "bench_add"
+READS = "bench_read"
 
 
 async def bench_of_chat(owner: Owner, chat_id: int) -> int:
@@ -34,12 +39,60 @@ async def bench_of_chat(owner: Owner, chat_id: int) -> int:
     return bench
 
 
+def stands_alone(call: ToolCall) -> bool:
+    """Whether `call` adds a piece that names no other: no `links`, and no facts row citing a piece. Such a call means the
+    same on any bench. A bench refuses it `closed` before anything is written, so it may be made again on another."""
+    body = call.arguments.get("body")
+    return (call.name == ADDS and not call.arguments.get("links")
+            and not (isinstance(body, str) and facts.pieces_cited(body)))
+
+
+class Filed:
+    """The project `bench` a turn's chat was filed into while the turn ran, whose bench tools are `names`. A piece's id and
+    a change's seq are per bench, so until the step after she has read the project the ones she holds may be the closed
+    bench's: only reading it, and a piece that names no other, reach it before then."""
+
+    def __init__(self, bench: int, names: frozenset[str]) -> None:
+        self.bench = bench
+        self._names = names
+        self._read = False
+        self._known = False
+
+    def holds_back(self, call: ToolCall) -> bool:
+        return not self._known and call.name in self._names and call.name != READS and not stands_alone(call)
+
+    def ran(self, call: ToolCall, got: ToolResult) -> None:
+        self._read = self._read or (call.name == READS and not got.is_error)
+
+    def stepping(self) -> None:
+        """A model step begins: what the project's read gave is in front of her, for the calls it asks for."""
+        self._known = self._read
+
+    def refused(self, call: ToolCall, started: float) -> ToolResult:
+        return bench_results.failed(
+            call, started, "filed", "this chat was filed into a project while you worked, and its pieces were copied "
+            "there under new ids. This call was not made there. Read the bench again with bench_read, see what is "
+            "already on it, then go on with the ids it gives", bench=self.bench)
+
+
+async def filed_into(owner: Owner, chat_id: int, closed: int) -> int | None:
+    """The bench the chat is on now that its bench `closed` refused a call; None when it is still that one (a person
+    closed it) or the chat cannot be read."""
+    try:
+        now = (await services.get(Chats).get(owner.household_id, owner.person_id, chat_id)).bench_id
+    except ChatError:
+        return None
+    return None if now == closed else now
+
+
 class ChatBenchTools(Tools):
-    def __init__(self, owner: Owner, chat_id: int, build: Callable[[int], Mapping[str, Tools]]) -> None:
+    def __init__(self, owner: Owner, chat_id: int, build: Callable[[int], Mapping[str, Tools]],
+                 bench: int | None = None) -> None:
+        """`bench` is the chat's when the turn already knows it."""
         self._owner = owner
         self._chat = chat_id
         self._build = build   # the tools of a bench, by its id (`turn_tools`)
-        self._inner: Tools | None = None
+        self._inner: Tools | None = None if bench is None else CompositeTools(build(bench))
 
     async def catalogue(self) -> Catalogue:
         if self._inner is not None:

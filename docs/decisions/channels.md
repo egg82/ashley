@@ -418,6 +418,17 @@ that made something become chats, a list of their own beside the stream (`ashley
   `Workshop.list_bench`) titles its own bench and lists it, nothing copied. A filed piece's edits are not replayed
   (it arrives at version 1 with its current text). A facts piece citing another piece cites it by its new id, cited
   pieces being added first; one citing a piece that is not being filed refuses the filing as `bad_citation`.
+  Work in flight when a chat is filed meets its bench closed, reads the chat's bench again, once, and follows the chat
+  when it has moved. A drop is added to the project under the turn it brought (`api/chat_drops`). Her turn's bench tools
+  become the project's (`channels/landing`, `channels/chat_bench`), its thread and kind staying the chat's. Of the
+  call that was refused, only a `bench_add` that names no other piece (no `links`, no facts row citing one) is made again
+  there: a closed bench refuses it before anything is written, where an add with links may have left its piece behind,
+  copied by the filing. A piece's id and a change's seq are per bench and the same numbers mean other pieces in the
+  project, so every other bench call is refused `filed` until the step after she has read the project, not just the
+  call after, since the calls of one round were asked for together. That move is not saved with the turn: a runner that
+  resumes it meets the closed bench again and holds the old ids back again. A bench a person closed, its chat still on
+  it, refuses as closed. Rejected: mapping old ids to the copies (the pieces may have changed since, and she would go on
+  from a bench she has not seen), and a lock held across a turn, which would make a person's filing wait on her.
 - **A chat is its owner's alone.** Another person's chat, one in another household and a deleted one are the same
   not-found as one that never existed. Deleting is soft: the person never sees it again, and its conversations and
   turns stay for her memory under the same hearing rule, still naming it.
@@ -431,7 +442,7 @@ that made something become chats, a list of their own beside the stream (`ashley
   who, and a snippet of the text, so a client follows it to the conversation route.
 - **Logs** carry the person, conversation and chat ids and counts (`chat.history`, `chat.past`, `chat.search`,
   `conversation.listed`, `conversation.searched`, `chat.created`, `chat.listed`, `chat.renamed`, `chat.deleted`,
-  `chat.attached`, `chat.benched`, `chat.filed`, `chat.project`, `workshop.filed`, `workshop.listed`, `workshop.joined`), never turn text, a chat's title or the query.
+  `chat.attached`, `chat.benched`, `chat.bench_followed`, `chat.filed`, `chat.project`, `workshop.filed`, `workshop.listed`, `workshop.joined`), never turn text, a chat's title or the query.
 
 ## A composer never cuts what was typed
 

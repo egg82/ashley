@@ -146,7 +146,9 @@ class ToolResult:
     something the person can go and see (a reminder set, the house changed, a list item, a print queued); a bench's
     changes are read from its commands instead (`channels.bench_changes`). `receipts` are what is shown beside her reply
     for that change, set from a `changed` result by `tools.outside.Outside`, which knows the tool's label: one for the
-    call, and for `carry_out` one for each held call it ran that changed something. Both code's alone."""
+    call, and for `carry_out` one for each held call it ran that changed something. Both code's alone. `closed` is the
+    bench that refused the call because it is closed, None for every other result; code's alone, read as the call
+    returns (`channels.landing`) and not saved with the turn."""
 
     call_id: str
     content: str
@@ -158,6 +160,7 @@ class ToolResult:
     citable: tuple[Citable, ...] = ()
     changed: bool = False
     receipts: tuple[Receipt, ...] = ()
+    closed: int | None = None
 
     def taints(self, spec_outside: bool) -> bool:
         """Whether this result can carry text written outside the household: `outside` when set, else `spec_outside`."""

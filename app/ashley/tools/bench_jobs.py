@@ -124,7 +124,10 @@ class BenchJobTools(Tools):
             return bench_results.failed(call, started, e.reason, HINTS[e.reason], bench=self._bench)
         except bench_job_bridge.NotReady as e:
             return bench_results.failed(call, started, e.reason, HINTS[e.reason], bench=self._bench)
-        except (BenchNotFound, BenchClosed, WorkshopUnavailable, JobsUnavailable):
+        except BenchClosed:
+            return bench_results.failed(call, started, "closed", "this bench is closed and takes no change",
+                                        bench=self._bench)
+        except (BenchNotFound, WorkshopUnavailable, JobsUnavailable):
             return bench_results.failed(call, started, "unavailable", HINTS["unavailable"], bench=self._bench)
 
     async def _hand_off(self, call: ToolCall, started: float) -> ToolResult:
