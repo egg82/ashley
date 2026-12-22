@@ -1,10 +1,13 @@
 // A project, at `/project/<id>`: its title, its chats newest first (each with when it last moved) and a way to start one in
-// it, what was saved in it, and how she works on it (its kinds of work and method, `workshop/bench/Method.tsx`). A closed
-// project reopens here. Its bench's canvas is still at `/workshop/<id>`.
+// it, what was saved in it, and how she works on it (its kinds of work and method, `workshop/bench/Method.tsx`). An open
+// project is renamed in place at its title and closed from its menu; a closed one reopens here. Its bench's canvas is still at `/workshop/<id>`.
 import { useLocation } from 'preact-iso';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Icon } from '../../shell/frame/Icon';
+import { MoreMenu } from '../../shell/frame/MoreMenu';
+import { RenameTitle } from '../../shell/frame/RenameTitle';
 import { SavedList } from '../../shell/frame/SavedPanel';
+import { titleEdit } from '../../shell/frame/titleEdit';
 import { projectOf } from '../../shell/rooms';
 import { when } from '../her/where';
 import { watchKept, kept, read } from '../saved/saved';
@@ -12,7 +15,7 @@ import { Method } from '../workshop/bench/Method';
 import { benchState, detail, enterBench, leaveBench, loadBench, refresh } from '../workshop/model/bench';
 import { close, loadRules, reopen, rules } from '../workshop/model/benches';
 import { chatPath } from '../chat/chats';
-import { chatsRead, projectChats, startChatIn, watchProjectChats } from './projects';
+import { chatsRead, projectChats, renameProject, startChatIn, watchProjectChats } from './projects';
 
 function Chats({ id }: { id: number }) {
   const rows = projectChats.value.get(id) ?? [];
@@ -32,33 +35,44 @@ function Chats({ id }: { id: number }) {
   );
 }
 
-function Shutting({ id, closed }: { id: number; closed: boolean }) {
+function Reopen({ id }: { id: number }) {
+  const [failed, setFailed] = useState(false);
+  const go = async () => {
+    if (await reopen(id)) await refresh();
+    else setFailed(true);
+  };
+  return (
+    <>
+      {failed && <span class="meta" role="alert">Didn't reopen. Try again.</span>}
+      <button class="btn sm primary" type="button" onClick={() => void go()}>Reopen</button>
+    </>
+  );
+}
+
+function Menu({ id, rename }: { id: number; rename: () => void }) {
   const { route } = useLocation();
   const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState(false);
-  if (closed) {
-    const go = async () => {
-      if (await reopen(id)) await refresh();
-      else setFailed(true);
-    };
-    return (
-      <>
-        {failed && <span class="meta" role="alert">Didn't reopen. Try again.</span>}
-        <button class="btn sm primary" type="button" onClick={() => void go()}>Reopen</button>
-      </>
-    );
-  }
-  if (!asking) return <button class="btn sm ghost" type="button" onClick={() => setAsking(true)}>Close the project</button>;
   const confirm = async () => {
     if (await close(id)) route('/workshop');
     else setFailed(true);
   };
   return (
-    <span class="ws-ask" role="group" aria-label="Close this project">
-      <span class="meta">{failed ? "Didn't close. Try again." : "It's kept, but leaves your projects."}</span>
-      <button class="btn sm" type="button" onClick={() => void confirm()}>Close it</button>
-      <button class="btn sm ghost" type="button" onClick={() => setAsking(false)}>Keep it open</button>
-    </span>
+    <MoreMenu label="More for this project">
+      {(shut) => (
+        <>
+          <button class="btn sm ghost" type="button" onClick={() => { rename(); shut(); }}>Rename</button>
+          {!asking && <button class="btn sm ghost" type="button" onClick={() => setAsking(true)}>Close the project</button>}
+          {asking && (
+            <span class="chat-ask" role="group" aria-label="Close this project">
+              <span class="meta">{failed ? "Didn't close. Try again." : "It's kept, but leaves your projects."}</span>
+              <button class="btn sm" type="button" onClick={() => void confirm()}>Close it</button>
+              <button class="btn sm ghost" type="button" onClick={() => setAsking(false)}>Keep it open</button>
+            </span>
+          )}
+        </>
+      )}
+    </MoreMenu>
   );
 }
 
@@ -76,6 +90,7 @@ function Down({ missing }: { missing: boolean }) {
 function Page({ id }: { id: number }) {
   const { route } = useLocation();
   const [failed, setFailed] = useState(false);
+  const edit = useMemo(() => titleEdit(renameProject), []);
   const bench = detail.value?.bench.id === id ? detail.value : null;
   useEffect(() => watchProjectChats(id), [id]);
   useEffect(() => watchKept(id), [id]);
@@ -89,10 +104,10 @@ function Page({ id }: { id: number }) {
   return (
     <div class="pj-page">
       <header class="pj-head">
-        <h1>{bench.bench.title}</h1>
+        {closed ? <h1>{bench.bench.title}</h1> : <RenameTitle edit={edit} title={bench.bench.title} kind="pj-title" label="Project title" max={rules.value?.title_max_chars} />}
         <span class="pj-acts">
           {!closed && <button class="btn primary" type="button" onClick={() => void start()}>＋ New chat in this project</button>}
-          <Shutting id={id} closed={closed} />
+          {closed ? <Reopen id={id} /> : <Menu id={id} rename={edit.start} />}
         </span>
         {failed && <p class="meta pj-note" role="alert">Didn't start a chat. Try again.</p>}
       </header>

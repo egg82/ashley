@@ -143,9 +143,16 @@ class QuietFeed extends EventTarget {
 }
 (window as unknown as { EventSource: unknown }).EventSource = QuietFeed;
 
+/** A rename of project 1, kept so the reads after it show the new title. */
+function renamed(init?: RequestInit): void {
+  const command = JSON.parse(String(init?.body)) as { type: string; title: string };
+  if (command.type === 'rename') PROJECT_BENCH.bench.title = BENCHES[0]!.title = command.title;
+}
+
 window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   await new Promise((r) => setTimeout(r, 100));
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.origin);
+  if (url.pathname === '/api/benches/1/commands') renamed(init);
   return answer(url.pathname, init?.method ?? 'GET', url.search);
 };
 

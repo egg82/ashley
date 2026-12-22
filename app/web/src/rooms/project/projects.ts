@@ -1,11 +1,12 @@
 // The projects: each open bench with a title, its chats (read when one is on show, for its page and the sidebar's tree),
-// starting a chat in one, and opening a new one by its title. The projects' own list is `workshop/model/benches.ts`.
+// starting a chat in one, renaming the one on show, and opening a new one by its title. The projects' own list is `workshop/model/benches.ts`.
 import { signal } from '@preact/signals';
 import { ApiError, openBench } from '../../api/client';
 import { createChat, getChats } from '../../api/chats';
 import type { ChatSummary } from '../../api/types';
 import { onBenchChanged, onResync, onThreadTurn } from '../../session/live';
 import { load as reloadSession } from '../../session/session';
+import { apply } from '../workshop/model/bench';
 import { loadBenches } from '../workshop/model/benches';
 import { chatPath } from '../chat/chats';
 
@@ -55,6 +56,13 @@ export async function startChatIn(id: number): Promise<string | null> {
     fail(error);
     return null;
   }
+}
+
+/** Renames the open project; whether it took. */
+export async function renameProject(title: string): Promise<boolean> {
+  const took = (await apply({ type: 'rename', title })).ok;
+  if (took) void loadBenches();
+  return took;
 }
 
 /** Opens a project called `title` and answers its path, or null when it did not open. */
