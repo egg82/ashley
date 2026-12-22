@@ -49,7 +49,7 @@ function Markers({ at }: { at: Placed[] }) {
         <button key={p.name} type="button" class="mview-mark" style={{ left: `${p.x}px`, top: `${p.y}px` }}
           aria-pressed={marks.marked === p.name} onClick={() => marks.pick(p.name)}>
           <span class="mview-mark-dot" aria-hidden="true" />
-          {marks.marked === p.name ? <><b>this one</b>{`: ${p.name}`}</> : p.name}
+          <span>{marks.marked === p.name ? <><b>this one</b>{`: ${p.name}`}</> : p.name}</span>
         </button>
       ))}
     </div>

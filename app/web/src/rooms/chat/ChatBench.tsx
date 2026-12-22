@@ -42,7 +42,7 @@ function Caption() {
     <section class="gb-caption" aria-label="Ashley's last line" aria-live="polite">
       <p class="gb-who">Ashley</p>
       {said ? <div class="gb-said"><LineText hers text={said.text} /></div> : <p class="gb-said quiet">{`Say what you want to work on${name ? `, ${name}` : ''}.`}</p>}
-      {mark && <p class="gb-this"><span class="gb-this-dot" aria-hidden="true" />This one: <b>{mark.part}</b>{mark.by === 'ashley' ? ', where she pointed' : ', which you marked'}</p>}
+      {mark && <p class="gb-this"><span class="gb-this-dot" aria-hidden="true" /><span>This one: <b>{mark.part}</b>{mark.by === 'ashley' ? ', where she pointed' : ', which you marked'}</span></p>}
     </section>
   );
 }
