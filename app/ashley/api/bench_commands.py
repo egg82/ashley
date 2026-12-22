@@ -1,9 +1,9 @@
 """A bench command as it arrives on the wire, made into the Workshop's own Command, by the signed-in person."""
 
-from ..workshop.commands import (KEEP, Add, Archive, Command, Edit, Install, Link, Move, Point, Remove, Rename, Restore, Save,
+from ..workshop.commands import (Add, Archive, Command, Edit, Install, Link, Move, Point, Remove, Rename, Restore, Save,
                                  Undo, Unlink, Unsave)
 from ..workshop.install_piece import automation_id_for
-from ..workshop.model import Box, By, Pin, Place, Text
+from ..workshop.model import By, Place, Text
 from .bench_saved_models import SaveRequest, UnsaveRequest
 from .workshop_models import (AddPieceRequest, ArchivePieceRequest, ClearHighlightRequest, EditPieceRequest, InstallPieceRequest,
                               LinkRequest, MovePieceRequest, RemovePieceRequest, RenameBenchRequest, RestorePieceRequest,
@@ -24,7 +24,7 @@ def command_of(request: Request, by: By, bench_id: int) -> Command:
     if isinstance(request, RemovePieceRequest):
         return Remove(by, request.piece_id)
     if isinstance(request, MovePieceRequest):
-        return _move(by, request)
+        return Move(by, request.piece_id, Place(request.placement.order))
     if isinstance(request, EditPieceRequest):
         return Edit(by, request.piece_id, request.base_version, Text(request.title, request.body))
     if isinstance(request, ArchivePieceRequest):
@@ -38,12 +38,3 @@ def command_of(request: Request, by: By, bench_id: int) -> Command:
     if isinstance(request, RenameBenchRequest):
         return Rename(by, request.title)
     return Undo(by, request.seq)
-
-
-def _move(by: By, request: MovePieceRequest) -> Move:
-    """The person's move: a `pin` or `box` left out of the placement keeps the piece's, a null clears it."""
-    placement, given = request.placement, request.placement.model_fields_set
-    pin = None if placement.pin is None else Pin(placement.pin.x, placement.pin.y)
-    box = None if placement.box is None else Box(placement.box.w, placement.box.h)
-    return Move(by, request.piece_id, Place(placement.order), pin if "pin" in given else KEEP,
-                box if "box" in given else KEEP)

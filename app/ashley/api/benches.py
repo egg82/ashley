@@ -51,8 +51,8 @@ from .models import ErrorResponse
 from .person import Person
 from .skill_models import WorkKind
 from .workshop_models import (BenchDetail, BenchLink, BenchList, BenchPiece, BenchRequest, BenchSummary, CommandApplied,
-                              CommandRefused, AddPieceRequest, CommandRequest, LinkKind, LoggedCommand, PieceBox, PieceKind,
-                              PiecePin, PiecePlace, WorkshopKinds)
+                              CommandRefused, AddPieceRequest, CommandRequest, LinkKind, LoggedCommand, PieceKind,
+                              PiecePlace, WorkshopKinds)
 
 router = APIRouter()
 RULES = workshop_rules.load()
@@ -91,9 +91,7 @@ def summary(bench: Bench) -> BenchSummary:
 
 
 def _placement(place: Place) -> PiecePlace:
-    return PiecePlace(order=place.order,
-                      pin=None if place.pin is None else PiecePin(x=place.pin.x, y=place.pin.y),
-                      box=None if place.box is None else PieceBox(w=place.box.w, h=place.box.h))
+    return PiecePlace(order=place.order)
 
 
 def _piece(piece: Piece, view: BenchView, last: Run | None, installs: Mapping[int, InstallRecord],

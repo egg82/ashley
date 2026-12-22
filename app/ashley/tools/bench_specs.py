@@ -90,12 +90,12 @@ INSTRUCTIONS = (
     "rewrites the section it changes and drops or moves what it supersedes, never adding the new text after the old; add a piece only for a different thing, such "
     "as each automation as its own piece. Arrange what you add in the same turn: a piece you add goes where it belongs "
     "among the others, in the order a reader takes it (the thing itself before what supports it, what a piece depends "
-    "on before it), so the bench reads as laid out, not as a heap in the order you made it. Use bench_move "
+    "on before it), so the bench reads in order, not as a heap in the order you made it. Use bench_move "
     "only when the order is not the end. When a piece you add is part of another, depends on another, or is a new "
     "version of one, link it in the same turn: links in bench_add, or bench_link for pieces already there. "
-    "Pieces whose last_changed_by is person, or that are pinned, are laid out as a person left them: do not move or "
-    "resize those, and fit yours around them. Leave a tidy bench alone; when it has grown untidy (several pieces out "
-    "of order, or one crowding the others), put it right once in that turn. Never rearrange for a small edit.")
+    "Pieces whose last_changed_by is person are where a person left them: do not move those, and fit yours around "
+    "them. Leave a tidy bench alone; when it has grown untidy (several pieces out of order), put it right once in that "
+    "turn. Never rearrange for a small edit.")
 
 
 def _object(properties: Mapping[str, object], required: tuple[str, ...]) -> Mapping[str, object]:

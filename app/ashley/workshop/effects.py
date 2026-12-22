@@ -9,11 +9,11 @@ from .commands import (Added, Archived, Cued, Edited, Effect, Installed, Linked,
 from .links import Links
 from .saves import Saves
 from .model import Piece
-from .pins import arranged, inserted, withdrawn
+from .holds import arranged, inserted, withdrawn
 
 
 def apply(pieces: tuple[Piece, ...], effect: Effect, seq: int) -> tuple[Piece, ...]:
-    """`pieces` (in order) after `effect`, made by command `seq`, laid out so their orders are 0 to n-1 again, a held piece's kept where it can be (`pins`). A
+    """`pieces` (in order) after `effect`, made by command `seq`, laid out so their orders are 0 to n-1 again, a held piece's kept where it can be (`holds`). A
     `Ran`, `Cued`, `Pointed`, `Shown`, `Proposed`, `Installed`, `Uninstalled`, `Renamed`, `Linked`, `Unlinked`, `Saved` or `Unsaved` leaves them as they are (what an install changes is
     outside the bench); an archive takes the piece out as a removal does, a restore puts it in as an add."""
     if isinstance(effect, (Ran, Cued, Pointed, Shown, Proposed, Installed, Uninstalled, Renamed, Linked, Unlinked, Saved,

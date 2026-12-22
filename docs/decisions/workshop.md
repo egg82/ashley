@@ -169,31 +169,21 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   `version_of` it, so the old piece never changes. Two ordinary commands, Add then Link, logged and undone like any; a
   Link refused takes its Add back. A large kind's version is made by uploading. Rejected: a new command type, which her
   tools, the log readers and replay would all have to learn.
-- **Layout is an order, plus a person's pin and box** (`ashley.workshop.model.Place`): the pieces hold orders 0 to
-  n-1, the reading order her `bench_read`, the look page and Move earlier use. A move names the new order and the others
-  shift, so every screen computes the same arrangement and animates from the old one by piece id. A piece on a device's
-  screen also has a size class (`small`, `medium`, `large` or `full`, a share of the row), the one place `Place.size`
-  is set; a bench's pieces have none, and pieces stored before
-  keep the one they had unread. `pin` (a top-left corner in bench units, the goal centred at the origin)
-  and `box` (a width and height) stay None until a `Move` sets them; `workshop.json`'s
-  `layout` bounds both, and a move outside them is refused `bad_place`.
-  They ride on `Move` (`ashley.workshop.pins`): a Move already replaces the piece's Place and its undo puts the whole
-  previous Place back, so an undo restores the exact pin and box with no effect or undo rule of its own. A Move's
-  `pin` and `box` are each set, cleared (None) or left as the piece has them (`KEEP`, the default, written as the
-  field's absence in the log and on the wire). Her tools offer neither, so her moves, a client that leaves them out
-  and log rows from before pins all keep a person's pin and box; `bench_read` marks a pinned piece `pinned` so she
-  fits around it, since `last_changed_by` turns to her on her next edit of it. A device's screen is laid out with the
-  same Place but takes no pin or box: its rules have no `layout`, so a move that sets one is refused `bad_place`.
-  Rejected: grid cells, which make every move a collision problem across screen widths that order-plus-size leaves to
-  the client; a separate Pin command, which would need its own effect, codec and undo rule for what a Move's
-  whole-Place undo already gives. A screen piece's pin is `held` on its Place (a column on `bench_pieces`, so in
-  Postgres with the bench): it rides on `Move` the same way (set, clear or `KEEP`), so its undo restores it, and a bench
-  with a layout refuses it. `decide` refuses her Move, Remove or Archive of a held piece, and her Undo that would move,
-  remove, hold or release one, `held`. Her Move, Add, Remove or Archive of another piece renumbers only the free orders
-  (`pins.py`), so a held order never shifts, unless a removal leaves it past the last order (or on another held
-  piece's): then it takes the last free order, since orders stay 0 to n-1. Her
-  tools offer no hold, and `screen_read` marks a held piece `held`. The place is its own small value so that Surfaces
-  ([#154](https://github.com/egg82/ashley/issues/154)) can own layout later.
+- **Layout is an order** (`ashley.workshop.model.Place`): the pieces hold orders 0 to n-1, the reading order her
+  `bench_read`, the look page and Move earlier use. A move names the new order and the others shift, so every screen
+  computes the same arrangement and animates from the old one by piece id. A piece on a device's screen also has a size
+  class (`small`, `medium`, `large` or `full`, a share of the row), the one place `Place.size` is set; a bench's pieces
+  have none, and pieces stored with one keep it unread. A person may also hold a screen piece: `held` on its Place (a
+  column on `bench_pieces`, so in Postgres with the bench). It rides on `Move` (`ashley.workshop.holds`), set, cleared
+  or left as the piece has it (`KEEP`, the default, written as the field's absence in the log), so a Move's undo puts
+  the whole previous Place back with no effect or undo rule of its own; a bench refuses it `bad_place`. `decide`
+  refuses her Move, Remove or Archive of a held piece, and her Undo that would move, remove, hold or release one,
+  `held`. Her Move, Add, Remove or Archive of another piece renumbers only the free orders, so a held order never
+  shifts, unless a removal leaves it past the last order (or on another held piece's): then it takes the last free
+  order, since orders stay 0 to n-1. Her tools offer no hold, and `screen_read` marks a held piece `held`. Rejected:
+  grid cells, which make every move a collision problem across screen widths that order-plus-size leaves to the
+  client. The place is its own small value so that Surfaces ([#154](https://github.com/egg82/ashley/issues/154)) can
+  own layout later.
 - **One transaction per command.** It locks the bench's row, decides against the stored pieces (and, for an undo, the
   stored effect it names), writes the log row and the changed pieces, so commands racing on one bench from any pod of
   either site are decided one after the other. Tables `benches`, `bench_pieces` (the bench as it stands) and
@@ -253,7 +243,7 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   She arranges what she adds in the turn she adds it (order by how a reader takes the pieces),
   tidies a bench that has grown untidy once, and leaves a tidy one alone. `bench_read` gives each piece
   `last_changed_by` (`you` or `person`, from the command it last changed by), and her guidance has her fit her pieces
-  around a person's and never move or resize one. The guidance is instruction data (`bench_specs.INSTRUCTIONS`). Rejected:
+  around a person's and never move one. The guidance is instruction data (`bench_specs.INSTRUCTIONS`). Rejected:
   a refusal in `decide` for her moving a person's piece, which would make the Workshop judge whose layout it is.
   Each builds the Command a person's route builds, `by` her, through `Workshop.apply`; a refusal comes back as a tool
   error naming the reason (`stale_base`: read again and redo). An edit replaces the whole body, so she may edit only a
@@ -490,7 +480,7 @@ treats the symptom.
   The prompt is bounded by `max_piece_chars` per piece and `max_total_chars`, most recently changed first.
 - **When it runs:** after a turn on a bench, apart from the reply (`ashley.channels.bench_after.tidy`, a background task like the memory
   act, never awaited). It asks the model only when a text piece's version differs from what the last finished pass
-  recorded (`bench_tidy.versions`), so a move, a resize, a site piece or an unchanged bench costs no call; a person's edit
+  recorded (`bench_tidy.versions`), so a move, a site piece or an unchanged bench costs no call; a person's edit
   counts at the end of the next turn. One pass holds a bench at a time (`Tidy.begin`, `lock_s`, across pods and sites); the
   versions are recorded only when a pass finishes, so a pass lost to a restart, a model out of reach or a pass already running
   is simply made up by the next turn's end. Rejected: a sweep singleton for these pointers, because the end of the turn already marks the moment and
