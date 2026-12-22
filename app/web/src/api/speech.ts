@@ -29,6 +29,11 @@ export function chatVoiceUrl(id: number): string {
   return `/api/chat/turns/${id}/voice`;
 }
 
+/** Where her voice for turn `id` of chat `chat` is read. */
+export function chatsVoiceUrl(chat: number, id: number): string {
+  return `/api/chats/${chat}/turns/${id}/voice`;
+}
+
 /** Where her voice for turn `id` is read, for the kiosk's thread. */
 export function kioskVoiceUrl(id: number): string {
   return `/api/kiosk/turns/${id}/voice`;

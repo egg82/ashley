@@ -120,6 +120,8 @@
 .gb-exit { flex: none; height: 44px; }
 .gb .btn.sm { min-height: 44px; }
 .gb-stage summary { min-height: 44px; line-height: 44px; }
+.gb .voice-btn { min-height: 44px; padding: 6px 18px; }
+.gb .voice-mark { margin: 0 0 8px; font-size: 16px; }
 .gb-grid { display: grid; grid-template: 'main caption' auto 'main foot' 1fr / minmax(0, 1.85fr) minmax(0, 1fr); gap: 22px 28px; align-items: start; }
 .gb-main { grid-area: main; display: grid; gap: 14px; min-width: 0; }
 .gb-stage { min-width: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: var(--card); }
