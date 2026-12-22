@@ -252,9 +252,10 @@ export async function reopenBench(id: number): Promise<BenchSummary> {
   return answer(await fetch(`/api/benches/${id}/reopen`, { method: 'POST' }), 200, 'POST /api/benches/{id}/reopen');
 }
 
-/** One change to bench `id`. A refusal (409) is an answer, not an error: nothing changed, and `reason` says why. */
-export async function applyCommand(id: number, body: CommandRequest): Promise<CommandApplied | CommandRefused> {
-  const response = await postJson(`/api/benches/${id}/commands`, body);
+/** One change to bench `id`; `turn` is the person's own turn it belongs to, drawn under it. A refusal (409) is an answer,
+ * not an error: nothing changed, and `reason` says why. */
+export async function applyCommand(id: number, body: CommandRequest, turn: number | null = null): Promise<CommandApplied | CommandRefused> {
+  const response = await postJson(`/api/benches/${id}/commands${turn === null ? '' : `?turn_id=${turn}`}`, body);
   if (response.status === 409) return (await response.json()) as CommandRefused;
   return answer(response, 200, 'POST /api/benches/{id}/commands');
 }

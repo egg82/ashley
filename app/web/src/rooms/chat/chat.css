@@ -34,8 +34,12 @@
 .chat-talk .m.you { max-width: 600px; }
 .chat-foot { flex: none; padding-top: 4px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
 .chat-room.dropping { outline: 2px dashed var(--blue); outline-offset: -6px; }
-.chat-foot .pocket-attach { margin: -8px 0 12px; justify-items: start; }
+.chat-adds { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: -8px 0 12px; }
+.chat-foot .pocket-attach { justify-items: start; }
 .chat-foot .pocket-attach .btn { height: 28px; min-height: 0; padding: 0 10px; font-size: 13px; background: none; }
+.link-form { flex-basis: 100%; display: grid; gap: 8px; padding: 12px; border-radius: 13px; border: 1px solid var(--edge); background: var(--panel); }
+.link-form .seg { justify-self: start; }
+.link-form .pedit-title { width: 100%; height: 40px; font-size: 16px; font-weight: 400; }
 .chat-foot .compose { margin: 6px 0 16px; padding: 10px 10px 10px 14px; border-radius: 17px; border-color: var(--edge); background: linear-gradient(120deg, #142439, #101e30); }
 .chat-foot .compose:focus-within { border-color: var(--blue); }
 .chat-foot .compose textarea { min-height: 36px; max-height: 140px; font-size: 16px; }

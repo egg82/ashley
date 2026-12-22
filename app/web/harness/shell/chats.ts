@@ -25,6 +25,8 @@ const KINDS = [
   { name: 'document', family: 'stored', label: 'Document', max_chars: 20000, format: 'markdown', language: null },
   { name: 'code', family: 'stored', label: 'Code', max_chars: 20000, format: 'code', language: 'python' },
   { name: 'model', family: 'stored', label: '3D model', max_chars: 20000, format: 'code', language: 'build123d' },
+  { name: 'site', family: 'stored', label: 'Site', max_chars: 2000, format: 'site', language: null },
+  { name: 'video', family: 'stored', label: 'Video', max_chars: 2000, format: 'video', language: null },
 ];
 const LINK_KINDS = [{ name: 'part_of', label: 'Part of' }, { name: 'depends_on', label: 'Depends on' }, { name: 'version_of', label: 'Version of' }];
 export const KINDS_BODY = { kinds: KINDS, link_kinds: LINK_KINDS, max_pieces: 40, title_max_chars: 80, run_languages: ['python'], run_max_chars: 20000, work_kinds: [], max_work_kinds: 3 };
