@@ -22,14 +22,17 @@ from ashley.inference.reply import Reply
 IN_PROJECT = (409, "in_project", None)
 
 
-def in_order(db_url: str, *calls: Callable[[], Response]) -> list[Response]:
+def in_order(db_url: str, *calls: Callable[[], Response], bench: int | None = None) -> list[Response]:
     """Every call in flight together, each started once those before it are waiting on a lock: `benches` is locked
-    against writers until all are."""
+    against writers until all are, or with `bench` that one's row, whose waiters take it in the order they came."""
     waiting = ("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
                "AND wait_event_type = 'Lock'")
     with ThreadPoolExecutor(len(calls)) as pool, psycopg.connect(db_url) as holder, \
             psycopg.connect(db_url, autocommit=True) as watcher:
-        holder.execute("LOCK TABLE benches IN EXCLUSIVE MODE")
+        if bench is None:
+            holder.execute("LOCK TABLE benches IN EXCLUSIVE MODE")
+        else:
+            holder.execute("SELECT 1 FROM benches WHERE id = %s FOR UPDATE", (bench,))
         running: list[Future[Response]] = []
         for call in calls:
             running.append(pool.submit(call))

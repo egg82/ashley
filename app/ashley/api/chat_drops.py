@@ -112,12 +112,21 @@ async def _missing(who: Person, chat_id: int) -> JSONResponse | None:
 async def _placed(who: Person, chat_id: int, words: str, add: Callable[[Owner, int, By], Awaitable[Applied]],
                   event: str, refusal: str) -> ChatDropped | JSONResponse:
     """What a person puts into a chat, once judged: the chat's bench (made now when it has none), their own turn worded
-    `words`, and `add`'s piece on that turn, logged as `event` with ids alone."""
+    `words`, and `add`'s piece on that turn, logged as `event` with ids alone. A bench that a filing closed
+    meanwhile gives way, once, to the one the chat is on now; one closed with the chat still on it is `closed`."""
     owner = Owner(who.household_id, who.id)
     try:
         bench = await bench_of_chat(owner, chat_id)
         _, turn = await person_turn.stored(chat_turns.on_chat(who.household_id, who.id, chat_id, bench, words), who)
-        applied = await add(owner, bench, By(who.id, turn=turn.id))
+        by = By(who.id, turn=turn.id)
+        try:
+            applied = await add(owner, bench, by)
+        except BenchClosed:
+            now = await bench_of_chat(owner, chat_id)
+            if now == bench:
+                raise
+            bench = now
+            applied = await add(owner, bench, by)
     except ChatNotFound:
         return not_found()
     except BenchClosed:
