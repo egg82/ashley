@@ -1,0 +1,47 @@
+/* Home (`HerRoom.tsx`): the design's #home. A greeting and her mark, the composer and capture row, two lanes, the house at
+   a glance, then the conversation. The page is the room's own scroll; the phone's Pocket is `desk.css`. */
+
+.home-page { width: min(100% - 80px, 906px); margin: 0 auto; padding: clamp(28px, 6vh, 72px) 0 48px; display: grid; gap: 22px; }
+.home-greet { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.home-greet h1 { font-size: clamp(27px, 3vw, 40px); letter-spacing: -1.25px; line-height: 1.2; }
+.home-summary { margin: 6px 0 0; color: var(--muted); font-size: 16px; }
+.home-her { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+.home .her-word.unreachable { color: var(--warn); }
+
+.home-page .compose { margin: 0; padding: 10px 10px 10px 14px; border-radius: 17px; border-color: var(--edge); background: linear-gradient(120deg, #142439, #101e30); }
+.home-page .compose:focus-within { border-color: var(--blue); }
+.home-page .compose textarea { min-height: 53px; max-height: 140px; font-size: 17px; }
+.home-capture { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px; }
+.home-capture .pocket-attach { display: contents; }
+.home-capture .compose-note { flex-basis: 100%; margin: 0; text-align: left; }
+.home-capture .btn { min-height: 40px; }
+
+.home-lanes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; margin-top: 12px; }
+.home-lane-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.home-lane h2, .home-glance h2, .home-talk h2 { font-size: 19px; display: flex; align-items: center; gap: 9px; }
+.home-lane .b-count { padding: 0 9px; border-radius: 12px; background: var(--card); border: 1px solid var(--edge); color: var(--ink); font-size: 14px; }
+.home-lane[data-lane="waiting"] .b-count { color: var(--orange); }
+.home-lane .b-row { padding: 12px 0 14px 14px; font-size: 15px; }
+.home-lane .b-top { flex-wrap: wrap; }
+.home-lane .b-acts { max-width: none; justify-content: flex-start; flex-basis: 100%; }
+.home-lane .b-acts .btn.sm, .home-lane .b-agree { height: auto; min-height: 36px; padding: 4px 14px; font-size: 14px; }
+.link { color: var(--blue); font-size: 14px; text-decoration: none; white-space: nowrap; }
+.link:hover { text-decoration: underline; }
+
+.home-glance, .home-talk { border-top: 1px solid var(--line); padding-top: 20px; }
+.home-glance-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.home-talk .thread { flex: none; max-height: 60vh; min-height: 120px; }
+.home.dropping { outline: 2px dashed var(--blue-hi); outline-offset: -4px; }
+
+@media (max-width: 1100px) {
+  .home-page { width: calc(100% - 48px); }
+  .home-lanes { gap: 22px; }
+}
+@media (max-width: 860px) {
+  .home-lanes, .home-glance-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 740px) {
+  .home .pocket { padding: 24px 16px 24px; overflow: visible; }
+  .home .home-greet { padding-bottom: 8px; }
+  .home .home-her { display: none; }
+}

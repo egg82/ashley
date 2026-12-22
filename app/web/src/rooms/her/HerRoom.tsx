@@ -1,31 +1,27 @@
-// Her room, at the centre of the field, laid out as the Desk: the board on the left, the conversation in the middle and
-// the house on the right on wide screens, a fixed grid; below that width the board and the house fold into toggles above
-// the conversation. The conversation is her mark and state on top, the open conversation on the person's web thread
-// below it, and the composer at the foot. Scrolling up past the open conversation reads the person's earlier ones in
-// above it, read only, under a divider each. At phone width the same parts are laid out as the Pocket (`desk/Pocket.tsx`).
+// Home, at `/`: a greeting with what is true now, the composer, the capture row, what waits on the person and what she is
+// doing from the board's lanes, the house at a glance, and the open conversation on the person's web thread. Scrolling up
+// past the open conversation reads the person's earlier ones in above it, read only, under a divider each. Typing here
+// starts in that stream. At phone width the same parts are laid out as the Pocket (`desk/Pocket.tsx`) under the greeting.
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import { Vis } from '../../components/FactParts';
 import { PHONE, useMedia } from '../../components/useMedia';
 import { watchHouse } from '../../session/house';
 import { person } from '../../session/session';
-import { herState, herWord } from '../../shell/her/state';
-import { HerMark } from '../../shell/her/HerMark';
+import { loadWork } from '../../session/work';
 import {
   conversationId, enterRoom, leaveRoom, lines, loadChat, loadState, send, sending, startedAt, talking, threadThinking,
 } from './chat';
 import { Composer } from './Composer';
-import { Board } from './board/Board';
-import { Folds } from './desk/Folds';
-import { House } from './desk/House';
 import { Pocket } from './desk/Pocket';
-import { loadWork } from '../../session/work';
+import { useDrops } from './desk/useDrops';
 import { Divider, Earlier } from './Earlier';
+import { AtHome } from './home/AtHome';
+import { Capture } from './home/Capture';
+import { Greeting } from './home/Greeting';
+import { Lanes } from './home/Lanes';
+import { WhereYouLeftOff } from './home/WhereYouLeftOff';
 import { chatEarlier, earlierReset } from './past';
 import { Thread } from './Thread';
 import { useEarlier } from './useEarlier';
-
-/** Wide enough for the Desk's three columns. */
-const DESK_WIDE = '(min-width: 1200px)';
 
 function Down({ failed }: { failed: boolean }) {
   return (
@@ -49,7 +45,6 @@ export function HerRoom() {
   }, []);
   const state = loadState.value;
   const shown = lines.value;
-  const her = herState.value;
   const thinking = threadThinking.value;
   const thread = useRef<HTMLDivElement>(null);
   // A new line, or her starting to think here, keeps the newest at the foot in view.
@@ -61,7 +56,6 @@ export function HerRoom() {
   const ready = state === 'ready';
   const began = startedAt.value ?? shown[0]?.at;
   const { before, reading, more, nearTop } = useEarlier(chatEarlier, thread, open, ready);
-  const wide = useMedia(DESK_WIDE);
   const phone = useMedia(PHONE);
   const pane = (
     <div class="thread" ref={thread} aria-live="polite" onScroll={nearTop}>
@@ -76,28 +70,24 @@ export function HerRoom() {
     </div>
   );
   const composer = { thread: `person:${person.value?.id ?? 0}:web`, disabled: sending.value || state !== 'ready', send, talking };
+  const drops = useDrops(composer.thread, composer.send);
   return (
-    <div class={`desk${wide ? ' wide' : ''}`}>
-      {wide && <aside id="desk-board" class="desk-col desk-board" aria-label="Board"><Board open={open} /></aside>}
-      <div class="her-room">
-        <div class="chat-her">
-          <span class="chat-dock"><HerMark size={72} /></span>
-          <span class={`her-word${her === 'unreachable' ? ' unreachable' : ''}`}>{herWord.value}</span>
-          <Vis v="private" />
-        </div>
-        {!wide && <div class="her-interrupt" data-interrupt="top" />}
-        {phone ? <Pocket open={open} thread={pane} composer={composer} /> : (
-          <>
-            {!wide && <Folds open={open} />}
+    <div class={`her-room home${drops.over ? ' dropping' : ''}`} {...drops.handlers}>
+      <div class="her-interrupt" data-interrupt="top" />
+      {phone ? <Pocket open={open} head={<Greeting />} thread={pane} composer={composer} /> : (
+        <div class="home-page">
+          <Greeting />
+          <Composer {...composer} />
+          <Capture thread={composer.thread} disabled={composer.disabled} onFiles={(files) => void drops.files(files)} />
+          <Lanes open={open} />
+          <WhereYouLeftOff />
+          <AtHome />
+          <section class="home-talk" aria-label="Talk with her">
+            <h2>Talking with her</h2>
             {pane}
-            <Composer {...composer} />
-          </>
-        )}
-      </div>
-      {wide && <aside class="desk-col desk-house" aria-label="House">
-        <div class="desk-interrupt" data-interrupt />
-        <House />
-      </aside>}
+          </section>
+        </div>
+      )}
     </div>
   );
 }
