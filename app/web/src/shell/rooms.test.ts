@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { YOU, CATALOGUE_PATH, MOVED, chatOf, crumbFor, isCataloguePath, isRoomPath, NAV, roomForPath } from './rooms.ts';
+import { YOU, CATALOGUE_PATH, MOVED, chatOf, crumbFor, isCataloguePath, isRoomPath, NAV, projectOf, roomForPath } from './rooms.ts';
 
 test('the catalogue page is a path under the connections room, and only that path', () => {
   assert.equal(isCataloguePath('/settings/connections/catalogue'), true);
@@ -62,4 +62,18 @@ test('/chat/<id> names a chat: its own room, a shell route, and a crumb under Ch
   assert.equal(isRoomPath('/chat/12'), true);
   assert.deepEqual(crumbFor('/chat/12', titles, NAV, 'Radiator clearance'), [{ label: 'Chats', href: null }, { label: 'Radiator clearance', href: null }]);
   assert.deepEqual(crumbFor('/chat/12', titles, NAV).map((c) => c.label), ['Chats', 'Chat']);
+});
+
+test('a project has its own page, and its chats and itself crumb to the project, not the canvas', () => {
+  assert.equal(projectOf('/project/12'), 12);
+  assert.equal(projectOf('/project/12/'), 12);
+  assert.equal(projectOf('/project'), null);
+  assert.equal(projectOf('/workshop/12'), null);
+  assert.equal(roomForPath('/project/12').id, 'project');
+  assert.equal(isRoomPath('/project/12'), true);
+  assert.deepEqual(crumbFor('/project/12', titles), [{ label: 'Projects', href: '/workshop' }, { label: 'Shelf for the printer', href: null }]);
+  assert.deepEqual(crumbFor('/chat/3', titles, NAV, 'Oak finish', { id: 12, title: 'Shelf for the printer' }), [
+    { label: 'Shelf for the printer', href: '/project/12' },
+    { label: 'Oak finish', href: null },
+  ]);
 });

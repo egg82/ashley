@@ -1,7 +1,7 @@
 // The person's chats: the list, one chat and its conversations, a new chat, renaming and deleting one, and a message in one.
 // A chat's thread is `chat:<id>`; the live feed names it when it got a turn.
 import { answer, ApiError } from './client';
-import type { ChatConversations, ChatDropped, CommandRefused, ChatList, ChatMessage, ChatReply, ChatSummary } from './types';
+import type { ChatConversations, ChatDropped, ChatFileRefused, CommandRefused, ChatList, ChatMessage, ChatReply, ChatSummary } from './types';
 
 function sendJson(method: string, path: string, body: unknown): Promise<Response> {
   return fetch(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -18,9 +18,24 @@ export async function getChatSummary(id: number): Promise<ChatSummary> {
   return answer(await fetch(`/api/chats/${id}`), 200, 'GET /api/chats/{id}');
 }
 
-/** A new loose chat with no conversation yet. */
-export async function createChat(): Promise<ChatSummary> {
-  return answer(await sendJson('POST', '/api/chats', {}), 201, 'POST /api/chats');
+/** A new chat with no conversation yet: loose, or working on `project`'s bench. */
+export async function createChat(project: number | null = null): Promise<ChatSummary> {
+  return answer(await sendJson('POST', '/api/chats', project === null ? {} : { project }), 201, 'POST /api/chats');
+}
+
+async function filing(response: Response, route: string): Promise<ChatSummary | ChatFileRefused> {
+  if (response.status === 409) return (await response.json()) as ChatFileRefused;
+  return answer(response, 200, route);
+}
+
+/** Files loose chat `id` into open project `project`. A refusal (409) is an answer: nothing changed, and `code` and `reason` say why. */
+export async function fileChat(id: number, project: number): Promise<ChatSummary | ChatFileRefused> {
+  return filing(await sendJson('POST', `/api/chats/${id}/file`, { project }), 'POST /api/chats/{id}/file');
+}
+
+/** Makes loose chat `id` a project called `title`; a chat already in one is refused (409). */
+export async function makeProject(id: number, title: string): Promise<ChatSummary | ChatFileRefused> {
+  return filing(await sendJson('POST', `/api/chats/${id}/project`, { title }), 'POST /api/chats/{id}/project');
 }
 
 export async function renameChat(id: number, title: string): Promise<ChatSummary> {

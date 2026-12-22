@@ -180,6 +180,7 @@ export type ModelCatalogueFields = components['schemas']['ModelCatalogueFields']
 export type TrustSettings = components['schemas']['TrustSettings'];
 export type TrustRow = components['schemas']['TrustRow'];
 export type ChatSummary = components['schemas']['ChatSummary'];
+export type ChatFileRefused = components['schemas']['ChatFileRefused'];
 export type ChatPast = components['schemas']['ChatPast'];
 export type ChatDropped = components['schemas']['ChatDropped'];
 export type NewVersionRequest = components['schemas']['NewVersionRequest'];

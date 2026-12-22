@@ -23,6 +23,7 @@ import '../../src/rooms/her/home/home.css';
 import '../../src/rooms/her/board/boardPage.css';
 import '../../src/rooms/chat/chat.css';
 import '../../src/rooms/workshop/workshop.css';
+import '../../src/rooms/project/project.css';
 import '../../src/rooms/memory/memory.css';
 import '../../src/rooms/household/household.css';
 import '../../src/rooms/household/household-side.css';
@@ -41,7 +42,7 @@ import type { WorkItem } from '../../src/api/types';
 import { NONE, priced, provider, response } from '../../src/rooms/spend/fixtures';
 import { FACTS, PRINTS } from '../person/fixtures';
 import { bracketGlb } from './glb';
-import { chatsAnswer, CHAT_BENCH, KINDS_BODY, PROJECT_BENCH } from './chats';
+import { chatsAnswer, CHAT_BENCH, FILED, KINDS_BODY, PROJECT_BENCH } from './chats';
 import { ASKING, CONTROLS, CONVERSATION, glanceOf, PRINTERS, WORK } from '../desk/fixtures';
 
 const q = new URLSearchParams(location.search);
@@ -49,7 +50,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const me = { id: 1, name: 'Sam Reed', household_id: 1, admin: true };
 const at = '2026-11-27T10:00:00Z';
 const BENCHES = ['Living room shelf', 'Garden irrigation', 'Kitchen refresh'].map((title, i) => (
-  { id: i + 1, title, opened_at: at, closed_at: null, work: [], piece_count: 3, last_changed_at: at, thread: `bench-${i + 1}` }));
+  { id: i + 1, title, opened_at: at, closed_at: null, work: [], piece_count: 3, last_changed_at: at, thread: `bench-${i + 1}`, chat_count: i === 0 ? 2 : 1 }));
 const HOUSEHOLD = {
   id: 1, name: 'Reed household', timezone: 'Europe/London', profile: 'Sam and Jo live here with Kit and the cat.', profile_limit: 2000, locale: 'en-GB',
   unit_system: 'metric', clock: '24h', latitude: 51.5, longitude: -0.12,
@@ -98,6 +99,10 @@ const PERSONA = { sections: [{ section: 'manner', label: 'How I answer', shipped
 (window as unknown as { unanswered: string[] }).unanswered = [];
 
 function answer(path: string, method: string, search = ''): Response {
+  if (method === 'POST' && /^\/api\/chats\/\d+\/file$/.test(path)) {
+    return q.get('refuse') ? json({ code: 'refused', reason: 'full', detail: 'the project refused it' }, 409) : json(FILED);
+  }
+  if (method === 'POST' && /^\/api\/chats\/\d+\/project$/.test(path)) return json({ ...FILED, bench_id: 31 });
   const chats = chatsAnswer(path, method, search);
   if (chats) return chats.status === 204 ? new Response(null, { status: 204 }) : json(chats.body, chats.status);
   if (path === '/harness/model.glb') return new Response(bracketGlb(), { headers: { 'content-type': 'model/gltf-binary' } });

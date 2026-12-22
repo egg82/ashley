@@ -107,3 +107,14 @@
   .saved-panel.open { display: flex; position: fixed; z-index: 60; inset: 0 0 0 auto; width: min(320px, 88vw); box-shadow: -10px 0 28px #0008; }
   .saved-row .btn, .saved-fold { min-height: 44px; }
 }
+.sb-projects .sb-title { margin-top: 23px; }
+.sb-title-row a { padding-left: 0; }
+.sb-bench .sb-count { margin-left: auto; padding-left: 8px; color: var(--muted); font-size: 13px; }
+.sb-kids { list-style: none; margin: 0 0 4px 22px; padding: 0 0 0 10px; border-left: 1px solid var(--line); }
+.sb-kid { font-size: 14px; color: #acbed3; padding: 7px 12px; }
+.sb-kid span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-new { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px 12px; }
+.sb-new input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--line-hi); border-radius: var(--r-1); background: var(--card); color: inherit; font: inherit; }
+.sb-new input:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 1px; }
+.sb-new .sb-note { flex-basis: 100%; margin: 0; }
+@media (max-width: 980px) { .sb-new input, .sb-new .btn { min-height: 44px; } }

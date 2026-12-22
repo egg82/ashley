@@ -38,7 +38,7 @@ test('each save shows its newest version, with its kind, and the chat its bench 
   await saved.loadKept(null);
   assert.equal(saved.read.value, true);
   assert.deepEqual(saved.kept.value.map((k) => [k.title, k.kind, k.newer, k.chat]), [['Load notes v2', 'Document', true, 5], ['Garden plan', 'code', false, null]]);
-  assert.deepEqual(saved.kept.value.map(saved.openAt), ['/chat/5#piece-8', '/workshop/4']);
+  assert.deepEqual(saved.kept.value.map(saved.openAt), ['/chat/5#piece-8', '/project/4']);
 });
 
 test('a bench is asked for its own saves only, and a chat with no bench asks for none', async () => {

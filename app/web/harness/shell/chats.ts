@@ -10,10 +10,16 @@ const turn = (id: number, author: 'person' | 'ashley', text: string, when: strin
 const summary = (id: number, title: string, day: number, bench_id: number | null = null) => (
   { id, title, bench_id, created_at: at(day, '09:00'), last_active_at: at(day, '10:30') });
 
+/** A loose chat's bench, once filed into project 1, answers as it. */
+export const FILED = summary(5, 'Wall shelf bracket', 20, 1);
+
 export const CHATS = [
   summary(5, 'Wall shelf bracket', 20, 31), summary(4, 'Espresso grinder dial-in', 19), summary(3, 'Radiator clearance', 17),
   summary(2, "Miso's feeding plan", 14), summary(1, 'Saturday bike route', 9),
 ];
+
+/** Project 1's two chats, newest activity first. */
+export const PROJECT_CHATS = [summary(9, 'Oak finish & weight', 21, 1), summary(8, 'Wall shelf bracket', 18, 1)];
 
 const KINDS = [
   { name: 'document', family: 'stored', label: 'Document', max_chars: 20000, format: 'markdown', language: null },
@@ -55,7 +61,7 @@ export const CHAT_BENCH = {
 
 /** Project 1, with a document saved on it and no chat. */
 export const PROJECT_BENCH = {
-  bench: { id: 1, title: 'Living room shelf', opened_at: at(10, '09:00'), closed_at: null, work: [], piece_count: 1, last_changed_at: at(15, '10:20'), thread: 'bench-1' },
+  bench: { id: 1, title: 'Living room shelf', opened_at: at(10, '09:00'), closed_at: null, work: ['Woodworking', '3D printing'], piece_count: 1, last_changed_at: at(15, '10:20'), thread: 'bench-1' },
   pieces: [piece(11, 'document', 'Shelf cut list', '- 3 x 1400 mm oak\n- 6 brackets')], recent: [], asks: [], undo_next: null, shelf: [], links: [],
   saved: SAVES.filter((s) => s.bench_id === 1),
 };
@@ -81,6 +87,7 @@ export function chatsAnswer(path: string, method: string, search = ''): { status
     return { status: 200, body: { saved: SAVES.filter((s) => bench === null || s.bench_id === Number(bench)), next_before: null } };
   }
   if (path === '/api/chats' && new URLSearchParams(search).get('project') === '31') return { status: 200, body: { chats: CHATS.slice(0, 1), next: null } };
+  if (path === '/api/chats' && new URLSearchParams(search).get('project') === '1') return { status: 200, body: { chats: PROJECT_CHATS, next: null } };
   if (path === '/api/chats' && /^\d+$/.test(new URLSearchParams(search).get('project') ?? '')) return { status: 200, body: { chats: [], next: null } };
   if (path === '/api/chats' && method === 'POST') return { status: 201, body: summary(7, 'New chat', 21) };
   if (path === '/api/chats') return { status: 200, body: { chats: CHATS, next: null } };
@@ -89,6 +96,6 @@ export function chatsAnswer(path: string, method: string, search = ''): { status
   const id = Number(one[1]);
   if (one[2]) return { status: 200, body: { talks: id === 5 ? [NEWER, OLDER] : [], next: null } };
   if (method === 'DELETE') return { status: 204, body: null };
-  const found = id === 6 ? summary(6, 'Nothing yet', 21) : CHATS.find((c) => c.id === id);
+  const found = id === 6 ? summary(6, 'Nothing yet', 21) : [...CHATS, ...PROJECT_CHATS].find((c) => c.id === id);
   return found ? { status: 200, body: found } : { status: 404, body: { detail: 'not found' } };
 }
