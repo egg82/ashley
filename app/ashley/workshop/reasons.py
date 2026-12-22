@@ -16,8 +16,8 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
 - `no_such_piece`: a Remove, Move, Edit, Run or Archive of a piece not on the bench's layout (a shelved piece is not),
   or a Restore of one not on its shelf, or a Link or Unlink with an end not on the layout, or a Save of a piece not
   on the layout, or an Unsave of one on neither the layout nor the shelf.
-- `bad_place`: a Move to an order past the last piece's, setting a pin or box outside the rules' `layout`, or a hold on
-  a bench (a screen's), or on the order of another held piece.
+- `bad_place`: a Move to an order past the last piece's, or a hold on
+  a bench (only a screen's pieces are held) or on the order of another held piece.
 - `held`: her Move, Remove or Archive of a held piece of a device's screen, or her Undo that would move, remove, hold or
   release one: its order and size are a person's until they let go.
 - `stale_base`: an Edit, Run, Propose or Point whose `base_version` is not the piece's current version, or an Install whose

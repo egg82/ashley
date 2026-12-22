@@ -115,9 +115,9 @@ def test_her_undo_that_would_move_hold_or_release_a_held_piece_is_held_and_a_per
     assert outcome(*steps, Undo(ME, target)) == "accepted"
 
 
-def test_a_hold_on_a_bench_with_a_layout_is_bad_place() -> None:
+def test_a_hold_on_a_bench_is_bad_place() -> None:
     bench = workshop_rules.load()
-    assert bench.layout is not None
+    assert not bench.holds
     note = Add(ME, "note", Text("a", ""), "small")
     assert outcome(note, hold(1, 0), rules=bench) == "bad_place"
     assert outcome(note, Move(ME, 1, Place(0, "small")), rules=bench) == "accepted"

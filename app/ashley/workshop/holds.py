@@ -1,35 +1,30 @@
-"""Judging a Move (`decide`): its order, and the pin, box and hold it sets, clears or keeps. Only a person's moves set a
-pin, a box or a hold, since her tools offer none (`tools.bench_specs`, `tools.screen_specs`). A held screen piece keeps
-its order and size from her: `held_against` refuses her Move, Remove or Archive of it, and `arranged` renumbers only the
-free slots."""
+"""A held piece of a device's screen (`Rules.holds`), and judging a Move (`decide`): its order, and the hold it sets,
+clears or keeps. Only a person's moves set a hold, since her tools offer none (`tools.bench_specs`,
+`tools.screen_specs`). A held piece keeps its order and size from her: `held_against` refuses her Move, Remove or
+Archive of it, and `arranged` renumbers only the free slots."""
 
 from dataclasses import replace
 
 from .commands import Archive, Command, Effect, Keep, Move, Moved, Reason, Remove, piece_of
-from .model import Box, By, Piece, Pin, Place
-from .rules import Layout
+from .model import By, Piece, Place
 
 
-def held_against(piece: Piece, command: Command, layout: Layout | None) -> bool:
-    """Whether `command` is her Move, Remove or Archive of `piece`, a held piece of a screen (`layout` None)."""
-    return (layout is None and piece.place.held and command.by.person_id is None
+def held_against(piece: Piece, command: Command, holds: bool) -> bool:
+    """Whether `command` is her Move, Remove or Archive of `piece`, a held piece of a screen (`holds`)."""
+    return (holds and piece.place.held and command.by.person_id is None
             and isinstance(command, (Move, Remove, Archive)))
 
 
-def moved(piece: Piece, pieces: tuple[Piece, ...], command: Move, layout: Layout | None) -> Moved | Reason:
-    """`piece`, one of the layout's `pieces`, moved by `command` under `layout` (None: a screen's rules, which set no pin
-    or box). `bad_place` for an order past the last piece's, a pin, box or hold `command` sets that `layout` does not hold
-    (a hold is a screen's), or a hold on the order of another held piece. What `command` leaves `KEEP` stays as the piece
-    has it."""
+def moved(piece: Piece, pieces: tuple[Piece, ...], command: Move, holds: bool) -> Moved | Reason:
+    """`piece`, one of the layout's `pieces`, moved by `command`. `bad_place` for an order past the last piece's, a hold
+    `command` sets where `holds` is False, or a hold on the order of another held piece. A hold `command` leaves `KEEP`
+    stays as the piece has it."""
     if command.place.order >= len(pieces):
         return "bad_place"
-    pin = piece.place.pin if isinstance(command.pin, Keep) else command.pin
-    box = piece.place.box if isinstance(command.box, Keep) else command.box
     held = piece.place.held if isinstance(command.held, Keep) else command.held
-    if not _holds(layout, None if isinstance(command.pin, Keep) else command.pin,
-                  None if isinstance(command.box, Keep) else command.box) or (held and layout is not None):
+    if held and not holds:
         return "bad_place"
-    after = Place(command.place.order, command.place.size, pin, box, held)
+    after = Place(command.place.order, command.place.size, held)
     return "bad_place" if collides(pieces, piece.id, after) else Moved(piece.id, piece.place, after)
 
 
@@ -90,14 +85,3 @@ def _slotted(n: int, held: list[Piece], free: list[Piece]) -> tuple[Piece, ...]:
     for order, p in zip([i for i in open_orders if i not in at], free, strict=True):
         at[order] = p
     return tuple(p if p.place.order == i else replace(p, place=replace(p.place, order=i)) for i, p in sorted(at.items()))
-
-
-def _holds(layout: Layout | None, pin: Pin | None, box: Box | None) -> bool:
-    """Whether `layout` holds the `pin` and `box` a move sets (None for one it clears or keeps)."""
-    if pin is None and box is None:
-        return True
-    if layout is None:
-        return False
-    pin_ok = pin is None or max(abs(pin.x), abs(pin.y)) <= layout.pin_reach
-    box_ok = box is None or (layout.min_w <= box.w <= layout.max_w and layout.min_h <= box.h <= layout.max_h)
-    return pin_ok and box_ok

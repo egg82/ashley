@@ -8,7 +8,7 @@ from ashley.workshop.codec import decode_command, decode_effect, encode_command,
 from ashley.workshop.commands import KEEP, Archive, Command, Move, Moved, Remove, Undo
 from ashley.workshop.decide import Accepted, Decision, Refused, replay
 from ashley.workshop.model import HER, By, Place
-from ashley.workshop.rules import Layout, Rules
+from ashley.workshop.rules import Rules
 
 SCREEN = workshop_rules.load_screen()
 ALANA = By(7)
@@ -86,9 +86,8 @@ def test_a_hold_on_the_order_of_another_held_piece_is_refused_bad_place() -> Non
     assert refusal(hold(HOME, 1), hold(CLOCK, 1)) == "bad_place"
 
 
-def test_a_bench_with_a_layout_refuses_a_hold() -> None:
-    bench = Rules(SCREEN.kinds, SCREEN.max_pieces, SCREEN.title_max_chars, SCREEN.recent_commands, SCREEN.undo_window,
-                  layout=Layout(pin_reach=100, min_w=1, max_w=10, min_h=1, max_h=10))
+def test_rules_that_hold_nothing_refuse_a_hold() -> None:
+    bench = Rules(SCREEN.kinds, SCREEN.max_pieces, SCREEN.title_max_chars, SCREEN.recent_commands, SCREEN.undo_window)
     last = decided(hold(HOME, 1), rules=bench)
     assert isinstance(last, Refused) and last.reason == "bad_place"
 

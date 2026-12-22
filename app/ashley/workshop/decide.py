@@ -7,7 +7,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 
-from . import automation_config, embed, facts, pins, reader, shadow, surfacing
+from . import automation_config, embed, facts, holds, reader, shadow, surfacing
 from .bodies import BODIES
 from .commands import (Add, Added, Archive, Archived, Command, Cue, Cued, Edit, Edited, Effect, Install, Installed, Link, Move, Moved,
                        Point, Pointed, Propose, Proposed, Ran, Reason, Remove, Removed, Rename, Renamed, Restore, Restored,
@@ -78,7 +78,7 @@ def decide(state: BenchState, command: Command, rules: Rules) -> Decision:
     - Add: `unknown_kind`, `bad_title`, `too_long`, `bad_controls`, a body check below, `bad_citation` (hers only),
       `already_shown`, `full`. The piece goes last, its id the command's `seq`, version 1.
     - Remove: `no_such_piece`, `required`.
-    - Move: `no_such_piece`, `bad_place` (`pins.moved`: an order past the last piece's, or a pin or box out of bounds).
+    - Move: `no_such_piece`, `bad_place` (`holds.moved`).
     - Edit: `no_such_piece`, `unknown_kind` (the piece's kind has left the rules), `stale_base`,
       `bad_title`, `too_long`, then a body check below, then `confirmed_measurement` and `bad_citation` (hers only). The
       version rises by one.
@@ -172,14 +172,14 @@ def _effect_of(state: BenchState, command: Command, rules: Rules, seq: int) -> E
     piece = state.piece(command.piece_id)
     if piece is None:
         return "no_such_piece"
-    if pins.held_against(piece, command, rules.layout):
+    if holds.held_against(piece, command, rules.holds):
         return "held"
     if isinstance(command, Remove):
         return "required" if _last_required(state, piece, rules) else Removed(piece)
     if isinstance(command, Archive):
         return "required" if _last_required(state, piece, rules) else Archived(piece)
     if isinstance(command, Move):
-        return pins.moved(piece, state.pieces, command, rules.layout)
+        return holds.moved(piece, state.pieces, command, rules.holds)
     if isinstance(command, Run):
         return _run(piece, command, rules)
     if isinstance(command, Propose):
@@ -373,9 +373,9 @@ def _undo(state: BenchState, command: Undo, rules: Rules, seq: int) -> Effect | 
                      state.links, state.saved)
     if undone is None:
         return "changed_since"
-    if rules.layout is None and pins.undoes_hold(state.pieces, undone, command.by):
+    if rules.holds and holds.undoes_hold(state.pieces, undone, command.by):
         return "held"
-    if isinstance(undone, Moved) and pins.collides(state.pieces, undone.piece_id, undone.after):
+    if isinstance(undone, Moved) and holds.collides(state.pieces, undone.piece_id, undone.after):
         return "changed_since"
     if isinstance(undone, (Removed, Archived)) and _last_required(state, undone.piece, rules):
         return "required"
