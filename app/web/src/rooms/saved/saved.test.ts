@@ -11,7 +11,9 @@ Object.assign(globalThis, {
   history: { pushState() {}, replaceState() {} },
 });
 
-const piece = (id: number, title: string, kind = 'document') => ({ id, kind, title, body: 'x' });
+const piece = (id: number, title: string, kind = 'document', extra: object = {}) => ({
+  id, kind, title, body: 'x', version_number: 1, version_of: null, changed_by: id, changed_at: '2026-12-01T10:00:00Z', file: null, placement: { order: id }, ...extra,
+});
 const save = (id: number, bench_id: number, piece_id: number, newest_id: number, chat_id: number | null) => ({ id, bench_id, piece_id, newest_id, chat_id, saved_at: '2026-12-01T10:00:00Z' });
 const calls: string[] = [];
 let refuse: string | null = null;
@@ -21,7 +23,7 @@ globalThis.fetch = (async (input: string, init?: { method?: string; body?: strin
   calls.push(`${init?.method ?? 'GET'} ${input}${init?.body ? ` ${init.body}` : ''}`);
   const ok = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
   if (input.startsWith('/api/saved')) return ok({ saved: saves, next_before: null });
-  if (input === '/api/benches/9') return ok({ bench: { id: 9, bench_listed: true }, pieces: [piece(8, 'Load notes v2')], shelf: [piece(7, 'Load notes')], saved: [] });
+  if (input === '/api/benches/9') return ok({ bench: { id: 9, bench_listed: true }, pieces: [piece(8, 'Load notes v2', 'document', { version_number: 2, version_of: 7 })], shelf: [piece(7, 'Load notes')], links: [], saved: [] });
   if (input === '/api/benches/4') return ok({ bench: { id: 4, bench_listed: true }, pieces: [piece(5, 'Garden plan', 'code')], shelf: [], saved: [] });
   if (input === '/api/benches/6') return ok({ bench: { id: 6, bench_listed: false }, pieces: [piece(1, 'Quick sum')], shelf: [], saved: [] });
   if (input === '/api/chats?limit=1&project=6') return ok({ chats: [{ id: 12 }], next: null });
@@ -37,12 +39,18 @@ const built = await build({
 });
 const saved = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./saved');
 
+const rowBuilt = await build({
+  stdin: { contents: "export * from './row.ts';", resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts' },
+  bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', loader: { '.css': 'empty', '.woff2': 'empty', '.woff': 'empty' },
+});
+const { openAt } = (await import(`data:text/javascript;base64,${Buffer.from(rowBuilt.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./row');
+
 test('each save shows its newest version, with its kind, and the chat that draws it', async () => {
   calls.length = 0;
   await saved.loadKept(null);
   assert.equal(saved.read.value, true);
-  assert.deepEqual(saved.kept.value.map((k) => [k.title, k.kind, k.newer, k.chat]), [['Load notes v2', 'Document', true, 5], ['Garden plan', 'code', false, null]]);
-  assert.deepEqual(saved.kept.value.map(saved.openAt), ['/chat/5#piece-8', '/project/4']);
+  assert.deepEqual(saved.kept.value.map((k) => [k.title, k.kind, k.number, k.versions.map((v) => v.id), k.chat]), [['Load notes v2', 'Document', 2, [8, 7], 5], ['Garden plan', 'code', 1, [5], null]]);
+  assert.deepEqual(saved.kept.value.map(openAt), ['/chat/5#piece-8', '/project/4']);
   assert.deepEqual(calls.filter((c) => c.startsWith('GET /api/chats')), []);
 });
 
@@ -51,7 +59,7 @@ test('two saves of one project open their own chats, and a bench that is no proj
   saves = [save(5, 9, 7, 8, 5), save(4, 9, 8, 8, 6), save(1, 6, 1, 1, null)];
   await saved.loadKept(null);
   saves = KEPT;
-  assert.deepEqual(saved.kept.value.map(saved.openAt), ['/chat/5#piece-8', '/chat/6#piece-8', '/chat/12#piece-1']);
+  assert.deepEqual(saved.kept.value.map(openAt), ['/chat/5#piece-8', '/chat/6#piece-8', '/chat/12#piece-1']);
   assert.deepEqual(calls.filter((c) => c.startsWith('GET /api/chats')), ['GET /api/chats?limit=1&project=6']);
 });
 

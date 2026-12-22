@@ -30,5 +30,5 @@
   .pj-page { width: calc(100% - 32px); padding-top: 20px; }
   .pj-head h1, .pj-head input.pj-title { font-size: 26px; }
   .pj-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .pj-chat, .pj .saved-row .btn, .pj-acts .pocket-attach .btn { min-height: 44px; }
+  .pj-chat, .pj .saved-row .btn, .pj .saved-version, .pj-acts .pocket-attach .btn { min-height: 44px; }
 }
