@@ -20,9 +20,27 @@ class PostgresChatBenches(ChatBenches):
     _database: Database
     _rules: Rules
 
-    async def list_bench(self, owner: Owner, bench_id: int, title: str) -> Bench | None:
+    def _titled(self, title: str) -> None:
         if not title.strip() or len(title) > self._rules.title_max_chars or has_nul(title):
             raise ValueError("a bench's title is 1 to title_max_chars characters, not only whitespace, with no NUL")
+
+    async def open_for_chat(self, owner: Owner, chat_id: int, title: str, listed: bool = True) -> Bench | None:
+        self._titled(title)
+        with translated():
+            async with self._database.connection() as conn:
+                cur = await conn.execute(
+                    "SELECT bench_id FROM chats WHERE id = %s AND household_id = %s AND owner_id = %s "
+                    "AND deleted_at IS NULL FOR UPDATE", (chat_id, owner.household_id, owner.person_id))
+                row = await cur.fetchone()
+                if row is None or row[0] is not None:
+                    return None
+                bench = await rows.insert_bench(conn, owner, title, listed)
+                await conn.execute("UPDATE chats SET bench_id = %s WHERE id = %s", (bench.id, chat_id))
+        logs.info(log, "workshop.opened", bench=bench.id, person=owner.person_id, chat=chat_id)
+        return bench
+
+    async def list_bench(self, owner: Owner, bench_id: int, title: str) -> Bench | None:
+        self._titled(title)
         with translated():
             async with self._database.connection() as conn:
                 found = await rows.bench(conn, owner, bench_id, lock=True)
