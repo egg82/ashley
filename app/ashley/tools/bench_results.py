@@ -97,9 +97,12 @@ def ok(call: ToolCall, started: float, body: dict[str, object], *, outside: bool
 
 
 def failed(call: ToolCall, started: float, outcome: str, reason: str, **fields: object) -> ToolResult:
-    """An error result saying `outcome` and `reason`, which name no argument value."""
+    """An error result saying `outcome` and `reason`, which name no argument value; `closed` from a `bench` names it in
+    `ToolResult.closed`."""
     _logged(call, started, outcome, fields)
-    return ToolResult(call.id, f"{outcome}: {reason}", is_error=True)
+    bench = fields.get("bench")
+    return ToolResult(call.id, f"{outcome}: {reason}", is_error=True,
+                      closed=bench if outcome == "closed" and isinstance(bench, int) else None)
 
 
 def _logged(call: ToolCall, started: float, outcome: str, fields: dict[str, object]) -> None:

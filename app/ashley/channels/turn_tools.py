@@ -80,6 +80,9 @@ _CALENDAR = calendar_config()
 _CODE_HOST = codehost_config.load()
 _CLAUDE_CODE = claude_code_config()
 READABLE_CHARS = smallest_result_chars(load_limits())
+AT_BENCH = frozenset({"bench", "tidy", "automations", "skills", "files", "printables", "bench_watch", "look", "image",
+                      "media", "jobs", "bench_run", "print_upload"})
+"""The keys of the sources that work one bench: every tool that takes one of its pieces' ids is under one of these."""
 ERRAND = "errand"
 """The key `check_again` goes under on a check of an errand, beside the turn's tools as narrowed, never narrowed itself."""
 METHOD = "method"
@@ -250,7 +253,8 @@ def sources(inbound: Inbound, arrival: Arrival | None = None, conversation_id: i
     found: dict[str, Tools] = {} if bench is None else _bench(inbound, person, bench, arrival, conversation_id, results, turn)
     if bench is None and inbound.chat_id is not None:
         found["bench"] = ChatBenchTools(Owner(household, person), inbound.chat_id,
-                                        lambda b: _bench(inbound, person, b, arrival, conversation_id, results, turn))
+                                        lambda b: _bench(inbound, person, b, arrival, conversation_id, results, turn),
+                                        None if arrival is None else arrival.filed_into)
     if inbound.opens_benches:
         found["open_bench"] = OpenBenchTools(household, person, arrival)
     if inbound.on_page:

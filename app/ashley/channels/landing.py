@@ -6,11 +6,17 @@ the page. What the turn is is `Inbound.moved_to`, saved with its checkpoint the 
 returns, so a runner that resumes it is already there (and guides the saved system prompt again on its first step).
 The turn's numbered search results (`tools.results.Results`) live here, bound while a call runs, so what one look-up
 found a bench tool of the same turn can name; a runner that resumes the turn starts with none, its numbers past those of
-the records its calls already returned, which her reply may still cite."""
+the records its calls already returned, which her reply may still cite.
 
+A chat filed into a project while its turn runs takes the turn's bench tools there (`worked`); its page, thread and kind
+stay the chat's."""
+
+import logging
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
+from .. import logs
 from ..conversations.model import AgreedCall, Fact, Kind, Receipt, Receipts, Shown
 from ..inference.model import Entry, SystemPrompt, Tier, ToolCall, ToolResult, ToolResults, ToolSpec
 from ..inference.reply import Reply
@@ -20,10 +26,13 @@ from ..tools import outside_config
 from ..tools.outside import Outside
 from ..tools.results import Results, bound
 from ..tools.tools import Catalogue, Tools, ToolsUnavailable
-from . import bench_changes, bench_facts, chat_turns, cites, cut, escalation, judge_words, on_demand, standing, turn_tools
+from ..workshop.model import Owner
+from . import bench_changes, bench_facts, chat_bench, chat_turns, cites, cut, escalation, judge_words, on_demand, standing, turn_tools
 from .limits import Limits
 from .model import Inbound
 from .tool_loop import NO_STEPS, Arrived, Steps
+
+log = logging.getLogger("ashley.channels")
 
 
 class _Current(Tools):
@@ -37,7 +46,7 @@ class _Current(Tools):
 
     async def call(self, call: ToolCall) -> ToolResult:
         with bound(self._landing.results):
-            return await self._landing.inner.call(call)
+            return await self._landing.worked(call)
 
     async def tier(self, call: ToolCall) -> Tier | None:
         return await self._landing.inner.tier(call)
@@ -58,9 +67,10 @@ class Landing(Tools):
         """`tainted` is what already tainted the turn when a runner resumes it (`Checkpoint.tainted`); a new turn starts
         with its origin's (`Inbound.taint`)."""
         self._limits = limits
-        self._inbound = inbound
+        self._inbound: Inbound = inbound
         self._said = said
         self._arrival = Arrival(inbound.moved_to)
+        self._filed: chat_bench.Filed | None = None
         self.results = Results()
         self.inner = self._built()
         config = outside_config.load()
@@ -197,6 +207,50 @@ class Landing(Tools):
             await self._steps.arrived(self._inbound)
         return got
 
+    async def worked(self, call: ToolCall) -> ToolResult:
+        """The call as the turn's tools answer it. The first that the chat's bench refuses `closed` because the chat was
+        filed moves the turn to the project (`_followed`): an add that names no other piece is made there, once, and any
+        call that could name the closed bench's pieces is refused `filed` until she has read the project
+        (`chat_bench.Filed`)."""
+        started = time.monotonic()
+        if self._filed is not None and self._filed.holds_back(call):
+            return self._filed.refused(call, started)
+        got = await self.inner.call(call)
+        filed = None if got.closed is None else await self._followed(got.closed)
+        if filed is not None:
+            if not chat_bench.stands_alone(call):
+                return filed.refused(call, started)
+            return await self.inner.call(call)
+        if self._filed is not None:
+            self._filed.ran(call, got)
+        return got
+
+    async def _followed(self, closed: int) -> chat_bench.Filed | None:
+        """The turn's tools rebuilt for the bench its chat was moved to from `closed`; None, and nothing changed, off a
+        chat's own bench, when the chat is still on `closed`, or when the tools there cannot be listed. Not saved
+        (`Steps.arrived`): a runner that resumes the turn meets the closed bench again and so holds the old ids back
+        again. Logs `chat.bench_followed` with the chat and both benches."""
+        turn = self._inbound
+        if turn.chat_id is None or turn.speaker_id is None or turn.moved_to is not None:
+            return None
+        now = await chat_bench.filed_into(Owner(turn.household_id, turn.speaker_id), turn.chat_id, closed)
+        if now is None:
+            return None
+        self._arrival.filed_into = now
+        if turn.bench_id is not None:
+            self._inbound = replace(turn, bench_id=now)
+        built = self._built()
+        try:
+            owners = (await built.catalogue()).owners
+        except ToolsUnavailable:
+            self._inbound = turn
+            self._arrival.filed_into = None
+            return None
+        self.inner = built
+        self._filed = chat_bench.Filed(now, frozenset(n for n, key in owners.items() if key in turn_tools.AT_BENCH))
+        logs.info(log, "chat.bench_followed", chat=turn.chat_id, closed=closed, bench=now)
+        return self._filed
+
     def _built(self) -> Tools:
         """What `turn_tools.for_turn` offers the turn as it is now, with the loader tool (`on_demand`) when the turn has a
         core (`on_demand.core_for`)."""
@@ -210,6 +264,8 @@ class Landing(Tools):
         not yet offered, with their instructions added to `system` (`on_demand`); None otherwise. A runner that resumes
         a moved turn starts unguided, so the saved `system` is guided on its first step, and one that resumes a turn
         that loaded groups offers them on its first."""
+        if self._filed is not None:
+            self._filed.stepping()
         bench = self._arrival.bench
         if bench is None:
             return await self._loading(system, entries)

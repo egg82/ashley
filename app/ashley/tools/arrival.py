@@ -1,5 +1,6 @@
 """Where one turn has taken the speaker's page: written by `open_bench` and `move_page` as they succeed, read by the
-turn (`channels.landing`) between model steps. One per turn, gone when it ends."""
+turn (`channels.landing`) between model steps; and the bench a filing moved the turn's chat to. One per turn, gone when
+it ends."""
 
 
 class Arrival:
@@ -9,6 +10,8 @@ class Arrival:
     def __init__(self, bench: int | None = None) -> None:
         self._bench = bench
         self._opened: set[int] = set()
+        self.filed_into: int | None = None
+        """The project the turn's chat was filed into while the turn ran, set by the turn (`channels.landing`)."""
 
     @property
     def bench(self) -> int | None:
