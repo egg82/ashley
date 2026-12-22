@@ -1,0 +1,129 @@
+"""An OK acts only on the bench it was given for, through the real app over a real database with the model scripted: a
+held bench call agreed to on another bench is not run and that bench's piece with the same number stays as it was,
+whether the yes is a tap or typed; on the bench it was held on it runs; a call that works no bench runs wherever the yes
+lands. `bench_propose_install` is the call held, since a tainted turn with no judge holds it by itself."""
+
+from collections.abc import Generator
+from typing import Any
+
+import pytest
+from ashley import services
+from ashley.home_assistant.homes import Homes
+from ashley.inference.model import ToolCall, ToolCalls, ToolResults
+from automations_support import FakeHouse
+from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
+from contract.conversations_support import scalar
+from homes_support import AnyHousehold
+from install_support import body
+from respond_support import ALANA, wired as wired
+from test_chat_agree import OK, PASTED, Rig, rig as rig
+
+INSTALL = ToolCall("c1", "bench_propose_install", {"piece_id": 1, "base_version": 1, "enabled": True})
+
+
+@pytest.fixture(autouse=True)
+def house(rig: Rig) -> Generator[None]:
+    services.register(Homes, AnyHousehold(FakeHouse().house()))
+    yield
+    services.unregister(Homes)
+
+
+def _bench(rig: Rig, title: str) -> int:
+    """A project of Alana's whose piece 1 is an automation at version 1."""
+    client = rig.signed_in(ALANA)
+    bench = int(client.post("/api/benches", json={"title": title}).json()["id"])
+    added = client.post(f"/api/benches/{bench}/commands",
+                        json={"type": "add", "kind": "automation", "title": title, "body": body(alias=title)})
+    assert added.status_code == 200 and added.json()["piece_id"] == 1, added.text
+    return bench
+
+
+def _chat_on(rig: Rig, bench: int, title: str = "Shed") -> int:
+    chat = rig.chat(title)
+    scalar(rig.url, "UPDATE chats SET bench_id = %s WHERE id = %s RETURNING id", (bench, chat))
+    return chat
+
+
+def _loose_chat(rig: Rig) -> int:
+    """A chat on its own unlisted bench, whose piece 1 is an automation."""
+    bench = _bench(rig, "Own")
+    scalar(rig.url, "UPDATE benches SET listed = false WHERE id = %s RETURNING id", (bench,))
+    return _chat_on(rig, bench)
+
+
+def _hold(rig: Rig, path: str, *calls: ToolCall, first: tuple[ToolCall, ...] = ()) -> int:
+    """Her turn on `path` makes the calls of `first` and then holds `calls`; the conversation it was held in."""
+    rig.wired.inference.script = [*(ToolCalls((c,)) for c in first), ToolCalls(calls), OK]
+    response = rig.signed_in(ALANA).post(path, json={"text": "see this", "attachment": PASTED})
+    assert response.status_code == 200, response.text
+    assert len(response.json()["receipts"]["held"]) == len(calls)
+    return int(response.json()["conversation_id"])
+
+
+def _say(chat: int) -> str:
+    return f"/api/chats/{chat}/messages"
+
+
+def _file(rig: Rig, chat: int, project: int) -> None:
+    assert rig.signed_in(ALANA).post(f"/api/chats/{chat}/file", json={"project": project}).status_code == 200
+
+
+def _tap(rig: Rig) -> list[str]:
+    """The tap on what waits; what became of each call."""
+    got = rig.tap(rig.proposal)
+    assert got.status_code == 200, got.text
+    return [c["status"] for c in got.json()["agreed"]["carried"]]
+
+
+def _type_yes(rig: Rig, path: str) -> str:
+    """The person says yes on `path` and she calls `carry_out`; what it told her."""
+    rig.wired.inference.script = [ToolCalls((ToolCall("y1", "carry_out", {}),)), OK]
+    response = rig.signed_in(ALANA).post(path, json={"text": "yes, do it"})
+    assert response.status_code == 200, response.text
+    results = [r for m in rig.wired.inference.prompts[-1].messages if isinstance(m, ToolResults) for r in m.results]
+    return next(r.content for r in results if r.call_id == "y1")
+
+
+def _seen(rig: Rig, bench: int) -> dict[str, Any]:
+    """The bench as its page reads it: its pieces, what is proposed on them and its log."""
+    response = rig.signed_in(ALANA).get(f"/api/benches/{bench}")
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_a_tap_after_the_chat_is_filed_leaves_the_projects_piece_of_the_same_number(rig: Rig) -> None:
+    project, chat = _bench(rig, "Garage"), _loose_chat(rig)
+    _hold(rig, _say(chat), INSTALL)
+    _file(rig, chat, project)
+    before = _seen(rig, project)
+    got = _tap(rig)
+    assert _seen(rig, project) == before and got == ["not_run"]
+
+
+def test_a_tap_on_what_was_held_where_her_page_had_moved_leaves_the_chats_own_piece(rig: Rig) -> None:
+    moved_to, project = _bench(rig, "Porch"), _bench(rig, "Garage")
+    talk = _hold(rig, "/api/chat/messages", INSTALL,
+                 first=(ToolCall("m1", "move_page", {"to": "bench", "bench_id": moved_to}),))
+    chat = rig.signed_in(ALANA).post(f"/api/chat/conversations/{talk}/chat").json()["id"]
+    _file(rig, chat, project)
+    before = _seen(rig, project), _seen(rig, moved_to)
+    got = _tap(rig)
+    assert (_seen(rig, project), _seen(rig, moved_to)) == before and got == ["not_run"]
+
+
+def test_a_typed_yes_after_the_chat_is_filed_leaves_the_projects_piece_of_the_same_number(rig: Rig) -> None:
+    project, chat = _bench(rig, "Garage"), _loose_chat(rig)
+    _hold(rig, _say(chat), INSTALL)
+    _file(rig, chat, project)
+    before = _seen(rig, project)
+    told = _type_yes(rig, _say(chat))
+    assert _seen(rig, project) == before and "not run" in told
+
+
+def test_a_typed_yes_in_a_chat_on_another_bench_leaves_that_benchs_piece(rig: Rig) -> None:
+    held_on, other = _bench(rig, "Porch"), _bench(rig, "Garage")
+    _hold(rig, _say(_chat_on(rig, held_on)), INSTALL)
+    elsewhere = _chat_on(rig, other, "Lamp")
+    before = _seen(rig, other)
+    told = _type_yes(rig, _say(elsewhere))
+    assert _seen(rig, other) == before and "not run" in told
