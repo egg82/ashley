@@ -13,6 +13,11 @@ import { cellOf, distanceToFit, orthoHalfHeight, unit, VIEWS, type Vec3, type Vi
 export interface Stage {
   /** The model's extent in millimetres, x y z. */
   size: Vec3;
+  /** Where point `at` (millimetres, the model's frame) falls on the canvas as last drawn, in CSS pixels from its top
+   * left; null when it is behind the camera. Only a view a person orbits has it. */
+  place?(at: Vec3): { x: number; y: number } | null;
+  /** Calls `then` after each frame an orbitable view draws. */
+  onDraw?(then: () => void): void;
   dispose(): void;
 }
 
@@ -102,7 +107,8 @@ export async function openStage(canvas: HTMLCanvasElement, glb: ArrayBuffer): Pr
   controls.target.copy(sphere.center);
   let frame = 0;
   let detail = 1;
-  const draw = () => { frame = 0; renderer.render(scene, camera); };
+  const drawn: (() => void)[] = [];
+  const draw = () => { frame = 0; renderer.render(scene, camera); drawn.forEach((then) => then()); };
   const later = () => { if (!frame) frame = requestAnimationFrame(draw); };
   const resize = () => {
     const { w, h } = resizeTo(canvas, renderer, detail);
@@ -126,9 +132,17 @@ export async function openStage(canvas: HTMLCanvasElement, glb: ArrayBuffer): Pr
   const watch = new ResizeObserver(() => { fit(); });
   watch.observe(canvas);
   draw();
+  const place = (at: Vec3) => {
+    const p = new Vector3(...at).project(camera);
+    if (p.z < -1 || p.z > 1) return null;
+    return { x: ((p.x + 1) / 2) * canvas.clientWidth, y: ((1 - p.y) / 2) * canvas.clientHeight };
+  };
   return {
     size: extentOf(bounds),
+    place,
+    onDraw: (then) => { drawn.push(then); },
     dispose() {
+      drawn.length = 0;
       watch.disconnect();
       cancelAnimationFrame(frame);
       controls.dispose();

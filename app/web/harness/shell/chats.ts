@@ -31,12 +31,21 @@ export const KINDS_BODY = { kinds: KINDS, link_kinds: LINK_KINDS, max_pieces: 40
 
 const piece = (id: number, kind: string, title: string, body: string, extra: object = {}) => ({
   id, kind, title, body, piece_version: 1, placement: { order: id }, changed_by: 1, changed_at: at(20, '10:20'), changed_author: 'ashley',
-  changed_person_id: null, last_run: null, automation: null, video: null, reader: null, pointer: null, file: null, site: null,
+  changed_person_id: null, last_run: null, automation: null, video: null, reader: null, pointer: null, part_pointer: null, file: null, site: null,
   recipe: null, wake: null, version_number: 1, version_of: null, ...extra,
 });
 
+// The bracket's two parts as its run reported them, in millimetres with Z up (`glb.ts` draws the same two boxes).
+const REPORT = {
+  parts: [
+    { name: 'wall plate', role: 'printed', form: null, volume: 68800, bbox_min: [0, -40, 0], bbox_max: [215, 0, 8] },
+    { name: 'rib', role: 'printed', form: null, volume: 49280, bbox_min: [0, -40, 0], bbox_max: [8, 0, 154] },
+  ],
+  triangles: 24, checks: [], overlaps: [], overlap_parts_skipped: 0, print: null,
+};
+
 const OUTPUT = {
-  run_outcome: 'ran', exit_code: 0, stdout: '', stderr: '', output_cut: false, report: null,
+  run_outcome: 'ran', exit_code: 0, stdout: '', stderr: '', output_cut: false, report: REPORT,
   files: {}, files_left_out: [], artifacts: [{ name: 'out/model.glb', size_bytes: 1200, media_type: 'model/gltf-binary', url: '/harness/model.glb', expires_at: null }],
 };
 
@@ -44,7 +53,8 @@ const PIECES = [
   piece(41, 'document', 'Load notes',
     '## What a shelf this size carries\n\nWith an **8 mm plate** the bracket holds about 45 kg before it drops more than 1 mm.\n\n- Curved rib: 14 mm more clearance\n- Two anchors per bracket, into the stud\n- Keep the plate flat; the rib is the part that bends'),
   piece(42, 'model', 'Wall bracket', 'from build123d import *\nshow(Box(215, 154, 8))', {
-    last_run: { run_id: 3, piece_version: 1, started_at: at(20, '10:20'), finished_at: at(20, '10:21'), run_output: OUTPUT } }),
+    last_run: { run_id: 3, piece_version: 1, started_at: at(20, '10:20'), finished_at: at(20, '10:21'), run_output: OUTPUT },
+    part_pointer: { seq: 7, part: 'rib' } }),
   piece(44, 'model', 'Wall bracket', 'from build123d import *\nshow(Box(215, 154, 10))', { version_number: 2, version_of: 42, changed_author: 'person', changed_person_id: 1 }),
   piece(43, 'code', 'Drop at 45 kg',
     'def drop_mm(load_kg, plate_mm=8, rib=True):\n    stiff = plate_mm ** 3 * (1.35 if rib else 1.0)\n    return load_kg * 120 / stiff\n\nprint(round(drop_mm(45), 2))'),

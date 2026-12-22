@@ -17,6 +17,7 @@ import { stillOn } from '../her/owed';
 import { awaiting, failedLine, overlaid, storedLine, type Line } from '../her/overlay';
 import { loadRules } from '../workshop/model/benches';
 import { loadChats } from './chats';
+import { pointingOf, tapped } from './thisOne';
 
 export type Load = 'loading' | 'ready' | 'missing' | 'unreachable' | 'failed';
 export const loadState = signal<Load>('loading');
@@ -161,7 +162,8 @@ export async function send(text: string, pasted: string | null = null, aloud = f
   sending.value = true;
   herAsked();
   try {
-    const got = await sendInChat(here, attachment ? { text, attachment, said_aloud: aloud } : { text, said_aloud: aloud });
+    const pointing = pointingOf(tapped.value, piecesById.value) ?? {};
+    const got = await sendInChat(here, attachment ? { text, attachment, said_aloud: aloud, ...pointing } : { text, said_aloud: aloud, ...pointing });
     if (here !== id) return null;
     reply.value = { line: { ...line('ashley', got.body), follows: got.follows, receipts: got.receipts ?? undefined }, held: got.follows };
     roomReached(true);

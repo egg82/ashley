@@ -33,6 +33,7 @@ const WHY: Record<Why, string> = {
   bad_reader: "Not saved. A reader's page comes from Ashley reading it; it isn't typed.",
   bad_recipe: "Not saved. A recipe is its page's recipe as Ashley read it; change its serves and keep the rest as it is.",
   not_reader: 'Only a page of text has a passage to highlight. Nothing changed.',
+  not_model: 'Only a model has parts to point at. Nothing changed.',
   bad_passage: 'That is not a passage of the page. Nothing changed.',
   bad_rows: "Those choices aren't on the piece any more. Nothing changed.",
   bad_session: 'Not saved. A session is {"source": "herdr", "session": "<its id>"}, one of your Claude Code sessions.',
