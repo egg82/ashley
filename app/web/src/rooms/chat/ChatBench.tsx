@@ -1,7 +1,8 @@
 // A chat's bench view, at `/chat/<id>/bench`: the chat for a screen on the bench, read standing with hands busy. Its newest
 // result is on the stage at full size (a 3D model takes it), her last line is captioned in large type, the chat's other
 // results are chips that switch the stage, and the composer is a large talk button with typing folded away. It has no
-// sidebar, only a way out. It reads and stays current as the chat page does (`openChat.ts`). A model on the stage carries
+// sidebar, only a way out. It reads and stays current as the chat page does (`openChat.ts`), and the result on the stage
+// has the chat view's controls (`ResultControls.tsx`). A model on the stage carries
 // a marker on each part; "this one" is the part tapped or the one she pointed at (`thisOne.ts`), named under her line.
 import { useLocation } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
@@ -13,6 +14,7 @@ import { Composer } from '../her/Composer';
 import { LineText } from '../her/Markdown';
 import { rules } from '../workshop/model/benches';
 import { glyphOf, PieceBody } from '../workshop/pieces/renderers';
+import { ResultControls } from './ResultControls';
 import { SaveToggle } from './Results';
 import { bench, enterChat, leaveChat, loadChat, loadState, piecesById, send, sending, summary, talking, talks } from './openChat';
 import { isModel } from '../workshop/pieces/modelFacts';
@@ -96,6 +98,7 @@ function Stage() {
           <PieceBody bench={at} piece={shown} kind={kind} />
         </PartMarking.Provider>
         {marks && <p class="gb-hint">Tap a marker to say which part “this one” is.</p>}
+        <ResultControls key={shown.id} bench={at} piece={shown} kind={kind} />
       </section>
       <Chips picked={shown.id} />
     </>
