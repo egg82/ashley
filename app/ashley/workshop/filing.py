@@ -1,9 +1,9 @@
-"""What filing one bench into another did (`workshop.Workshop.file`)."""
+"""What filing one bench into another did (`workshop.Workshop.file`), and what a filed piece was."""
 
 from dataclasses import dataclass
 from typing import Literal
 
-from .commands import Reason
+from .reasons import Reason
 
 
 @dataclass(frozen=True)
@@ -15,3 +15,11 @@ class Filed:
     outcome: Literal["filed", "in_project"] | Reason
     pieces: int
     chats: int
+
+
+@dataclass(frozen=True)
+class FiledFrom:
+    """The piece a filed one is a copy of: `piece_id` on bench `bench_id`, the chat's own, closed by the filing."""
+
+    bench_id: int
+    piece_id: int

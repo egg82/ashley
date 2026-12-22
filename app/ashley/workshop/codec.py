@@ -9,6 +9,7 @@ from .commands import (Add, Added, Archive, Archived, Command, Cue, CueAction, C
                        Installed, KEEP, Keep, Link, Linked, Move, Moved, Point, Pointed, Propose, Proposed, Ran, Remove, Removed, Rename,
                        Renamed, Restore, Restored, Run, Save, Saved, Shown, ShownRow, Surfaced, Undo, Uninstalled, Unlink, Unlinked,
                        Unsave, Unsaved, type_of)
+from .filing import FiledFrom
 from .links import PieceLink
 from .model import SIZES, By, Piece, Place, Size, Text
 from .reader import Passage
@@ -26,7 +27,7 @@ def encode_command(command: Command) -> Json:
 def _encode(command: Command) -> Json:
     out: Json = {"type": type_of(command)}
     if isinstance(command, Add):
-        return {**out, "kind": command.kind, **_text(command.text), **_sized(command.size)}
+        return {**out, "kind": command.kind, **_text(command.text), **_sized(command.size), **_filed(command.filed)}
     if isinstance(command, Undo):
         return {**out, "seq": command.seq}
     if isinstance(command, Rename):
@@ -63,7 +64,7 @@ def decode_command(raw: Json, by: By) -> Command:
 def _decode(raw: Json, by: By) -> Command:
     kind = raw["type"]
     if kind == "add":
-        return Add(by, str(raw["kind"]), _text_of(raw), _size(raw.get("size")))
+        return Add(by, str(raw["kind"]), _text_of(raw), _size(raw.get("size")), _filed_of(raw.get("filed")))
     if kind == "remove":
         return Remove(by, int(raw["piece_id"]))
     if kind == "move":
@@ -227,6 +228,14 @@ def _link(link: PieceLink) -> Json:
 
 def _link_of(raw: Json) -> PieceLink:
     return PieceLink(int(raw["from_id"]), str(raw["kind"]), int(raw["to_id"]))
+
+
+def _filed(filed: FiledFrom | None) -> Json:
+    return {} if filed is None else {"filed": {"bench": filed.bench_id, "piece": filed.piece_id}}
+
+
+def _filed_of(raw: Json | None) -> FiledFrom | None:
+    return None if raw is None else FiledFrom(int(raw["bench"]), int(raw["piece"]))
 
 
 def _text(text: Text) -> Json:

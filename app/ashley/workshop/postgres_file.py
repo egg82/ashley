@@ -1,17 +1,20 @@
 """Filing one bench into another (`Workshop.file`), in the caller's transaction on two bench rows it holds locked: the
 filed bench's pieces are replayed onto the other as Adds, then its links and saves, as commands decided and logged
-there like any other, since a bench's state is its log replayed from empty and a piece's id is the seq that added it."""
+there like any other, since a bench's state is its log replayed from empty and a piece's id is the seq that added it.
+Each Add says which piece it copies (`FiledFrom`), which is how a filed script's numbers are known (`numbers`)."""
 
 from dataclasses import replace
 from typing import Any
 
 from psycopg import AsyncConnection
 
-from . import facts, postgres_links, postgres_saves
+from . import facts, model_inputs, postgres_links, postgres_saves
 from . import postgres_rows as rows
-from .codec import decode_command
-from .commands import Add, Archive, Command, Reason
+from .codec import decode_command, decode_effect
+from .commands import Add, Added, Archive, Command, Reason
 from .decide import Accepted
+from .filed_numbers import FiledNumbers, FiledPart
+from .filing import FiledFrom
 from .links import Link
 from .model import Bench, By, Piece
 from .postgres_apply import decided
@@ -70,7 +73,7 @@ async def replayed(conn: Conn, source: Bench, target: Bench, next_seq: int, by: 
         if body is None:
             return len(ids), next_seq, "bad_citation"
         added = Add(replace(adders[piece.id], outside=piece.outside), piece.kind, replace(piece.text, body=body),
-                    piece.place.size)
+                    piece.place.size, FiledFrom(source.id, piece.id))
         decision = await decided(conn, target.id, target.household_id, next_seq, target.title, added, rules)
         if not isinstance(decision, Accepted):
             return len(ids), next_seq, decision.reason
@@ -86,6 +89,39 @@ async def replayed(conn: Conn, source: Bench, target: Bench, next_seq: int, by: 
             return len(ids), next_seq, decision.reason
         next_seq = decision.state.next_seq
     return len(ids), next_seq, None
+
+
+async def numbers(conn: Conn, bench_id: int, piece_id: int, rules: Rules) -> FiledNumbers | None:
+    """What the numbers in piece `piece_id`'s script mean, read from the log of `bench_id` and of the bench the piece was
+    filed from, removed pieces included; None for a piece whose Add names no bench it was filed from."""
+    cur = await conn.execute("SELECT command FROM bench_commands WHERE bench_id = %s AND seq = %s AND outcome = 'accepted' "
+                             "AND command->>'type' = 'add'", (bench_id, piece_id))
+    row = await cur.fetchone()
+    script = None if row is None else decode_command(row[0], By(None))
+    if not isinstance(script, Add) or script.filed is None:
+        return None
+    source = script.filed.bench_id
+    old = {pid: name for pid, name, _ in await _model_files(conn, source, rules)}
+    here = await _model_files(conn, bench_id, rules)
+    now = {filed.piece_id: pid for pid, _, filed in here if filed is not None and filed.bench_id == source}
+    return FiledNumbers({pid: FiledPart(name, now.get(pid)) for pid, name in old.items()},
+                        {pid: name for pid, name, _ in here})
+
+
+async def _model_files(conn: Conn, bench_id: int, rules: Rules) -> list[tuple[int, str, FiledFrom | None]]:
+    """Every model file ever added to the bench: its piece id, its file's name and the piece it was filed from."""
+    kinds = [name for name, kind in rules.kinds.items() if kind.format == "file"]
+    cur = await conn.execute(
+        "SELECT command, effect FROM bench_commands WHERE bench_id = %s AND outcome = 'accepted' "
+        "AND command->>'type' = 'add' AND command->>'kind' = ANY(%s) ORDER BY seq", (bench_id, kinds))
+    found: list[tuple[int, str, FiledFrom | None]] = []
+    for raw, effect in await cur.fetchall():
+        command, added = decode_command(raw, By(None)), decode_effect(effect)
+        if isinstance(command, Add) and isinstance(added, Added):
+            file = model_inputs.importable(added.piece, rules)
+            if file is not None:
+                found.append((added.piece.id, file.name, command.filed))
+    return found
 
 
 async def loose(conn: Conn, bench: Bench) -> bool:

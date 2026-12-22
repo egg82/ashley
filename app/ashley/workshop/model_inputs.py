@@ -4,7 +4,8 @@ which `ashley_cad.existing(piece_id)` reads. A file piece is named by its id, ne
 run may name the pieces it takes (`inputs`): exactly those are handed over, and one that is not a model file on the
 bench, does not fit the language's `input_bytes` with the others named, or whose bytes the store does not hold refuses
 the run (`InputRefused`). Without names every model file is a candidate, taken in layout order while the bytes fit;
-one that does not fit, or cannot be read, is in the index's `left_out` with why, so the script's failure names it."""
+one that does not fit, or cannot be read, is in the index's `left_out` with why, so the script's failure names it. The
+index of a filed script answers to the numbers it was written with (`filed_numbers`)."""
 
 import json
 import logging
@@ -17,6 +18,7 @@ from .. import logs, services
 from ..files.intake import key_of
 from ..files.store import ObjectStore, StoreUnavailable
 from ..runs.model import InputFile
+from .filed_numbers import FiledNumbers, renumbered
 from .model import Piece
 from .rules import Rules
 from .stored_file import StoredFile, file_of
@@ -73,15 +75,18 @@ def _candidates(pieces: Iterable[Piece], rules: Rules, named: Collection[int] | 
 
 
 async def inputs_of(household_id: int, pieces: Iterable[Piece], rules: Rules, input_bytes: int,
-                    named: Collection[int] | None = None) -> ModelInputs:
+                    named: Collection[int] | None = None, filed: FiledNumbers | None = None,
+                    edited: bool = False) -> ModelInputs:
     """The inputs for a run on a bench with `pieces`, at most `input_bytes` of them: every model file, or with `named`
-    only those pieces (an empty `named` is none), which raises InputRefused instead of leaving one out. Logs
+    only those pieces (an empty `named` is none), which raises InputRefused instead of leaving one out. `named` is always
+    the bench's own ids; the index of a script with `filed` numbers, `edited` or not since the filing, is `renumbered`. Logs
     `workshop.model_inputs` with the counts of those handed over and left out and their bytes. Only whether the store
     holds each is asked here; the sandbox fetches the bytes."""
     items: list[dict[str, Any]] = []
     left_out: list[dict[str, Any]] = []
     held: dict[str, InputFile] = {}
     used = 0
+    pieces = tuple(pieces)
     for piece, file in _candidates(pieces, rules, named):
         if used + file.size > input_bytes:
             _leave(left_out, piece, file, "too_large", named, f"{used + file.size} bytes against {input_bytes}")
@@ -94,9 +99,11 @@ async def inputs_of(household_id: int, pieces: Iterable[Piece], rules: Rules, in
         held[name] = InputFile(household_id, file.sha256, file.size)
         items.append({"piece": piece.id, "name": file.name, "file": f"inputs/{name}", "size": file.size,
                       "sha256": file.sha256})
+    if filed is not None:
+        items, left_out = renumbered(filed, edited, items, left_out, {p.id for p in pieces})
     if not items and not left_out:
         return ModelInputs()
-    logs.info(log, "workshop.model_inputs", household=household_id, handed=len(items), left_out=len(left_out), bytes=used)
+    logs.info(log, "workshop.model_inputs", household=household_id, handed=len(held), left_out=len(left_out), bytes=used)
     return ModelInputs(held, json.dumps({"items": items, "left_out": left_out}, separators=(",", ":")))
 
 

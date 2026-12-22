@@ -89,7 +89,9 @@ async def run_piece(owner: Owner, bench_id: int, command: Run, asked: Asked | No
         files = _model_files(files, (p.text.body for p in view.pieces if _measures(p, rules)))
         profile = config.languages.get(MODEL_LANGUAGE)
         if profile is not None and profile.input_bytes:
-            models = await model_inputs.inputs_of(owner.household_id, view.pieces, rules, profile.input_bytes, inputs)
+            filed = await services.get(Workshop).filed_numbers(owner, bench_id, command.piece_id)
+            models = await model_inputs.inputs_of(owner.household_id, view.pieces, rules, profile.input_bytes, inputs,
+                                                  filed, edited=piece is not None and piece.version > 1)
         files = files if models.index is None else {**files, model_inputs.NAME: models.index}
     if language == CIRCUIT_LANGUAGE:
         files = {n: t for n, t in files.items() if n != REPORT}

@@ -425,6 +425,9 @@ that made something become chats, a list of their own beside the stream (`ashley
   `Workshop.list_bench`) titles its own bench and lists it, nothing copied. A filed piece's edits are not replayed
   (it arrives at version 1 with its current text). A facts piece citing another piece cites it by its new id, cited
   pieces being added first; one citing a piece that is not being filed refuses the filing as `bad_citation`.
+  A model script is carried as written, its text neither rewritten nor read: each Add names the piece it copies
+  (`FiledFrom`), so a run gives the script's old numbers the parts they meant (`ashley.workshop.filed_numbers`), and once
+  the script is edited, a number that a part of each bench has had is refused with why rather than guessed.
   Work in flight when a chat is filed meets its bench closed, reads the chat's bench again, once, and follows the chat
   when it has moved. A drop is added to the project under the turn it brought (`api/chat_drops`). Her turn's bench tools
   become the project's (`channels/landing`, `channels/chat_bench`), its thread and kind staying the chat's. Of the
