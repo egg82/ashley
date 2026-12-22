@@ -17,10 +17,8 @@ const stubs: [RegExp, string][] = [
     export const getPastPage = async () => ({});
     export const closeBench = none, getBenches = none, getClosedBenches = none, getWorkshopKinds = none, openBench = none, reopenBench = none; export const rememberTurn = async () => ({});
     export const applyCommand = async () => ({ piece_id: null });
-    export const runPiece = async () => ({ piece_id: null });
     export const sendOnBench = async (id, body) => { globalThis.sent.push(body); return { body: 'ok', follows: false }; };`],
   [/api\/speech$/, `export const transcribeChat = async () => ({ text: '' }); export const chatVoiceUrl = (id) => '/chat/' + id;`],
-  [/api\/turnUndo$/, `export const undoTurn = async () => ({ undone_seqs: [] });`],
   [/session\/live$/, `export const liveUp = { value: true }; export const onResync = () => () => {};
     export const onBenchChanged = () => () => {}; export const onThreadTurn = () => () => {}; export const onTurnFailed = () => () => {};`],
   [/session\/session$/, `export const load = async () => {};`],
@@ -48,7 +46,7 @@ g.sent = [];
 const m = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as
   typeof import('../../workshop/model/bench.ts') & typeof import('../../workshop/model/pointing.ts')
   & typeof import('../../workshop/model/talk.ts');
-const { clearPointing, enterBench, enterTalk, leaveBench, leaveTalk, looking, sendTalk, talkState, tapped } = m;
+const { enterBench, enterTalk, leaveBench, leaveTalk, looking, sendTalk, talkState } = m;
 
 beforeEach(async () => {
   g.sent.length = 0;
@@ -60,7 +58,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   looking.value = null;
-  clearPointing();
   leaveTalk();
   leaveBench();
 });
@@ -78,13 +75,6 @@ test('after Back a message carries no pointing', async () => {
   looking.value = null;
   await sendTalk('what next?');
   assert.deepEqual(g.sent.map((m) => 'pointing' in m), [true, false]);
-});
-
-test('an open piece wins over a piece tapped on the canvas', async () => {
-  tapped.value = 3;
-  looking.value = 2;
-  await sendTalk('this');
-  assert.equal(g.sent[0]!.pointing, 2);
 });
 
 test('an open piece that left the bench is not named', async () => {

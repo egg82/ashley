@@ -20,6 +20,6 @@ test('a note opens only when a receipt has a detail or a reason', () => {
 });
 
 test('a change on a bench links to that bench, and one elsewhere links nowhere', () => {
-  assert.equal(placeOf({ headline: 'Added 3 pieces to Christmas Lights', detail: null, why: null, bench_id: 61 }), '/workshop/61');
+  assert.equal(placeOf({ headline: 'Added 3 pieces to Christmas Lights', detail: null, why: null, bench_id: 61 }), '/project/61');
   assert.equal(placeOf(none), null);
 });

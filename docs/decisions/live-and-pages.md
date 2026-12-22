@@ -74,15 +74,15 @@ to another room, as going to the workbench and back to chat, rather than asking 
 - **A Live event of ids only**, `PageMoved` (the room, and the bench when there is one), shown to that person's own
   screens alone: never another person's, never a device's. Every open tab of theirs hears it and decides for itself.
 - **Never move the page under the person.** A page follows at once with the shell's own flight (a fade under reduced
-  motion), unless the person is in the middle of something: a text field they are in holds text, something is being
-  carried, or a piece of the bench shown has an edit open (`app/web/src/shell/her/follow.ts`). Then her mark waits on
+  motion), unless the person is in the middle of something: a text field they are in holds text, or a result has an edit
+  open (`app/web/src/shell/her/follow.ts`). Then her mark waits on
   her mark, in its away state, with an offer under it to follow or stay; going anywhere themselves ends the offer.
 - **Her work at a bench the page is not on shows the same way** (`workingAway`, `benchChangedBy`). `BenchChanged` carries
   `by` (`her`, `person`, or none for a measurement), set where the command is announced from `By.person_id`, never
   inferred. A page not on that bench, told `her`, puts the same offer under the mark, naming the bench
   ("Ashley is working on …", the title read from the open benches); a tap flies there. The page never moves. The person
   going anywhere ends it, a newer change replaces it, and it never displaces a waiting offer to follow a move. A page on
-  the bench shows her change on the piece instead (`Away.tsx`). Her `set_work` and an install's second event carry no `by`.
+  that project reads the change in place and offers nothing. Her `set_work` and an install's second event carry no `by`.
 - **Her links to the rooms' own paths open in place** (a room, or `/workshop/<id>`), with the same flight; every other
   same-site path is still only its label.
 - **Logs:** each move is one `tools.call` line with the room and bench id. Whether a screen followed or waited is the
@@ -111,7 +111,7 @@ there, so the person is not left on an empty bench while her answer sits in chat
   turn by `turns.carried_from` (unique, so a turn finished twice carries it once), then her reply answering it. The
   chat thread keeps the ask and gets, instead of her reply, a turn of hers with `turns.continued_on` = the bench id; its
   text (the bench's title; the page words the link as a quiet line, never as her words) labels the link the client draws (`ChatTurn.continued_on` on the wire, a link to
-  `/workshop/<id>` that opens in place). Both talks are announced to the person's screens. If the bench cannot be read or
+  `/project/<id>` that opens in place). Both talks are announced to the person's screens. If the bench cannot be read or
   the talk refuses the turn, the reply stays in chat (`respond.continue_failed`).
 - **The bench shows her working from the moment the page lands.** The ask is carried into the bench's talk before the
   first step after the move (`continued.carried`, from `_Turn.arrive`), so the open bench reads the person's line owed an

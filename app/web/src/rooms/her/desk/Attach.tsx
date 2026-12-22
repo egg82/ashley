@@ -18,7 +18,7 @@ export function Attach({ disabled, onFiles, label = 'Attach a photo or file' }: 
           e.currentTarget.value = '';
           if (got.length) onFiles(got);
         }} />
-      {said && <p class="compose-note over" role="status">{said}{bench !== null && <> <a href={`/workshop/${bench}`}>Open the bench</a></>}</p>}
+      {said && <p class="compose-note over" role="status">{said}{bench !== null && <> <a href={`/project/${bench}`}>Open the project</a></>}</p>}
     </div>
   );
 }

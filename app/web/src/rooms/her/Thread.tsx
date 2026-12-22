@@ -38,7 +38,7 @@ const STATUS: ReadonlySet<Missed> = new Set<Missed>(['retrying', 'unfinished', '
 function ContinuedOn({ bench, title, turn }: { bench: number; title: string; turn: number | undefined }) {
   return (
     <p class="receipt receipt-done" id={turn === undefined ? undefined : `turn-${turn}`}>
-      <a class="continued" href={`/workshop/${bench}`}><span aria-hidden="true">{'\u2192'}</span> Continued on bench {'\u201C'}{title}{'\u201D'}</a>
+      <a class="continued" href={`/project/${bench}`}><span aria-hidden="true">{'\u2192'}</span> Continued in project {'\u201C'}{title}{'\u201D'}</a>
     </p>
   );
 }

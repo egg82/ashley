@@ -17,7 +17,7 @@ export const STATE_WORD: Record<WorkItem['state'], string> = {
 export type Where = { link: string } | { part: string; ref: string };
 
 export function where(item: Pick<WorkItem, 'kind' | 'id' | 'errand_id'>): Where | null {
-  if (item.kind === 'bench') return { link: `/workshop/${item.id}` };
+  if (item.kind === 'bench') return { link: `/project/${item.id}` };
   if (item.kind === 'errand') return { part: 'errand', ref: errandRef('errand', item.id) };
   if (item.kind === 'open_errand' && item.errand_id != null) return { part: 'errand', ref: errandRef('open_errand', item.errand_id) };
   return null;

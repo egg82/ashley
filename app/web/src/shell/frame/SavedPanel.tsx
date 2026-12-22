@@ -9,12 +9,12 @@ import { folded, kept, openAt, read, setSaved, sheet, watchKept, type Kept } fro
 import { SavedThumb } from '../../rooms/saved/SavedThumb';
 import { chatOf, projectOf } from '../rooms';
 
-function Row({ k, here, off }: { k: Kept; here: boolean; off: () => void }) {
+function Row({ k, here, off, anchor }: { k: Kept; here: boolean; off: () => void; anchor?: string }) {
   const unsave = async () => {
     if (await setSaved(k.save.bench_id, k.save.piece_id, false) && here) void refresh();
   };
   return (
-    <li class="saved-row">
+    <li class="saved-row" id={anchor}>
       <a class="saved-open" href={openAt(k)} onClick={off}>
         <SavedThumb thumb={k.thumb} kind={k.of} />
         <b>{k.title}</b>
@@ -25,9 +25,14 @@ function Row({ k, here, off }: { k: Kept; here: boolean; off: () => void }) {
   );
 }
 
-/** The saves as rows; on a project's page they are the page's own, so the panel stays away there. */
-export function SavedList({ rows, here, off }: { rows: readonly Kept[]; here: boolean; off: () => void }) {
-  return <ul class="saved-list" id="saved-list">{rows.map((k) => <Row key={k.save.id} k={k} here={here} off={off} />)}</ul>;
+/** The saves as rows; on a project's page they are the page's own, so the panel stays away there, and `anchored` rows are
+ * `#piece-<id>` of the version they show. */
+export function SavedList({ rows, here, off, anchored }: { rows: readonly Kept[]; here: boolean; off: () => void; anchored?: boolean }) {
+  return (
+    <ul class="saved-list" id="saved-list">
+      {rows.map((k) => <Row key={k.save.id} k={k} here={here} off={off} anchor={anchored ? `piece-${k.save.newest_id}` : undefined} />)}
+    </ul>
+  );
 }
 
 export function SavedPanel() {

@@ -18,7 +18,7 @@ export function useDrops(thread: string, send: Send, take?: (files: readonly Fil
   const files = async (got: readonly File[]) => {
     if (take) return take(got);
     const bench = await dropOnBench(thread, got);
-    if (bench !== null) route(`/workshop/${bench}`);
+    if (bench !== null) route(`/project/${bench}`);
   };
   const arrive = (text: string, got: readonly File[]) => {
     const kind = classifyDrop(text, got.length);
