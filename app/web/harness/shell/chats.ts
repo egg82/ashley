@@ -36,7 +36,7 @@ const piece = (id: number, kind: string, title: string, body: string, extra: obj
 
 const OUTPUT = {
   run_outcome: 'ran', exit_code: 0, stdout: '', stderr: '', output_cut: false, report: null,
-  files: [], artifacts: [{ name: 'out/model.glb', size_bytes: 1200, media_type: 'model/gltf-binary', url: '/harness/model.glb', expires_at: null }],
+  files: {}, files_left_out: [], artifacts: [{ name: 'out/model.glb', size_bytes: 1200, media_type: 'model/gltf-binary', url: '/harness/model.glb', expires_at: null }],
 };
 
 const PIECES = [
