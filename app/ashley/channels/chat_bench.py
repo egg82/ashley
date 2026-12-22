@@ -21,6 +21,15 @@ from ..workshop.workshop import Workshop, WorkshopError
 ADDS = "bench_add"
 
 
+async def bench_of_chat(owner: Owner, chat_id: int) -> int:
+    """The chat's bench, made now when it has none: unlisted, titled as the chat is. Raises ChatError, WorkshopError."""
+    chat = await services.get(Chats).get(owner.household_id, owner.person_id, chat_id)
+    if chat.bench_id is not None:
+        return chat.bench_id
+    made = await services.get(Workshop).open(owner, chat.title[:RULES.title_max_chars], listed=False)
+    return await services.get(Chats).set_bench(owner.household_id, owner.person_id, chat_id, made.id)
+
+
 class ChatBenchTools(Tools):
     def __init__(self, owner: Owner, chat_id: int, build: Callable[[int], Mapping[str, Tools]]) -> None:
         self._owner = owner
@@ -41,20 +50,12 @@ class ChatBenchTools(Tools):
             return bench_results.failed(call, started, "empty", "this chat has no bench yet; add a piece with bench_add")
         if self._inner is None:
             try:
-                bench = await self._bench()
+                bench = await bench_of_chat(self._owner, self._chat)
             except (ChatError, WorkshopError, ValueError):
                 return bench_results.failed(call, started, "unavailable", "the bench cannot be reached right now")
             self._inner = CompositeTools(self._build(bench))
         return await self._inner.call(call)
 
-    async def _bench(self) -> int:
-        """The chat's bench, made now when it has none. Raises ChatError, WorkshopError."""
-        owner = self._owner
-        chat = await services.get(Chats).get(owner.household_id, owner.person_id, self._chat)
-        if chat.bench_id is not None:
-            return chat.bench_id
-        made = await services.get(Workshop).open(owner, chat.title[:RULES.title_max_chars], listed=False)
-        return await services.get(Chats).set_bench(owner.household_id, owner.person_id, self._chat, made.id)
 
     async def tier(self, call: ToolCall) -> Tier | None:
         if self._inner is None:
