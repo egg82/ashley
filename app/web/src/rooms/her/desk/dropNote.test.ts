@@ -97,3 +97,13 @@ test("leaving a chat keeps another page's note, and a drop of its own still uplo
   visit();
   assert.equal(page.dropped.value.working, true);
 });
+
+test('the page a drop was turned away on says one is still being added, and only that page', () => {
+  const busy = { from: 'chat:8', working: true, left: null, said: null };
+  const shown = (from: string) => page.renderToString(page.Attach({ disabled: false, from, onFiles() {} }));
+  page.dropped.value = { ...busy, turned: 'chat:5' };
+  assert.match(shown('chat:5'), /still being added/);
+  assert.doesNotMatch(shown('person:1:web'), /still being added/);
+  page.dropped.value = busy;
+  assert.doesNotMatch(shown('chat:8'), /still being added/);
+});
