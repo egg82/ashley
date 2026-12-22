@@ -110,6 +110,40 @@ const SPEND = response([
 ]);
 const PERSONA = { sections: [{ section: 'manner', label: 'How I answer', shipped: 'Short sentences, warm and plain.', override: null, persona_version: 1, history: [] }], orphaned: [], body_limit: 2000, note_limit: 300 };
 
+/** `?stream=offer|chat|waiting|fail`: her stream's open conversation as one that can be continued, is already a chat, waits
+ * for her, or fails the press, under two earlier ones. A press that works leaves no open conversation, and the one it
+ * continued is the newest earlier one. Without it, one waiting for her and none earlier. */
+const STREAM = q.get('stream');
+let continued = false;
+const said = (id: number, author: string, text: string) => ({
+  id, author, text, at: day(8, id % 60), follows: false, continued_on: null, attachment: null, speaker: author === 'person' ? me.name : null,
+});
+const past = (id: number, chat_id: number | null, lines: ReturnType<typeof said>[]) => ({
+  id, kind: 'direct', state: 'closed', started_at: day(8, 0), last_activity_at: day(8, 30), channel: 'web', place: null,
+  turn_count: lines.length, lines, chat_id, continuable: chat_id === null,
+});
+const PAST = [
+  past(902, null, [said(21, 'person', 'What size was the shelf bracket?'), said(22, 'ashley', '180 by 120, in 4 mm steel.')]),
+  past(901, 5, [said(11, 'person', 'Draft a note to the plumber.'), said(12, 'ashley', 'Done. It asks for a visit next week.')]),
+];
+const open = () => ({ ...CONVERSATION, turns: [...CONVERSATION.turns, ASKING].slice(0, STREAM === null || STREAM === 'waiting' ? 3 : 4),
+  chat_id: STREAM === 'chat' ? 5 : null, continuable: STREAM !== null && STREAM !== 'chat' });
+function streamAnswer(path: string, method: string): Response | null {
+  if (method === 'POST' && /^\/api\/chat\/conversations\/\d+\/chat$/.test(path)) {
+    if (STREAM === 'fail') return json({ code: 'unavailable', detail: '' }, 503);
+    continued = true;
+    return json({ id: 5, title: 'Shelf', bench_id: null, created_at: at, last_active_at: at });
+  }
+  if (path === '/api/chat/conversation') {
+    return json(continued ? { thread: 'person:1:web', conversation_id: null, started_at: null, turns: [], chat_id: null, continuable: false } : open());
+  }
+  const kept = continued ? [past(CONVERSATION.conversation_id, 5, CONVERSATION.turns.map((t) => said(t.id, t.author, t.text))), ...PAST] : PAST;
+  const earlier = STREAM === null ? [] : kept;
+  if (path === '/api/chat/conversations') return json({ conversations: earlier, next: null });
+  const one = /^\/api\/chat\/conversations\/(\d+)$/.exec(path);
+  return one ? json(earlier.find((c) => c.id === Number(one[1]))) : null;
+}
+
 (window as unknown as { unanswered: string[] }).unanswered = [];
 
 function answer(path: string, method: string, search = '', init?: RequestInit): Response {
@@ -133,8 +167,8 @@ function answer(path: string, method: string, search = '', init?: RequestInit): 
   if (path === '/api/benches') return json({ benches: BENCHES });
   if (path === '/api/benches/closed') return json({ benches: [] });
   if (path === '/api/workshop/kinds') return json(KINDS_BODY);
-  if (path === '/api/chat/conversation') return json({ ...CONVERSATION, turns: [...CONVERSATION.turns, ASKING].slice(0, 3) });
-  if (path.startsWith('/api/chat/conversations')) return json({ conversations: [], next: null });
+  const stream = streamAnswer(path, method);
+  if (stream) return stream;
   if (path === '/api/work') return json({ entries: [...WORK, ...MORE] });
   if (path === '/api/memory/facts') return json({ items: FACTS });
   if (path === '/api/memory/voice') return json({ prints: PRINTS });
