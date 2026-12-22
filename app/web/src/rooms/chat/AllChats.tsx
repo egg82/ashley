@@ -2,7 +2,7 @@
 // way to start one. A chat is renamed and deleted in the chat itself.
 import { useLocation } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
-import { listed, listState, moreState, nextPage, projectName, readAgain, showMore, watchAllChats } from './allChats';
+import { listed, listState, moreState, nextPage, projectName, readAgain, showMore, watchAllChats } from './chatPages';
 import { ChatRows } from './ChatRows';
 import { startChat } from './chats';
 
