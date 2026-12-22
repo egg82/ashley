@@ -6990,7 +6990,7 @@
     "/api/chats/{chat_id}/messages": {
       "post": {
         "summary": "Send In Chat",
-        "description": "Her turn on the chat's thread, `chat:<id>`, as `POST /api/chat/messages` takes one on the stream: the\nconversation the thread carries, a new one of the same chat when the last closed, working the chat's bench. 200\n`ChatReply`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 422 `refused`; 503 `unavailable`.",
+        "description": "Her turn on the chat's thread, `chat:<id>`, as `POST /api/chat/messages` takes one on the stream: the\nconversation the thread carries, a new one of the same chat when the last closed, working the chat's bench. 200\n`ChatReply`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 422 `refused`; 503 `unavailable`. A `pointing`\npiece on the chat's bench, and its `part`, are told to her with the message; one not there is dropped.",
         "operationId": "send_in_chat",
         "parameters": [
           {
@@ -13707,6 +13707,16 @@
               }
             ]
           },
+          "part_pointer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PiecePartPointer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "file": {
             "anyOf": [
               {
@@ -13767,13 +13777,14 @@
           "video",
           "reader",
           "pointer",
+          "part_pointer",
           "file",
           "site",
           "recipe",
           "wake"
         ],
         "title": "BenchPiece",
-        "description": "One piece of a bench, on its layout or its shelf. `id` is the `seq` of the command that added it. `piece_version` rises by one with every\nchange to its title or body; an edit names the version it was based on (`base_version`). `placement` is where it\nsits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command\nthat added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null\nfor hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest\nrun, whoever ran it, null for a piece never run. `automation` is an automation piece's installing into Home\nAssistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and\nfor a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for\na reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).\n`file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).\n`site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).\n`recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).\n`wake` is a wake rule piece's senders (null for any other kind). `version_number` is the piece's place in its chain of\nversions, 1 for a piece made from no other, and `version_of` the piece it was made from (null for the first): read\nfrom the bench's `version_of` links each time, so a version is never renumbered by a write; distinct from\n`piece_version`, which counts edits to this one piece."
+        "description": "One piece of a bench, on its layout or its shelf. `id` is the `seq` of the command that added it. `piece_version` rises by one with every\nchange to its title or body; an edit names the version it was based on (`base_version`). `placement` is where it\nsits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command\nthat added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null\nfor hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest\nrun, whoever ran it, null for a piece never run. `automation` is an automation piece's installing into Home\nAssistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and\nfor a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for\na reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).\n`part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).\n`file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).\n`site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).\n`recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).\n`wake` is a wake rule piece's senders (null for any other kind). `version_number` is the piece's place in its chain of\nversions, 1 for a piece made from no other, and `version_of` the piece it was made from (null for the first): read\nfrom the bench's `version_of` links each time, so a version is never renumbered by a write; distinct from\n`piece_version`, which counts edits to this one piece."
       },
       "BenchRequest": {
         "properties": {
@@ -14309,6 +14320,7 @@
                   "bad_cue",
                   "bad_reader",
                   "not_reader",
+                  "not_model",
                   "bad_passage",
                   "bad_file",
                   "bad_facts",
@@ -14468,6 +14480,33 @@
             "type": "boolean",
             "title": "Said Aloud",
             "default": false
+          },
+          "pointing": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pointing",
+            "description": "The piece on the chat's bench the person is pointing at as they send this (one that is not there is dropped)."
+          },
+          "part": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part",
+            "description": "The part of the `pointing` piece, a model, the person marked: a part's name as its latest run's report gives it (`ReportPart.name`). Ignored without `pointing`."
           }
         },
         "additionalProperties": false,
@@ -14476,7 +14515,7 @@
           "text"
         ],
         "title": "ChatMessage",
-        "description": "A message on the person's own web thread: `text` as `ChatRequest`, and the `attachment` they pasted with it,\nwhich is kept with their turn and shown folded under it. `said_aloud` says the words came from the page's record\nbutton (tap to talk), which offers her to answer aloud (`channels.aloud`)."
+        "description": "A message on the person's own web thread: `text` as `ChatRequest`, and the `attachment` they pasted with it,\nwhich is kept with their turn and shown folded under it. `said_aloud` says the words came from the page's record\nbutton (tap to talk), which offers her to answer aloud (`channels.aloud`). `pointing` and `part` are what \"this\none\" means, told to her with the message and never stored."
       },
       "ChatNew": {
         "properties": {
@@ -15053,6 +15092,7 @@
               "bad_cue",
               "bad_reader",
               "not_reader",
+              "not_model",
               "bad_passage",
               "bad_file",
               "bad_facts",
@@ -18928,6 +18968,7 @@
                   "bad_cue",
                   "bad_reader",
                   "not_reader",
+                  "not_model",
                   "bad_passage",
                   "bad_file",
                   "bad_facts",
@@ -21148,6 +21189,25 @@
         ],
         "title": "PieceKind",
         "description": "One kind of piece, from `kinds.json`. `family` `stored`: the body is the content; `live`: the body is a\nreference to a source the client renders. `max_chars` is the longest body a piece of it may have. `format` is how a\nstored body is written: `markdown`, `plain` (shown as typed), `code`, whose `language` names it (null otherwise),\n`automation`, Home Assistant's automation config as a JSON object (`alias`, `description`, `triggers`,\n`conditions`, `actions`, `mode`; an empty body is a draft), `site`, one https URL, or `video`, a JSON object of\na `url` (a YouTube or Vimeo page, or a direct media file) and an optional `start` in seconds. A `live` kind's\nbody is a reference, shown in a frame."
+      },
+      "PiecePartPointer": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "part": {
+            "type": "string",
+            "title": "Part"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "part"
+        ],
+        "title": "PiecePartPointer",
+        "description": "The part of a model piece she pointed at: `part`, a part's name in its latest run's report (`ReportPart.name`).\n`seq` is the command that pointed at it. Null when there is none, or the piece has changed since."
       },
       "PiecePlace": {
         "properties": {
@@ -24810,6 +24870,7 @@
               "bad_cue",
               "bad_reader",
               "not_reader",
+              "not_model",
               "bad_passage",
               "bad_file",
               "bad_facts",
@@ -24872,6 +24933,7 @@
               "bad_cue",
               "bad_reader",
               "not_reader",
+              "not_model",
               "bad_passage",
               "bad_file",
               "bad_facts",

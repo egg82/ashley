@@ -203,7 +203,15 @@ there, so the person is not left on an empty bench while her answer sits in chat
     unless motion is reduced, and again when the piece first shows after a reload. Her mark lands on the piece
     ("pointed at this") and, scrolled out of view, the line at the foot of the pieces takes the person there, as for
     any change of hers. Other kinds (a line range of code, a region) will need a location of their own beside
-    `Passage`; none is built.
+    `Passage`; one is built, below.
+  - **A model's location is a part by name** (`Point.part`, the garage's "this one", #436): a part's name as the
+    piece's latest run reported it (`ReportPart.name`), which the client already draws in the run's own frame, so a
+    marker sits on the part without a second geometry. `bench_point` takes `part` and checks it against that report in
+    the tool, as it resolves a quote; `decide` refuses a part on any piece that is not a model `not_model`, and
+    a model takes no passage. The read serves it as `BenchPiece.part_pointer`, under the same version rule. A person's
+    "this one" is not a Point: it is `pointing` and `part` on their chat message, told to her in the turn's note and
+    never stored, as `BenchMessage.pointing` is. Rejected: a person's Point for a tap, which would log every tap and
+    outlive the message it was for; a camera sighting setting it on its own, which is a product decision not taken.
 - **A recipe the work uses is a recipe piece: the page's own recipe data, scaled to the bench's headcount in code**
   (kind `recipe`, format `recipe`, family `stored`, outside; `ashley.workshop.recipe`). A recipe page publishes its
   recipe as schema.org JSON-LD (name, yield, ingredient lines, steps, ISO 8601 times), a structured field, so nothing

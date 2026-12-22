@@ -67,6 +67,7 @@ HINTS: dict[Reason, str] = {
     "bad_reader": "a reader piece is put up by result, the number of a page that was read; its body is not written by hand",
     "bad_recipe": "a recipe piece is put up by result, the number of a page that was read, with serves; its body is not written by hand",
     "not_reader": "only a reader piece has a page to highlight",
+    "not_model": "only a model piece has parts to point at",
     "bad_passage": "that is not a passage of the piece's text; copy a quote from bench_read_piece",
     "bad_file": "an image or file piece is made from bytes (a person's upload, or bench_add_file for what you made), and "
                 "its content is never edited, only its title",

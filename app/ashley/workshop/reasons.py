@@ -5,7 +5,7 @@ from typing import Literal
 Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece", "bad_place", "stale_base",
                  "nothing_to_undo", "changed_since", "not_runnable", "bad_automation", "bad_site", "bad_video",
                  "not_installable", "incomplete", "no_proposal", "needs_person", "bad_wake", "not_video", "bad_cue",
-                 "bad_reader", "not_reader", "bad_passage", "bad_file", "bad_facts", "bad_controls",
+                 "bad_reader", "not_reader", "not_model", "bad_passage", "bad_file", "bad_facts", "bad_controls",
                  "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body", "bad_citation", "bad_rows",
                  "bad_session", "bad_link", "already_linked", "not_linked", "held", "already_saved", "not_saved"]
 """Why a command was refused:
@@ -62,7 +62,9 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
   `seconds`.
 - `bad_reader`: an Add or Edit of a reader piece whose body is not empty and not a page (`workshop.reader`).
 - `bad_recipe`: an Add or Edit of a recipe piece whose body is not empty and not a recipe (`workshop.recipe`).
-- `not_reader`: a Point at a piece whose kind's format is not `reader`.
+- `not_reader`: a Point with a passage at a piece whose kind's format is not `reader`, or one with neither a passage
+  nor a part at a piece that is neither a reader nor a model.
+- `not_model`: a Point with a part at a piece that is not a model (a code piece in `rules.MODEL_LANGUAGE`).
 - `bad_passage`: a Point whose passage is not a non-empty range inside one paragraph of the piece's text.
 - `bad_file`: an Add of a large piece (kind `image`, `clip`, `audio` or `file`) whose body is not a stored file of the right sort
   (`workshop.stored_file`), or an Edit of one that changes its body: a large piece's bytes are fixed, its title is not.
@@ -77,7 +79,7 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
 REASONS: tuple[Reason, ...] = ("unknown_kind", "bad_title", "too_long", "full", "no_such_piece", "bad_place",
                                "stale_base", "nothing_to_undo", "changed_since", "not_runnable", "bad_automation",
                                "bad_site", "bad_video", "not_installable", "incomplete", "no_proposal", "needs_person",
-                               "bad_wake", "not_video", "bad_cue", "bad_reader", "not_reader", "bad_passage", "bad_file", "bad_facts",
+                               "bad_wake", "not_video", "bad_cue", "bad_reader", "not_reader", "not_model", "bad_passage", "bad_file", "bad_facts",
                                "bad_controls", "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body",
                                "bad_citation", "bad_rows", "bad_session", "bad_link", "already_linked", "not_linked", "held",
                                "already_saved", "not_saved")

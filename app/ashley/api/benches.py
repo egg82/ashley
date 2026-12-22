@@ -40,7 +40,7 @@ from .bench_turns import NOT_YOURS, TurnId, by_of
 from .bench_frames import measure_in_background
 from .bench_embed_models import PieceVideo
 from .bench_file_models import piece_file
-from .bench_reader_models import PiecePointer, PieceReader, PieceRecording
+from .bench_reader_models import PiecePartPointer, PiecePointer, PieceReader, PieceRecording
 from .bench_recipe import recipe_of
 from .bench_site_models import PieceSite, site_of
 from .bench_install_models import automation_of
@@ -108,7 +108,7 @@ def _piece(piece: Piece, view: BenchView, last: Run | None, installs: Mapping[in
                       changed_by=piece.changed_by, changed_at=change.at, changed_author=change.by.author,
                       changed_person_id=change.by.person_id, last_run=None if last is None else piece_run_of(last, link_key),
                       automation=automation, video=_video(piece, kind), reader=_reader(piece, kind),
-                      pointer=_pointer(piece, view),
+                      pointer=_pointer(piece, view), part_pointer=_part_pointer(piece, view),
                       file=piece_file(view.bench.household_id, piece.text.body, kind, link_key),
                       site=_site(piece, kind, view), recipe=recipe_of(piece, kind, metric),
                       wake=wake_of(piece.text.body, links) if kind is not None and kind.format == "wake" else None)
@@ -136,10 +136,18 @@ def _reader(piece: Piece, kind: Kind | None) -> PieceReader | None:
 def _pointer(piece: Piece, view: BenchView) -> PiecePointer | None:
     """The piece's highlight while it is at the version it was put up against."""
     found = view.pointers.get(piece.id)
-    if found is None or found.version != piece.version:
+    if found is None or found.version != piece.version or found.passage is None:
         return None
     return PiecePointer(seq=found.seq, paragraph=found.passage.paragraph, start=found.passage.start,
                         end=found.passage.end)
+
+
+def _part_pointer(piece: Piece, view: BenchView) -> PiecePartPointer | None:
+    """The part of the piece she pointed at, while it is at the version it was pointed at against."""
+    found = view.pointers.get(piece.id)
+    if found is None or found.version != piece.version or found.part is None:
+        return None
+    return PiecePartPointer(seq=found.seq, part=found.part)
 
 
 def _logged(row: Logged, undone: dict[int, int]) -> LoggedCommand:

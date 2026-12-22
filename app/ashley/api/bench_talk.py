@@ -45,9 +45,16 @@ def inbound_for(signed_in: Person, bench_id: int, body: ChatRequest, pasted: Pie
         notes.append(f'[They just put this on the bench with this message: piece {pasted.id}, "{pasted.text.title}", '
                      f'kind {pasted.kind}; read it with bench_read_piece or look at it.]')
     if pointed is not None:
-        notes.append(f'[They are pointing at piece {pointed.id}, "{pointed.text.title}", as they send this: '
-                     f'"this one" means it.]')
+        notes.append(pointing_note(pointed, None))
     return replace(got, note=" ".join(notes)) if notes else got
+
+
+def pointing_note(pointed: Piece, part: str | None) -> str:
+    """What she is told of the piece, and of the part of it, a person is pointing at as they send a message."""
+    if part is None:
+        return f'[They are pointing at piece {pointed.id}, "{pointed.text.title}", as they send this: "this one" means it.]'
+    return (f'[They are pointing at the part named "{part}" of piece {pointed.id}, "{pointed.text.title}", as they send '
+            f'this: "this one" means that part.]')
 
 
 async def _owned(signed_in: Person, bench_id: int) -> Bench | JSONResponse:

@@ -42,6 +42,8 @@ from .json_shape import list_of, object_of
 KINDS_FILE = Path(__file__).with_name("kinds.json")
 LIMITS_FILE = Path(__file__).with_name("workshop.json")
 SCREEN_FILE = Path(__file__).with_name("screen.json")
+MODEL_LANGUAGE = "build123d"
+"""The language of a model piece: build123d code whose run draws a model."""
 
 Family = Literal["stored", "live", "large", "screen"]
 BodyFormat = Literal["markdown", "plain", "code", "automation", "wake", "facts", "diagram", "site", "video", "reader", "recipe", "image", "file", "clip", "audio", "screen", "controls", "job", "session"]
