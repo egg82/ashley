@@ -1,6 +1,7 @@
 // What says a result is one of several: "v2, from v1" on a version made from another (the "from v1" takes you to that one,
 // under its own turn), and "newer: v3" on one a later version was made from (it takes you to that one).
 import type { BenchPiece } from '../../api/types';
+import { VersionChip } from './PieceFrame';
 import { newerOf, olderOf, showPiece } from './versions';
 
 export function VersionChips({ piece }: { piece: BenchPiece }) {
@@ -11,10 +12,8 @@ export function VersionChips({ piece }: { piece: BenchPiece }) {
   return (
     <>
       {!first && (
-        <span class="vchip">
-          {`v${piece.version_number}`}
-          {older && <>{', '}<button class="vchip-go" type="button" onClick={() => showPiece(older.id)}>{`from v${older.version_number}`}</button></>}
-        </span>
+        <VersionChip number={piece.version_number}
+          from={older && <button class="vchip-go" type="button" onClick={() => showPiece(older.id)}>{`from v${older.version_number}`}</button>} />
       )}
       {newer && (
         <span class="vchip newer">
