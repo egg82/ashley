@@ -227,7 +227,7 @@ class PostgresWorkshop(PostgresChatBenches, Workshop):
 
     async def pieces_of_turns(self, owner: Owner, turns: frozenset[tuple[int, int]]
                               ) -> dict[tuple[int, int], tuple[tuple[int, bool], ...]]:
-        with _translated():
+        with translated():
             async with self._database.connection() as conn:
                 return await pieces_of_turns(conn, owner, turns)
 
