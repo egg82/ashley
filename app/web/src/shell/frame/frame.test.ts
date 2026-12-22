@@ -18,6 +18,10 @@ const built = await build({
       import { LocationProvider } from 'preact-iso';
       import { Sidebar } from './Sidebar.tsx';
       import { SavedPanel } from './SavedPanel.tsx';
+      import { TabBar } from './TabBar.tsx';
+      import { WhereYouLeftOff } from '../../rooms/her/home/WhereYouLeftOff.tsx';
+      export const tabs = (path) => renderToString(h(LocationProvider, { url: path }, h(TabBar, {})));
+      export const leftOff = () => renderToString(h(WhereYouLeftOff, {}));
       import { benches } from '../../rooms/workshop/model/benches.ts';
       import { chats } from '../../rooms/chat/chats.ts';
       export const side = (person, path) => renderToString(h(LocationProvider, { url: path }, h(Sidebar, { person })));
@@ -29,9 +33,11 @@ const built = await build({
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', jsx: 'automatic', jsxImportSource: 'preact',
   loader: { '.css': 'empty', '.woff2': 'empty', '.woff': 'empty' },
 });
-const { side, saved, benches, chats, kept } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as {
+const { side, saved, tabs, leftOff, benches, chats, kept } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as {
   side: (person: object, path: string) => string;
   saved: (path?: string) => string;
+  tabs: (path: string) => string;
+  leftOff: () => string;
   benches: { value: object[] };
   chats: { value: object[] };
   kept: { value: object[] };
@@ -42,7 +48,7 @@ const hrefs = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].ma
 test('the sidebar links the pages, each open bench as a project, the room screens, the person and Settings', () => {
   benches.value = [{ id: 7, title: 'Living room shelf', chat_count: 3 }, { id: 9, title: 'Garden irrigation', chat_count: 1 }];
   assert.deepEqual(hrefs(side(sam, '/board')), [
-    '/', '/', '/find', '/board', '/house', '/workshop', '/project/7', '/project/9', '/kiosk', '/you', '/settings/household',
+    '/', '/', '/find', '/board', '/house', '/workshop', '/project/7', '/project/9', '/chat', '/kiosk', '/you', '/settings/household',
   ]);
 });
 
@@ -65,13 +71,22 @@ test('Recent chats lists each chat as a link to its page, marks the open one, an
   chats.value = [{ id: 4, title: 'Espresso grinder dial-in' }, { id: 3, title: 'Radiator clearance' }];
   benches.value = [];
   const html = side(sam, '/chat/3');
-  assert.deepEqual(hrefs(html).filter((h) => h!.startsWith('/chat/')), ['/chat/4', '/chat/3']);
+  assert.deepEqual(hrefs(html).filter((h) => h!.startsWith('/chat')), ['/chat/4', '/chat/3', '/chat']);
   assert.match(html, /aria-current="page"[^>]*><span>Radiator clearance/);
   assert.equal(html.match(/aria-current="page"/g)?.length, 1);
   assert.match(html, /aria-label="New chat"/);
   assert.ok(html.indexOf('Projects') < html.indexOf('Recent chats'));
   chats.value = [];
   assert.equal(hrefs(side(sam, '/')).filter((h) => h!.startsWith('/chat/')).length, 0);
+});
+
+test('All chats is at /chat: under the sidebar\'s Recent chats, beside "Where you left off", and the phone\'s Chats tab', () => {
+  benches.value = [];
+  chats.value = [{ id: 4, title: 'Espresso grinder dial-in', last_active_at: '2026-12-20T10:20:00Z' }];
+  assert.match(side(sam, '/chat'), /<a [^>]*href="\/chat"[^>]*aria-current="page"[^>]*>All chats|<a [^>]*aria-current="page"[^>]*href="\/chat"[^>]*>All chats/);
+  assert.match(leftOff(), /<a [^>]*href="\/chat"[^>]*>All chats/);
+  assert.match(tabs('/chat'), /<a(?=[^>]*href="\/chat")(?=[^>]*aria-current="page")[^>]*>(<svg.*?<\/svg>)?Chats</);
+  chats.value = [];
 });
 
 test('the Saved panel shows in a chat only: a project has its own Saved section, and other pages have none', () => {

@@ -54,6 +54,11 @@ export function projectOf(path: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** Whether a path is the list of all chats (`/chat`). */
+export function isChatList(path: string): boolean {
+  return /^\/chat\/?$/.test(path);
+}
+
 /** The chat a path names (`/chat/<id>`), or null. */
 export function chatOf(path: string): number | null {
   const m = /^\/chat\/(\d+)\/?$/.exec(path);
@@ -116,7 +121,7 @@ export interface Crumb {
 export function crumbFor(path: string, titles: ReadonlyMap<number, string>, rows: readonly NavRoom[] = NAV, chat?: string, project?: { id: number; title: string }): Crumb[] {
   const bench = projectOf(path);
   if (chatOf(path) !== null) {
-    const head = project ? { label: project.title, href: `/project/${project.id}` } : { label: 'Chats', href: null };
+    const head = project ? { label: project.title, href: `/project/${project.id}` } : { label: 'Chats', href: '/chat' };
     return [head, { label: chat ?? 'Chat', href: null }];
   }
   const r = roomIn(rows, path);

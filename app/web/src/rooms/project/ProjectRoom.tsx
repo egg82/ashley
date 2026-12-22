@@ -20,28 +20,16 @@ import { Method } from '../workshop/bench/Method';
 import { benchState, detail, enterBench, leaveBench, loadBench, refresh } from '../workshop/model/bench';
 import { close, loadRules, reopen, rules } from '../workshop/model/benches';
 import { glyphOf } from '../workshop/pieces/renderers';
+import { ChatRows } from '../chat/ChatRows';
 import { chatPath } from '../chat/chats';
 import { ProjectLog } from './ProjectLog';
-import { lastLine, rowMeta } from './chatRow';
 import { chatInstead, chatsRead, projectChats, renameProject, startChatIn, watchProjectChats } from './projects';
 import { useProjectDrops } from './useProjectDrops';
 
 function Chats({ id }: { id: number }) {
   const rows = projectChats.value.get(id) ?? [];
   if (!rows.length) return <p class="pj-none meta">{chatsRead.value.has(id) ? 'No chats here yet. Start one and she works on this project.' : 'Reading…'}</p>;
-  return (
-    <ul class="pj-chats">
-      {rows.map((c) => (
-        <li key={c.id}>
-          <a class="pj-chat" href={chatPath(c.id)}>
-            <span class="pj-chat-ico"><Icon name="chat" /></span>
-            <span class="pj-chat-text"><b>{c.title}</b>{c.last_line && <span class="pj-last">{lastLine(c)}</span>}<small class="meta">{rowMeta(c)}</small></span>
-            <span class="pj-go" aria-hidden="true">→</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
+  return <ChatRows rows={rows} />;
 }
 
 function Archive({ bench }: { bench: BenchDetail }) {

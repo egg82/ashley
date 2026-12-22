@@ -25,6 +25,9 @@
 .pj-archived-title { overflow-wrap: anywhere; }
 .pj-go { flex: none; color: var(--muted); font-size: 18px; }
 .pj-none { margin: 10px 0 0; }
+.pj-chat-text small { overflow-wrap: anywhere; }
+.chats-more { margin-top: 16px; }
+.chats-more .pj-note { margin-bottom: 8px; }
 .pj .saved-list { padding: 0; }
 .pj-log ul { list-style: none; margin: 0; padding: 0; }
 .pj-log > p { margin: 0; }

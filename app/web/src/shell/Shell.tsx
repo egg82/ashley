@@ -12,6 +12,7 @@ import { watchWork } from '../session/work';
 import { loadingLines } from '../signin/LoadingLines';
 import { reveal, revealed, unreveal } from '../signin/reveal';
 import { pageMoved } from './her/moves';
+import { AllChats } from '../rooms/chat/AllChats';
 import { ChatRoom } from '../rooms/chat/ChatRoom';
 import { ProjectRoom } from '../rooms/project/ProjectRoom';
 import { ConnectionsRoom } from '../rooms/connections/ConnectionsRoom';
@@ -23,7 +24,7 @@ import { SpendRoom } from '../rooms/spend/SpendRoom';
 import { WorkshopRoom } from '../rooms/workshop/WorkshopRoom';
 import { SigninRoom } from '../signin/SigninRoom';
 import { ChatBench } from '../rooms/chat/ChatBench';
-import { chatBenchOf, NAV, roomForPath, type RoomId } from './rooms';
+import { chatBenchOf, isChatList, NAV, roomForPath, type RoomId } from './rooms';
 import { CameraFeed } from '../camera/CameraFeed';
 import { screenCard } from '../camera/card';
 import { Announcement } from '../speech/Announcement';
@@ -95,7 +96,8 @@ export function Shell() {
   const who = person.value;
   const target: RoomId = status.value === 'signed-in' && revealed.value && who ? roomForPath(path).id : 'signin';
   const bare = target === 'chat' && chatBenchOf(path) !== null;
-  const { view: View, label } = bare ? { view: ChatBench, label: 'Bench view' } : VIEWS[target];
+  const list = target === 'chat' && isChatList(path);
+  const { view: View, label } = bare ? { view: ChatBench, label: 'Bench view' } : list ? { view: AllChats, label: 'All chats' } : VIEWS[target];
   useEffect(scrollToAnchor, [url, target]);
   if (moved) return null;
   const room = (
