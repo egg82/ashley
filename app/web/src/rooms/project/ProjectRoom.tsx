@@ -21,7 +21,7 @@ import { benchState, detail, enterBench, leaveBench, loadBench, refresh } from '
 import { close, loadRules, reopen, rules } from '../workshop/model/benches';
 import { glyphOf } from '../workshop/pieces/renderers';
 import { chatPath } from '../chat/chats';
-import { chatsRead, projectChats, renameProject, startChatIn, watchProjectChats } from './projects';
+import { chatInstead, chatsRead, projectChats, renameProject, startChatIn, watchProjectChats } from './projects';
 
 function Chats({ id }: { id: number }) {
   const rows = projectChats.value.get(id) ?? [];
@@ -118,6 +118,23 @@ function Down({ missing }: { missing: boolean }) {
   );
 }
 
+/** Takes a loose chat's bench to its chat, in place of this page in the history; whether the page is still to be held back. */
+function useOwnChat(id: number, unlisted: boolean): boolean {
+  const { route } = useLocation();
+  const [stays, setStays] = useState(false);
+  useEffect(() => {
+    if (!unlisted) return;
+    let live = true;
+    void chatInstead(id, location.hash).then((to) => {
+      if (!live) return;
+      if (to === null) setStays(true);
+      else route(to, true);
+    });
+    return () => { live = false; };
+  }, [id, unlisted]);
+  return unlisted && !stays;
+}
+
 function Page({ id }: { id: number }) {
   const { route } = useLocation();
   const [failed, setFailed] = useState(false);
@@ -125,6 +142,8 @@ function Page({ id }: { id: number }) {
   const bench = detail.value?.bench.id === id ? detail.value : null;
   useEffect(() => watchProjectChats(id), [id]);
   useEffect(() => watchKept(id), [id]);
+  const leaving = useOwnChat(id, bench?.bench.bench_listed === false);
+  if (leaving) return <p class="pj-none meta">Reading…</p>;
   if (!bench) return <Down missing={benchState.value === 'missing'} />;
   const closed = bench.bench.closed_at !== null;
   const start = async () => {

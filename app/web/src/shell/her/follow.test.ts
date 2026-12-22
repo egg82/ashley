@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { follow, replaces, workingAway, type PageState } from './follow.ts';
 
-const idle: PageState = { focusedText: null, editing: false };
+const idle: PageState = { focusedText: null, editing: false, ownBench: null };
 
 test('an idle page goes where she moved it', () => {
   assert.equal(follow('/', '/project/3', idle), 'go');
@@ -13,6 +13,12 @@ test('an idle page goes where she moved it', () => {
 test('a page already there stays, busy or not', () => {
   assert.equal(follow('/project/3', '/project/3', idle), 'stay');
   assert.equal(follow('/project/3', '/project/3', { ...idle, editing: true }), 'stay');
+});
+
+test('the chat of an unlisted bench has arrived at that bench\'s page, and no other', () => {
+  assert.equal(follow('/chat/5', '/project/9', { ...idle, ownBench: 9 }), 'stay');
+  assert.equal(follow('/chat/5', '/project/3', { ...idle, ownBench: 9 }), 'go');
+  assert.equal(follow('/chat/5', '/project/9', idle), 'go');
 });
 
 test('a page never moves out from under the person: typing or editing waits', () => {

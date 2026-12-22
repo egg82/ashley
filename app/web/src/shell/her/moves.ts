@@ -3,7 +3,8 @@
 // page offers to follow. The one owner of `elsewhere`; each open tab decides by its own state.
 import { signal } from '@preact/signals';
 import { editing } from '../../rooms/chat/editing';
-import { pathTo, projectOf, type NavRoomId } from '../rooms';
+import { bench as chatBench, summary as chatSummary } from '../../rooms/chat/openChat';
+import { chatBenchOf, chatOf, pathTo, projectOf, type NavRoomId } from '../rooms';
 import { getBenches } from '../../api/client';
 import { follow, replaces, workingAway, type ChangedBy, type PageState } from './follow';
 
@@ -31,10 +32,19 @@ function textOf(el: Element | null): string | null {
   return null;
 }
 
+/** The unlisted bench of the chat the page shows, or of its bench view; null elsewhere and until it is read. */
+function ownBench(): number | null {
+  const chat = chatOf(here()) ?? chatBenchOf(here());
+  const shown = chatBench.value?.bench;
+  if (chat === null || chatSummary.value?.id !== chat || !shown || shown.bench_listed) return null;
+  return shown.id === chatSummary.value.bench_id ? shown.id : null;
+}
+
 function pageNow(): PageState {
   return {
     focusedText: textOf(document.activeElement),
     editing: editing.value !== null,
+    ownBench: ownBench(),
   };
 }
 
@@ -57,7 +67,7 @@ export function herMoved(room: NavRoomId, bench: number | null): void {
 /** The live feed says command `by` changed bench `bench`: when the page is not on it and she made it, her mark shows she
  * is working there, named by the bench's title. The page itself stays where it is. */
 export function benchChangedBy(bench: number, by: ChangedBy): void {
-  if (!workingAway(projectOf(here()), bench, by) || !replaces(elsewhere.value?.kind ?? null, 'working')) return;
+  if (!workingAway(projectOf(here()) ?? ownBench(), bench, by) || !replaces(elsewhere.value?.kind ?? null, 'working')) return;
   const offer: Elsewhere = { room: 'workshop', path: pathTo('workshop', bench), kind: 'working', title: null };
   elsewhere.value = offer;
   void getBenches().then((open) => {
