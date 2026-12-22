@@ -50,6 +50,7 @@
   .home-left-card .meta { flex: none; }
 }
 @media (max-width: 740px) {
+  .link { padding-block: 12px; margin-block: -12px; }
   .home .pocket { padding: 24px 16px 24px; overflow: visible; }
   .home .home-greet { padding-bottom: 8px; }
   .home .home-her { display: none; }
