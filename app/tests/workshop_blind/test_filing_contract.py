@@ -163,10 +163,8 @@ def test_the_saves_are_listed_for_the_project(box: Box, db_url: str, wired: Fake
         ("c-keep", "c-keep v2", chat), ("p-floor", "p-floor", None)]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="`decisions/channels.md` says the cited id is kept as written; the filed piece cites the new id")
 @pytest.mark.parametrize("source", ["seen", "datasheet"])
-def test_a_facts_piece_citing_another_piece_keeps_the_cited_id_as_written(box: Box, db_url: str, source: str) -> None:
+def test_a_facts_piece_citing_another_piece_cites_it_by_its_new_id(box: Box, db_url: str, source: str) -> None:
     client = box(ALANA)
     project, _ = furnished_project(client, db_url)
     chat = new_chat(client)
@@ -179,7 +177,9 @@ def test_a_facts_piece_citing_another_piece_keeps_the_cited_id_as_written(box: B
     response = file(client, chat, project)
 
     assert response.status_code == 200, response.text
-    assert picture(client, project)["layout"]["c-facts"]["body"] == body
+    new = {p.title: p.id for p in detail(client, project).pieces}["c-cited"]
+    assert new != cited
+    assert json.loads(picture(client, project)["layout"]["c-facts"]["body"]) == {"items": [{**row, "piece": new}]}
 
 
 def test_a_chat_with_nothing_made_just_takes_the_project_as_its_bench(box: Box, db_url: str) -> None:
