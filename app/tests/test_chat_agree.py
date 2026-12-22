@@ -207,7 +207,12 @@ def test_the_tap_works_a_bench_the_chat_already_has(rig: Rig, monkeypatch: pytes
     scalar(rig.url, "UPDATE chats SET bench_id = %s WHERE id = %s RETURNING id", (bench, chat))
     rig.held(f"/api/chats/{chat}/messages")
     began: list[Inbound] = []
-    monkeypatch.setattr(agree, "Showing", lambda inbound: began.append(inbound) or Showing(inbound))
+
+    def shown(inbound: Inbound) -> Showing:
+        began.append(inbound)
+        return Showing(inbound)
+
+    monkeypatch.setattr(agree, "Showing", shown)
     assert rig.tap(rig.proposal).status_code == 200
     assert [(i.thread, i.chat_id, i.bench_id) for i in began] == [(f"chat:{chat}", chat, bench)]
 
