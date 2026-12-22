@@ -60,7 +60,7 @@ export interface Talk {
 
 /** The conversations oldest first, each with its turns as lines; the newest has the page's own lines laid over its end. */
 export const talks = computed<readonly Talk[]>(() => {
-  const all = [...older.value, ...newest.value].reverse();
+  const all = [...newest.value, ...older.value].reverse();
   const out: Talk[] = all.map((c) => ({
     conversation: c.id,
     at: c.started_at,
