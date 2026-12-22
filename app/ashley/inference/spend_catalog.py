@@ -1,9 +1,8 @@
 """What the spend page knows about each provider besides the ledger: `providers.json` (its label, whether it costs
-money, why no balance can be read for it, and the page that says so) and `budgets.json` (the household's optional
-monthly budget per provider, in USD, shipped empty). Both are data beside `routes.json`."""
+money, why no balance can be read for it, and the page that says so), data beside `routes.json`. A household's budget
+per provider is its own setting (`provider_budgets`)."""
 
 import json
-import math
 from dataclasses import dataclass
 from importlib import resources
 from typing import Any, Literal
@@ -23,22 +22,18 @@ class ProviderInfo:
 @dataclass(frozen=True)
 class Catalog:
     providers: dict[str, ProviderInfo]
-    monthly_usd: dict[str, float]
 
 
 def load() -> Catalog:
     """The catalog shipped beside this module (`parse`)."""
     read = resources.files("ashley.inference")
-    return parse(json.loads(read.joinpath("providers.json").read_text()), json.loads(read.joinpath("budgets.json").read_text()))
+    return parse(json.loads(read.joinpath("providers.json").read_text()))
 
 
-def parse(providers: object, budgets: object) -> Catalog:
-    """`providers`: `{"<provider>": {"label": str, "kind": "paid" | "local", "why_unknown"?: str, "source"?: url}}`;
-    `budgets`: `{"monthly_usd": {"<provider>": number above 0}}`, naming only providers in `providers`. Raises
-    ValueError naming what is wrong."""
-    known = {name: _info(name, entry) for name, entry in _object("providers", providers).items()}
-    asked = _object("budgets.monthly_usd", _object("budgets", budgets).get("monthly_usd"))
-    return Catalog(known, {name: _budget(name, known, value) for name, value in asked.items()})
+def parse(providers: object) -> Catalog:
+    """`providers`: `{"<provider>": {"label": str, "kind": "paid" | "local", "why_unknown"?: str, "source"?: url}}`.
+    Raises ValueError naming what is wrong."""
+    return Catalog({name: _info(name, entry) for name, entry in _object("providers", providers).items()})
 
 
 def _info(name: str, entry: object) -> ProviderInfo:
@@ -50,14 +45,6 @@ def _info(name: str, entry: object) -> ProviderInfo:
         raise ValueError(f"{name}.kind: expected paid or local")
     return ProviderInfo(_text(f"{name}.label", fields["label"]), kind, _maybe(f"{name}.why_unknown", fields),
                         _maybe(f"{name}.source", fields))
-
-
-def _budget(name: str, known: dict[str, ProviderInfo], value: object) -> float:
-    if name not in known or known[name].kind != "paid":
-        raise ValueError(f"budgets.monthly_usd.{name}: not a paid provider in providers.json")
-    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value) or value <= 0:
-        raise ValueError(f"budgets.monthly_usd.{name}: expected a number above 0")
-    return float(value)
 
 
 def _maybe(where: str, fields: dict[str, object]) -> str | None:

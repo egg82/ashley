@@ -53,6 +53,7 @@ from .files.connected_store import ConnectedStore
 from .files.store import ObjectStore
 from .files.store_kind import KIND as FILES, Keys
 from .inference import spend_catalog
+from .inference.provider_budgets import ProviderBudgets
 from .inference.balance import ProviderBalances
 from .connections.address_in_force import AddressInForce
 from .inference.compatible import KIND as COMPATIBLE
@@ -292,7 +293,8 @@ def wire(settings: Settings, narrow: Callable[[Routes], Routes] = without_fallba
     wire_homes(settings, closers)
     wire_inference(settings, narrow, closers)
     services.register(SpendReport, SpendView(services.get(Database), lambda: services.get(People),
-                                             lambda: services.get(ProviderBalances), spend_catalog.load()))
+                                             lambda: services.get(ProviderBalances), spend_catalog.load(),
+                                             lambda: services.get(ProviderBudgets)))
     wire_lease(settings)
     return closers
 

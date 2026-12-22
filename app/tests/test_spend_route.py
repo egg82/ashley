@@ -1,12 +1,11 @@
 """`GET /api/spend`: the contract of the response, and how each state of what is left renders: read, failed, unknown, free
 and estimated, none of them looking like a measured amount when it is not one."""
 
-import json
 import logging
 from collections.abc import Generator
 from datetime import UTC, datetime
-from importlib import resources
 
+import psycopg
 import pytest
 from ashley import services
 from ashley.api.models import ErrorResponse
@@ -18,7 +17,9 @@ from ashley.db.database import Database
 from ashley.inference import spend_catalog
 from ashley.inference.balance import BalanceFailed, ProviderBalances, Quota
 from ashley.inference.balance_reader import SourcedBalances, fixed
+from ashley.inference.provider_budgets import NullProviderBudgets, ProviderBudgets
 from ashley.main import create_app
+from ashley.people import admin
 from ashley.people.people import People
 from ashley.settings import Settings
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
@@ -30,12 +31,18 @@ NOW = datetime(2026, 12, 1, 3, 0, tzinfo=UTC)
 QUOTA = Quota("characters", 1200, 10000, datetime(2026, 12, 20, tzinfo=UTC))
 
 
-def with_sources(sources: dict[str, Told], budgets: object = None) -> None:
-    catalog = spend_catalog.parse(json.loads(resources.files("ashley.inference").joinpath("providers.json").read_text()),
-                                  {"monthly_usd": budgets or {}})
+def with_sources(sources: dict[str, Told]) -> None:
     services.register(ProviderBalances, SourcedBalances(fixed(dict(sources)), lambda: NOW))
     services.register(SpendReport, SpendView(services.get(Database), lambda: services.get(People),
-                                             lambda: services.get(ProviderBalances), catalog, lambda: NOW))
+                                             lambda: services.get(ProviderBalances), spend_catalog.load(),
+                                             lambda: services.get(ProviderBudgets), lambda: NOW))
+
+
+def budget(url: str, provider: str, usd: str) -> None:
+    """The signed-in household's budget for `provider`, stored as the Usage room's route stores it."""
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute("INSERT INTO provider_budgets (household_id, provider, monthly_usd) "
+                     "SELECT id, %s, %s FROM households WHERE name = 'home'", (provider, usd))
 
 
 @pytest.fixture
@@ -133,7 +140,8 @@ def test_a_provider_the_catalog_does_not_name_is_unlisted_and_unknown(client: tu
 
 def test_a_budget_gives_an_estimate_that_counts_the_calls_it_could_not_price(client: tuple[TestClient, str]) -> None:
     c, url = client
-    with_sources({}, {"anthropic": 10})
+    with_sources({})
+    budget(url, "anthropic", "10")
     call(url, datetime(2026, 12, 1, 1, 0, tzinfo=UTC), "anthropic", cost="2.5")
     call(url, datetime(2026, 12, 1, 1, 0, tzinfo=UTC), "anthropic", cost=None)
     body = get(c)
@@ -144,10 +152,32 @@ def test_a_budget_gives_an_estimate_that_counts_the_calls_it_could_not_price(cli
 
 def test_a_budget_already_spent_is_a_negative_remainder_not_zero(client: tuple[TestClient, str]) -> None:
     c, url = client
-    with_sources({}, {"anthropic": 1})
+    with_sources({})
+    budget(url, "anthropic", "1")
     call(url, datetime(2026, 12, 1, 1, 0, tzinfo=UTC), "anthropic", cost="3")
     e = provider(get(c), "anthropic").estimate
     assert e is not None and e.remaining_usd == -2
+
+
+def test_only_the_sessions_household_budget_is_shown(client: tuple[TestClient, str]) -> None:
+    c, url = client
+    with_sources({})
+    with psycopg.connect(url, autocommit=True) as conn:
+        other = admin.add_household(conn, "next door", "UTC")
+        conn.execute("INSERT INTO provider_budgets (household_id, provider, monthly_usd) VALUES (%s, 'openai', 40)",
+                     (other,))
+    budget(url, "anthropic", "12.5")
+    body = get(c)
+    mine = provider(body, "anthropic").estimate
+    assert mine is not None and mine.budget_usd == 12.5 and provider(body, "openai").estimate is None
+
+
+def test_when_the_budgets_cannot_be_read_it_is_503_not_a_page_without_them(client: tuple[TestClient, str]) -> None:
+    c, _ = client
+    with_sources({})
+    services.register(ProviderBudgets, NullProviderBudgets())
+    got = c.get("/api/spend")
+    assert got.status_code == 503 and ErrorResponse.model_validate(got.json()).code == "unavailable"
 
 
 def test_the_response_carries_no_key_and_the_log_no_amount(client: tuple[TestClient, str],

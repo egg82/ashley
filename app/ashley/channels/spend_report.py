@@ -1,7 +1,7 @@
 """The SpendReport service (`ashley.services`): what each provider has been used for and cost, and what it says is left,
 for a household's page. Callers import only this module; `spend_view` implements it over the spend ledger
-(`ashley.inference.spend_tally`), the provider balances (`ashley.inference.balance`) and the catalog
-(`ashley.inference.spend_catalog`).
+(`ashley.inference.spend_tally`), the provider balances (`ashley.inference.balance`), the catalog
+(`ashley.inference.spend_catalog`) and the household's budgets (`ashley.inference.provider_budgets`).
 
 The ledger is the app's, not a household's, so every household sees the same usage; the household's time zone sets where
 a day begins. Cost is the ledger's own: the model catalogue's list prices (`ashley.inference.catalogue`) times the usage a provider
