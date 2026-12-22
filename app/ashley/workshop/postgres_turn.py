@@ -17,11 +17,13 @@ NOT_UNDONE = ("undo", "run", "propose", "install", "cue", "point", "surfaced")
 
 
 async def turn_seqs(conn: Conn, bench_id: int, seq: int) -> list[int]:
-    """The `seq`s, newest first, of the accepted commands made in the turn that made command `seq`, leaving out those
-    no Undo names (`NOT_UNDONE`) and those an accepted Undo already took back. Empty when `seq` was made in no turn."""
+    """The `seq`s, newest first, of her accepted commands made in the turn that made her command `seq`, leaving out those
+    no Undo names (`NOT_UNDONE`) and those an accepted Undo already took back. Empty when `seq` was made in no turn or
+    is a person's: a person's own change in that turn is not hers to take back with it."""
     cur = await conn.execute(
-        "SELECT c.seq FROM bench_commands c WHERE c.bench_id = %s AND c.outcome = 'accepted' "
-        "AND c.command->'turn' = (SELECT command->'turn' FROM bench_commands WHERE bench_id = %s AND seq = %s) "
+        "SELECT c.seq FROM bench_commands c WHERE c.bench_id = %s AND c.outcome = 'accepted' AND c.person_id IS NULL "
+        "AND c.command->'turn' = (SELECT command->'turn' FROM bench_commands WHERE bench_id = %s AND seq = %s "
+        "AND person_id IS NULL) "
         "AND NOT c.command->>'type' = ANY(%s) AND NOT EXISTS (SELECT 1 FROM bench_commands u "
         "WHERE u.bench_id = c.bench_id AND u.outcome = 'accepted' AND u.command->>'type' = 'undo' "
         "AND u.seq > c.seq AND (u.command->>'seq')::int = c.seq) ORDER BY c.seq DESC",

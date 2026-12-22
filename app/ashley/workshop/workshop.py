@@ -255,9 +255,15 @@ class Workshop(Service):
 
     @abstractmethod
     async def turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
-        """For each of `turns` (person turn ids, as `By.turn` holds them) that made accepted commands on the bench, the
-        sorted ids of the pieces they touched, both ends of a link; commands since undone count. A turn with none has
-        no entry. Raises BenchNotFound; WorkshopUnavailable. Reads only."""
+        """For each of `turns` (person turn ids, as `By.turn` holds them) that made accepted commands of hers on the
+        bench, the sorted ids of the pieces they touched, both ends of a link; commands since undone count. A turn with
+        none has no entry. Raises BenchNotFound; WorkshopUnavailable. Reads only."""
+
+    async def own_turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
+        """As `turn_pieces`, for the person's own commands made with one of `turns` (an upload or a change sent from a
+        chat). Raises BenchNotFound; WorkshopUnavailable. Reads only. Not abstract: an implementation that keeps no
+        command log raises WorkshopUnavailable."""
+        raise WorkshopUnavailable("this workshop keeps no command log")
 
     @abstractmethod
     async def turn_changes(self, owner: Owner, bench_id: int, turn: int) -> TurnChanges:

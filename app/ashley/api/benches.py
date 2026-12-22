@@ -20,6 +20,7 @@ from ..runs.sandbox import Sandbox
 from ..skills import config as skills_config
 from ..skills.skills import Skills, SkillsUnavailable
 from ..channels import link_apply
+from ..chats.chats import ChatsUnavailable
 from ..workshop import embed, reader
 from ..workshop.bench_file import needs_bytes
 from ..workshop import rules as workshop_rules
@@ -35,6 +36,7 @@ from ..workshop.workshop import BenchClosed, BenchNotFound, BenchView, Logged, W
 from . import bench_opening
 from .bench_asks import asks_of
 from .bench_commands import command_of
+from .bench_turns import NOT_YOURS, TurnId, by_of
 from .bench_frames import measure_in_background
 from .bench_embed_models import PieceVideo
 from .bench_file_models import piece_file
@@ -238,7 +240,8 @@ async def detail_of(owner: Owner, bench_id: int, key: bytes, origin: str | None 
     undone = {r.command.seq: r.seq for r in view.recent if isinstance(r.command, Undo) and r.outcome == "accepted"}
     return BenchDetail(bench=summary(view.bench), pieces=[_piece(p, view, runs.get(p.id), installs, links, key, metric, shadows) for p in view.pieces],
                        recent=[_logged(r, undone) for r in view.recent],
-                       asks=await asks_of(owner, {r.by.turn for r in view.recent if r.by.turn is not None}),
+                       asks=await asks_of(owner, {r.by.turn for r in view.recent
+                                                   if r.by.turn is not None and r.by.person_id is None}),
                        undo_next=view.undo_next,
                        shelf=[_piece(p, view, runs.get(p.id), installs, links, key, metric, shadows) for p in view.shelf],
                        links=[BenchLink(from_id=k.from_id, kind=k.kind, to_id=k.to_id) for k in view.links],
@@ -275,20 +278,25 @@ async def reopen_bench(signed_in: Person, bench_id: int) -> BenchSummary | JSONR
     **WRITE_ERRORS, **BENCH_ERRORS,
     409: {"model": CommandRefused, "description": "`refused`, with the reason; logged as the bench's next seq"},
     410: {"model": ErrorResponse, "description": "`closed`: the bench is closed and takes no change"}})
-async def apply_command(signed_in: Person, bench_id: int, body: CommandRequest) -> CommandApplied | JSONResponse:
+async def apply_command(signed_in: Person, bench_id: int, body: CommandRequest, turn_id: TurnId = None
+                        ) -> CommandApplied | JSONResponse:
     """200 `CommandApplied`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `CommandRefused`; 410
-    `closed`; 503 `unavailable`. An accepted install, or undo of one, is answered once it has been carried out on the
-    house (`workshop.install_piece.carry_out`), however that went."""
+    `closed`; 422 `refused` for a `turn_id` not of the person's own turns on the bench's chat; 503 `unavailable`. An
+    accepted install, or undo of one, is answered once it has been carried out on the house
+    (`workshop.install_piece.carry_out`), however that went."""
     owner = owner_of(signed_in)
     if isinstance(body.root, AddPieceRequest) and needs_bytes(RULES, body.root.kind):
         return _error(422, "refused", "an image or file piece is made by uploading the file")
     try:
-        applied = await services.get(Workshop).apply(owner, bench_id, command_of(body.root, owner.person_id, bench_id))
+        by = await by_of(owner, bench_id, turn_id)
+        if by is None:
+            return _error(422, "refused", NOT_YOURS)
+        applied = await services.get(Workshop).apply(owner, bench_id, command_of(body.root, by, bench_id))
     except BenchNotFound:
         return not_found()
     except BenchClosed:
         return _error(410, "closed", "the bench is closed")
-    except WorkshopUnavailable:
+    except (WorkshopUnavailable, ChatsUnavailable):
         return unavailable()
     outcome = applied.outcome
     if outcome != "accepted":

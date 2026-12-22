@@ -8,11 +8,12 @@ from typing import Literal
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
 
+from ..chats.chats import ChatsUnavailable
 from ..files.intake import Reason, Refused
 from ..files.store import StoreUnavailable
 from ..workshop import bench_file
-from ..workshop.model import By
 from ..workshop.workshop import BenchClosed, BenchNotFound, WorkshopUnavailable
+from .bench_turns import NOT_YOURS, TurnId, by_of
 from .benches import BENCH_ERRORS, RULES, WRITE_ERRORS, not_found, owner_of, unavailable
 from .models import ErrorResponse
 from .person import Uploading
@@ -53,25 +54,28 @@ async def read_body(request: Request, limit: int) -> bytes | None:
                         415: {"model": ErrorResponse, "description": "`unsupported`: the bytes are no type a bench "
                               "takes, or not the type `X-File-Type` says"}})
 async def upload_file(signed_in: Uploading, bench_id: int, request: Request,
-                      x_file_name: str = Header(default="file"), x_file_type: str = Header(default="")
-                      ) -> CommandApplied | JSONResponse:
+                      x_file_name: str = Header(default="file"), x_file_type: str = Header(default=""),
+                      turn_id: TurnId = None) -> CommandApplied | JSONResponse:
     """200 `CommandApplied`, the new piece's id; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409
-    `CommandRefused`; 410 `closed`; 413 `too_large`; 415 `unsupported`; 422 `refused` for an empty file; 503
-    `unavailable` (the workshop or the store could not be reached; nothing was added)."""
+    `CommandRefused`; 410 `closed`; 413 `too_large`; 415 `unsupported`; 422 `refused` for an empty file, or for a
+    `turn_id` not of the person's own turns on the bench's chat; 503 `unavailable` (the workshop or the store could not
+    be reached; nothing was added)."""
     owner = owner_of(signed_in)
     data = await read_body(request, bench_file.CONFIG.max_bytes)
     if data is None:
         return _error(*CODES["too_large"])
     try:
-        _, applied = await bench_file.add_file(owner, bench_id, By(owner.person_id), data, x_file_name, x_file_type,
-                                               RULES)
+        by = await by_of(owner, bench_id, turn_id)
+        if by is None:
+            return _error(422, "refused", NOT_YOURS)
+        _, applied = await bench_file.add_file(owner, bench_id, by, data, x_file_name, x_file_type, RULES)
     except Refused as e:
         return _error(*CODES[e.reason])
     except BenchNotFound:
         return not_found()
     except BenchClosed:
         return _error(410, "closed", "the bench is closed")
-    except (WorkshopUnavailable, StoreUnavailable):
+    except (WorkshopUnavailable, StoreUnavailable, ChatsUnavailable):
         return unavailable()
     if applied.outcome != "accepted":
         refused = CommandRefused(code="refused", reason=applied.outcome, seq=applied.seq,

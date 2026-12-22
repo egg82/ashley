@@ -13,8 +13,7 @@ Request = (AddPieceRequest | RemovePieceRequest | MovePieceRequest | EditPieceRe
            | SaveRequest | UnsaveRequest)
 
 
-def command_of(request: Request, person_id: int, bench_id: int) -> Command:
-    by = By(person_id)
+def command_of(request: Request, by: By, bench_id: int) -> Command:
     if isinstance(request, InstallPieceRequest):
         return Install(by, request.piece_id, request.proposal, automation_id_for(bench_id, request.piece_id))
     if isinstance(request, ClearHighlightRequest):

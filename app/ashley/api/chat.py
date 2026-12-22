@@ -6,7 +6,6 @@ both show it. Nothing of the thread waits in the `Outbox`. A pasted block (`Chat
 `Inbound.attachment`, and over the threshold the turn starts `pasted` (`channels.pasted`)."""
 
 import logging
-from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any, Literal
 
@@ -27,7 +26,7 @@ from ..runs.runs import Runs, RunsUnavailable
 from ..signin.model import SignedIn
 from ..workshop.workshop import WorkshopError
 from . import chat_looks, chat_pieces
-from .chat_pieces import Touched
+from .chat_pieces import Pieces, Touched
 from .chat_runs import under_answers
 from .chat_models import ChatAttachment, ChatMessage, ChatRequest
 from .receipt_models import wire_agreed, wire_brought_up, wire_receipts
@@ -173,10 +172,11 @@ async def conversation_turns(household_id: int, found: Conversation, held: tuple
     runs = await services.get(Runs).in_conversation(household_id, found.id)
     looked = await _looks(household_id, found.id)
     working = await services.get(InFlight).working(found.id)
-    pieces: Mapping[int, tuple[int, ...]] = {} if touched is None else await touched(frozenset(t.id for t in found.turns if t.author != "ashley"))
+    none: Pieces = {}
+    pieces, own = (none, none) if touched is None else await touched(frozenset(t.id for t in found.turns if t.author != "ashley"))
     shown = under_answers(found.turns, runs)
     seen = chat_looks.under_answers(found.turns, looked, services.get(DeploymentSecrets).link_key().encode())
-    under = chat_pieces.under_answers(found.turns, pieces)
+    under = chat_pieces.under_answers(found.turns, pieces, own)
     return [ChatConversationTurn(id=t.id, author=t.author, text=t.text, at=t.at, follows=t.follows,
                                  continued_on=t.continued_on, attachment=wire_attachment(t.attachment),
                                  runs=shown.get(t.id, []), looks=seen.get(t.id, []), working=t.id in working,

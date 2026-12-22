@@ -257,6 +257,13 @@ class PostgresWorkshop(Workshop):
                     raise BenchNotFound(str(bench_id))
                 return await pieces_by_turn(conn, bench_id, turns)
 
+    async def own_turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
+        with _translated():
+            async with self._database.connection() as conn:
+                if await rows.bench(conn, owner, bench_id) is None:
+                    raise BenchNotFound(str(bench_id))
+                return await pieces_by_turn(conn, bench_id, turns, "person")
+
     async def turn_changes(self, owner: Owner, bench_id: int, turn: int) -> TurnChanges:
         with _translated():
             async with self._database.connection() as conn:
