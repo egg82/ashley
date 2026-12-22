@@ -69,6 +69,7 @@ class KeyedProviders:
         self._refresh_s = refresh_s
         self._lock = asyncio.Lock()
         self._read_at: float | None = None
+        self._changed: set[str] = set()
         self._in_force: dict[str, KeyInForce] = {}
         self._builds: dict[str, Built] = {}
         self._retired: list[Built] = []
@@ -78,6 +79,7 @@ class KeyedProviders:
                           if secret and kind in self._keyed}, **(compatible_env or {}),
                        **{kind: KeyInForce(kind, "", None, address) for kind, address in (addressed_env or {}).items()
                           if address and kind in self._addressed}})
+        self._changed.clear()
 
     def names(self) -> frozenset[str]:
         """Every route name a build of the keyed providers can carry, wired now or not. An OpenAI-compatible provider's
@@ -107,37 +109,44 @@ class KeyedProviders:
         return {name: source for built in self._builds.values() for name, source in built.balances.items()}
 
     async def refresh(self) -> frozenset[str]:
+        """`update`, then the route names whose build appeared, changed or went since this was last asked, by whichever
+        call read the keys (empty when none did). The caller treats them as new providers (one that was resting
+        stops), so only the caller that rests providers asks this; every other calls `update`."""
+        await self.update()
+        changed, self._changed = frozenset(self._changed), set()
+        return changed
+
+    async def update(self) -> None:
         """Read the keys again when the last read began `refresh_s` or more ago (or none has), and rebuild what changed:
         a kind whose key appeared or changed gets a new build, one whose key is gone is unwired, one whose key is the
-        same keeps its build. Returns the route names whose build appeared, changed or went (empty when nothing was
-        read or nothing changed), which the caller treats as new providers (one that was resting stops).
+        same keeps its build.
 
         Concurrent callers share one read. When the read raises KeysUnavailable, what is wired stays as it was and
         the next read waits `refresh_s` again; logged `inference.keys_unreadable`. Each read that changed something
         logs `inference.keys` with the kinds wired and where each key came from (`connection` or `env`) and the
         count changed; never a key. Never raises."""
         if not self._due():
-            return frozenset()
+            return
         async with self._lock:
             if not self._due():
-                return frozenset()
+                return
             self._read_at = self._clock()
             try:
                 keys = await self._keys.in_force()
             except KeysUnavailable:
                 logs.warning(log, "inference.keys_unreadable")
-                return frozenset()
+                return
             except Exception:
                 logs.error(log, "inference.keys_unreadable", exc=True)
-                return frozenset()
-            return self._rebuild(keys)
+                return
+            self._rebuild(keys)
 
     def _due(self) -> bool:
         return self._read_at is None or self._clock() - self._read_at >= self._refresh_s
 
-    def _rebuild(self, keys: Mapping[str, KeyInForce]) -> frozenset[str]:
+    def _rebuild(self, keys: Mapping[str, KeyInForce]) -> None:
         """Each kind's and each OpenAI-compatible provider's build made to match `keys`; the route names whose build
-        appeared, changed or went."""
+        appeared, changed or went are kept for `refresh`."""
         changed: set[str] = set()
         compatible: set[str] = {slot for slot in self._in_force if not self._fixed(slot)}
         if self._compatible is not None:
@@ -161,7 +170,7 @@ class KeyedProviders:
             logs.info(log, "inference.keys", changed=len(changed), sources=",".join(
                 f"{key.kind}:{'env' if key.connection_id is None else 'connection'}"
                 for _, key in sorted(self._in_force.items())))
-        return frozenset(changed)
+        self._changed |= changed
 
     def _fixed(self, slot: str) -> bool:
         return slot in self._keyed or slot in self._addressed
@@ -180,8 +189,8 @@ class KeyedProviders:
         return self._compatible(key)
 
     async def balance_sources(self) -> Mapping[str, BalanceSource]:
-        """`balances` after `refresh`, for the spend page, so a rotated ElevenLabs key's quota is read with the new key."""
-        await self.refresh()
+        """`balances` after `update`, for the spend page, so a rotated ElevenLabs key's quota is read with the new key."""
+        await self.update()
         return self.balances()
 
     async def close(self) -> None:

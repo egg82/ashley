@@ -81,6 +81,6 @@ def wire_inference(settings: Settings, narrow: Callable[[Routes], Routes],
     services.register(ProviderBalances, SourcedBalances(keyed.balance_sources))
 
     async def usable() -> frozenset[str]:
-        await keyed.refresh()
+        await keyed.update()
         return keyless | keyed.current().keys()
     return usable
