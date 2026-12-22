@@ -19,7 +19,7 @@ const KIND_WORDS: Record<Cause['kind'], string> = {
   standing_errand: 'a standing errand',
   errand: 'an errand you asked for',
   watch: 'a watch',
-  bench: 'a bench',
+  bench: 'a change to your pieces',
   turn: 'your message, which read words from outside the household',
 };
 

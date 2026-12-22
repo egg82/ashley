@@ -128,7 +128,7 @@ export function Find({ source, card, scope: start = null }: { source: FindSource
         {words && <button class="btn sm" type="button" onClick={() => source.ask(words)}>Ask her</button>}
       </div>
       {!opened && !words && (
-        <button class="pchip k-find-chip" type="button" aria-pressed={scope === 'benches'} onClick={() => setScope(toggled(scope))}>Benches</button>
+        <button class="pchip k-find-chip" type="button" aria-pressed={scope === 'benches'} onClick={() => setScope(toggled(scope))}>Projects</button>
       )}
       {listing && !opened && <FindBenches benches={benches} failed={failed} onOpen={(id) => source.openBench(id, null)} onReopen={(id) => void reopen(id)} />}
       {words && results === null && <p class="k-find-down" role="alert"><span class="unk">unknown</span> Couldn't search just now.</p>}

@@ -169,7 +169,7 @@ function Install({ piece, shown, closed, busy, send }: { piece: BenchPiece; show
         </>
       )}
       {shown.unanswered.map((event) => (
-        <p key={event} class="meta rline"><span class="rstate bad">No wake rule</span> It sends <b>{event}</b>, and no wake rule on an open bench answers it.</p>
+        <p key={event} class="meta rline"><span class="rstate bad">No wake rule</span> It sends <b>{event}</b>, and no wake rule in an open project or chat answers it.</p>
       ))}
     </section>
   );

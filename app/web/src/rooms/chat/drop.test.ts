@@ -78,7 +78,7 @@ test('a refused file says why and sends nothing', async () => {
   g.answers = [{ status: 413 }];
   await dropInChat([cat]);
   assert.deepEqual(g.sent, []);
-  assert.match(dropped.value.said ?? '', /larger than a bench takes/);
+  assert.match(dropped.value.said ?? '', /That file is too large/);
 });
 
 test('one refused file among kept ones says why and the others still go', async () => {
@@ -119,7 +119,7 @@ test('a wholly refused drop deletes the chat it made, keeps the words and says w
   assert.equal(await dropInNewChat('person:1:web', [cat]), null);
   assert.deepEqual(g.deleted, [7]);
   assert.deepEqual(g.entering, []);
-  assert.match(dropped.value.said ?? '', /cat\.jpg: .*larger than a bench takes.*No chat was started/);
+  assert.match(dropped.value.said ?? '', /cat\.jpg: .*That file is too large.*No chat was started/);
   assert.equal(unsentOn('person:1:web'), 'look');
 });
 

@@ -21,8 +21,8 @@ export function keyOf(fact: Pick<WireFact, 'piece_id' | 'name'>): string {
 
 /** What a tap that did not go through says, by its status. */
 export function whyNotSet(status: number | undefined): string {
-  if (status === 404) return "That isn't on the bench any more.";
+  if (status === 404) return "That isn't there any more.";
   if (status === 409) return 'The piece changed just then. Tap again.';
-  if (status === 410) return 'This bench is closed. Nothing changed.';
+  if (status === 410) return 'This is closed. Nothing changed.';
   return "That didn't go through. Nothing changed. Try again.";
 }

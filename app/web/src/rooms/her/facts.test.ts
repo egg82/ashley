@@ -21,6 +21,6 @@ test('a turn that showed no choices has no rows', () => {
 
 test('a refused tap says what happened by its status, and anything else is a plain failure', () => {
   assert.match(whyNotSet(409), /changed/);
-  assert.match(whyNotSet(404), /isn't on the bench/);
+  assert.match(whyNotSet(404), /isn't there any more/);
   assert.equal(whyNotSet(500), whyNotSet(undefined));
 });

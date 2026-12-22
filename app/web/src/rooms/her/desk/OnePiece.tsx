@@ -35,11 +35,11 @@ export function OnePiece({ bench, piece, back }: { bench: number; piece: number;
       {!read && benchState.value === 'loading' && <p class="meta">Reading…</p>}
       {!read && benchState.value !== 'loading' && (
         <p class="b-quiet b-down" role="alert">
-          <span class="unk">couldn't read this bench</span>
+          <span class="unk">couldn't read this project</span>
           <button class="btn sm ghost" type="button" onClick={() => void loadBench()}>Try again</button>
         </p>
       )}
-      {read && !shown && <p class="meta" role="status">That piece is not on the bench any more.</p>}
+      {read && !shown && <p class="meta" role="status">That piece is not in the project any more.</p>}
       {read && shown && (
         <>
           <article class="piece" data-piece={shown.id} data-family={kind?.family ?? 'unknown'} aria-label={shown.title}>

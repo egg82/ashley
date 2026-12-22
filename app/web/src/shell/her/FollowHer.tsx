@@ -3,13 +3,13 @@ import { NAV } from '../rooms';
 import { followHer, stayHere, elsewhere, type Elsewhere } from './moves';
 
 export function said(to: Elsewhere): string {
-  if (to.kind === 'working') return to.title ? `Ashley is working on “${to.title}”` : 'Ashley is working on a bench';
+  if (to.kind === 'working') return to.title ? `Ashley is working on “${to.title}”` : 'Ashley is working on something';
   return `Ashley went ${wentTo(to)}`;
 }
 
 function wentTo(to: Elsewhere): string {
   if (to.room === 'her') return 'back to chat';
-  if (to.path !== NAV.find((r) => r.id === to.room)!.path) return 'to a bench';
+  if (to.path !== NAV.find((r) => r.id === to.room)!.path) return 'to a project';
   return `to ${NAV.find((r) => r.id === to.room)!.label}`;
 }
 
