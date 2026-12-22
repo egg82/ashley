@@ -1798,6 +1798,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chat/conversations/{conversation_id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continue As Chat
+         * @description 200 `ChatSummary`, the chat the conversation is in: a new loose one titled by the person's first words there when
+         *     it was in none, so asking again answers the same chat. 401 `unauthorized`; 403 `forbidden`; 404 `not_found` for a
+         *     conversation the person took no part in, a missing one, an evaluation's, one in another person's chat and one whose
+         *     chat was deleted; 503 `unavailable`.
+         */
+        post: operations["continue_as_chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chats/{chat_id}/file": {
         parameters: {
             query?: never;
@@ -3932,6 +3955,8 @@ export interface components {
          * @description The conversation a web thread carries (a person's own, or the kiosk's), oldest turn first, while it is open or
          *     idle. Once it has closed, or before the first message, `conversation_id` and `started_at` are null and `turns` is
          *     empty: the next message starts a new one. `thread` is the web thread, which a `LiveTurn` names when it got a turn.
+         *     On the person's own thread, `chat_id` is their chat the conversation is in, and `continuable` whether it can be
+         *     continued as one (`POST /api/chat/conversations/{id}/chat`); null and false on any other read.
          */
         ChatConversation: {
             /** Thread */
@@ -3942,6 +3967,13 @@ export interface components {
             started_at: string | null;
             /** Turns */
             turns: components["schemas"]["ChatConversationTurn"][];
+            /** Chat Id */
+            chat_id?: number | null;
+            /**
+             * Continuable
+             * @default false
+             */
+            continuable: boolean;
         };
         /**
          * ChatConversationTurn
@@ -6710,7 +6742,8 @@ export interface components {
         };
         /**
          * PastConversation
-         * @description An earlier conversation with its turns, oldest first.
+         * @description An earlier conversation with its turns, oldest first. `chat_id` is the person's chat it is in, and `continuable`
+         *     whether it can be continued as one (`POST /api/chat/conversations/{id}/chat`).
          */
         PastConversation: {
             /** Id */
@@ -6743,6 +6776,10 @@ export interface components {
             turn_count: number;
             /** Lines */
             lines: components["schemas"]["PastTurn"][];
+            /** Chat Id */
+            chat_id: number | null;
+            /** Continuable */
+            continuable: boolean;
         };
         /**
          * PastHistory
@@ -15249,6 +15286,73 @@ export interface operations {
                 };
             };
             /** @description `refused` when she declined; a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    continue_as_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSummary"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no conversation of yours has that id, or its chat was deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description an id below 1 gets FastAPI's own validation error, which is not this schema */
             422: {
                 headers: {
                     [name: string]: unknown;

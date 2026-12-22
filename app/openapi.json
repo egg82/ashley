@@ -7277,6 +7277,87 @@
         }
       }
     },
+    "/api/chat/conversations/{conversation_id}/chat": {
+      "post": {
+        "summary": "Continue As Chat",
+        "description": "200 `ChatSummary`, the chat the conversation is in: a new loose one titled by the person's first words there when\nit was in none, so asking again answers the same chat. 401 `unauthorized`; 403 `forbidden`; 404 `not_found` for a\nconversation the person took no part in, a missing one, an evaluation's, one in another person's chat and one whose\nchat was deleted; 503 `unavailable`.",
+        "operationId": "continue_as_chat",
+        "parameters": [
+          {
+            "name": "conversation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Conversation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no conversation of yours has that id, or its chat was deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "an id below 1 gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chats/{chat_id}/file": {
       "post": {
         "summary": "File Chat",
@@ -14361,6 +14442,22 @@
             },
             "type": "array",
             "title": "Turns"
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          },
+          "continuable": {
+            "type": "boolean",
+            "title": "Continuable",
+            "default": false
           }
         },
         "type": "object",
@@ -14371,7 +14468,7 @@
           "turns"
         ],
         "title": "ChatConversation",
-        "description": "The conversation a web thread carries (a person's own, or the kiosk's), oldest turn first, while it is open or\nidle. Once it has closed, or before the first message, `conversation_id` and `started_at` are null and `turns` is\nempty: the next message starts a new one. `thread` is the web thread, which a `LiveTurn` names when it got a turn."
+        "description": "The conversation a web thread carries (a person's own, or the kiosk's), oldest turn first, while it is open or\nidle. Once it has closed, or before the first message, `conversation_id` and `started_at` are null and `turns` is\nempty: the next message starts a new one. `thread` is the web thread, which a `LiveTurn` names when it got a turn.\nOn the person's own thread, `chat_id` is their chat the conversation is in, and `continuable` whether it can be\ncontinued as one (`POST /api/chat/conversations/{id}/chat`); null and false on any other read."
       },
       "ChatConversationTurn": {
         "properties": {
@@ -20994,6 +21091,21 @@
             },
             "type": "array",
             "title": "Lines"
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          },
+          "continuable": {
+            "type": "boolean",
+            "title": "Continuable"
           }
         },
         "type": "object",
@@ -21006,10 +21118,12 @@
           "channel",
           "place",
           "turn_count",
-          "lines"
+          "lines",
+          "chat_id",
+          "continuable"
         ],
         "title": "PastConversation",
-        "description": "An earlier conversation with its turns, oldest first."
+        "description": "An earlier conversation with its turns, oldest first. `chat_id` is the person's chat it is in, and `continuable`\nwhether it can be continued as one (`POST /api/chat/conversations/{id}/chat`)."
       },
       "PastHistory": {
         "properties": {
