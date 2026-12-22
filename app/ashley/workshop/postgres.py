@@ -91,8 +91,7 @@ class PostgresWorkshop(PostgresChatBenches, Workshop):
         self._screens = PostgresScreens(database, self._screen_rules, screen_seed.load(self._screen_rules))
 
     async def open(self, owner: Owner, title: str, listed: bool = True) -> Bench:
-        if not title.strip() or len(title) > self._rules.title_max_chars or has_nul(title):
-            raise ValueError("a bench's title is 1 to title_max_chars characters, not only whitespace, with no NUL")
+        self._titled(title)
         with translated():
             async with self._database.connection() as conn:
                 bench = await rows.insert_bench(conn, owner, title, listed)

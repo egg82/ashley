@@ -5,6 +5,12 @@ from .model import Bench, Owner
 
 
 class ChatBenches:
+    async def open_for_chat(self, owner: Owner, chat_id: int, title: str, listed: bool = True) -> Bench | None:
+        """A new bench as `open` makes it, set as the bench of the owner's chat `chat_id` in the same transaction, under
+        the chat's row. None, and nothing is made, when the chat has a bench, is deleted or is not theirs. Raises as `open`
+        does. Logs `workshop.opened` with the bench, person and chat ids."""
+        raise WorkshopUnavailable("this workshop opens no chat's bench")
+
     async def list_bench(self, owner: Owner, bench_id: int, title: str) -> Bench | None:
         """Make a project of a chat's own bench: title bench `bench_id` `title` and list it among the benches (`Bench.listed`), its pieces and log as they
         are; no Command, as for `open`. None, and nothing changed, when under its lock it is already listed or no chat is on

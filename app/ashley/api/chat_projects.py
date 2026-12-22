@@ -84,8 +84,7 @@ async def make_project(signed_in: Person, chat_id: ChatId, body: ChatProject) ->
         if not await _loose(owner, chat):
             return _refused(None)
         if chat.bench_id is None:
-            made = await services.get(Workshop).open(owner, title)
-            if await services.get(Chats).set_bench(who.household_id, who.id, chat_id, made.id) != made.id:
+            if await services.get(Workshop).open_for_chat(owner, chat_id, title) is None:
                 return _refused(None)
         elif await services.get(Workshop).list_bench(owner, chat.bench_id, title) is None:
             return _refused(None)

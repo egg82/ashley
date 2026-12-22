@@ -237,8 +237,6 @@ def test_filing_and_making_a_project_at_once_leaves_the_chat_in_one_project(box:
     assert ("c-one" in theirs) == filed
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="both make a listed bench for a chat that had none, and one of them is left with no chat")
 def test_making_a_new_project_of_a_chat_twice_at_once_makes_one(box: Box, db_url: str) -> None:
     client = box(ALANA)
     chat = new_chat(client)
