@@ -65,9 +65,14 @@ const save = (id: number, bench_id: number, piece_id: number, newest_id: number,
 /** What is saved: the load notes and the bracket (whose newest version is the thicker plate) of the chat's bench, and a cut list of project 1. */
 const SAVES = [save(9, 31, 42, 44, 20), save(8, 31, 41, 41, 19), save(7, 1, 11, 11, 15)];
 
+/** Her adds under the two turns that made results; the older one has since been undone. */
+const added = (seq: number, by_turn: number, piece_id: number, undone_by: number | null = null) => (
+  { seq, at: at(20, '10:16'), author: 'ashley', person_id: null, type: 'add', outcome: 'accepted', piece_id, by_turn, undone_by });
+const LOG = [added(1, 501, 41, 4), added(2, 503, 42), added(3, 503, 43)];
+
 export const CHAT_BENCH = {
   bench: { id: 31, title: 'Wall shelf bracket', opened_at: at(20, '09:00'), closed_at: null, work: [], piece_count: 4, last_changed_at: at(20, '10:20'), thread: 'bench-31' },
-  pieces: PIECES, recent: [], asks: [], undo_next: null, shelf: [], links: [{ from_id: 43, kind: 'depends_on', to_id: 41 }], saved: SAVES.filter((s) => s.bench_id === 31),
+  pieces: PIECES, recent: LOG, asks: [], undo_next: null, shelf: [], links: [{ from_id: 43, kind: 'depends_on', to_id: 41 }], saved: SAVES.filter((s) => s.bench_id === 31),
 };
 
 /** Project 1, with a document saved on it and no chat. */

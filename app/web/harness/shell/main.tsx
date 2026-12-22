@@ -104,6 +104,11 @@ function answer(path: string, method: string, search = ''): Response {
     return q.get('refuse') ? json({ code: 'refused', reason: 'full', detail: 'the project refused it' }, 409) : json(FILED);
   }
   if (method === 'POST' && /^\/api\/chats\/\d+\/project$/.test(path)) return json({ ...FILED, bench_id: 31 });
+  if (method === 'POST' && path === '/api/benches/31/undo-turn') {
+    if (q.get('refuse')) return json({ code: 'refused', reason: 'changed_since', detail: 'nothing was undone', refused: [{ seq: 2, reason: 'changed_since' }] }, 409);
+    for (const c of CHAT_BENCH.recent) c.undone_by ??= 20;
+    return json({ undone_seqs: [3, 2] });
+  }
   const chats = chatsAnswer(path, method, search);
   if (chats) return chats.status === 204 ? new Response(null, { status: 204 }) : json(chats.body, chats.status);
   if (path === '/harness/model.glb') return new Response(bracketGlb(), { headers: { 'content-type': 'model/gltf-binary' } });
