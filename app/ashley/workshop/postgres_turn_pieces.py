@@ -7,7 +7,7 @@ from psycopg import AsyncConnection
 
 from .codec import decode_effect
 from .commands import Linked, Unlinked, piece_of
-from .model import Author
+from .model import Author, Owner
 from .postgres_turn import NOT_UNDONE
 
 Conn = AsyncConnection[tuple[Any, ...]]
@@ -31,6 +31,29 @@ async def pieces_by_turn(conn: Conn, bench_id: int, turns: frozenset[int], autho
         ids = [effect.link.from_id, effect.link.to_id] if isinstance(effect, (Linked, Unlinked)) else [piece_of(effect)]
         found.setdefault(int(turn), set()).update(i for i in ids if i is not None)
     return {t: tuple(sorted(ids)) for t, ids in found.items() if ids}
+
+
+async def turns_of_pieces(conn: Conn, owner: Owner, pieces: frozenset[tuple[int, int]]
+                          ) -> dict[tuple[int, int], tuple[tuple[int, bool], ...]]:
+    """For each (bench id, piece id) of `pieces`, on a bench of `owner`, the turns of the accepted commands that touched
+    the piece as `pieces_by_turn` counts it (either end of a link), in the log's order, so the turn that made it comes
+    first; with each, whether the command was hers. A piece no turn touched has no entry. One statement, matching the
+    effect's fields in the database so no effect is read."""
+    if not pieces:
+        return {}
+    wanted = sorted(pieces)
+    cur = await conn.execute(
+        "SELECT w.bench_id, w.piece_id, (c.command->>'turn')::int, c.person_id IS NULL "
+        "FROM unnest(%s::bigint[], %s::bigint[]) AS w(bench_id, piece_id) "
+        "JOIN benches b ON b.id = w.bench_id AND b.household_id = %s AND b.owner_id = %s "
+        "JOIN bench_commands c ON c.bench_id = w.bench_id AND c.outcome = 'accepted' AND c.command->>'turn' IS NOT NULL "
+        "AND w.piece_id::text IN (c.effect->>'piece_id', c.effect->'piece'->>'id', c.effect->>'from_id', "
+        "c.effect->>'to_id') ORDER BY c.seq",
+        ([b for b, _ in wanted], [p for _, p in wanted], owner.household_id, owner.person_id))
+    found: dict[tuple[int, int], list[tuple[int, bool]]] = {}
+    for bench, piece, turn, hers in await cur.fetchall():
+        found.setdefault((int(bench), int(piece)), []).append((int(turn), bool(hers)))
+    return {k: tuple(v) for k, v in found.items()}
 
 
 async def changes_of_turn(conn: Conn, bench_id: int, turn: int) -> dict[str, int]:
