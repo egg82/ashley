@@ -8,7 +8,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { NoWebGl } from './noWebGl';
-import { distanceToFit, orthoHalfHeight, unit, VIEWS, type Vec3, type ViewPreset } from './views';
+import { cellOf, distanceToFit, orthoHalfHeight, unit, VIEWS, type Vec3, type ViewPreset } from './views';
 
 export interface Stage {
   /** The model's extent in millimetres, x y z. */
@@ -146,19 +146,17 @@ export async function drawSheet(canvas: HTMLCanvasElement, glb: ArrayBuffer, onl
   const sphere = bounds.getBoundingSphere(new Sphere());
   const scene = litSceneOf(model, bounds);
   const { w, h } = resizeTo(canvas, renderer);
-  const cw = only ? w : Math.floor(w / 2);
-  const ch = only ? h : Math.floor(h / 2);
   renderer.setScissorTest(true);
   (only ? [only] : VIEWS).forEach((view, i) => {
-    const half = orthoHalfHeight(sphere.radius, cw / ch);
-    const camera = new OrthographicCamera(-half * (cw / ch), half * (cw / ch), half, -half, sphere.radius / 100, sphere.radius * 100);
+    const cell = cellOf(i, w, h, only !== null);
+    const aspect = cell.w / cell.h;
+    const half = orthoHalfHeight(sphere.radius, aspect);
+    const camera = new OrthographicCamera(-half * aspect, half * aspect, half, -half, sphere.radius / 100, sphere.radius * 100);
     camera.up.set(...view.up);
     camera.position.copy(sphere.center).addScaledVector(new Vector3(...unit(view.toward)), sphere.radius * 4);
     camera.lookAt(sphere.center);
-    const x = (i % 2) * cw;
-    const y = ch - Math.floor(i / 2) * ch;
-    renderer.setViewport(x, y, cw, ch);
-    renderer.setScissor(x, y, cw, ch);
+    renderer.setViewport(cell.x, cell.y, cell.w, cell.h);
+    renderer.setScissor(cell.x, cell.y, cell.w, cell.h);
     renderer.render(scene, camera);
   });
   return { size: extentOf(bounds), dispose: () => release(renderer) };
