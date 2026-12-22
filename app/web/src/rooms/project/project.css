@@ -28,8 +28,11 @@
 .pj .saved-list { padding: 0; }
 .pj-log ul { list-style: none; margin: 0; padding: 0; }
 .pj-log > p { margin: 0; }
-.pj-log-entry > .linkish { margin: 4px 0 8px; }
-.pj-log summary { display: list-item; padding: 12px 0; cursor: pointer; border-bottom: 1px solid var(--line); }
+.pj-log-entry { border-bottom: 1px solid var(--line); }
+.pj-log-entry > .linkish { margin-bottom: 10px; }
+.pj-log-entry > .pj-chats > .pj-chat, .pj-log details .pj-chat:last-child { border-bottom: 0; }
+.pj-log summary { display: list-item; padding: 12px 0; cursor: pointer; }
+.pj-log details[open] summary { border-bottom: 1px solid var(--line); }
 .pj-log summary small { display: block; }
 .pj-log details .pj-chats { padding-left: 18px; }
 .pj-log .pj-chat { padding: 12px 0; }
@@ -41,5 +44,5 @@
   .pj-page { width: calc(100% - 32px); padding-top: 20px; }
   .pj-head h1, .pj-head input.pj-title { font-size: 26px; }
   .pj-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .pj-chat, .pj .saved-row .btn, .pj .saved-version, .pj-acts .pocket-attach .btn, .pj-log .btn, .pj-log .linkish, .pj-log summary { min-height: 44px; }
+  .pj-chat, .pj .saved-row .btn, .pj .saved-version, .pj-acts .pocket-attach .btn, .pj-acts .pj-log-open, .pj-log .btn, .pj-log .linkish, .pj-log summary { min-height: 44px; }
 }

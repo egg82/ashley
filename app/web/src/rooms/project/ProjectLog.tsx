@@ -100,7 +100,7 @@ export function ProjectLog({ bench }: { bench: BenchDetail }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button class="btn" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Log</button>
+      <button class="btn pj-log-open" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Log</button>
       {open && <Dialog bench={bench} close={() => setOpen(false)} />}
     </>
   );
