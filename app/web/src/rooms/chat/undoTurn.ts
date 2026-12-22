@@ -5,7 +5,7 @@ import type { Line } from '../her/overlay';
 import { whyNot } from '../workshop/pieces/why.ts';
 
 /** The commands no Undo names (`postgres_turn.NOT_UNDONE`). */
-const NOT_UNDONE: ReadonlySet<LoggedCommand['type']> = new Set(['undo', 'run', 'propose', 'install', 'cue', 'point', 'surfaced']);
+export const NOT_UNDONE: ReadonlySet<LoggedCommand['type']> = new Set(['undo', 'run', 'propose', 'install', 'cue', 'point', 'surfaced']);
 
 export interface TurnUndo {
   /** A command of the turn, which `undo-turn` takes. */
