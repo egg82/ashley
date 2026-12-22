@@ -1,7 +1,7 @@
 // The projects: each open bench with a title, its chats (read when one is on show, for its page and the sidebar's tree),
 // starting a chat in one, renaming the one on show, and opening a new one by its title. The projects' own list is `workshop/model/benches.ts`.
 import { signal } from '@preact/signals';
-import { ApiError, openBench } from '../../api/client';
+import { ApiError, getBench, openBench } from '../../api/client';
 import { createChat, getChats } from '../../api/chats';
 import type { ChatSummary } from '../../api/types';
 import { onBenchChanged, onResync, onThreadTurn } from '../../session/live';
@@ -34,6 +34,20 @@ export async function loadProjectChats(id: number): Promise<void> {
     chatsRead.value = new Set(chatsRead.value).add(id);
   } catch (error) {
     fail(error);
+  }
+}
+
+/** Where bench `id`'s project page goes instead: the chat of a bench that is not listed as a project, with the anchor
+ * `hash` kept. Null when the page stays: a listed project, or a bench whose chat is gone or did not read. The bench is
+ * read here, since the one a page holds may be from before it was made a project. */
+export async function chatInstead(id: number, hash: string): Promise<string | null> {
+  try {
+    if ((await getBench(id)).bench.bench_listed) return null;
+    const chat = (await getChats(1, String(id))).chats[0];
+    return chat ? `${chatPath(chat.id)}${hash}` : null;
+  } catch (error) {
+    fail(error);
+    return null;
   }
 }
 

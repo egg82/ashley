@@ -395,6 +395,8 @@ that made something become chats, a list of their own beside the stream (`ashley
   first, then a turn of their own with the piece under it, so neither needs a message before it), and kept out of the bench lists, the
   bench search, the voice bench list and the work list; a voice focus or a watch names it by id and reaches it. A
   chat's bench is set once, and read from the chat row, so a turn resumed on another pod works the same bench.
+  A link names a bench as `/project/<id>`; for an unlisted one (`BenchSummary.bench_listed` false) that page replaces itself
+  with the chat, so links are not told apart where they are made, and following her there counts the chat as arrived.
 - **A loose chat joins a project by filing or by becoming one.** A project is a listed open bench; a new chat can start
   in one (`POST /api/chats` with `project`). Filing (`POST /api/chats/{id}/file`, `Workshop.file`) is a bench-level
   operation beside Close and Reopen, not a Command: in one transaction holding both bench rows, the chat's own bench's
