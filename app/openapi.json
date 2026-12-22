@@ -6652,7 +6652,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChatConversation"
+                  "$ref": "#/components/schemas/OwnConversation"
                 }
               }
             }
@@ -14442,22 +14442,6 @@
             },
             "type": "array",
             "title": "Turns"
-          },
-          "chat_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chat Id"
-          },
-          "continuable": {
-            "type": "boolean",
-            "title": "Continuable",
-            "default": false
           }
         },
         "type": "object",
@@ -14468,7 +14452,7 @@
           "turns"
         ],
         "title": "ChatConversation",
-        "description": "The conversation a web thread carries (a person's own, or the kiosk's), oldest turn first, while it is open or\nidle. Once it has closed, or before the first message, `conversation_id` and `started_at` are null and `turns` is\nempty: the next message starts a new one. `thread` is the web thread, which a `LiveTurn` names when it got a turn.\nOn the person's own thread, `chat_id` is their chat the conversation is in, and `continuable` whether it can be\ncontinued as one (`POST /api/chat/conversations/{id}/chat`); null and false on any other read."
+        "description": "The conversation a web thread carries (a person's own, or the kiosk's), oldest turn first, while it is open or\nidle. Once it has closed, or before the first message, `conversation_id` and `started_at` are null and `turns` is\nempty: the next message starts a new one. `thread` is the web thread, which a `LiveTurn` names when it got a turn."
       },
       "ChatConversationTurn": {
         "properties": {
@@ -21018,6 +21002,70 @@
         ],
         "title": "OutsideActionsResponse",
         "description": "The signed-in person's most recent outside actions, as `outside_actions`, newest first, at most `limit` of them. Rows are kept 90 days.\nOnly theirs: another person's, or another household's, are never listed."
+      },
+      "OwnConversation": {
+        "properties": {
+          "thread": {
+            "type": "string",
+            "title": "Thread"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/ChatConversationTurn"
+            },
+            "type": "array",
+            "title": "Turns"
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          },
+          "continuable": {
+            "type": "boolean",
+            "title": "Continuable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread",
+          "conversation_id",
+          "started_at",
+          "turns",
+          "chat_id",
+          "continuable"
+        ],
+        "title": "OwnConversation",
+        "description": "The read of a person's own thread: `chat_id` is their chat the conversation is in, and `continuable` whether it\ncan be continued as one (`POST /api/chat/conversations/{id}/chat`)."
       },
       "PastConversation": {
         "properties": {
