@@ -37,7 +37,30 @@
 .chat-piece-tools { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; }
 .chat-piece-glyph { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: color-mix(in srgb, var(--blue) 16%, transparent); color: var(--blue); font: 600 13px/1 var(--display); }
 .chat-piece .pbody { margin: 0; padding: 12px 14px; max-width: none; }
-.chat-piece-foot { padding: 8px 14px; border-top: 1px solid var(--line); }
+.chat-piece-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-top: 1px solid var(--line); }
+.chat-piece:has(details[open]) { overflow: visible; }
+.chat-piece:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.chat-piece-tools .piece-menu .chat-pop { min-width: 210px; }
+.chat-large-open { width: 36px; padding: 0; justify-content: center; }
+
+/* a result's version: "v2, from v1" and "newer: v3", each link taking you to that result under its own turn */
+.vchip { display: inline-flex; align-items: center; white-space: pre; height: 26px; padding: 0 10px; border: 1px solid var(--line-hi); border-radius: 13px; color: var(--text-2); font-size: 13px; }
+.vchip-go { padding: 0; border: 0; background: none; color: var(--blue-hi); font: inherit; text-decoration: underline; cursor: pointer; }
+.vchip.newer { border-style: dashed; }
+
+/* a result shown large (`Large.tsx`): over the chat's main area, the page beneath keeping its place */
+.chat-large { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; background: var(--bg); }
+.chat-large-head { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 12px 24px; border-bottom: 1px solid var(--line); }
+.chat-large-head b { flex: 0 1 auto; min-width: 0; font: 600 20px/1.3 var(--display); overflow-wrap: anywhere; }
+.chat-large-head .btn:last-child { margin-left: auto; height: 40px; }
+.chat-large-body { flex: 1; min-height: 0; overflow: auto; padding: 20px 24px 28px; }
+.chat-large-body .pbody { margin: 0 auto; max-width: 960px; font-size: 17px; }
+.chat-large-body .mview { aspect-ratio: auto; height: min(70vh, 720px); min-height: 280px; }
+.chat-vedit { border-bottom: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .chat-large { animation: large-in .16s ease-out; }
+  @keyframes large-in { from { opacity: 0; transform: scale(.985); } }
+}
 
 @media (min-width: 741px) { .chat-saved-item { display: none; } }
 
@@ -46,6 +69,12 @@
   .chat-col { width: calc(100% - 32px); }
   .chat-talk .m, .chat-talk .m.you { max-width: none; }
   .chat-foot .compose { margin-bottom: 10px; }
+  .chat-large-head { padding: 10px 16px; }
+  .chat-large-body { padding: 14px 16px 24px; }
+  .chat-piece-head .vchip { height: 28px; }
+  .chat-piece-tools .btn.sm, .chat-piece-foot .linkish { min-height: 44px; }
+  .chat-large-open { width: 44px; }
+  .chat-piece-foot .linkish { padding: 0 4px; }
   .chat-foot .pocket-attach .btn { height: 44px; padding: 0 14px; }
 }
 
