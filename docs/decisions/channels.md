@@ -402,7 +402,7 @@ that made something become chats, a list of their own beside the stream (`ashley
   piece there (`bench_add`, `channels/chat_bench`) or the person drops a file or adds a link (`api/chat_drops`: judged
   first, then a turn of their own with the piece under it, so neither needs a message before it), and kept out of the bench lists, the
   bench search, the voice bench list and the work list; a voice focus or a watch names it by id and reaches it. A
-  chat's bench is set once, and read from the chat row, so a turn resumed on another pod works the same bench. A bench
+  chat's bench is set once, and read from the chat row. A bench
   made for a chat is inserted and set in one transaction under the chat's row (`Workshop.open_for_chat`), so of two
   making one at once the second makes nothing.
   A link names a bench as `/project/<id>`; for an unlisted one (`BenchSummary.bench_listed` false) that page replaces itself
@@ -435,8 +435,14 @@ that made something become chats, a list of their own beside the stream (`ashley
   there: a closed bench refuses it before anything is written, where an add with links may have left its piece behind,
   copied by the filing. A piece's id and a change's seq are per bench and the same numbers mean other pieces in the
   project, so every other bench call is refused `filed` until the step after she has read the project, not just the
-  call after, since the calls of one round were asked for together. That move is not saved with the turn: a runner that
-  resumes it meets the closed bench again and holds the old ids back again. A bench a person closed, its chat still on
+  call after, since the calls of one round were asked for together. The turn's checkpoint names the bench its piece ids
+  are of (`Checkpoint.chat_bench`), kept by the saves the turn makes anyway: the bench her first add made or found, with
+  that add's result, and the project only from the step after she has read it. A runner that resumes the turn starts
+  there, not on the bench in the chat row, so before that step it meets the closed bench and holds the old ids back as a
+  live turn does, and after it goes on with the project's. A checkpoint that names none though an add was asked for (one
+  stored before the field, or a first add cut off) is told by the chat's bench: an unlisted one is still the chat's own,
+  and a project is worked as one just filed into, its ids refused until she reads it, even when the chat was made that
+  project and they were right. A bench a person closed, its chat still on
   it, refuses as closed. Rejected: mapping old ids to the copies (the pieces may have changed since, and she would go on
   from a bench she has not seen), and a lock held across a turn, which would make a person's filing wait on her.
 - **A chat is its owner's alone.** Another person's chat, one in another household and a deleted one are the same

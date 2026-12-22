@@ -229,6 +229,9 @@ class Saved(Work):
     async def arrived(self, inbound: Inbound) -> None:
         await self._save(replace(self._checkpoint, inbound=inbound))
 
+    def at_bench(self, bench: int) -> None:
+        self._checkpoint = replace(self._checkpoint, chat_bench=bench)
+
     async def carried(self, talk: int, ask: int) -> None:
         if self._checkpoint.carried != (talk, ask):
             await self._save(replace(self._checkpoint, carried=(talk, ask)))

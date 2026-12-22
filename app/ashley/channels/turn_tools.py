@@ -262,7 +262,7 @@ def sources(inbound: Inbound, arrival: Arrival | None = None, conversation_id: i
     if bench is None and inbound.chat_id is not None:
         found["bench"] = ChatBenchTools(Owner(household, person), inbound.chat_id,
                                         lambda b: _bench(inbound, person, b, arrival, conversation_id, results, turn),
-                                        None if arrival is None else arrival.filed_into)
+                                        arrival or Arrival())
     if inbound.opens_benches:
         found["open_bench"] = OpenBenchTools(household, person, arrival)
     if inbound.on_page:
