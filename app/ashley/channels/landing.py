@@ -26,7 +26,7 @@ from ..tools.arrival import Arrival
 from ..tools import outside_config
 from ..tools.outside import Outside
 from ..tools.results import Results, bound
-from ..tools.tools import Catalogue, Tools, ToolsUnavailable
+from ..tools.tools import Catalogue, Tools, ToolsUnavailable, Unshown
 from ..workshop.model import Owner
 from . import bench_changes, bench_facts, chat_bench, chat_turns, cites, cut, escalation, judge_words, on_demand, standing, turn_tools
 from .limits import Limits
@@ -62,6 +62,11 @@ class _Current(Tools):
         return await self._landing.inner.vetted(call, words)
 
     async def shown(self, call: ToolCall) -> str | None:
+        """Raises `Unshown` for a call that could name the closed bench's pieces after the chat was filed
+        (`chat_bench.Filed`): it is not held, since an OK would run it on the project's."""
+        filed = self._landing.filed
+        if filed is not None and filed.holds_back(call):
+            raise Unshown(chat_bench.REREAD)
         return await self._landing.inner.shown(call)
 
 
@@ -74,7 +79,7 @@ class Landing(Tools):
         self._inbound: Inbound = inbound
         self._said = said
         self._arrival = Arrival(inbound.moved_to)
-        self._filed: chat_bench.Filed | None = None
+        self.filed: chat_bench.Filed | None = None
         self.results = Results()
         self.inner = self._built()
         config = outside_config.load()
@@ -217,16 +222,16 @@ class Landing(Tools):
         call that could name the closed bench's pieces is refused `filed` until she has read the project
         (`chat_bench.Filed`)."""
         started = time.monotonic()
-        if self._filed is not None and self._filed.holds_back(call):
-            return self._filed.refused(call, started)
+        if self.filed is not None and self.filed.holds_back(call):
+            return self.filed.refused(call, started)
         got = await self.inner.call(call)
         filed = None if got.closed is None else await self._followed(got.closed)
         if filed is not None:
             if not chat_bench.stands_alone(call):
                 return filed.refused(call, started)
             return await self.inner.call(call)
-        if self._filed is not None:
-            self._filed.ran(call, got)
+        if self.filed is not None:
+            self.filed.ran(call, got)
         return got
 
     async def _followed(self, closed: int) -> chat_bench.Filed | None:
@@ -251,9 +256,9 @@ class Landing(Tools):
             self._arrival.filed_into = None
             return None
         self.inner = built
-        self._filed = chat_bench.Filed(now, frozenset(n for n, key in owners.items() if key in turn_tools.AT_BENCH))
+        self.filed = chat_bench.Filed(now, frozenset(n for n, key in owners.items() if key in turn_tools.AT_BENCH))
         logs.info(log, "chat.bench_followed", chat=turn.chat_id, closed=closed, bench=now)
-        return self._filed
+        return self.filed
 
     def _built(self) -> Tools:
         """What `turn_tools.for_turn` offers the turn as it is now, with the loader tool (`on_demand`) when the turn has a
@@ -268,8 +273,8 @@ class Landing(Tools):
         not yet offered, with their instructions added to `system` (`on_demand`); None otherwise. A runner that resumes
         a moved turn starts unguided, so the saved `system` is guided on its first step, and one that resumes a turn
         that loaded groups offers them on its first."""
-        if self._filed is not None:
-            self._filed.stepping()
+        if self.filed is not None:
+            self.filed.stepping()
         bench = self._arrival.bench
         if bench is None:
             return await self._loading(system, entries)

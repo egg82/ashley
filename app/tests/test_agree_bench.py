@@ -14,6 +14,7 @@ from automations_support import FakeHouse
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from contract.conversations_support import scalar
 from homes_support import AnyHousehold
+from httpx2 import Response
 from install_support import body
 from respond_support import ALANA, wired as wired
 from test_chat_agree import OK, PASTED, Rig, rig as rig
@@ -29,7 +30,7 @@ def house(rig: Rig) -> Generator[None]:
     services.unregister(Homes)
 
 
-def _bench(rig: Rig, title: str) -> int:
+def project_of(rig: Rig, title: str) -> int:
     """A project of Alana's whose piece 1 is an automation at version 1."""
     client = rig.signed_in(ALANA)
     bench = int(client.post("/api/benches", json={"title": title}).json()["id"])
@@ -45,9 +46,9 @@ def _chat_on(rig: Rig, bench: int, title: str = "Shed") -> int:
     return chat
 
 
-def _loose_chat(rig: Rig) -> int:
+def loose_chat(rig: Rig) -> int:
     """A chat on its own unlisted bench, whose piece 1 is an automation."""
-    bench = _bench(rig, "Own")
+    bench = project_of(rig, "Own")
     scalar(rig.url, "UPDATE benches SET listed = false WHERE id = %s RETURNING id", (bench,))
     return _chat_on(rig, bench)
 
@@ -61,12 +62,16 @@ def _hold(rig: Rig, path: str, *calls: ToolCall, first: tuple[ToolCall, ...] = (
     return int(response.json()["conversation_id"])
 
 
-def _say(chat: int) -> str:
+def say(chat: int) -> str:
     return f"/api/chats/{chat}/messages"
 
 
+def file_chat(rig: Rig, chat: int, project: int) -> Response:
+    return rig.signed_in(ALANA).post(f"/api/chats/{chat}/file", json={"project": project})
+
+
 def _file(rig: Rig, chat: int, project: int) -> None:
-    assert rig.signed_in(ALANA).post(f"/api/chats/{chat}/file", json={"project": project}).status_code == 200
+    assert file_chat(rig, chat, project).status_code == 200
 
 
 def _tap(rig: Rig) -> list[str]:
@@ -85,7 +90,7 @@ def _type_yes(rig: Rig, path: str) -> str:
     return next(r.content for r in results if r.call_id == "y1")
 
 
-def _seen(rig: Rig, bench: int) -> dict[str, Any]:
+def seen(rig: Rig, bench: int) -> dict[str, Any]:
     """The bench as its page reads it: its pieces, what is proposed on them and its log."""
     response = rig.signed_in(ALANA).get(f"/api/benches/{bench}")
     assert response.status_code == 200
@@ -93,76 +98,76 @@ def _seen(rig: Rig, bench: int) -> dict[str, Any]:
 
 
 def test_a_tap_after_the_chat_is_filed_leaves_the_projects_piece_of_the_same_number(rig: Rig) -> None:
-    project, chat = _bench(rig, "Garage"), _loose_chat(rig)
-    _hold(rig, _say(chat), INSTALL)
+    project, chat = project_of(rig, "Garage"), loose_chat(rig)
+    _hold(rig, say(chat), INSTALL)
     _file(rig, chat, project)
-    before = _seen(rig, project)
+    before = seen(rig, project)
     got = _tap(rig)
-    assert _seen(rig, project) == before and got == ["not_run"]
+    assert seen(rig, project) == before and got == ["not_run"]
 
 
 def test_a_tap_on_what_was_held_where_her_page_had_moved_leaves_the_chats_own_piece(rig: Rig) -> None:
-    moved_to, project = _bench(rig, "Porch"), _bench(rig, "Garage")
+    moved_to, project = project_of(rig, "Porch"), project_of(rig, "Garage")
     talk = _hold(rig, "/api/chat/messages", INSTALL,
                  first=(ToolCall("m1", "move_page", {"to": "bench", "bench_id": moved_to}),))
     chat = rig.signed_in(ALANA).post(f"/api/chat/conversations/{talk}/chat").json()["id"]
     _file(rig, chat, project)
-    before = _seen(rig, project), _seen(rig, moved_to)
+    before = seen(rig, project), seen(rig, moved_to)
     got = _tap(rig)
-    assert (_seen(rig, project), _seen(rig, moved_to)) == before and got == ["not_run"]
+    assert (seen(rig, project), seen(rig, moved_to)) == before and got == ["not_run"]
 
 
 def test_a_typed_yes_after_the_chat_is_filed_leaves_the_projects_piece_of_the_same_number(rig: Rig) -> None:
-    project, chat = _bench(rig, "Garage"), _loose_chat(rig)
-    _hold(rig, _say(chat), INSTALL)
+    project, chat = project_of(rig, "Garage"), loose_chat(rig)
+    _hold(rig, say(chat), INSTALL)
     _file(rig, chat, project)
-    before = _seen(rig, project)
-    told = _type_yes(rig, _say(chat))
-    assert _seen(rig, project) == before and "not run" in told
+    before = seen(rig, project)
+    told = _type_yes(rig, say(chat))
+    assert seen(rig, project) == before and "not run" in told
 
 
 def test_a_typed_yes_in_a_chat_on_another_bench_leaves_that_benchs_piece(rig: Rig) -> None:
-    held_on, other = _bench(rig, "Porch"), _bench(rig, "Garage")
-    _hold(rig, _say(_chat_on(rig, held_on)), INSTALL)
+    held_on, other = project_of(rig, "Porch"), project_of(rig, "Garage")
+    _hold(rig, say(_chat_on(rig, held_on)), INSTALL)
     elsewhere = _chat_on(rig, other, "Lamp")
-    before = _seen(rig, other)
-    told = _type_yes(rig, _say(elsewhere))
-    assert _seen(rig, other) == before and "not run" in told
+    before = seen(rig, other)
+    told = _type_yes(rig, say(elsewhere))
+    assert seen(rig, other) == before and "not run" in told
 
 
 @pytest.mark.parametrize("typed", [False, True])
 def test_a_yes_on_the_bench_it_was_held_on_runs_it(rig: Rig, typed: bool) -> None:
-    bench = _bench(rig, "Porch")
+    bench = project_of(rig, "Porch")
     chat = _chat_on(rig, bench)
-    _hold(rig, _say(chat), INSTALL)
-    before = _seen(rig, bench)
+    _hold(rig, say(chat), INSTALL)
+    before = seen(rig, bench)
     if typed:
-        assert "not run" not in _type_yes(rig, _say(chat))
+        assert "not run" not in _type_yes(rig, say(chat))
     else:
         assert _tap(rig) == ["ran"]
     assert before["pieces"][0]["automation"]["install_proposal"] is None
-    assert _seen(rig, bench)["pieces"][0]["automation"]["install_proposal"] is not None
+    assert seen(rig, bench)["pieces"][0]["automation"]["install_proposal"] is not None
 
 
 def test_the_other_calls_of_a_proposal_still_run_when_its_bench_call_does_not(rig: Rig) -> None:
-    project, chat = _bench(rig, "Garage"), _loose_chat(rig)
-    _hold(rig, _say(chat), INSTALL, LAMP)
+    project, chat = project_of(rig, "Garage"), loose_chat(rig)
+    _hold(rig, say(chat), INSTALL, LAMP)
     _file(rig, chat, project)
-    before = _seen(rig, project)
+    before = seen(rig, project)
     got = _tap(rig)
     assert got == ["not_run", "ran"] and [c.name for c in rig.tools.ran] == ["switch"]
-    assert _seen(rig, project) == before
+    assert seen(rig, project) == before
 
 
 @pytest.mark.parametrize("typed", [False, True])
 def test_a_proposal_stored_before_benches_were_kept_runs_its_lamp_and_not_its_bench_call(rig: Rig, typed: bool) -> None:
-    bench = _bench(rig, "Porch")
+    bench = project_of(rig, "Porch")
     chat = _chat_on(rig, bench)
-    _hold(rig, _say(chat), INSTALL, LAMP)
+    _hold(rig, say(chat), INSTALL, LAMP)
     scalar(rig.url, "UPDATE proposals SET payload = payload #- '{calls,0,bench}' #- '{calls,1,bench}' RETURNING id")
-    before = _seen(rig, bench)["pieces"]
+    before = seen(rig, bench)["pieces"]
     if typed:
-        assert _type_yes(rig, _say(chat)).count("not run") == 1
+        assert _type_yes(rig, say(chat)).count("not run") == 1
     else:
         assert _tap(rig) == ["not_run", "ran"]
-    assert [c.name for c in rig.tools.ran] == ["switch"] and _seen(rig, bench)["pieces"] == before
+    assert [c.name for c in rig.tools.ran] == ["switch"] and seen(rig, bench)["pieces"] == before
