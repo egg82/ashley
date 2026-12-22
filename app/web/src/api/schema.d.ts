@@ -153,6 +153,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats/{chat_id}/turns/{turn_id}/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chats Turn Voice
+         * @description 200 the audio, or with `timings` its NDJSON; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error
+         *     for an id out of its model or a `timings` that is not a boolean; 503 `unavailable`.
+         */
+        get: operations["chats_turn_voice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kiosk/turns/{turn_id}/voice": {
         parameters: {
             query?: never;
@@ -9493,7 +9514,70 @@ export interface operations {
                     "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_found`: not a turn of this thread with a voice, or past `voice_s` */
+            /** @description `not_found`: not a turn of this thread or chat with a voice, or past `voice_s` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a non-integer turn id or a `timings` that is not a boolean gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chats_turn_voice: {
+        parameters: {
+            query?: {
+                timings?: boolean;
+            };
+            header?: never;
+            path: {
+                chat_id: number;
+                turn_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Her voice; the media type is the speech's. With `timings`, `application/x-ndjson`: one `VoiceLine` per line */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["VoiceLine"];
+                    "audio/mpeg": unknown;
+                    "audio/wav": unknown;
+                };
+            };
+            /** @description `unauthorized` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: not a turn of this thread or chat with a voice, or past `voice_s` */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9555,7 +9639,7 @@ export interface operations {
                     "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `not_found`: not a turn of this thread with a voice, or past `voice_s` */
+            /** @description `not_found`: not a turn of this thread or chat with a voice, or past `voice_s` */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -371,7 +371,100 @@
             }
           },
           "404": {
-            "description": "`not_found`: not a turn of this thread with a voice, or past `voice_s`",
+            "description": "`not_found`: not a turn of this thread or chat with a voice, or past `voice_s`",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a non-integer turn id or a `timings` that is not a boolean gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chats/{chat_id}/turns/{turn_id}/voice": {
+      "get": {
+        "summary": "Chats Turn Voice",
+        "description": "200 the audio, or with `timings` its NDJSON; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error\nfor an id out of its model or a `timings` that is not a boolean; 503 `unavailable`.",
+        "operationId": "chats_turn_voice",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Chat Id"
+            }
+          },
+          {
+            "name": "turn_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Turn Id"
+            }
+          },
+          {
+            "name": "timings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Timings"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Her voice; the media type is the speech's. With `timings`, `application/x-ndjson`: one `VoiceLine` per line",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string",
+                  "$ref": "#/components/schemas/VoiceLine"
+                }
+              },
+              "audio/mpeg": {},
+              "audio/wav": {}
+            }
+          },
+          "401": {
+            "description": "`unauthorized`",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: not a turn of this thread or chat with a voice, or past `voice_s`",
             "content": {
               "application/x-ndjson": {
                 "schema": {
@@ -454,7 +547,7 @@
             }
           },
           "404": {
-            "description": "`not_found`: not a turn of this thread with a voice, or past `voice_s`",
+            "description": "`not_found`: not a turn of this thread or chat with a voice, or past `voice_s`",
             "content": {
               "application/x-ndjson": {
                 "schema": {
