@@ -162,7 +162,7 @@ test('a one-shot errand lists what its run changed, each with the actions record
       { id: 81, summary: 'Read the list', at: at(9, 1), can_undo: false },
     ] };
   const tree = view(once, stub(calls));
-  assert.match(textOf(tree), /put milk on the list.*DONE.*Put milk on the Groceries list.*Undo.*DONE.*Read the list.*Done · not told yet/);
+  assert.match(textOf(tree), /put milk on the list.*Done.*Put milk on the Groceries list.*Undo.*Done.*Read the list.*Done · not told yet/);
   const undo = acts(tree).filter((a) => a.props?.label === 'Undo');
   assert.equal(undo.length, 1);
   await (undo[0]?.props?.run as () => Promise<unknown>)();
@@ -201,7 +201,7 @@ const choiceButtons = (tree: unknown) => find(tree, (n) => n.type === parts.Choi
 test("a check's question waits for the person with her line and a button per answer, and a tap answers her in their words", () => {
   const calls: string[] = [];
   const tree = view({ ...CARD, question: { text: 'Tue 4:30 or Thu 9:00?', answer_choices: ['Tue 4:30', 'Thu 9:00'] } }, stub(calls));
-  assert.match(textOf(tree), /FOR YOU.*Tue 4:30 or Thu 9:00\?/);
+  assert.match(textOf(tree), /For you.*Tue 4:30 or Thu 9:00\?/);
   const [choices] = choiceButtons(tree);
   assert.deepEqual(choices?.props?.labels, ['Tue 4:30', 'Thu 9:00']);
   (choices?.props?.answer as (words: string) => void)('Thu 9:00');

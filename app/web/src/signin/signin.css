@@ -6,7 +6,7 @@
 .reticle.locked .ret-ring { animation: none; transform: rotate(45deg) scale(.86); }
 :root[data-motion="reduced"] .ret-ring { animation: none; transition: none; }
 .si-dock { width: 128px; height: 128px; }
-.si-name { font-size: 34px; letter-spacing: .3em; text-transform: uppercase; padding-left: .3em; }
+.si-name { font-size: 34px; padding-left: .3em; }
 .si-act { display: grid; gap: 10px; justify-items: center; }
 .si-btn { height: 44px; padding: 0 22px; font-size: 15px; }
 .si-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; text-align: left; min-width: 260px; }

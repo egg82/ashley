@@ -32,7 +32,7 @@ export const ASHLEY_MARK_CSS = `
 .am-satellite{fill:#F2B45A;stroke:#08101A;stroke-width:1.2}
 .am-wait-ring{fill:none;stroke:#FF9447;stroke-width:2.2;stroke-dasharray:5 3.5;stroke-linecap:round}
 .am-badge circle{fill:#08101A;stroke:#FF9447;stroke-width:1.2}
-.am-badge text{fill:#FF9447;font:600 10px 'JetBrains Mono',ui-monospace,monospace}
+.am-badge text{fill:#FF9447;font:600 13px 'JetBrains Mono',ui-monospace,monospace}
 svg[data-state="unreachable"]{filter:grayscale(1) brightness(.5)}
 [data-state="unreachable"] *{animation:none!important}
 

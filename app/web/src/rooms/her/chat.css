@@ -13,7 +13,7 @@
 .her-meta { color: var(--brass) !important; }
 .her-gap { width: 28px; }
 .household-line { max-width: 600px; padding: 2px 14px; border-left: 2px solid var(--line-hi); color: var(--text-3); }
-.household-line p { margin: 2px 0 0; font: 12px/1.5 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.household-line p { margin: 2px 0 0; font: 13px/1.5 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .compose { display: flex; gap: 8px; align-items: center; margin: 6px 0 14px; padding: 6px 6px 6px 8px; border-radius: 14px; border: 1px solid var(--line-hi); background: rgba(4,7,12,.92); }
 .compose input { flex: 1; min-width: 0; border: 0; background: none; outline: none; height: 34px; }
 .talk-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line-hi); background: var(--ink-3); color: var(--blue-hi); flex: none; }
@@ -25,11 +25,11 @@
 .compose textarea { flex: 1; min-width: 0; border: 0; background: none; outline: none; resize: none; padding: 7px 6px; font: inherit; color: inherit;
   line-height: 20px; height: 34px; max-height: 174px; overflow-y: auto; box-sizing: border-box; }
 .compose.over { border-style: dashed; }
-.compose-note { margin: 6px 4px 0; font: 12px/1.4 var(--f-mono); color: var(--text-3); text-align: right; }
+.compose-note { margin: 6px 4px 0; font: 13px/1.4 var(--f-mono); color: var(--text-3); text-align: right; }
 .compose-note.over { color: var(--text); text-align: left; }
 .m p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .m.missed > div { border-style: dashed; }
-.m-err { margin-top: 6px; font-size: 12.5px; color: var(--text-2); }
+.m-err { margin-top: 6px; font-size: 13px; color: var(--text-2); }
 .chat-quiet { margin: auto; text-align: center; }
 .chat-down { margin: auto; display: grid; gap: 10px; justify-items: center; text-align: center; }
 /* her thinking line: three brass beats, still under reduced motion */
@@ -61,7 +61,7 @@
 .talk-btn.hearing { border-color: var(--blue); cursor: progress; }
 @keyframes talk-ring { 50% { box-shadow: 0 0 0 7px rgba(77,163,255,.12); } }
 :root[data-motion="reduced"] .talk-btn.live { animation: none; }
-.talk-line { margin: 0 0 6px 10px; font: 12px/1.4 var(--f-mono); color: var(--text-2); }
+.talk-line { margin: 0 0 6px 10px; font: 13px/1.4 var(--f-mono); color: var(--text-2); }
 .talk-line:empty { display: none; }
 .talk-line.on { color: var(--blue-hi); }
 
@@ -72,7 +72,7 @@
 }
 
 /* remembering a line: the header's "Remember", shown on hover or focus where there is hover, and what came of it */
-.linkish { border: 0; background: none; padding: 0; color: var(--blue-hi); text-decoration: underline; font-size: 11px; }
+.linkish { border: 0; background: none; padding: 0; color: var(--blue-hi); text-decoration: underline; font-size: 13px; }
 .keep { margin-left: 10px; border: 0; background: none; padding: 0; font: inherit; color: var(--text-3); text-decoration: underline dotted; opacity: 0; }
 .keep:hover, .keep:focus-visible { color: var(--brass); opacity: 1; }
 .m:hover .keep, .m:focus-within .keep { opacity: 1; }
@@ -82,7 +82,7 @@
 
 /* earlier conversations read in above the open one: new here. A divider each, quiet like the mono labels; their lines
    are the open conversation's, a little dimmer and without the rise-in, since they arrive above what is being read. */
-.past-divider { display: flex; align-items: center; gap: 12px; margin: 6px 0 2px; font: 11px/1.6 var(--f-mono); color: var(--text-3); }
+.past-divider { display: flex; align-items: center; gap: 12px; margin: 6px 0 2px; font: 13px/1.6 var(--f-mono); color: var(--text-3); }
 .past-divider::before, .past-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .past-note { margin: 0; text-align: center; }
 .thread > .m.past { animation: none; }
@@ -93,12 +93,12 @@
 .m p + p, .m p + .md-list, .m .md-list + p { margin-top: 6px; }
 .md-list { margin: 2px 0 0; padding-left: 20px; color: #f6e3c4; }
 .md-list li { margin: 0; }
-.m code { font: 12px/1.5 var(--f-mono); }
+.m code { font: 13px/1.5 var(--f-mono); }
 .md-pre { margin: 6px 0 0; padding: 8px 10px; overflow-x: auto; border-radius: 8px; background: var(--ink-1); border: 1px solid var(--line); color: var(--text-2); }
 .md-pre code { white-space: pre; }
 /* a table scrolls sideways inside its own box; the box never widens the bubble or the piece */
 .md-scroll { margin: 6px 0 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
-.md-table { border-collapse: collapse; font-size: 12.5px; line-height: 1.5; }
+.md-table { border-collapse: collapse; font-size: 13px; line-height: 1.5; }
 .md-table th, .md-table td { padding: 4px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .md-table th { background: var(--ink-1); color: var(--text-2); font-weight: 600; white-space: nowrap; }
 .md-table tr:last-child td { border-bottom: 0; }
@@ -109,8 +109,8 @@
 .md-link { color: var(--blue-hi); text-decoration: underline; overflow-wrap: anywhere; }
 
 /* a script she ran, under her answer: a closed disclosure line, opening to mono blocks that scroll instead of widening */
-.run { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 12.5px; color: var(--text-2); }
-.run > summary, .run-file > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font: 12px/1.6 var(--f-mono); color: var(--text-2); }
+.run { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 13px; color: var(--text-2); }
+.run > summary, .run-file > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font: 13px/1.6 var(--f-mono); color: var(--text-2); }
 .run > summary::-webkit-details-marker, .run-file > summary::-webkit-details-marker { display: none; }
 .run > summary::after { content: "▸"; margin-left: auto; color: var(--text-3); }
 .run[open] > summary::after { content: "▾"; }
@@ -119,71 +119,71 @@
 .run-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); flex: none; }
 .run-dot.ok { background: var(--ok); }
 .run-part { margin-top: 8px; }
-.run-label { font: 11px/1.6 var(--f-mono); color: var(--text-3); }
-.run-pre { margin: 2px 0 0; padding: 8px 10px; max-height: 240px; overflow: auto; border-radius: 8px; background: var(--ink-1); border: 1px solid var(--line); color: var(--text); font: 12px/1.5 var(--f-mono); white-space: pre; scrollbar-color: var(--line-hi) transparent; scrollbar-width: thin; }
-.run-none { margin: 4px 0 0; font-size: 12px; color: var(--text-3); }
+.run-label { font: 13px/1.6 var(--f-mono); color: var(--text-3); }
+.run-pre { margin: 2px 0 0; padding: 8px 10px; max-height: 240px; overflow: auto; border-radius: 8px; background: var(--ink-1); border: 1px solid var(--line); color: var(--text); font: 13px/1.5 var(--f-mono); white-space: pre; scrollbar-color: var(--line-hi) transparent; scrollbar-width: thin; }
+.run-none { margin: 4px 0 0; font-size: 13px; color: var(--text-3); }
 .run-file { margin-top: 4px; }
 .run-file > summary { color: var(--text); }
 
 /* a paste, held beside the composer as a chip until it is sent, then folded under the message it came with */
-.paste-chip { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; padding: 4px 4px 4px 10px; align-self: flex-start; max-width: 100%; border-radius: 10px; border: 1px solid var(--line-hi); background: var(--panel); font: 12px/1.6 var(--f-mono); color: var(--text-2); }
+.paste-chip { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; padding: 4px 4px 4px 10px; align-self: flex-start; max-width: 100%; border-radius: 10px; border: 1px solid var(--line-hi); background: var(--panel); font: 13px/1.6 var(--f-mono); color: var(--text-2); }
 .paste-chip-name { color: var(--text); }
 .paste-chip-size { color: var(--text-3); }
 .paste-chip-x { flex: none; width: 26px; height: 26px; border: 0; border-radius: 8px; background: none; color: var(--text-2); font-size: 16px; line-height: 1; cursor: pointer; }
 .paste-chip-x:hover { color: var(--text); background: var(--ink-1); }
 .paste-chip-x:focus-visible, .paste summary:focus-visible, .paste-pre:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
-.paste { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 12.5px; color: var(--text-2); }
-.paste > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font: 12px/1.6 var(--f-mono); }
+.paste { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 13px; color: var(--text-2); }
+.paste > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font: 13px/1.6 var(--f-mono); }
 .paste > summary::-webkit-details-marker { display: none; }
 .paste > summary::after { content: "\25B8"; margin-left: auto; color: var(--text-3); }
 .paste[open] > summary::after { content: "\25BE"; }
 .paste > summary:hover { color: var(--text); }
 .paste-name { color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .paste-size { color: var(--text-3); flex: none; }
-.paste-pre { margin: 6px 0 0; padding: 8px 10px; max-height: 260px; overflow: auto; border-radius: 8px; background: var(--ink-1); border: 1px solid var(--line); color: var(--text); font: 12px/1.5 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-color: var(--line-hi) transparent; scrollbar-width: thin; }
+.paste-pre { margin: 6px 0 0; padding: 8px 10px; max-height: 260px; overflow: auto; border-radius: 8px; background: var(--ink-1); border: 1px solid var(--line); color: var(--text); font: 13px/1.5 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-color: var(--line-hi) transparent; scrollbar-width: thin; }
 .look-seen { margin: 8px 0 0; border-top: 1px solid var(--line); padding-top: 6px; }
 .look-seen a { display: block; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--ink-1); }
 .look-seen img { display: block; width: 100%; max-height: 320px; object-fit: contain; }
 .look-seen a:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
-.look-seen figcaption, .m .look-none { margin: 4px 0 0; font: 11px/1.6 var(--f-mono); color: var(--text-3); }
+.look-seen figcaption, .m .look-none { margin: 4px 0 0; font: 13px/1.6 var(--f-mono); color: var(--text-3); }
 .agree { margin-top: 8px; display: flex; gap: 10px; align-items: center; }
 .agree-btn { border: 1px solid var(--brass); background: none; color: var(--brass); border-radius: 6px; padding: 4px 14px; font: inherit; cursor: pointer; }
 .agree-btn:hover:not(:disabled), .agree-btn:focus-visible { background: var(--brass); color: var(--brass-ink); }
 .agree-btn:disabled { opacity: 0.6; cursor: default; }
 
 /* her voice playing under her line (speech/VoiceMark): brass, since it is hers */
-.voice-mark { margin-top: 8px; display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--brass); }
+.voice-mark { margin-top: 8px; display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--brass); }
 .voice-icon { width: 16px; height: 16px; flex: none; }
 .voice-btn { border: 1px solid var(--brass-dim); background: none; color: var(--brass); border-radius: 6px; padding: 3px 12px; font: inherit; cursor: pointer; }
 .voice-btn:hover, .voice-btn:focus-visible { background: var(--brass); color: var(--brass-ink); }
 .voice-mark.blocked .voice-btn { border-color: var(--brass); }
 
 /* what the app shows beside her reply (Receipts): a quiet note for what ran, a card for what waits */
-.receipt { margin: 8px 0 0; font-size: 12.5px; color: var(--text-2); }
+.receipt { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
 .receipt-done { border-top: 1px solid var(--line); padding-top: 6px; }
-.receipt-done > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font: 12px/1.6 var(--f-mono); }
+.receipt-done > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font: 13px/1.6 var(--f-mono); }
 .receipt-done > summary::-webkit-details-marker { display: none; }
 .receipt-done > summary::after { content: "\25B8"; margin-left: auto; color: var(--text-3); }
 .receipt-done[open] > summary::after { content: "\25BE"; }
 .receipt-done > summary:hover { color: var(--text); }
 .receipt-done > summary:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
-p.receipt-done { font: 12px/1.6 var(--f-mono); }
-.receipt-agreed { font: 12px/1.6 var(--f-mono); }
+p.receipt-done { font: 13px/1.6 var(--f-mono); }
+.receipt-agreed { font: 13px/1.6 var(--f-mono); }
 .receipt-agreed > span { display: block; overflow-wrap: anywhere; }
-.receipt-changed { list-style: none; padding: 0; display: grid; gap: 2px; font: 12px/1.6 var(--f-mono); }
+.receipt-changed { list-style: none; padding: 0; display: grid; gap: 2px; font: 13px/1.6 var(--f-mono); }
 .receipt-changed > li::before { content: "\2713"; margin-right: 6px; color: var(--text-3); }
 .receipt-changed a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
 .receipt-changed a:hover { text-decoration-color: currentColor; }
 .receipt-changed .receipt-detail { display: block; margin-left: 18px; }
 .receipt-held { border: 1px solid var(--brass); border-radius: 10px; padding: 8px 12px; background: var(--panel); }
 .receipt-held.gone { border-color: var(--line); opacity: 0.7; }
-.receipt-title { font: 11px/1.6 var(--f-mono); color: var(--brass); }
+.receipt-title { font: 13px/1.6 var(--f-mono); color: var(--brass); }
 .receipt-held.gone .receipt-title { color: var(--text-3); }
 .receipt-list { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .receipt-head { display: block; color: var(--text); }
-.receipt-detail { display: block; margin-top: 2px; font: 12px/1.5 var(--f-mono); color: var(--text-2); overflow-wrap: anywhere; white-space: pre-wrap; }
-.receipt-why { display: block; margin-top: 2px; font-size: 12px; color: var(--text-3); }
-.receipt-gone { margin: 6px 0 0; font-size: 12px; color: var(--text-3); }
+.receipt-detail { display: block; margin-top: 2px; font: 13px/1.5 var(--f-mono); color: var(--text-2); overflow-wrap: anywhere; white-space: pre-wrap; }
+.receipt-why { display: block; margin-top: 2px; font-size: 13px; color: var(--text-3); }
+.receipt-gone { margin: 6px 0 0; font-size: 13px; color: var(--text-3); }
 /* her choices on a bench (Facts): the held card's frame in a quieter line, each choice's options as buttons, hers pressed */
 .receipt-facts { border: 1px solid var(--line-hi); border-radius: 10px; padding: 8px 12px; background: var(--panel); }
 .fact-value { display: block; margin-top: 2px; color: var(--text); }
@@ -206,7 +206,7 @@ p.receipt-done { font: 12px/1.6 var(--f-mono); }
 .brought.folded .brought-card { flex-basis: 100%; }
 .brought-card { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--ink-1); }
 .brought-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--line-hi);
-  border-radius: 13px; background: var(--panel); font: 12px/1 var(--f-mono); color: var(--text-2); cursor: pointer; }
+  border-radius: 13px; background: var(--panel); font: 13px/1 var(--f-mono); color: var(--text-2); cursor: pointer; }
 .brought-chip::after { content: "\25B8"; color: var(--text-3); }
 .brought-chip[aria-expanded="true"] { border-color: var(--brass-dim); color: var(--text); }
 .brought-chip[aria-expanded="true"]::after { content: "\25BE"; }

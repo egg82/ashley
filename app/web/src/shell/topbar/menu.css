@@ -21,6 +21,6 @@
 .crumb li[aria-current] { color: var(--text); font-weight: 600; }
 .crumb a { color: var(--text-2); text-decoration: none; }
 .crumb a:hover { color: var(--text); }
-.pill.warn { border-color: var(--warn); color: var(--warn); font-size: 12.5px; height: 28px; padding: 0 11px; cursor: pointer; }
+.pill.warn { border-color: var(--warn); color: var(--warn); font-size: 13px; height: 28px; padding: 0 11px; cursor: pointer; }
 .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .topbar:has(.mark-menu[open]) { z-index: 70; }
