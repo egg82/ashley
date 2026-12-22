@@ -52,6 +52,14 @@ _OF_TURNS = f"""
     WHERE t.id = ANY(%(turns)s) AND t.household_id = %(household)s AND t.author <> 'ashley' AND NOT c.eval
       AND h.owner_id = %(owner)s AND h.deleted_at IS NULL AND {_TAKES_PART}"""
 
+_SPOKEN = f"""
+    SELECT t.spoken FROM turns t
+    JOIN conversations c ON c.id = t.conversation_id AND c.household_id = t.household_id
+    JOIN chats h ON h.id = c.chat_id AND h.household_id = c.household_id
+    WHERE t.id = %(turn)s AND t.household_id = %(household)s AND NOT c.eval AND {_MINE} AND {_TAKES_PART}
+      AND (t.visibility <> 'private' OR t.owner_id IS NULL OR t.owner_id = %(owner)s)
+      AND t.spoken IS NOT NULL AND t.at >= clock_timestamp() - make_interval(secs => %(within)s::double precision)"""
+
 _OF_CHAT = f"""
     SELECT c.id, c.last_activity_at FROM conversations c
     WHERE c.household_id = %(household)s AND c.chat_id = %(chat)s AND NOT c.eval AND {_TAKES_PART}
@@ -249,6 +257,11 @@ class PostgresChats(Chats):
     async def turn_on_bench(self, household_id: int, owner_id: int, turn_id: int, bench_id: int) -> bool:
         return await self._one(_TURN_ON_BENCH, {"turn": turn_id, "household": household_id, "owner": owner_id,
                                                 "bench": bench_id}) is not None
+
+    async def spoken(self, household_id: int, owner_id: int, chat_id: int, turn_id: int, within_s: int) -> str | None:
+        row = await self._one(_SPOKEN, {"turn": turn_id, "chat": chat_id, "household": household_id,
+                                        "owner": owner_id, "within": within_s})
+        return None if row is None else row[0]
 
     async def of_turns(self, household_id: int, owner_id: int, turns: frozenset[int]) -> dict[int, TurnChat]:
         if not turns:
