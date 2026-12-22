@@ -12,6 +12,10 @@ from .postgres_turn import NOT_UNDONE
 
 Conn = AsyncConnection[tuple[Any, ...]]
 
+# The piece ids an effect names, as `pieces_by_turn` reads them from its decoded form.
+_EFFECT_IDS = ("(c.effect->>'piece_id', c.effect->'piece'->>'id', c.effect->>'from_id', "
+               "c.effect->>'to_id')")
+
 
 async def pieces_by_turn(conn: Conn, bench_id: int, turns: frozenset[int], author: Author = "ashley"
                          ) -> dict[int, tuple[int, ...]]:
@@ -47,12 +51,33 @@ async def turns_of_pieces(conn: Conn, owner: Owner, pieces: frozenset[tuple[int,
         "FROM unnest(%s::bigint[], %s::bigint[]) AS w(bench_id, piece_id) "
         "JOIN benches b ON b.id = w.bench_id AND b.household_id = %s AND b.owner_id = %s "
         "JOIN bench_commands c ON c.bench_id = w.bench_id AND c.outcome = 'accepted' AND c.command->>'turn' IS NOT NULL "
-        "AND w.piece_id::text IN (c.effect->>'piece_id', c.effect->'piece'->>'id', c.effect->>'from_id', "
-        "c.effect->>'to_id') ORDER BY c.seq",
+        f"AND w.piece_id::text IN {_EFFECT_IDS} ORDER BY c.seq",
         ([b for b, _ in wanted], [p for _, p in wanted], owner.household_id, owner.person_id))
     found: dict[tuple[int, int], list[tuple[int, bool]]] = {}
     for bench, piece, turn, hers in await cur.fetchall():
         found.setdefault((int(bench), int(piece)), []).append((int(turn), bool(hers)))
+    return {k: tuple(v) for k, v in found.items()}
+
+
+async def pieces_of_turns(conn: Conn, owner: Owner, turns: frozenset[tuple[int, int]]
+                          ) -> dict[tuple[int, int], tuple[tuple[int, bool], ...]]:
+    """For each (bench id, person turn id) of `turns`, on a bench of `owner`, the pieces the bench still holds (layout or
+    shelf) that the turn's accepted commands touched, each with whether the command was hers. A turn with none has no
+    entry. One statement."""
+    if not turns:
+        return {}
+    wanted = sorted(turns)
+    cur = await conn.execute(
+        "SELECT DISTINCT w.bench_id, w.turn_id, p.piece_id, c.person_id IS NULL "
+        "FROM unnest(%s::bigint[], %s::bigint[]) AS w(bench_id, turn_id) "
+        "JOIN benches b ON b.id = w.bench_id AND b.household_id = %s AND b.owner_id = %s "
+        "JOIN bench_commands c ON c.bench_id = w.bench_id AND c.outcome = 'accepted' "
+        "AND (c.command->>'turn')::int = w.turn_id "
+        f"JOIN bench_pieces p ON p.bench_id = c.bench_id AND p.piece_id::text IN {_EFFECT_IDS}",
+        ([b for b, _ in wanted], [t for _, t in wanted], owner.household_id, owner.person_id))
+    found: dict[tuple[int, int], list[tuple[int, bool]]] = {}
+    for bench, turn, piece, hers in await cur.fetchall():
+        found.setdefault((int(bench), int(turn)), []).append((int(piece), bool(hers)))
     return {k: tuple(v) for k, v in found.items()}
 
 

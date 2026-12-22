@@ -87,6 +87,24 @@ class Members:
     next: Cursor | None
 
 
+@dataclass(frozen=True)
+class LastLine:
+    """A turn's text, cut to the length asked for. `said_by` is `ashley` for a turn of hers, `person` for one the chat's
+    owner said, `other` for anyone else's (another participant's, or a line of the household's)."""
+
+    said_by: Literal["person", "ashley", "other"]
+    text: str
+
+
+@dataclass(frozen=True)
+class OnPage:
+    """What the chat's page shows of its turns. `last` is the newest turn: the last one of the conversation most recently
+    active. `asked` is every turn not hers, with whether a turn of hers answering it is shown."""
+
+    last: LastLine
+    asked: tuple[tuple[int, bool], ...]
+
+
 Bench = int | Literal["loose"] | None
 """Which chats a list holds: None every one, `"loose"` those in no project (no bench, or one that is not listed), a
 bench id those on that bench."""
@@ -166,6 +184,14 @@ class Chats(Service):
         of `owner_id`'s chats (not deleted), that chat (`TurnChat`); any other turn has no entry. One statement. Reads
         only."""
 
+    @abstractmethod
+    async def on_page(self, household_id: int, owner_id: int, chat_ids: frozenset[int], quiet: str,
+                      chars: int) -> dict[int, OnPage]:
+        """For each of `chat_ids` that is a chat of `owner_id` (not deleted), what its page shows (`OnPage`) of the turns
+        of the conversations `conversations` reads: not one said privately to another person, nor a turn of hers whose
+        text is `quiet` or the turn it answers. The last line holds at most `chars` characters. A chat showing no turn
+        has no entry. One statement however many chats. Reads only."""
+
 
 class NullChats(Chats):
     """What a process without a database sees: every call raises ChatsUnavailable."""
@@ -203,4 +229,8 @@ class NullChats(Chats):
         raise ChatsUnavailable("no chats are wired")
 
     async def of_turns(self, household_id: int, owner_id: int, turns: frozenset[int]) -> dict[int, TurnChat]:
+        raise ChatsUnavailable("no chats are wired")
+
+    async def on_page(self, household_id: int, owner_id: int, chat_ids: frozenset[int], quiet: str,
+                      chars: int) -> dict[int, OnPage]:
         raise ChatsUnavailable("no chats are wired")
