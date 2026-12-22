@@ -138,7 +138,7 @@ async def insert_conversation(conn: Connection, household_id: int, kind: Kind, p
         "SELECT %s, %s, unnest(%s::bigint[])",
         (row[0], household_id, people),
     )
-    return conversation_from(row, frozenset(people), (), "open", channel, place)
+    return conversation_from(row, frozenset(people), (), "open", channel, place, eval)
 
 
 async def read_conversation(conn: Connection, policy: Policy, conversation_id: int,
@@ -146,7 +146,7 @@ async def read_conversation(conn: Connection, policy: Policy, conversation_id: i
     """The conversation with its participants and turns, its state by the database's clock; None when there is none.
     `lock` is appended to the conversation's SELECT (`FOR SHARE`)."""
     cur = await conn.execute(
-        "SELECT id, household_id, kind, started_at, last_activity_at, clock_timestamp(), channel, place "
+        "SELECT id, household_id, kind, started_at, last_activity_at, clock_timestamp(), channel, place, eval, chat_id "
         f"FROM conversations WHERE id = %s {lock}",
         (conversation_id,),
     )
@@ -162,7 +162,7 @@ async def read_conversation(conn: Connection, policy: Policy, conversation_id: i
     )
     turns = tuple(turn_from(r) for r in await cur.fetchall())
     state = policy.state_of(KINDS[row[2]], row[4], row[5])
-    return conversation_from(row[:5], participants, turns, state, row[6], row[7])
+    return conversation_from(row[:5], participants, turns, state, row[6], row[7], row[8], row[9])
 
 
 async def spoken_of(conn: Connection, household_id: int, thread: str, turn_id: int, within_s: int) -> str | None:

@@ -391,6 +391,13 @@ that made something become chats, a list of their own beside the stream (`ashley
   the title. A chat's own thread is `chat:<id>` (`POST /api/chats/{id}/messages`): the conversation it carries is
   attached to the chat as the person's turn is stored, so continuing after a close is a new conversation of the same
   chat, and its turns are carried elsewhere marked `chat <id> "<title>"`, as a bench's are.
+- **Continuing an exchange as a chat takes its conversation off the stream** (`POST
+  /api/chat/conversations/{id}/chat`, `api/chat_continue.py`): in the transaction that forms the chat, no thread but a
+  chat's own carries the conversation any more (`Chats.form` with `let_go`), so the next message to her stream starts a
+  conversation of its own and the next one in the chat starts one of the chat; both read the exchange as recent turns.
+  Rejected: leaving the thread on it, which puts every "lights off" of the next half hour in the chat. A chat formed by
+  a piece keeps its thread, so what is said next about that work lands with it. It is titled by the person's first
+  words, there being no bench to title it from.
 - **A loose chat's bench is its own and unlisted** (`benches.listed = false`), made the first time her turn adds a
   piece there (`bench_add`, `channels/chat_bench`) or the person drops a file or adds a link (`api/chat_drops`: judged
   first, then a turn of their own with the piece under it, so neither needs a message before it), and kept out of the bench lists, the

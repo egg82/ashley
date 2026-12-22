@@ -60,6 +60,10 @@ _SPOKEN = f"""
       AND (t.visibility <> 'private' OR t.owner_id IS NULL OR t.owner_id = %(owner)s)
       AND t.spoken IS NOT NULL AND t.at >= clock_timestamp() - make_interval(secs => %(within)s::double precision)"""
 
+_LET_GO = """DELETE FROM conversation_threads t WHERE t.conversation_id = %(conversation)s
+      AND t.household_id = %(household)s AND t.thread NOT LIKE 'chat:%%'
+      AND EXISTS (SELECT 1 FROM chats h WHERE h.id = %(chat)s AND h.deleted_at IS NULL)"""
+
 _OF_CHAT = f"""
     SELECT c.id, c.last_activity_at FROM conversations c
     WHERE c.household_id = %(household)s AND c.chat_id = %(chat)s AND NOT c.eval AND {_TAKES_PART}
@@ -127,7 +131,8 @@ class PostgresChats(Chats):
         logs.info(log, "chat.created", chat=made.id, owner=owner_id, bench=bench_id)
         return made
 
-    async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str) -> Chat:
+    async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str,
+                   let_go: bool = False) -> Chat:
         params = {"household": household_id, "owner": owner_id, "conversation": conversation_id, "title": _checked(title)}
         mine = f"c.id = %(conversation)s AND c.household_id = %(household)s AND {_TAKES_PART}"
         try:
@@ -147,13 +152,16 @@ class PostgresChats(Chats):
                 row = await (await conn.execute(
                     f"SELECT {_CHAT} FROM chats h WHERE h.id = %s AND h.household_id = %s AND h.owner_id = %s",
                     (chat_id, household_id, owner_id))).fetchone()
+                gone = 0
+                if let_go and row is not None:
+                    gone = (await conn.execute(_LET_GO, {**params, "chat": chat_id})).rowcount
         except psycopg.errors.ForeignKeyViolation as e:
             raise UnknownOwner(f"person {owner_id} is not in household {household_id}") from e
         except _DOWN as e:
             raise ChatsUnavailable("database unreachable") from e
         if row is None:
             raise ChatNotFound(f"no chat {chat_id}")
-        logs.info(log, "chat.formed", chat=chat_id, conversation=conversation_id, now=now)
+        logs.info(log, "chat.formed", chat=chat_id, conversation=conversation_id, now=now, threads_let_go=gone)
         return _chat(row)
 
     async def conversations(self, household_id: int, owner_id: int, chat_id: int, limit: int,

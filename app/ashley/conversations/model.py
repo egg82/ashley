@@ -118,7 +118,8 @@ class Turn:
 class Conversation:
     """One conversation as read at one moment. `channel` and `place` are where it started, None when not recorded. `participants` are the people in it: those it was started with, plus
     every known speaker of a turn since. `turns` are oldest first. `last_activity_at` is the newest turn's `at`, or
-    `started_at` before the first turn. `state` is as of the read, by the database's clock."""
+    `started_at` before the first turn. `state` is as of the read, by the database's clock. `eval` is an evaluation's;
+    `chat_id` is the chat it is one of (`Chats`), None until it forms one."""
 
     id: int
     household_id: int
@@ -130,6 +131,8 @@ class Conversation:
     turns: tuple[Turn, ...]
     channel: Channel | None = None
     place: str | None = None
+    eval: bool = False
+    chat_id: int | None = None
 
 
 @dataclass(frozen=True)

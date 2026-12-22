@@ -28,6 +28,7 @@ from ..workshop.workshop import WorkshopError
 from . import chat_looks, chat_pieces
 from .chat_pieces import Pieces, Touched
 from .chat_runs import under_answers
+from .chat_standing import standing
 from .chat_models import ChatAttachment, ChatMessage, ChatRequest
 from .receipt_models import wire_agreed, wire_brought_up, wire_receipts
 from .models import AgreeReply, AgreeRequest, ChatConversation, ChatConversationTurn, ChatReply, ErrorResponse
@@ -146,23 +147,26 @@ async def conversation(signed_in: Person, request: Request) -> ChatConversation 
     """200 `ChatConversation`; 401 `unauthorized`; 503 `unavailable`."""
     person = signed_in.person
     return await conversation_on(person.household_id, thread_of(signed_in), request,
-                                 await waiting(person.id, person.household_id))
+                                 await waiting(person.id, person.household_id), asker=person.id)
 
 
 async def conversation_on(household_id: int, thread: str, request: Request, held: tuple[int, int] | None = None,
-                          touched: Touched | None = None) -> ChatConversation | JSONResponse:
+                          touched: Touched | None = None, asker: int | None = None) -> ChatConversation | JSONResponse:
     """The open conversation on a web thread of the household, with the code runs and looks under her answers and the
     turns she is still working on, or 503 `unavailable`. The looks' links are minted under the app's link key. `held` is
     the proposal the person can agree to and the turn it was held in (`channels.agree.waiting`). `touched`, on a bench's
-    talk, reads the pieces the given person turns touched; each shows under the turn of hers that answers it."""
+    talk, reads the pieces the given person turns touched; each shows under the turn of hers that answers it. `asker`,
+    on a person's own thread, is who its chat standing is read for (`chat_standing.standing`)."""
     try:
         found = await services.get(Conversations).on_thread(household_id, thread)
         if found is None or found.state == "closed":
             return ChatConversation(thread=thread, conversation_id=None, started_at=None, turns=[])
         turns = await conversation_turns(household_id, found, held, touched)
+        chat_id, continuable = (None, False) if asker is None else await standing(household_id, asker, found)
     except (ConversationsUnavailable, RunsUnavailable, InFlightUnavailable, WorkshopError):
         return _unavailable()
-    return ChatConversation(thread=thread, conversation_id=found.id, started_at=found.started_at, turns=turns)
+    return ChatConversation(thread=thread, conversation_id=found.id, started_at=found.started_at, turns=turns,
+                            chat_id=chat_id, continuable=continuable)
 
 
 async def conversation_turns(household_id: int, found: Conversation, held: tuple[int, int] | None = None,
