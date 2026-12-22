@@ -11,9 +11,9 @@ import { facts, loadFacts } from './facts';
 import { type AreaId, areaStatus, herLine, type Need, needsYou } from './needs';
 
 const AREAS: readonly { id: AreaId; label: string; path: string }[] = [
-  { id: 'devices', label: 'Devices', path: '/devices' },
-  { id: 'people', label: 'Household', path: '/household' },
-  { id: 'connections', label: 'Connections', path: '/connections' },
+  { id: 'devices', label: 'Devices', path: '/settings/devices' },
+  { id: 'people', label: 'Household', path: '/settings/household' },
+  { id: 'connections', label: 'Connections', path: '/settings/connections' },
 ];
 
 const AREA_OF: Record<string, AreaId | undefined> = { devices: 'devices', household: 'people', connections: 'connections' };
@@ -42,7 +42,7 @@ function Areas({ current, onPick }: { current: AreaId | undefined; onPick: () =>
         <span class="sf-st quiet">quiet hours, what she may just do</span>
       </a>
       <p class="meta sf-also">
-        Also under Set up, as they are: <a href="/usage">Usage</a>{admin && <>, <a href={CATALOGUE_PATH}>Model catalogue</a></>}.
+        Also under Set up, as they are: <a href="/settings/usage">Usage</a>{admin && <>, <a href={CATALOGUE_PATH}>Model catalogue</a></>}.
       </p>
     </nav>
   );

@@ -1,5 +1,5 @@
-// The app: the room the path names, drawn in place. Until a person is signed in and she has answered, the room is
-// the sign-in face; after that the path picks the room and a change of path swaps it.
+// The app: the page the path names, drawn in place inside the frame. Until a person is signed in and she has answered,
+// the page is the sign-in face; after that the path picks the page and a change of path swaps it.
 import { effect } from '@preact/signals';
 import { useLocation } from 'preact-iso';
 import type { ComponentType } from 'preact';
@@ -11,7 +11,6 @@ import { watchBuild } from '../session/watch';
 import { watchWork } from '../session/work';
 import { loadingLines } from '../signin/LoadingLines';
 import { reveal, revealed, unreveal } from '../signin/reveal';
-import { FollowHer } from './her/FollowHer';
 import { pageMoved } from './her/moves';
 import { ConnectionsRoom } from '../rooms/connections/ConnectionsRoom';
 import { DevicesRoom } from '../rooms/devices/DevicesRoom';
@@ -25,13 +24,19 @@ import { CameraFeed } from '../camera/CameraFeed';
 import { screenCard } from '../camera/card';
 import { Announcement } from '../speech/Announcement';
 import { scrollToAnchor } from './anchor';
+import { Frame } from './frame/Frame';
+import { redirectFor } from './frame/redirects';
+import { BoardPage, FindPage, HousePage, YouPage } from './pages/Pages';
 import { SetupFrame } from './setup/SetupFrame';
 import { PocketBar } from './topbar/PocketBar';
-import { Topbar } from './topbar/Topbar';
 
 const VIEWS: Record<RoomId, { view: ComponentType; label: string }> = {
   signin: { view: SigninRoom, label: 'Sign in' },
-  her: { view: HerRoom, label: 'Ashley' },
+  her: { view: HerRoom, label: 'Home' },
+  find: { view: FindPage, label: 'Find' },
+  board: { view: BoardPage, label: 'Her board' },
+  house: { view: HousePage, label: 'The house' },
+  you: { view: YouPage, label: 'You' },
   workshop: { view: WorkshopRoom, label: 'Workshop' },
   household: { view: HouseholdRoom, label: 'Household' },
   devices: { view: DevicesRoom, label: 'Devices' },
@@ -40,7 +45,7 @@ const VIEWS: Record<RoomId, { view: ComponentType; label: string }> = {
 };
 
 function inSetup(id: RoomId): boolean {
-  return NAV.some((r) => r.id === id && r.group === 'setup');
+  return NAV.some((r) => r.id === id && r.group === 'settings');
 }
 
 effect(() => {
@@ -73,21 +78,25 @@ effect(() => {
 });
 
 export function Shell() {
-  const { path, url } = useLocation();
+  const { path, url, route } = useLocation();
   useEffect(() => void load(), []);
   useEffect(pageMoved, [path]);
+  const moved = redirectFor(path, location.search, location.hash);
+  useEffect(() => { if (moved) route(moved, true); }, [moved]);
   const who = person.value;
   const target: RoomId = status.value === 'signed-in' && revealed.value && who ? roomForPath(path).id : 'signin';
   const { view: View, label } = VIEWS[target];
   useEffect(scrollToAnchor, [url, target]);
+  if (moved) return null;
+  const room = (
+    <section key={target} class="room" data-room={target} aria-label={label}>
+      {inSetup(target) ? <SetupFrame><View /></SetupFrame> : <View />}
+    </section>
+  );
   return (
     <>
-      {who && target !== 'signin' && <Topbar person={who} />}
-      <section key={target} class="room" data-room={target} aria-label={label}>
-        {inSetup(target) ? <SetupFrame><View /></SetupFrame> : <View />}
-      </section>
+      {who && target !== 'signin' ? <Frame person={who}>{room}</Frame> : room}
       {who && target === 'her' && <PocketBar />}
-      {who && target !== 'signin' && <FollowHer />}
       {who && target !== 'signin' && <Announcement />}
       {who && target !== 'signin' && <CameraFeed card={screenCard} />}
     </>

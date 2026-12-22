@@ -1,5 +1,5 @@
 // The model catalogue as it stands, for an admin of the deployment: where the list came from and how old it is, then each
-// provider with its models. Opened at `/connections/catalogue`; the search is `?q=`, so a reload or a shared link lands
+// provider with its models. Opened at `/settings/connections/catalogue`; the search is `?q=`, so a reload or a shared link lands
 // in the same place.
 import { useLocation } from 'preact-iso';
 import { useEffect } from 'preact/hooks';
@@ -80,7 +80,7 @@ export function CataloguePage() {
       <div class="set-head">
         <h1>Model catalogue</h1>
         <span class="set-dock"><HerMark size={30} /></span>
-        <a class="btn sm ghost cn-back" href="/connections">Connections</a>
+        <a class="btn sm ghost cn-back" href="/settings/connections">Connections</a>
       </div>
       <div class="cn-body"><Body /></div>
     </>

@@ -28,7 +28,7 @@ export async function loadRules(): Promise<void> {
 }
 
 /** Reads the open benches again, quietly: a failure leaves what is held. */
-async function loadBenches(): Promise<void> {
+export async function loadBenches(): Promise<void> {
   try {
     benches.value = (await getBenches()).benches;
     roomReached(true);

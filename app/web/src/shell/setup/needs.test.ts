@@ -32,8 +32,8 @@ test('sign-ins waiting are counted in the plural when there are several', () => 
 test('Needs you holds one row per Set up item in the Waiting on you lane, each with the action that opens its area', () => {
   const rows = needsYou(facts({ waiting: [signin('s1', 'kestrel'), hostless('9')] }));
   assert.deepEqual(rows, [
-    { key: 'signin_waiting:s1', kind: 'signin_waiting', title: 'kestrel is waiting to be let in', sub: 'sign-in provider', act: 'Let in', path: '/household' },
-    { key: 'satellite_host:9', kind: 'satellite_host', title: 'Kitchen has no host', sub: 'voice satellite', act: 'Set host', path: '/devices' },
+    { key: 'signin_waiting:s1', kind: 'signin_waiting', title: 'kestrel is waiting to be let in', sub: 'sign-in provider', act: 'Let in', path: '/settings/household' },
+    { key: 'satellite_host:9', kind: 'satellite_host', title: 'Kitchen has no host', sub: 'voice satellite', act: 'Set host', path: '/settings/devices' },
   ]);
   assert.deepEqual(needsYou(facts({ waiting: [] })), []);
   assert.equal(needsYou(facts({ waiting: null })), null);

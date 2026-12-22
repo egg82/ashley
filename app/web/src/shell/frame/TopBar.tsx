@@ -1,11 +1,10 @@
-// The top bar: her mark as the menu's button, where the page sits, and the "N waiting" pill on the Desk.
+// The top bar: where the page sits, then her presence and what waits on the person.
 import { useLocation } from 'preact-iso';
-import type { Person } from '../../api/types';
 import { benches } from '../../rooms/workshop/model/benches';
 import { detail } from '../../rooms/workshop/model/bench';
-import { benchOf, crumbFor } from '../rooms';
+import { crumbFor } from '../rooms';
 import { Crumb } from './Crumb';
-import { MarkMenu } from './MarkMenu';
+import { Presence } from './Presence';
 import { WaitingPill } from './WaitingPill';
 
 function benchTitles(): Map<number, string> {
@@ -15,14 +14,14 @@ function benchTitles(): Map<number, string> {
   return titles;
 }
 
-export function Topbar({ person }: { person: Person }) {
+export function TopBar() {
   const { path } = useLocation();
   return (
     <header class="topbar">
-      <MarkMenu person={person} path={path} bench={benchOf(path) !== null} />
       <Crumb trail={crumbFor(path, benchTitles())} />
       <div class="spacer" />
-      {path === '/' && <WaitingPill />}
+      <Presence />
+      <WaitingPill />
     </header>
   );
 }

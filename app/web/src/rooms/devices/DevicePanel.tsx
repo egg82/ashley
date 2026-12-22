@@ -37,7 +37,7 @@ export function DevicePanel({ d }: { d: ListedDevice }) {
         {wired && (
           <section class="dv-sec">
             <span class="label">Its settings</span>
-            <a class="btn sm ghost dv-link" href="/connections">Connections › {d.form === 'house' ? 'Home Assistant' : 'Discord'}</a>
+            <a class="btn sm ghost dv-link" href="/settings/connections">Connections › {d.form === 'house' ? 'Home Assistant' : 'Discord'}</a>
           </section>
         )}
         <Revoke key={d.id} d={d} admin={admin} />

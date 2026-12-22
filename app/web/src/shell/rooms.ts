@@ -1,55 +1,39 @@
-// Where each room sits on the field. Her rooms are on a circle around her at a compass bearing; sign-in is the same
-// centre seen close up, so leaving it is a pure zoom out.
+// The pages the shell opens, by path: each a row of `NAV`. A path no row claims opens her room (the Desk).
 
-export type RoomId = 'signin' | 'her' | 'workshop' | 'household' | 'devices' | 'connections' | 'spend';
+export type RoomId = 'signin' | 'her' | 'find' | 'board' | 'house' | 'you' | 'workshop' | 'household' | 'devices' | 'connections' | 'spend';
 export type NavRoomId = Exclude<RoomId, 'signin'>;
 
-export interface Room {
-  /** Field coordinates of the room's centre, in the field's 4000-unit space. */
-  at: readonly [number, number];
-  /** Camera zoom while the room is shown. */
-  z: number;
-}
-
-export interface NavRoom extends Room {
+export interface NavRoom {
   id: NavRoomId;
   path: string;
+  /** The page's name in the sidebar and the crumb. */
   label: string;
-  /** Which part of the menu lists the room. */
-  group: 'desk' | 'setup';
-  /** The room's name in the menu and the crumb; a room without one is the Desk itself, which the crumb's first segment is. */
-  menu?: string;
-}
-
-export const FIELD = 4000;
-export const CENTRE = FIELD / 2;
-const RING = 1100;
-
-/** A point `r` from the centre at compass bearing `deg` (0 is up, clockwise). */
-export function polar(deg: number, r: number): [number, number] {
-  const rad = (deg * Math.PI) / 180;
-  return [CENTRE + r * Math.sin(rad), CENTRE - r * Math.cos(rad)];
-}
-
-function nav(id: NavRoomId, path: string, deg: number, label: string, group: NavRoom['group'], menu?: string): NavRoom {
-  const at: [number, number] = deg === 0 ? [CENTRE, CENTRE] : polar(deg, RING);
-  return { id, path, at, z: 1, label, group, ...(menu ? { menu } : {}) };
+  /** Under Settings, or a page of its own. */
+  group: 'page' | 'settings';
 }
 
 export const NAV: readonly NavRoom[] = [
-  nav('her', '/', 0, 'Ashley', 'desk'),
-  nav('workshop', '/workshop', 180, 'Workshop', 'desk', 'Benches'),
-  nav('household', '/household', 20, 'Household', 'setup', 'Household'),
-  nav('devices', '/devices', 70, 'Devices', 'setup', 'Devices & kiosks'),
-  nav('spend', '/usage', 125, 'Usage', 'setup', 'Usage'),
-  nav('connections', '/connections', 250, 'Connections', 'setup', 'Connections'),
+  { id: 'her', path: '/', label: 'Home', group: 'page' },
+  { id: 'find', path: '/find', label: 'Find', group: 'page' },
+  { id: 'board', path: '/board', label: 'Her board', group: 'page' },
+  { id: 'house', path: '/house', label: 'The house', group: 'page' },
+  { id: 'you', path: '/you', label: 'You', group: 'page' },
+  { id: 'workshop', path: '/workshop', label: 'Projects', group: 'page' },
+  { id: 'household', path: '/settings/household', label: 'Household', group: 'settings' },
+  { id: 'devices', path: '/settings/devices', label: 'Devices & kiosks', group: 'settings' },
+  { id: 'spend', path: '/settings/usage', label: 'Usage', group: 'settings' },
+  { id: 'connections', path: '/settings/connections', label: 'Connections', group: 'settings' },
 ];
 
-export const SIGNIN: Room = { at: [CENTRE, CENTRE], z: 2.4 };
-
-export function room(id: RoomId): Room {
-  return id === 'signin' ? SIGNIN : NAV.find((r) => r.id === id)!;
-}
+/** The paths of an earlier shell, which the backend and her own words still link: each now lives under Settings. */
+export const MOVED: Readonly<Record<string, string>> = {
+  '/household': '/settings/household',
+  '/devices': '/settings/devices',
+  '/usage': '/settings/usage',
+  '/connections': '/settings/connections',
+  '/connections/catalogue': '/settings/connections/catalogue',
+  '/settings': '/settings/household',
+};
 
 /** The room a path names, its own or one under it (`/workshop/12`); any path no room claims opens her room. */
 export function roomForPath(path: string): NavRoom {
@@ -67,7 +51,7 @@ export function benchOf(path: string): number | null {
 }
 
 /** The model catalogue page, which the connections room holds for an admin. */
-export const CATALOGUE_PATH = '/connections/catalogue';
+export const CATALOGUE_PATH = '/settings/connections/catalogue';
 
 export function isCataloguePath(path: string): boolean {
   return path === CATALOGUE_PATH || path === `${CATALOGUE_PATH}/`;
@@ -78,25 +62,9 @@ export function pathTo(id: NavRoomId, bench: number | null): string {
   return bench === null ? NAV.find((r) => r.id === id)!.path : `/workshop/${bench}`;
 }
 
-/** Whether `path` is one of the rooms' own routes: a room, or a bench. */
+/** Whether `path` is one of the shell's own routes: a page, a bench, or an earlier path that now redirects. */
 export function isRoomPath(path: string): boolean {
-  return NAV.some((r) => r.path === path) || benchOf(path) !== null;
-}
-
-export interface MenuEntry {
-  label: string;
-  path: string;
-  group: NavRoom['group'];
-  /** Left out of a member's menu: the page is unreadable to them. */
-  admin?: true;
-}
-
-const CATALOGUE_ENTRY: MenuEntry = { label: 'Model catalogue', path: CATALOGUE_PATH, group: 'setup', admin: true };
-
-/** Every room the menu lists, Desk rooms then Set up rooms. A member's menu leaves out only what they cannot read. */
-export function menuFor(admin: boolean, rows: readonly NavRoom[] = NAV): MenuEntry[] {
-  const entries = rows.flatMap((r): MenuEntry[] => (r.menu ? [{ label: r.menu, path: r.path, group: r.group }] : []));
-  return [...entries, CATALOGUE_ENTRY].filter((e) => admin || !e.admin);
+  return NAV.some((r) => r.path === path) || benchOf(path) !== null || path in MOVED;
 }
 
 export interface YouEntry {
@@ -108,31 +76,25 @@ export interface YouEntry {
 
 /** The person's own settings, each a panel in the room that holds it today. */
 export const YOU: readonly YouEntry[] = [
-  { label: 'Quiet hours', path: '/household', anchor: 'hh-quiet-h' },
-  { label: 'What she may just do', path: '/household', anchor: 'hh-trust-h' },
-  { label: 'Notifications on this device', path: '/devices', anchor: 'dv-push-h' },
-  { label: 'Linked accounts', path: '/devices', anchor: 'dv-linked-h' },
+  { label: 'Quiet hours', path: '/settings/household', anchor: 'hh-quiet-h' },
+  { label: 'What she may just do', path: '/settings/household', anchor: 'hh-trust-h' },
+  { label: 'Notifications on this device', path: '/settings/devices', anchor: 'dv-push-h' },
+  { label: 'Linked accounts', path: '/settings/devices', anchor: 'dv-linked-h' },
 ];
 
 export interface Crumb {
   label: string;
-  /** Where the segment links; null for the page itself and for Set up, which is no page. */
+  /** Where the segment links; null for the page itself. */
   href: string | null;
 }
 
-/** Where `path` sits, Desk first: `Desk`, `Desk › Benches › <bench title>`, `Desk › Set up › <room>`. `titles` holds the open benches' titles by id. */
+/** Where `path` sits: the page's name, `Projects › <bench title>`, `Settings › <area>`, `Settings › Connections › Model catalogue`. `titles` holds the open benches' titles by id. */
 export function crumbFor(path: string, titles: ReadonlyMap<number, string>, rows: readonly NavRoom[] = NAV): Crumb[] {
-  const desk: Crumb = { label: 'Desk', href: '/' };
   const bench = benchOf(path);
-  if (bench !== null) {
-    const workshop = roomIn(rows, '/workshop');
-    return [desk, { label: workshop.menu!, href: workshop.path }, { label: titles.get(bench) ?? 'Bench', href: null }];
-  }
   const r = roomIn(rows, path);
-  if (!r.menu) return [{ ...desk, href: null }];
-  const here: Crumb = { label: r.menu, href: null };
-  if (r.group === 'desk') return [desk, here];
-  const setup: Crumb = { label: 'Set up', href: null };
-  if (!isCataloguePath(path)) return [desk, setup, here];
-  return [desk, setup, { label: r.menu, href: r.path }, { label: CATALOGUE_ENTRY.label, href: null }];
+  if (bench !== null) return [{ label: r.label, href: r.path }, { label: titles.get(bench) ?? 'Bench', href: null }];
+  if (r.group === 'page') return [{ label: r.label, href: null }];
+  const settings: Crumb = { label: 'Settings', href: MOVED['/settings']! };
+  if (!isCataloguePath(path)) return [settings, { label: r.label, href: null }];
+  return [settings, { label: r.label, href: r.path }, { label: 'Model catalogue', href: null }];
 }

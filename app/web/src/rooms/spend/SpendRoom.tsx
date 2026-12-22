@@ -56,7 +56,7 @@ export function SpendRoom() {
   const failed = spendState.value === 'failed';
   const choose = (w: Win) => {
     picked.value = null;
-    route(w === 'month' ? '/usage' : `/usage?w=${w}`, true);
+    route(w === 'month' ? '/settings/usage' : `/settings/usage?w=${w}`, true);
   };
   return (
     <div class="set sp-room">

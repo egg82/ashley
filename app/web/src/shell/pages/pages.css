@@ -1,0 +1,16 @@
+/* The pages that lay the Desk's parts out on their own (`Pages.tsx`): a heading, then the parts, scrolling inside the room. */
+
+.page { position: absolute; inset: 0; overflow: auto; padding: 40px 48px 64px; scrollbar-width: thin; scrollbar-color: var(--line-hi) transparent; }
+.page > * { max-width: 960px; margin-inline: auto; }
+.page-head { margin-bottom: 28px; }
+.page-head h1 { font-size: 30px; letter-spacing: -.6px; line-height: 1.24; }
+.page-head .meta { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.page .house, .page-grid { display: grid; gap: 28px; align-content: start; }
+.page-grid.house { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 28px; }
+.page-screen { margin-top: 32px; display: grid; gap: 8px; justify-items: start; }
+.page-screen-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  .page { padding: 24px 16px 40px; }
+  .page-grid.house { grid-template-columns: 1fr; }
+}
