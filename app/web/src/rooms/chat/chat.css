@@ -42,6 +42,7 @@
 
 /* results: a piece under the turn that made it, at the chat's width */
 .chat-results { display: grid; gap: 14px; margin: 2px 0 6px; min-width: 0; }
+.chat-turn-undo { margin: 0 0 6px; }
 .chat-piece { min-width: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: var(--card); }
 .chat-piece-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .chat-piece-head b { font-weight: 600; overflow-wrap: anywhere; }
@@ -102,6 +103,7 @@
   .chat-large-open { width: 44px; }
   .rc .btn.sm { min-height: 44px; }
   .chat-piece-foot .linkish { padding: 0 4px; }
+  .chat-turn-undo .linkish { min-height: 44px; }
   .chat-foot .pocket-attach .btn { height: 44px; padding: 0 14px; }
 }
 

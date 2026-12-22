@@ -223,7 +223,7 @@ export async function getClosedBenches(): Promise<Ok<'/api/benches/closed'>> {
   return answer(await fetch('/api/benches/closed'), 200, 'GET /api/benches/closed');
 }
 
-function postJson(path: string, body: unknown): Promise<Response> {
+export function postJson(path: string, body: unknown): Promise<Response> {
   return fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 }
 

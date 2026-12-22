@@ -18,6 +18,7 @@ import {
 } from './openChat';
 import { Results } from './Results';
 import { Toast } from './Toast';
+import { TurnUndo } from './TurnUndo';
 import { editing } from './editing';
 
 function Gone({ missing }: { missing: boolean }) {
@@ -46,7 +47,10 @@ function Turns({ name }: { name: string }) {
             {t.lines.length > 0 && i > 0 && <div class="past-divider" role="separator"><span>{when(t.at)}</span></div>}
             <Thread lines={t.lines} name={name} thinking={last && thinking.value} conversation={t.conversation}
               answer={last ? (words) => void send(words) : undefined}
-              under={(l) => <Results ids={l.turn === undefined ? undefined : t.pieces.get(l.turn)} />} />
+              under={(l) => {
+                const ids = l.turn === undefined ? undefined : t.pieces.get(l.turn);
+                return <><Results ids={ids} /><TurnUndo lines={t.lines} line={l} ids={ids} /></>;
+              }} />
           </section>
         );
       })}
