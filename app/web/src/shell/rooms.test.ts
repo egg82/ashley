@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { YOU, CATALOGUE_PATH, MOVED, chatOf, crumbFor, isCataloguePath, isRoomPath, NAV, projectOf, roomForPath } from './rooms.ts';
+import { YOU, CATALOGUE_PATH, MOVED, chatOf, crumbFor, isCataloguePath, isRoomPath, NAV, pathTo, projectOf, roomForPath } from './rooms.ts';
 
 test('the catalogue page is a path under the connections room, and only that path', () => {
   assert.equal(isCataloguePath('/settings/connections/catalogue'), true);
@@ -15,11 +15,7 @@ const labels = (path: string) => crumbFor(path, titles).map((c) => c.label);
 test('the crumb names the page, a bench by its title, and a settings area under Settings', () => {
   assert.deepEqual(crumbFor('/', titles), [{ label: 'Home', href: null }]);
   assert.deepEqual(crumbFor('/board', titles), [{ label: 'Her board', href: null }]);
-  assert.deepEqual(crumbFor('/workshop/12', titles), [
-    { label: 'Projects', href: '/workshop' },
-    { label: 'Shelf for the printer', href: null },
-  ]);
-  assert.deepEqual(labels('/workshop/13'), ['Projects', 'Bench']);
+  assert.deepEqual(labels('/project/13'), ['Projects', 'Bench']);
   assert.deepEqual(labels('/workshop'), ['Projects']);
   assert.deepEqual(crumbFor('/settings/devices', titles), [{ label: 'Settings', href: '/settings/household' }, { label: 'Devices & kiosks', href: null }]);
   assert.deepEqual(crumbFor(CATALOGUE_PATH, titles).map((c) => [c.label, c.href]),
@@ -64,11 +60,14 @@ test('/chat/<id> names a chat: its own room, a shell route, and a crumb under Ch
   assert.deepEqual(crumbFor('/chat/12', titles, NAV).map((c) => c.label), ['Chats', 'Chat']);
 });
 
-test('a project has its own page, and its chats and itself crumb to the project, not the canvas', () => {
+test('a project has its own page, its chats and itself crumb to the project, and it is where a bench is opened', () => {
   assert.equal(projectOf('/project/12'), 12);
   assert.equal(projectOf('/project/12/'), 12);
   assert.equal(projectOf('/project'), null);
   assert.equal(projectOf('/workshop/12'), null);
+  assert.equal(pathTo('workshop', 12), '/project/12');
+  assert.equal(pathTo('workshop', null), '/workshop');
+  assert.equal(isRoomPath('/workshop/12'), true);
   assert.equal(roomForPath('/project/12').id, 'project');
   assert.equal(isRoomPath('/project/12'), true);
   assert.deepEqual(crumbFor('/project/12', titles), [{ label: 'Projects', href: '/workshop' }, { label: 'Shelf for the printer', href: null }]);

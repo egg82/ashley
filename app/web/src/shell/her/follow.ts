@@ -1,12 +1,10 @@
 // Whether a page follows her when she moves it: never out from under the person. While they are in the middle of
-// something (text typed into a field they are in, a drag, a piece being edited) the page waits for them to follow.
+// something (text typed into a field they are in, a result being edited) the page waits for them to follow.
 
 export interface PageState {
   /** The text of the field the person is in, or null when no text field has focus. */
   focusedText: string | null;
-  /** Something is being carried: a piece by its grip, or a line to a room. */
-  dragging: boolean;
-  /** A piece of the bench shown has an edit open. */
+  /** A result of the chat shown has an edit open. */
   editing: boolean;
 }
 
@@ -22,7 +20,7 @@ export function follow(here: string, there: string, page: PageState): Follow {
 export type ChangedBy = 'her' | 'person' | null;
 
 /** Whether a change to `bench` shows her mark away from the page: only her change, to a bench the page is not on
- * (`shownBench`, the bench the path names, if any). It never moves the page. */
+ * (`shownBench`, the bench whose project the path names, if any). It never moves the page. */
 export function workingAway(shownBench: number | null, bench: number, by: ChangedBy): boolean {
   return by === 'her' && shownBench !== bench;
 }
@@ -34,5 +32,5 @@ export function replaces(waiting: 'moved' | 'working' | null, next: 'moved' | 'w
 }
 
 export function busy(page: PageState): boolean {
-  return !!page.focusedText?.trim() || page.dragging || page.editing;
+  return !!page.focusedText?.trim() || page.editing;
 }

@@ -7,7 +7,7 @@ import { useEffect } from 'preact/hooks';
 import { refresh, summary } from '../../rooms/chat/openChat';
 import { folded, kept, openAt, read, setSaved, sheet, watchKept, type Kept } from '../../rooms/saved/saved';
 import { SavedThumb } from '../../rooms/saved/SavedThumb';
-import { benchOf, chatOf, projectOf } from '../rooms';
+import { chatOf, projectOf } from '../rooms';
 
 function Row({ k, here, off }: { k: Kept; here: boolean; off: () => void }) {
   const unsave = async () => {
@@ -35,7 +35,7 @@ export function SavedPanel() {
   const project = projectOf(path) !== null;
   const chat = chatOf(path);
   const own = chat !== null && summary.value?.id === chat ? (summary.value.bench_id ?? 'none') : 'none';
-  const at = chat === null ? benchOf(path) : own;
+  const at = chat === null ? null : own;
   useEffect(() => (project ? undefined : watchKept(at)), [at, project]);
   const rows = kept.value;
   const open = sheet.value;

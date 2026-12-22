@@ -18,7 +18,7 @@ import {
 } from './openChat';
 import { Results } from './Results';
 import { Toast } from './Toast';
-import { editing } from './VersionEdit';
+import { editing } from './editing';
 
 function Gone({ missing }: { missing: boolean }) {
   return (
