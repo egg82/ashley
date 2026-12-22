@@ -7,7 +7,7 @@ from typing import Any
 
 from psycopg import AsyncConnection
 
-from . import postgres_links, postgres_saves
+from . import facts, postgres_links, postgres_saves
 from . import postgres_rows as rows
 from .codec import decode_command
 from .commands import Add, Archive, Command, Reason
@@ -28,6 +28,32 @@ async def _adders(conn: Conn, bench_id: int, pieces: list[Piece]) -> dict[int, B
     return {int(seq): decode_command(raw, By(person_id)).by for seq, person_id, raw in await cur.fetchall()}
 
 
+def _cites(piece: Piece, rules: Rules) -> bool:
+    kind = rules.kinds.get(piece.kind)
+    return kind is not None and kind.format == "facts"
+
+
+def cited_first(pieces: list[Piece], rules: Rules) -> list[Piece]:
+    """`pieces` in their order, each preceded by the pieces its body cites that are among them, so a citing piece is
+    added after what it cites (a piece is judged against the bench as it stands when it is added)."""
+    by_id = {p.id: p for p in pieces}
+    out: list[Piece] = []
+    seen: set[int] = set()
+
+    def put(piece: Piece) -> None:
+        if piece.id in seen:
+            return
+        seen.add(piece.id)
+        for cited in facts.pieces_cited(piece.text.body) if _cites(piece, rules) else ():
+            if cited in by_id:
+                put(by_id[cited])
+        out.append(piece)
+
+    for piece in pieces:
+        put(piece)
+    return out
+
+
 async def replayed(conn: Conn, source: Bench, target: Bench, next_seq: int, by: By,
                    rules: Rules) -> tuple[int, int, Reason | None]:
     """`source`'s layout and shelf replayed onto `target`, whose next seq is `next_seq`: each piece added last, in
@@ -35,11 +61,16 @@ async def replayed(conn: Conn, source: Bench, target: Bench, next_seq: int, by: 
     its saves and the shelf's archives, made `by` the person filing. How many pieces were added, `target`'s next seq, and
     the first refusal's reason, after which nothing more is tried and the caller rolls back."""
     layout, shelf = await rows.pieces(conn, source.id), await rows.shelf(conn, source.id)
-    pieces = [*layout, *shelf]
+    pieces = cited_first([*layout, *shelf], rules)
     adders = await _adders(conn, source.id, pieces)
+    new_ids = {p.id: next_seq + n for n, p in enumerate(pieces)}
     ids: dict[int, int] = {}
     for piece in pieces:
-        added = Add(replace(adders[piece.id], outside=piece.outside), piece.kind, piece.text, piece.place.size)
+        body = facts.recited(piece.text.body, new_ids) if _cites(piece, rules) else piece.text.body
+        if body is None:
+            return len(ids), next_seq, "bad_citation"
+        added = Add(replace(adders[piece.id], outside=piece.outside), piece.kind, replace(piece.text, body=body),
+                    piece.place.size)
         decision = await decided(conn, target.id, target.household_id, next_seq, target.title, added, rules)
         if not isinstance(decision, Accepted):
             return len(ids), next_seq, decision.reason

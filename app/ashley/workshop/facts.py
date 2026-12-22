@@ -146,6 +146,25 @@ def cited_pieces(before: str, after: str) -> tuple[int | None, ...]:
     return tuple(c.piece for c in _changed_choices(before, after) if c.source in PIECE_SOURCES)
 
 
+def pieces_cited(body: str) -> tuple[int, ...]:
+    """Every piece a choice row of `body` cites, kept or not; empty when `body` is not of the shape above."""
+    return tuple(c.piece for c in items_of(body) or () if isinstance(c, Choice) and c.piece is not None)
+
+
+def recited(body: str, ids: dict[int, int]) -> str | None:
+    """`body` with the piece each choice row cites renamed through `ids` (old id to new), as carried to another bench;
+    `body` itself when no row cites one, None when a row cites a piece `ids` does not hold."""
+    if not pieces_cited(body):
+        return body
+    loaded = json.loads(body)
+    for item in loaded["items"]:
+        if "piece" in item:
+            if item["piece"] not in ids:
+                return None
+            item["piece"] = ids[item["piece"]]
+    return json.dumps(loaded)
+
+
 def cited_turns(before: str, after: str) -> tuple[int | None, ...]:
     """As `cited_pieces`, for the `turn` of rows whose source cites a turn (`TURN_SOURCES`)."""
     return tuple(c.turn for c in _changed_choices(before, after) if c.source in TURN_SOURCES)
