@@ -24,9 +24,19 @@ import '../../src/rooms/workshop/workshop.css';
 import '../../src/rooms/memory/memory.css';
 import '../../src/rooms/household/household.css';
 import '../../src/rooms/household/household-side.css';
+import '../../src/rooms/devices/devices.css';
+import '../../src/rooms/devices/plan.css';
+import '../../src/rooms/devices/controls.css';
+import '../../src/rooms/devices/write.css';
+import '../../src/rooms/connections/connections.css';
+import '../../src/rooms/connections/pick/pick.css';
+import '../../src/rooms/connections/reach/reach.css';
+import '../../src/rooms/connections/catalogue/catalogue.css';
+import '../../src/rooms/spend/spend.css';
 import '../../src/components/parts/person.css';
 import '../../src/components/parts/errand.css';
 import type { WorkItem } from '../../src/api/types';
+import { NONE, priced, provider, response } from '../../src/rooms/spend/fixtures';
 import { FACTS, PRINTS } from '../person/fixtures';
 import { ASKING, CONTROLS, CONVERSATION, glanceOf, PRINTERS, WORK } from '../desk/fixtures';
 
@@ -60,6 +70,27 @@ const TRUST = {
   ],
 };
 
+const DEVICES = [
+  { id: 1, name: 'Kitchen speaker', place: 'Kitchen', form: 'satellite', audience: 'present', medium: 'spoken', takes_controls: false },
+  { id: 2, name: 'Garage speaker', place: 'Garage', form: 'other', audience: 'present', medium: 'spoken', takes_controls: false },
+  { id: 3, name: 'Hallway tablet', place: 'Hallway', form: 'other', audience: 'household', medium: 'text', takes_controls: true },
+  { id: 4, name: 'Household Discord', place: 'House', form: 'discord_server', audience: 'household', medium: 'text', takes_controls: false },
+];
+const KIND = { title: 'Home Assistant', what: 'the house', blurb: 'Lights, scenes and sensors.', connected: 'Connected.', removed: 'Removed.', holders: ['household'], most: 1, takes_address: true,
+  address_placeholder: 'http://homeassistant.local:8123', secret_field: 'token', secret_label: 'Token', secret_noun: 'token', connect: 'pasted', set_up: true, has_settings: false, picks_catalogue_provider: false };
+const KINDS = [{ name: 'home_assistant', ...KIND }, { name: 'calendar', ...KIND, title: 'Calendar', what: 'your events', blurb: 'Events and reminders.', connect: 'oauth', takes_address: false, holders: ['household', 'person'], most: 3 }];
+const CONNECTIONS = [
+  { id: 1, label: 'Home Assistant', kind: 'home_assistant', base_url: 'http://homeassistant.local:8123', added_by: me, added_at: at, checked_at: at, personal: false, scopes: [], missing_scopes: [], resources: [], can_hand_over: false, can_take_back: false, can_change: true, description: '' },
+  { id: 2, label: 'Calendar', kind: 'calendar', base_url: '', added_by: me, added_at: at, checked_at: at, personal: true, needs: 'reconnect', scopes: [], missing_scopes: [], resources: [], can_hand_over: true, can_take_back: false, can_change: true, description: '' },
+];
+const SPEND = response([
+  provider('anthropic', 'Anthropic', {
+    'chat.reply': { month: priced(1204, 38.4, { input_tokens: 1_204_331, output_tokens: 288_410, cache_read_tokens: 9_845_120, cache_write_tokens: 4_671_824 }) },
+    'vision.describe': { month: { ...NONE, calls: 4, metered_calls: 0, unpriced_calls: 4 } },
+  }),
+]);
+const PERSONA = { sections: [{ section: 'manner', label: 'How I answer', shipped: 'Short sentences, warm and plain.', override: null, persona_version: 1, history: [] }], orphaned: [], body_limit: 2000, note_limit: 300 };
+
 (window as unknown as { unanswered: string[] }).unanswered = [];
 
 function answer(path: string): Response {
@@ -80,6 +111,12 @@ function answer(path: string): Response {
   if (path === '/api/household/quiet') return json({ quiet: { start: 22, end: 7, timezone: 'Europe/London' } });
   if (path === '/api/people') return json(PEOPLE);
   if (path === '/api/trust') return json(TRUST);
+  if (path === '/api/devices') return json({ devices: DEVICES });
+  if (path === '/api/connections') return json({ connections: CONNECTIONS, offered: KINDS, can_connect: true });
+  if (path === '/api/accounts') return json({ accounts: [{ id: 1, system: 'discord', handle: 'samreed', unlinkable: true }], discord_linking: true });
+  if (path === '/api/spend') return json(SPEND);
+  if (path === '/api/persona') return json(PERSONA);
+  if (path === '/api/lexicon') return json({ words: [{ real: 'Miso', spoken: 'Mee-so' }], most: 50 });
   (window as unknown as { unanswered: string[] }).unanswered.push(path);
   return json({ detail: 'not in the harness' }, 404);
 }

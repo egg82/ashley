@@ -1,6 +1,6 @@
 // The pages the shell opens, by path: each a row of `NAV`. A path no row claims opens her room (the Desk).
 
-export type RoomId = 'signin' | 'her' | 'find' | 'board' | 'house' | 'you' | 'workshop' | 'household' | 'devices' | 'connections' | 'spend';
+export type RoomId = 'signin' | 'her' | 'find' | 'board' | 'house' | 'you' | 'workshop' | 'household' | 'manner' | 'devices' | 'connections' | 'spend' | 'needs';
 export type NavRoomId = Exclude<RoomId, 'signin'>;
 
 export interface NavRoom {
@@ -20,9 +20,11 @@ export const NAV: readonly NavRoom[] = [
   { id: 'you', path: '/you', label: 'You', group: 'page' },
   { id: 'workshop', path: '/workshop', label: 'Projects', group: 'page' },
   { id: 'household', path: '/settings/household', label: 'Household', group: 'settings' },
+  { id: 'manner', path: '/settings/her', label: 'Her', group: 'settings' },
   { id: 'devices', path: '/settings/devices', label: 'Devices & kiosks', group: 'settings' },
   { id: 'spend', path: '/settings/usage', label: 'Usage', group: 'settings' },
   { id: 'connections', path: '/settings/connections', label: 'Connections', group: 'settings' },
+  { id: 'needs', path: '/settings/needs', label: 'Needs you', group: 'settings' },
 ];
 
 /** The paths of an earlier shell, which the backend and her own words still link: each now lives under Settings. */

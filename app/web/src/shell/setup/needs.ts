@@ -2,7 +2,7 @@
 // A fact that could not be read is null and shows as unknown, never as nothing waiting.
 import type { WorkItem } from '../../api/types';
 
-export type AreaId = 'devices' | 'people' | 'connections';
+export type AreaId = 'devices' | 'people' | 'connections' | 'her' | 'usage' | 'needs';
 
 export interface SetupFacts {
   devices: number | null;
@@ -43,6 +43,15 @@ export function areaStatus(area: AreaId, f: SetupFacts): Status {
     case 'connections':
       if (f.connections === null) return UNREAD;
       return { text: f.connections ? `${f.connections} connected` : 'none connected', tone: 'quiet' };
+    case 'her':
+      return { text: 'What she knows, her manner, say it right', tone: 'quiet' };
+    case 'usage':
+      return { text: 'Calls and spend', tone: 'quiet' };
+    case 'needs': {
+      const rows = needsYou(f);
+      if (rows === null) return UNREAD;
+      return rows.length ? { text: `${rows.length} waiting`, tone: 'warn' } : { text: 'Nothing waiting', tone: 'quiet' };
+    }
   }
 }
 

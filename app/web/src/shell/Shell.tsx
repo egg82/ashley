@@ -16,6 +16,7 @@ import { ConnectionsRoom } from '../rooms/connections/ConnectionsRoom';
 import { DevicesRoom } from '../rooms/devices/DevicesRoom';
 import { HerRoom } from '../rooms/her/HerRoom';
 import { HouseholdRoom } from '../rooms/household/HouseholdRoom';
+import { MannerRoom } from '../rooms/household/MannerRoom';
 import { SpendRoom } from '../rooms/spend/SpendRoom';
 import { WorkshopRoom } from '../rooms/workshop/WorkshopRoom';
 import { SigninRoom } from '../signin/SigninRoom';
@@ -28,6 +29,7 @@ import { Frame } from './frame/Frame';
 import { redirectFor } from './frame/redirects';
 import { BoardPage } from '../rooms/her/board/BoardPage';
 import { FindPage, HousePage, YouPage } from './pages/Pages';
+import { NeedsRoom } from './setup/NeedsRoom';
 import { SetupFrame } from './setup/SetupFrame';
 
 const VIEWS: Record<RoomId, { view: ComponentType; label: string }> = {
@@ -39,9 +41,11 @@ const VIEWS: Record<RoomId, { view: ComponentType; label: string }> = {
   you: { view: YouPage, label: 'You' },
   workshop: { view: WorkshopRoom, label: 'Workshop' },
   household: { view: HouseholdRoom, label: 'Household' },
+  manner: { view: MannerRoom, label: 'Her' },
   devices: { view: DevicesRoom, label: 'Devices' },
   connections: { view: ConnectionsRoom, label: 'Connections' },
   spend: { view: SpendRoom, label: 'Usage' },
+  needs: { view: NeedsRoom, label: 'Needs you' },
 };
 
 function inSetup(id: RoomId): boolean {

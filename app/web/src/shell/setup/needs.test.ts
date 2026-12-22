@@ -63,3 +63,11 @@ test("her line counts the kinds and names them without the rows' words", () => {
 test('her line is unknown, not "nothing", when what needs a person could not be read', () => {
   assert.equal(herLine(null), null);
 });
+
+test('Her and Usage say what they hold; Needs you counts the rows, says nothing waiting, or says unread', () => {
+  assert.equal(areaStatus('her', facts()).tone, 'quiet');
+  assert.equal(areaStatus('usage', facts()).text, 'Calls and spend');
+  assert.deepEqual(areaStatus('needs', facts({ waiting: [signin('a'), hostless('b')] })), { text: '2 waiting', tone: 'warn' });
+  assert.deepEqual(areaStatus('needs', facts({ waiting: [] })), { text: 'Nothing waiting', tone: 'quiet' });
+  assert.deepEqual(areaStatus('needs', facts({ waiting: null })), { text: 'not read', tone: 'unknown' });
+});

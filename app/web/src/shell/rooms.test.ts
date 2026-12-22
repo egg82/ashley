@@ -34,6 +34,9 @@ test('every page has its own route, a settings area lives under /settings, and n
   assert.ok(NAV.filter((r) => r.group === 'settings').every((r) => r.path.startsWith('/settings/')));
   assert.equal(roomForPath('/find').id, 'find');
   assert.equal(roomForPath('/settings/usage').id, 'spend');
+  assert.equal(roomForPath('/settings/her').id, 'manner');
+  assert.equal(roomForPath('/settings/needs').id, 'needs');
+  assert.deepEqual(crumbFor('/settings/her', new Map()).map((c) => c.label), ['Settings', 'Her']);
 });
 
 test('an earlier path still names a route (her words link it) and moves under Settings', () => {
