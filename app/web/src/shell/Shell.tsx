@@ -26,7 +26,8 @@ import { Announcement } from '../speech/Announcement';
 import { scrollToAnchor } from './anchor';
 import { Frame } from './frame/Frame';
 import { redirectFor } from './frame/redirects';
-import { BoardPage, FindPage, HousePage, YouPage } from './pages/Pages';
+import { BoardPage } from '../rooms/her/board/BoardPage';
+import { FindPage, HousePage, YouPage } from './pages/Pages';
 import { SetupFrame } from './setup/SetupFrame';
 
 const VIEWS: Record<RoomId, { view: ComponentType; label: string }> = {

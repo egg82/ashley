@@ -7,7 +7,8 @@ import { loadWork, work, workState } from '../../../session/work';
 import { waiting } from '../workRows';
 import { BoardRow, type OpenPart } from './BoardRow';
 import { causeLine } from './cause';
-import { lanes } from './lanes';
+import { columns } from './columns';
+import { lanes, type Lane } from './lanes';
 import { NewReminder } from './ReminderForms';
 
 function AddReminder() {
@@ -17,9 +18,25 @@ function AddReminder() {
   );
 }
 
+type Draw = { items: readonly WorkItem[]; open: number | null; extra?: (item: WorkItem) => ComponentChildren; openPart?: OpenPart };
+
+function LaneView({ l, counted, draw }: { l: Lane; counted: boolean; draw: Draw }) {
+  return (
+    <section class="b-lane" data-lane={l.lane} data-tiles={l.tiles ? '' : undefined} aria-label={l.name} tabIndex={-1}>
+      <h2 class="label b-lh">{l.name}{counted && <> <span class="b-count">· {l.items.length}</span></>}</h2>
+      <ul class="b-rows">
+        {l.items.map((i) => (
+          <BoardRow key={`${i.kind}:${i.id}`} item={i} cause={causeLine(i, draw.items)} open={draw.open} extra={draw.extra?.(i)} openPart={draw.openPart} tile={l.tiles} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** `only` limits the board to those lanes; without it every lane shows. `extra` draws more under a row; `openPart` opens
- * a row's part elsewhere than under it. */
-export function Board({ open, only, extra, openPart }: { open: number | null; only?: readonly string[]; extra?: (item: WorkItem) => ComponentChildren; openPart?: OpenPart }) {
+ * a row's part elsewhere than under it. `page` lays it out as the board page's two columns (`columns.ts`), `short` being
+ * its short list. */
+export function Board({ open, only, extra, openPart, page }: { open: number | null; only?: readonly string[]; extra?: (item: WorkItem) => ComponentChildren; openPart?: OpenPart; page?: { short: boolean } }) {
   const state = workState.value;
   const items = work.value;
   if (state === 'loading' && !items.length) return <p class="meta b-quiet">Reading…</p>;
@@ -31,18 +48,23 @@ export function Board({ open, only, extra, openPart }: { open: number | null; on
       </p>
     );
   }
-  if (!items.length) return <div class="board"><p class="meta b-quiet">Nothing open.</p><AddReminder /></div>;
+  if (!items.length) return <div class="board"><p class="meta b-quiet">Nothing open.</p>{!page && <AddReminder />}</div>;
+  const draw: Draw = { items, open, extra, openPart };
+  const stale = (state === 'unreachable' || state === 'failed') && <p class="meta b-stale" role="status">Couldn't read it again. This is how it last stood.</p>;
+  if (page) {
+    const cols = columns(items, page.short);
+    return (
+      <div class="board board-cols">
+        {stale}
+        <div class="b-col">{cols.left.map((l) => <LaneView key={l.lane} l={l} counted={false} draw={draw} />)}</div>
+        <div class="b-col">{cols.right.map((l) => <LaneView key={l.lane} l={l} counted={false} draw={draw} />)}</div>
+      </div>
+    );
+  }
   return (
     <div class="board">
-      {(state === 'unreachable' || state === 'failed') && <p class="meta b-stale" role="status">Couldn't read it again. This is how it last stood.</p>}
-      {lanes(items, only).map((l) => (
-        <section key={l.lane} class="b-lane" data-lane={l.lane} aria-label={l.name} tabIndex={-1}>
-          <h2 class="label b-lh">{l.name} <span class="b-count">· {l.items.length}</span></h2>
-          <ul class="b-rows">
-            {l.items.map((i) => <BoardRow key={`${i.kind}:${i.id}`} item={i} cause={causeLine(i, items)} open={open} extra={extra?.(i)} openPart={openPart} />)}
-          </ul>
-        </section>
-      ))}
+      {stale}
+      {lanes(items, only).map((l) => <LaneView key={l.lane} l={l} counted draw={draw} />)}
       <AddReminder />
     </div>
   );

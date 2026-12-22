@@ -16,6 +16,7 @@ import { loadWork } from '../../../session/work';
 import { KIND_WORD, where } from '../workRows';
 import type { WorkItem } from '../../../api/types';
 import { offers, undoneWord, undoResult, whyNot, type Offer } from './offers';
+import { Icon, type IconName } from '../../../shell/frame/Icon';
 import { MethodForm } from './ReminderForms';
 
 type Done = { note: string | null; alert: boolean };
@@ -106,7 +107,15 @@ function Title({ item, opened, onPart }: { item: WorkItem; opened: boolean; onPa
   return <button class="b-title b-opens" type="button" aria-expanded={opened} onClick={() => onPart(place.part, place.ref)}>{item.title}</button>;
 }
 
-export function BoardRow({ item, cause, open, extra, openPart }: { item: WorkItem; cause: string | null; open: number | null; extra?: ComponentChildren; openPart?: OpenPart }) {
+const TILE: Partial<Record<WorkItem['kind'], IconName>> = { proposal: 'chat', watch: 'find', bench: 'folder', action: 'check', errand: 'clock', open_errand: 'clock', reminder: 'clock', standing_errand: 'clock', kept_quiet: 'bell', signin_waiting: 'person', satellite_host: 'screen' };
+
+/** The icon tile for what kind of thing a row is; a kind with no icon draws none. */
+function Tile({ kind }: { kind: WorkItem['kind'] }) {
+  const name = TILE[kind];
+  return name ? <span class="b-tile"><Icon name={name} /></span> : null;
+}
+
+export function BoardRow({ item, cause, open, extra, openPart, tile }: { item: WorkItem; cause: string | null; open: number | null; extra?: ComponentChildren; openPart?: OpenPart; tile?: boolean }) {
   const act = useAct();
   const [opened, setOpened] = useState<Offer['kind'] | 'part' | null>(null);
   const place = where(item);
@@ -115,6 +124,7 @@ export function BoardRow({ item, cause, open, extra, openPart }: { item: WorkIte
   return (
     <li class={`b-row${item.undone && item.undone.how !== 'waiting_on_you' ? ' undone' : ''}`}>
       <div class="b-top">
+        {tile && <Tile kind={item.kind} />}
         <div class="b-t">
           <Title item={item} opened={opened === 'part'} onPart={openPart ?? (() => setOpened(opened === 'part' ? null : 'part'))} />
           {cause && <div class="b-cause"><span aria-hidden="true">↳ </span>{cause}</div>}

@@ -19,12 +19,14 @@ import '../../src/rooms/her/chat.css';
 import '../../src/kiosk/kiosk.css';
 import '../../src/rooms/her/desk.css';
 import '../../src/rooms/her/home/home.css';
+import '../../src/rooms/her/board/boardPage.css';
 import '../../src/rooms/workshop/workshop.css';
 import '../../src/rooms/memory/memory.css';
 import '../../src/rooms/household/household.css';
 import '../../src/rooms/household/household-side.css';
 import '../../src/components/parts/person.css';
 import '../../src/components/parts/errand.css';
+import type { WorkItem } from '../../src/api/types';
 import { FACTS, PRINTS } from '../person/fixtures';
 import { ASKING, CONTROLS, CONVERSATION, glanceOf, PRINTERS, WORK } from '../desk/fixtures';
 
@@ -40,6 +42,24 @@ const HOUSEHOLD = {
 };
 const PEOPLE = { admins_from: 'ashley', people: [me, { id: 2, household_id: 1, name: 'Jo', admin: false }, { id: 3, household_id: 1, name: 'Kit', admin: false }] };
 
+const day = (h: number, m: number) => `2026-11-27T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`;
+const flags = { can_tap: false, can_undo: false };
+const MORE: WorkItem[] = [
+  { kind: 'reminder', id: 61, title: 'Give Miso his medicine', state: 'running', lane: 'doing', at: day(18, 0), repeats: true, method: null, ...flags },
+  { kind: 'standing_errand', id: 62, title: 'Put the bins out', state: 'running', lane: 'doing', at: day(19, 0), repeats: true, method: 'check_calendar', ...flags },
+  { kind: 'reminder', id: 63, title: 'Parcel arrived', state: 'waiting_on_you', lane: 'waiting', at: day(15, 0), repeats: false, ...flags },
+  { kind: 'signin_waiting', id: 64, title: 'Jo is asking to sign in', state: 'waiting_on_you', lane: 'waiting', at: day(9, 0), repeats: false, ...flags },
+];
+const TRUST = {
+  connection_id: null, revision: 3, updated_at: null,
+  rows: [
+    { kind: 'reminder_set', label: 'Set a reminder you asked for', value: 'act', locked: null, can_loosen: true, shipped: 'act' },
+    { kind: 'house_light', label: 'Change a light or scene', value: 'act', locked: null, can_loosen: true, shipped: 'act' },
+    { kind: 'house_delete', label: 'Delete an automation', value: 'offer', locked: 'irreversible', can_loosen: false, shipped: 'offer' },
+    { kind: 'print_queue', label: 'Queue a print', value: 'offer', locked: null, can_loosen: true, shipped: 'offer' },
+  ],
+};
+
 (window as unknown as { unanswered: string[] }).unanswered = [];
 
 function answer(path: string): Response {
@@ -50,7 +70,7 @@ function answer(path: string): Response {
   if (path === '/api/workshop/kinds') return json({ kinds: [], limits: {} });
   if (path === '/api/chat/conversation') return json({ ...CONVERSATION, turns: [...CONVERSATION.turns, ASKING].slice(0, 3) });
   if (path.startsWith('/api/chat/conversations')) return json({ conversations: [], next: null });
-  if (path === '/api/work') return json({ entries: WORK });
+  if (path === '/api/work') return json({ entries: [...WORK, ...MORE] });
   if (path === '/api/memory/facts') return json({ items: FACTS });
   if (path === '/api/memory/voice') return json({ prints: PRINTS });
   if (path === '/api/house/glance') return json(glanceOf(q.get('att') ?? 'needs'));
@@ -59,6 +79,7 @@ function answer(path: string): Response {
   if (path === '/api/household') return json(HOUSEHOLD);
   if (path === '/api/household/quiet') return json({ quiet: { start: 22, end: 7, timezone: 'Europe/London' } });
   if (path === '/api/people') return json(PEOPLE);
+  if (path === '/api/trust') return json(TRUST);
   (window as unknown as { unanswered: string[] }).unanswered.push(path);
   return json({ detail: 'not in the harness' }, 404);
 }
