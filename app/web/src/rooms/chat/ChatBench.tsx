@@ -72,7 +72,6 @@ function Stage() {
   const shown = staged(all, chosen.value, lead());
   if (at === undefined || !shown) return <div class="gb-stage empty"><p class="gb-quiet">Nothing to show yet. Ask her for something and it lands here.</p></div>;
   const kind = rules.value?.kinds.find((k) => k.name === shown.kind);
-  const saved = bench.value?.saved.some((s) => s.piece_id === shown.id) ?? false;
   return (
     <>
       <section class="gb-stage" id={`piece-${shown.id}`} aria-label={shown.title}>
@@ -80,7 +79,7 @@ function Stage() {
           <span class="chat-piece-glyph" aria-hidden="true">{glyphOf(kind)}</span>
           <b>{shown.title}</b>
           <span class="meta">{kind?.label ?? shown.kind}</span>
-          <span class="chat-piece-tools"><SaveToggle bench={at} piece={shown} saved={saved} /></span>
+          <span class="chat-piece-tools"><SaveToggle bench={at} piece={shown} /></span>
         </header>
         <PieceBody bench={at} piece={shown} kind={kind} />
       </section>

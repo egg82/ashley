@@ -41,6 +41,22 @@ test('a version finds the one it was made from, and the first finds none', () =>
   assert.equal(v.olderOf({ id: 1, version_of: null } as never), undefined);
 });
 
+test('a save covers the piece saved and its later versions, and is taken off where it was made', () => {
+  const under = (id: number, ...saved: number[]) => v.savedAs(g.held.get(id) as never, new Set(saved));
+  assert.deepEqual([1, 2, 4].map((id) => under(id, 1)), [1, 1, 1]);
+  assert.deepEqual([1, 2, 4].map((id) => under(id, 2)), [null, 2, 2]);
+  assert.equal(under(3, 2), null);
+});
+
+test('the walk to a saved version stops at a missing link and at a loop', () => {
+  const under = (p: object) => v.savedAs(p as never, new Set([1]));
+  assert.equal(under({ id: 8, version_of: 99 }), null);
+  g.held.set(6, { id: 6, version_of: 7 }).set(7, { id: 7, version_of: 6 });
+  assert.equal(under(g.held.get(6) as object), null);
+  g.held.delete(6);
+  g.held.delete(7);
+});
+
 test('only text a person types takes an edit as a new version', () => {
   const kind = (family: string, format: string) => ({ family, format }) as never;
   assert.equal(v.takesEdit(kind('stored', 'markdown')), true);
