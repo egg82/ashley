@@ -24,7 +24,7 @@ export function provider(id: string, label: string, tasks: Record<string, Spans>
     output_tokens: b.output_tokens === null ? a.output_tokens : (a.output_tokens ?? 0) + b.output_tokens,
   }), NONE);
   return {
-    provider: id, label, kind: 'paid', balance: UNKNOWN, estimate: null,
+    provider: id, label, kind: 'paid', balance: UNKNOWN, estimate: null, usable: false,
     usage: { today: sum(spans('today')), week: sum(spans('week')), month: sum(spans('month')) },
     tasks: Object.entries(tasks).map(([task, s]) => ({ task, usage: { today: s.today ?? NONE, week: s.week ?? NONE, month: s.month ?? NONE } })),
     ...over,

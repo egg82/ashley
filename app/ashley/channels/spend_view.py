@@ -1,9 +1,9 @@
-"""`SpendView`: the SpendReport over the ledger, the household's time zone and budgets, the provider balances and the
-catalog."""
+"""`SpendView`: the SpendReport over the ledger, the household's time zone and budgets, the provider balances, the
+catalog and which providers are usable now."""
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Collection
 from datetime import UTC, datetime
 from decimal import Decimal
 from itertools import groupby
@@ -47,12 +47,14 @@ def _estimate(budget: Decimal | None, month: Totals) -> Estimate | None:
 class SpendView(SpendReport):
     def __init__(self, database: Database, people: Callable[[], People], balances: Callable[[], ProviderBalances],
                  catalog: Catalog, budgets: Callable[[], ProviderBudgets],
+                 usable: Callable[[], Awaitable[Collection[str]]],
                  now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
         self._database = database
         self._people = people
         self._balances = balances
         self._catalog = catalog
         self._budgets = budgets
+        self._usable = usable
         self._now = now
 
     async def report(self, household_id: int) -> Report:
@@ -69,7 +71,8 @@ class SpendView(SpendReport):
         paid = [name for name, info in self._catalog.providers.items() if info.kind == "paid"]
         names = paid + sorted(set(by_provider) - set(paid))
         readings = await asyncio.gather(*(self._reading(name) for name in names))
-        shown = tuple(self._usage(name, by_provider.get(name, []), reading, budgets.get(name))
+        usable = await self._usable()
+        shown = tuple(self._usage(name, by_provider.get(name, []), reading, budgets.get(name), name in usable)
                       for name, reading in zip(names, readings))
         logs.info(log, "spend.report", household=household_id, providers=len(shown), rows=len(tallies))
         return Report(zone.key, as_of, spans, shown)
@@ -78,11 +81,12 @@ class SpendView(SpendReport):
         info = self._catalog.providers.get(provider)
         return None if info is not None and info.kind == "local" else await self._balances().reading(provider)
 
-    def _usage(self, provider: str, rows: list[Tally], reading: Reading | None, budget: Decimal | None) -> ProviderUsage:
+    def _usage(self, provider: str, rows: list[Tally], reading: Reading | None, budget: Decimal | None,
+               usable: bool) -> ProviderUsage:
         info = self._catalog.providers.get(provider)
         spans = spans_of(rows)
         tasks = tuple(TaskUsage(task, spans_of(task_rows)) for task, task_rows in
                       groupby(sorted(rows, key=lambda t: t.task), key=lambda t: t.task))
         return ProviderUsage(provider, provider if info is None else info.label, "unlisted" if info is None else info.kind,
                              spans, tasks, _balance(info, reading),
-                             _estimate(budget, spans.month))
+                             _estimate(budget, spans.month), usable)

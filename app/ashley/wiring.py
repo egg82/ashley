@@ -291,10 +291,10 @@ def wire(settings: Settings, narrow: Callable[[Routes], Routes] = without_fallba
                                                      settings.admin_group), oidc_http))
     wire_discord(settings, closers)
     wire_homes(settings, closers)
-    wire_inference(settings, narrow, closers)
+    usable = wire_inference(settings, narrow, closers)
     services.register(SpendReport, SpendView(services.get(Database), lambda: services.get(People),
                                              lambda: services.get(ProviderBalances), spend_catalog.load(),
-                                             lambda: services.get(ProviderBudgets)))
+                                             lambda: services.get(ProviderBudgets), usable))
     wire_lease(settings)
     return closers
 

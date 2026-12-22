@@ -31,11 +31,14 @@ NOW = datetime(2026, 12, 1, 3, 0, tzinfo=UTC)
 QUOTA = Quota("characters", 1200, 10000, datetime(2026, 12, 20, tzinfo=UTC))
 
 
-def with_sources(sources: dict[str, Told]) -> None:
+def with_sources(sources: dict[str, Told], keyed: frozenset[str] = frozenset()) -> None:
+    async def usable() -> frozenset[str]:
+        return keyed
+
     services.register(ProviderBalances, SourcedBalances(fixed(dict(sources)), lambda: NOW))
     services.register(SpendReport, SpendView(services.get(Database), lambda: services.get(People),
                                              lambda: services.get(ProviderBalances), spend_catalog.load(),
-                                             lambda: services.get(ProviderBudgets), lambda: NOW))
+                                             lambda: services.get(ProviderBudgets), usable, lambda: NOW))
 
 
 def budget(url: str, provider: str, usd: str) -> None:
@@ -75,6 +78,21 @@ def test_the_response_validates_against_its_model_and_lists_every_paid_provider_
     first = body.providers[0]
     assert first.usage.month.calls == 0 and first.usage.month.input_tokens is None and first.usage.month.cost_usd is None
     assert first.tasks == [] and first.estimate is None
+
+
+def test_each_provider_says_whether_a_call_can_reach_it_now(client: tuple[TestClient, str]) -> None:
+    c, _ = client
+    with_sources({}, frozenset({"openai", "openai_image"}))
+    assert [p.provider for p in get(c).providers if p.usable] == ["openai", "openai_image"]
+
+
+def test_the_wired_app_calls_a_provider_usable_when_its_key_is_set(db_url: str) -> None:
+    token, _ = signed_in(db_url)
+    app = create_app(Settings(database_url=db_url, build_version="t", public_url=PUBLIC, openai_api_key="test-key"))
+    with TestClient(app, base_url=PUBLIC, follow_redirects=False) as c:
+        c.cookies.set(SESSION_COOKIE, token, domain="ashley.test")
+        usable = {p.provider: p.usable for p in get(c).providers}
+    assert (usable["openai"], usable["openai_image"], usable["anthropic"]) == (True, True, False)
 
 
 def test_usage_is_per_provider_and_per_task_and_the_zone_decides_the_month(client: tuple[TestClient, str]) -> None:

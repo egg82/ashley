@@ -53,7 +53,8 @@ def _estimate(e: Estimate | None) -> SpendEstimate | None:
 def _provider(p: ProviderUsage) -> SpendProvider:
     return SpendProvider(provider=p.provider, label=p.label, kind=p.kind, usage=_spans(p.spans),
                          tasks=[SpendTask(task=t.task, usage=_spans(t.spans)) for t in p.tasks],
-                         balance=_balance(p.balance), estimate=_estimate(p.estimate))
+                         balance=_balance(p.balance), estimate=_estimate(p.estimate),
+                         usable=p.usable)
 
 
 def _wire(report: Report) -> SpendResponse:

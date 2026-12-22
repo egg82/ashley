@@ -1,6 +1,6 @@
 """Wiring of inference: the router, the keyed providers and a household's route choices. Called by `ashley.wiring.wire`."""
 
-from collections.abc import Callable, Coroutine
+from collections.abc import Awaitable, Callable, Coroutine
 from functools import partial
 from typing import Any
 
@@ -37,13 +37,16 @@ from .wiring_providers import env_addressed, env_compatible, env_keys, providers
 
 
 def wire_inference(settings: Settings, narrow: Callable[[Routes], Routes],
-                   closers: list[Callable[[], Coroutine[Any, Any, None]]]) -> None:
+                   closers: list[Callable[[], Coroutine[Any, Any, None]]]) -> Callable[[], Awaitable[frozenset[str]]]:
     """The router over the keyless providers, the keyed ones (`ashley.inference.kinds`), the OpenAI-compatible ones
     (`ashley.inference.compatible`) and Wyoming (`ashley.inference.wyoming_kind`), whose keys and addresses are the first
     household's connections where it has them and the env's elsewhere, read again every `REFRESH_S`; routes are
     checked against every provider a key could turn on, and a household's choices are laid over them. The spend page
     reads the keyed providers' balances and sets the household's choices and budgets. The model catalogue prices every call from
-    the image's snapshot, the stored fetch and a person's overrides (`ashley.inference.stored_catalogue`)."""
+    the image's snapshot, the stored fetch and a person's overrides (`ashley.inference.stored_catalogue`).
+
+    Returns the read of which providers a call can reach now, by route name: the keyless ones and those a key or
+    address turns on, after the keys are read again when due."""
     wired, env, database = providers(settings), env_keys(settings), services.get(Database)
     local, addressed = env_compatible(settings), env_addressed(settings)
     keys = ConnectionProviderKeys(lambda: services.get(Connections), (k.kind.name for k in KEYED), env,
@@ -67,3 +70,8 @@ def wire_inference(settings: Settings, narrow: Callable[[Routes], Routes],
         image_cap=ImageCap(partial(image_quota.drawn, database), image_quota.load()), keyed=keyed,
         households=households))
     services.register(ProviderBalances, SourcedBalances(keyed.balance_sources))
+
+    async def usable() -> frozenset[str]:
+        await keyed.refresh()
+        return keyless | keyed.current().keys()
+    return usable

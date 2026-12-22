@@ -24126,6 +24126,10 @@
                 "type": "null"
               }
             ]
+          },
+          "usable": {
+            "type": "boolean",
+            "title": "Usable"
           }
         },
         "type": "object",
@@ -24136,10 +24140,11 @@
           "usage",
           "tasks",
           "balance",
-          "estimate"
+          "estimate",
+          "usable"
         ],
         "title": "SpendProvider",
-        "description": "`kind`: `paid` and `local` as the catalog says, `unlisted` for a provider the ledger holds that the catalog does\nnot name."
+        "description": "`kind`: `paid` and `local` as the catalog says, `unlisted` for a provider the ledger holds that the catalog does\nnot name. `usable`: a call can reach it now, since it needs no key or its key or address is set."
       },
       "SpendQuota": {
         "properties": {
