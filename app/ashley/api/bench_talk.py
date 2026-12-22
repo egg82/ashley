@@ -16,6 +16,7 @@ from ..workshop.model import Bench, Piece
 from ..workshop.workshop import BenchNotFound, BenchView, Workshop, WorkshopUnavailable
 from .benches import not_found, owner_of, unavailable
 from .chat import answer, conversation_on
+from .chat_pieces import Pieces
 from .history import history_page
 from .history_models import PastHistory
 from .chat_models import BenchMessage, ChatRequest
@@ -93,8 +94,9 @@ async def bench_conversation(signed_in: Person, bench_id: int, request: Request)
         return bench
     owner = owner_of(signed_in)
 
-    async def touched(turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
-        return await services.get(Workshop).turn_pieces(owner, bench.id, turns)
+    async def touched(turns: frozenset[int]) -> tuple[Pieces, Pieces]:
+        shop = services.get(Workshop)
+        return await shop.turn_pieces(owner, bench.id, turns), await shop.own_turn_pieces(owner, bench.id, turns)
 
     return await conversation_on(signed_in.person.household_id, bench.thread, request, touched=touched)
 

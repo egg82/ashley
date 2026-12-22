@@ -20,6 +20,7 @@ from ..workshop.model import Owner
 from ..workshop.workshop import Workshop, WorkshopError
 from .benches import RULES
 from .chat import answer, conversation_turns
+from .chat_pieces import Pieces
 from .chat_models import ChatMessage
 from .chats_models import ChatConversations, ChatList, ChatNew, ChatPast, ChatRename, ChatSummary
 from .history import cursor_text, heard_by, parse_cursor
@@ -212,10 +213,12 @@ async def _past(household_id: int, person_id: int, chat: Chat, conversation_id: 
         return None
     heard = replace(found, turns=tuple(t for t in found.turns if heard_by(t, person_id)))
 
-    async def touched(turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
+    async def touched(turns: frozenset[int]) -> tuple[Pieces, Pieces]:
         if chat.bench_id is None:
-            return {}
-        return await services.get(Workshop).turn_pieces(Owner(household_id, person_id), chat.bench_id, turns)
+            return {}, {}
+        shop, owner = services.get(Workshop), Owner(household_id, person_id)
+        return (await shop.turn_pieces(owner, chat.bench_id, turns),
+                await shop.own_turn_pieces(owner, chat.bench_id, turns))
 
     turns = await conversation_turns(household_id, heard, None, touched)
     return ChatPast(id=found.id, state=found.state, started_at=found.started_at,

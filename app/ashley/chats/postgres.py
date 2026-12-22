@@ -35,6 +35,13 @@ _LISTED = f"""
 _TAKES_PART = """EXISTS (SELECT 1 FROM conversation_participants cp
                          WHERE cp.conversation_id = c.id AND cp.person_id = %(owner)s)"""
 
+_TURN_ON_BENCH = f"""
+    SELECT 1 FROM turns t
+    JOIN conversations c ON c.id = t.conversation_id AND c.household_id = t.household_id
+    JOIN chats h ON h.id = c.chat_id AND h.household_id = c.household_id
+    WHERE t.id = %(turn)s AND t.household_id = %(household)s AND t.author = 'person' AND t.speaker_id = %(owner)s
+      AND h.owner_id = %(owner)s AND h.deleted_at IS NULL AND h.bench_id = %(bench)s AND {_TAKES_PART}"""
+
 _OF_CHAT = f"""
     SELECT c.id, c.last_activity_at FROM conversations c
     WHERE c.household_id = %(household)s AND c.chat_id = %(chat)s AND NOT c.eval AND {_TAKES_PART}
@@ -203,6 +210,10 @@ class PostgresChats(Chats):
         assert found is not None
         logs.info(log, "chat.benched", chat=chat_id, bench=bench_id, now=now)
         return int(found[0])
+
+    async def turn_on_bench(self, household_id: int, owner_id: int, turn_id: int, bench_id: int) -> bool:
+        return await self._one(_TURN_ON_BENCH, {"turn": turn_id, "household": household_id, "owner": owner_id,
+                                                "bench": bench_id}) is not None
 
     async def _one(self, query: LiteralString, params: dict[str, object]) -> tuple[Any, ...] | None:
         try:

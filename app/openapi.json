@@ -9953,7 +9953,7 @@
     "/api/benches/{bench_id}/commands": {
       "post": {
         "summary": "Apply Command",
-        "description": "200 `CommandApplied`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `CommandRefused`; 410\n`closed`; 503 `unavailable`. An accepted install, or undo of one, is answered once it has been carried out on the\nhouse (`workshop.install_piece.carry_out`), however that went.",
+        "description": "200 `CommandApplied`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `CommandRefused`; 410\n`closed`; 422 `refused` for a `turn_id` not of the person's own turns on the bench's chat; 503 `unavailable`. An\naccepted install, or undo of one, is answered once it has been carried out on the house\n(`workshop.install_piece.carry_out`), however that went.",
         "operationId": "apply_command",
         "parameters": [
           {
@@ -9964,6 +9964,25 @@
               "type": "integer",
               "title": "Bench Id"
             }
+          },
+          {
+            "name": "turn_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The person's own turn, in a conversation of their chat on this bench, that the change belongs to; it is drawn under that turn",
+              "title": "Turn Id"
+            },
+            "description": "The person's own turn, in a conversation of their chat on this bench, that the change belongs to; it is drawn under that turn"
           }
         ],
         "requestBody": {
@@ -10769,7 +10788,7 @@
     "/api/benches/{bench_id}/files": {
       "post": {
         "summary": "Upload File",
-        "description": "200 `CommandApplied`, the new piece's id; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409\n`CommandRefused`; 410 `closed`; 413 `too_large`; 415 `unsupported`; 422 `refused` for an empty file; 503\n`unavailable` (the workshop or the store could not be reached; nothing was added).",
+        "description": "200 `CommandApplied`, the new piece's id; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409\n`CommandRefused`; 410 `closed`; 413 `too_large`; 415 `unsupported`; 422 `refused` for an empty file, or for a\n`turn_id` not of the person's own turns on the bench's chat; 503 `unavailable` (the workshop or the store could not\nbe reached; nothing was added).",
         "operationId": "upload_file",
         "parameters": [
           {
@@ -10780,6 +10799,25 @@
               "type": "integer",
               "title": "Bench Id"
             }
+          },
+          {
+            "name": "turn_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The person's own turn, in a conversation of their chat on this bench, that the change belongs to; it is drawn under that turn",
+              "title": "Turn Id"
+            },
+            "description": "The person's own turn, in a conversation of their chat on this bench, that the change belongs to; it is drawn under that turn"
           },
           {
             "name": "x-file-name",
@@ -18578,7 +18616,7 @@
           "undone_by"
         ],
         "title": "LoggedCommand",
-        "description": "One command of a bench's log: `seq`, when it was decided, who made it (`author`, and `person_id` for a\nperson's, null for hers), its `type`, `outcome` `accepted` or the refusal's reason, and `piece_id`, the piece it\nchanged (null when refused), `undone_by`, the `seq` of the accepted Undo that took it back (null when none has), and `by_turn`, the person's turn a change of hers was made in (null for a person's change\nand for hers made outside a turn), so her changes group by turn. Never the text it carried."
+        "description": "One command of a bench's log: `seq`, when it was decided, who made it (`author`, and `person_id` for a\nperson's, null for hers), its `type`, `outcome` `accepted` or the refusal's reason, and `piece_id`, the piece it\nchanged (null when refused), `undone_by`, the `seq` of the accepted Undo that took it back (null when none has), and `by_turn`, the person's turn a change was made in (for a person's own, the turn it was sent\nwith from a chat; null for a change made outside a turn), so changes group by turn. Never the text it carried."
       },
       "LookPage": {
         "properties": {

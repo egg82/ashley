@@ -111,3 +111,23 @@ def test_another_bench_and_another_owner_are_never_read(db_url: str) -> None:
                 await shop.turn_pieces(other, one, frozenset({5}))
 
     run(scenario())
+
+
+def test_a_persons_own_change_in_a_turn_is_theirs_alone_and_her_undo_of_the_turn_leaves_it(db_url: str) -> None:
+    home = household(db_url)
+    alana = Owner(home, person(db_url, home))
+    theirs = By(alana.person_id, turn=5)
+
+    async def scenario() -> None:
+        async with workshop_on(db_url) as shop:
+            bench = (await shop.open(alana, "desk")).id
+            for c in (add("a", hers(5)), add("b", theirs), add("c", hers(5)), Edit(theirs, 2, 1, Text("b2", ""))):
+                await shop.apply(alana, bench, c)
+            assert await shop.turn_pieces(alana, bench, frozenset({5})) == {5: (1, 3)}
+            assert await shop.own_turn_pieces(alana, bench, frozenset({5})) == {5: (2,)}
+            assert (await shop.turn_changes(alana, bench, 5)).counts == {"add": 2}
+            assert (await shop.undo_turn(alana, bench, By(alana.person_id), 2)).refused == ((2, "nothing_to_undo"),)
+            assert (await shop.undo_turn(alana, bench, By(alana.person_id), 3)).undone == (3, 1)
+            assert [p.id for p in (await shop.read(alana, bench)).pieces] == [2]
+
+    run(scenario())

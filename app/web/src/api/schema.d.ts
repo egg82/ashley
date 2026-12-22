@@ -2697,8 +2697,9 @@ export interface paths {
         /**
          * Apply Command
          * @description 200 `CommandApplied`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409 `CommandRefused`; 410
-         *     `closed`; 503 `unavailable`. An accepted install, or undo of one, is answered once it has been carried out on the
-         *     house (`workshop.install_piece.carry_out`), however that went.
+         *     `closed`; 422 `refused` for a `turn_id` not of the person's own turns on the bench's chat; 503 `unavailable`. An
+         *     accepted install, or undo of one, is answered once it has been carried out on the house
+         *     (`workshop.install_piece.carry_out`), however that went.
          */
         post: operations["apply_command"];
         delete?: never;
@@ -2867,8 +2868,9 @@ export interface paths {
         /**
          * Upload File
          * @description 200 `CommandApplied`, the new piece's id; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 409
-         *     `CommandRefused`; 410 `closed`; 413 `too_large`; 415 `unsupported`; 422 `refused` for an empty file; 503
-         *     `unavailable` (the workshop or the store could not be reached; nothing was added).
+         *     `CommandRefused`; 410 `closed`; 413 `too_large`; 415 `unsupported`; 422 `refused` for an empty file, or for a
+         *     `turn_id` not of the person's own turns on the bench's chat; 503 `unavailable` (the workshop or the store could not
+         *     be reached; nothing was added).
          */
         post: operations["upload_file"];
         delete?: never;
@@ -5936,8 +5938,8 @@ export interface components {
          * LoggedCommand
          * @description One command of a bench's log: `seq`, when it was decided, who made it (`author`, and `person_id` for a
          *     person's, null for hers), its `type`, `outcome` `accepted` or the refusal's reason, and `piece_id`, the piece it
-         *     changed (null when refused), `undone_by`, the `seq` of the accepted Undo that took it back (null when none has), and `by_turn`, the person's turn a change of hers was made in (null for a person's change
-         *     and for hers made outside a turn), so her changes group by turn. Never the text it carried.
+         *     changed (null when refused), `undone_by`, the `seq` of the accepted Undo that took it back (null when none has), and `by_turn`, the person's turn a change was made in (for a person's own, the turn it was sent
+         *     with from a chat; null for a change made outside a turn), so changes group by turn. Never the text it carried.
          */
         LoggedCommand: {
             /** Seq */
@@ -17244,7 +17246,10 @@ export interface operations {
     };
     apply_command: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The person's own turn, in a conversation of their chat on this bench, that the change belongs to; it is drawn under that turn */
+                turn_id?: number | null;
+            };
             header?: never;
             path: {
                 bench_id: number;
@@ -17869,7 +17874,10 @@ export interface operations {
     };
     upload_file: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The person's own turn, in a conversation of their chat on this bench, that the change belongs to; it is drawn under that turn */
+                turn_id?: number | null;
+            };
             header?: {
                 "x-file-name"?: string;
                 "x-file-type"?: string;
