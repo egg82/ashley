@@ -3,7 +3,7 @@ import { beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
-// allChats.ts is bundled with the routes and the live feed replaced by stand-ins: each read of the chats takes the next answer.
+// chatPages.ts is bundled with the routes and the live feed replaced by stand-ins: each read of the chats takes the next answer.
 const stubs: Record<string, string> = {
   '../../api/chats': `export const getChats = async (limit, project, before = null) => {
       globalThis.asked.push(before);
@@ -19,7 +19,7 @@ const stubs: Record<string, string> = {
   '../workshop/model/benches': `export const benches = { value: [{ id: 7, title: 'Shelf' }] }; export const loadBenches = async () => {};`,
 };
 const built = await build({
-  entryPoints: [fileURLToPath(new URL('./allChats.ts', import.meta.url))], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
+  entryPoints: [fileURLToPath(new URL('./chatPages.ts', import.meta.url))], bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
   plugins: [{ name: 'stubs', setup(b) {
     b.onResolve({ filter: /.*/ }, (args) => (args.path in stubs ? { path: args.path, namespace: 'stub' } : undefined));
     b.onLoad({ filter: /.*/, namespace: 'stub' }, (args) => ({ contents: stubs[args.path], loader: 'js' }));
@@ -27,7 +27,7 @@ const built = await build({
 });
 const g = globalThis as unknown as { asked: (string | null)[]; answers: unknown[] };
 const { listed, listState, moreState, nextPage, projectName, readNewest, showMore, watchAllChats } =
-  (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./allChats');
+  (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./chatPages');
 
 const page = (ids: number[], next: string | null) => ({ chats: ids.map((id) => ({ id })), next });
 const ids = () => listed.value.map((c) => c.id);

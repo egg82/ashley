@@ -87,7 +87,7 @@
 .sb-recent:first-child .sb-title { margin-top: 0; }
 @media (max-width: 980px) { .sb-plus { width: 44px; height: 44px; } }
 .sb-recent:first-child { margin-bottom: 14px; }
-.sb-all { display: flex; align-items: center; color: var(--muted); }
+.sb-all { display: flex; align-items: center; padding: 7px 12px; font-size: 14px; color: var(--muted); }
 
 /* The Saved panel: the design's #saved (280 wide, the rail's colour, a line at its left). It exists only while it has something
    to show; folded it is a narrow edge. On a phone it is a sheet over the page, opened from the chat's menu. */

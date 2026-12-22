@@ -108,6 +108,22 @@ const NEWER = {
     turn(506, 'ashley', 'That should hold. Tell me how the print comes out.', at(20, '10:26')),
   ] };
 
+/** Every chat, as `/chat` pages them: `as` is `many` (two pages), `morefail` (the second fails), `none`, `down` or `long`
+ * (a title, a last line and a title with no spaces too long for a row); anything else is one page of them all. */
+export function everyChat(as: string | null, before: string | null): { status: number; body: unknown } {
+  const all = [...PROJECT_CHATS, ...CHATS].sort((a, b) => b.last_active_at.localeCompare(a.last_active_at));
+  const page = (chats: unknown[], next: string | null = null) => ({ status: 200, body: { chats, next } });
+  if (as === 'down' || (as === 'morefail' && before !== null)) return { status: 503, body: { code: 'unavailable', detail: '' } };
+  if (as === 'none') return page([]);
+  if (as === 'long') {
+    const title = 'Whether the curved rib or the thicker plate matters more for the drop, and what that means for the print '.repeat(2);
+    return page([row(11, title, 22, 'ashley', `${title} ${title}`, 12), row(12, 'bracket_revision_final_'.repeat(6), 21, 'person', 'x'.repeat(200), 0), ...all]);
+  }
+  if (as !== 'many' && as !== 'morefail') return page(all);
+  const many = Array.from({ length: 27 }, (_, i) => row(100 + i, `Chat number ${27 - i}`, 20, i % 2 ? 'person' : 'ashley', 'Tell me how the print comes out.', i % 3));
+  return before === null ? page(many.slice(0, 20), 'p2') : page(many.slice(20));
+}
+
 /** The answer to a chats route, or null when the path is not one. */
 export function chatsAnswer(path: string, method: string, search = ''): { status: number; body: unknown } | null {
   if (method === 'POST' && /^\/api\/benches\/\d+\/pieces\/\d+\/versions$/.test(path)) return { status: 200, body: { seq: 9, piece_id: 45 } };

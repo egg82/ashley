@@ -2,7 +2,8 @@
 // harness's fixtures, so any path (`/`, `/board`, `/house`, `/you`, `/settings/household`, `/workshop`) can be opened and
 // looked at. Query: `att` needs (default), zero or unknown for the house glance; `away=1` has her working at a bench the
 // page is not on (the presence pill and the Follow and Stay bar). `/chat/5` is a chat with a document, a 3D model and a code piece
-// under its turns, three saves in the panel, one with a newer version (`long=1` gives it a long title); `/chat/6` is one with nothing yet; `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`.
+// under its turns, three saves in the panel, one with a newer version (`long=1` gives it a long title); `/chat/6` is one with nothing yet; `/chat?all=…` lists them
+// all (`everyChat`); `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`.
 // Built by `node harness/shell/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
@@ -42,7 +43,7 @@ import type { WorkItem } from '../../src/api/types';
 import { NONE, priced, provider, response } from '../../src/rooms/spend/fixtures';
 import { FACTS, PRINTS } from '../person/fixtures';
 import { bracketGlb } from './glb';
-import { chatsAnswer, CHAT_BENCH, FILED, KINDS_BODY, PROJECT_BENCH } from './chats';
+import { chatsAnswer, everyChat, CHAT_BENCH, FILED, KINDS_BODY, PROJECT_BENCH } from './chats';
 import { ASKING, CONTROLS, CONVERSATION, glanceOf, PRINTERS, WORK } from '../desk/fixtures';
 
 const q = new URLSearchParams(location.search);
@@ -156,7 +157,10 @@ function answer(path: string, method: string, search = '', init?: RequestInit): 
     for (const c of CHAT_BENCH.recent) c.undone_by ??= 20;
     return json({ undone_seqs: [3, 2] });
   }
-  const chats = chatsAnswer(path, method, search);
+  const asked = new URLSearchParams(search);
+  const chats = method === 'GET' && path === '/api/chats' && !asked.has('project')
+    ? everyChat(q.get('all'), asked.get('before'))
+    : chatsAnswer(path, method, search);
   if (chats) return chats.status === 204 ? new Response(null, { status: 204 }) : json(chats.body, chats.status);
   if (path === '/harness/model.glb') return new Response(bracketGlb(), { headers: { 'content-type': 'model/gltf-binary' } });
   if (path === '/api/benches/31') return json(CHAT_BENCH);
