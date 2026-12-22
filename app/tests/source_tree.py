@@ -20,6 +20,12 @@ def rel(p: Path) -> str:
     return p.relative_to(ROOT.parent if BRIDGE in p.parents or KEEPER in p.parents else ROOT).as_posix()
 
 
+def dotted(path: Path) -> str:
+    """A module of the package by its import name."""
+    rel = path.relative_to(ROOT).with_suffix("")
+    return ".".join(rel.parts[:-1] if rel.name == "__init__" else rel.parts)
+
+
 class Parsed(NamedTuple):
     source: str
     tree: ast.Module
@@ -40,4 +46,19 @@ def parse_tree(dirs: Sequence[Path] = SRC) -> dict[Path, Parsed]:
     for p in sorted(p for d in dirs for p in d.rglob("*.py")):
         source = p.read_text(encoding="utf-8")
         out[p] = Parsed(source, ast.parse(source), comments_of(source))
+    return out
+
+
+def imported(tree: ast.Module, module: str) -> set[str]:
+    """Every dotted name `module`'s imports could name: the module imported, and for `from m import x` also `m.x`, since
+    `x` may be a module. Relative imports are resolved against `module`."""
+    parts = module.split(".")
+    out: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            out |= {a.name for a in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            base = parts[: len(parts) - node.level] if node.level else []
+            target = ".".join(base + (node.module.split(".") if node.module else []))
+            out |= {target, *(f"{target}.{a.name}" for a in node.names)}
     return out
