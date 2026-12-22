@@ -6,7 +6,6 @@ import { benchState, detail, enterBench, leaveBench, loadBench } from '../../wor
 import { loadRules, rules } from '../../workshop/model/benches';
 import { looking } from '../../workshop/model/pointing';
 import { benchTalking, enterTalk, leaveTalk, talkSending, talkState } from '../../workshop/model/talk';
-import { clearMarks } from '../../workshop/pieces/marks';
 import { glyphOf, PieceBody } from '../../workshop/pieces/renderers';
 import { PieceTalk } from './PieceTalk';
 
@@ -20,7 +19,6 @@ export function OnePiece({ bench, piece, back }: { bench: number; piece: number;
       looking.value = null;
       leaveBench();
       leaveTalk();
-      clearMarks();
     };
   }, [bench, piece]);
   const read = detail.value?.bench.id === bench ? detail.value : null;

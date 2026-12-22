@@ -9,7 +9,7 @@ import { herAsked, herHears, herNoReply, herReplied, herRoomLeft, herSaidLater, 
 import { talk } from '../../../speech/talk';
 import { firstLine } from '../../her/attached';
 import { apply, detail } from './bench';
-import { clearPointing, takePointing } from './pointing';
+import { takePointing } from './pointing';
 import { whyNot } from '../pieces/why';
 import { awaiting, failedLine, line, missedOf, overlaid, type Line, type Overlay } from '../../her/chat';
 import { stillOn } from '../../her/owed';
@@ -136,7 +136,6 @@ export function enterTalk(id: number, benchThread: string): void {
   talkStartedAt.value = null;
   talkSending.value = false;
   benchEarlier.earlierReset();
-  clearPointing();
   unsubscribe = [
     onThreadTurn((t) => t === thread && void load(id, true)),
     onTurnFailed((t, why) => {
@@ -158,6 +157,5 @@ export function leaveTalk(): void {
   unsubscribe.forEach((u) => u());
   unsubscribe = [];
   benchTalking.cancel();
-  clearPointing();
   herRoomLeft();
 }

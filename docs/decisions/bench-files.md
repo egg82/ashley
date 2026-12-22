@@ -4,8 +4,8 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
 
 ## Benches carry files, photographs and 3D
 
-- **Uploads and downloads are large pieces**: `image` and `file` kinds (above); a person uploads from the bench page and
-  downloads any file piece. A PDF or a zip is a `file` piece; `document` stays Markdown in Postgres.
+- **Uploads and downloads are large pieces**: `image` and `file` kinds (above); a person uploads by dropping or attaching
+  a file in a chat or on Home, and downloads any file piece. A PDF or a zip is a `file` piece; `document` stays Markdown in Postgres.
   - **An upload is the request's raw bytes** (`POST /api/benches/{id}/files`, `ashley.api.bench_files`), judged and
     kept by `ashley.files.intake.take` and added by an ordinary Add (`ashley.workshop.bench_file.add_file`), so the piece
     is live, logged and undoable like any other. The name and the type the browser gave ride in the headers `X-File-Name`
@@ -184,23 +184,11 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     the transcript marks the line at that second (`model/transcript.ts`, `lineAt`) while it plays and keeps it in view
     inside its own scroll box. Rejected: a person's click as a `Cue` Command, which is hers alone and would put the
     person's seeks in the log. Rejected: parsing the stamps out of the text, which an edit can break.
-  - **A piece derived from another is shown inside its source's card** (`app/web/src/rooms/workshop/model/derived.ts`,
-    `PairedBody.tsx`): a recording and its transcript are one card on the grid, the recording's body on top and the
-    transcript in a panel below it that a person can fold, so the marked line and click-to-seek stay in view together;
-    at phone width (the 760px grid breakpoint) the card shows Player / Transcript tabs and keeps the hidden half mounted,
-    so a recording plays on under the other tab. This is presentation only: the transcript stays its own reader piece,
-    with its own Commands, tools, highlight and undo, and Archive / Remove for it sit in the panel. The one relation is
-    `sourceOf(piece)` (piece to source piece id, or null), a table of providers (`RELATIONS`), each reading a structured
-    field and naming its panel; today the only provider is a transcript's `reader.recording`, and a second source of
-    derivation (page text, a file made from another) is a new row there, never a title or text match. A derived piece is
-    grouped only when its source is on the bench and is not itself derived; otherwise it keeps its own card. The merged
-    card has the source's slot, size and order, so a drag, a resize and the card's tools act on the source; the derived
-    piece's own order is untouched (a drop is mapped to the whole order by `fullIndex`). Her mark and highlight on a
-    derived piece show on the merged card, and a new highlight opens a folded panel. The marked line follows a recording
-    the page itself plays (a clip or audio piece); a YouTube embed reports no playhead (that is its player API, not built),
-    so its transcript lines seek and play it but no line is marked. Rejected: a Transcript tab as the only view, which
-    hides the line being spoken from the player. Rejected: a `transcript` field on the recording piece, which makes the
-    server store one fact twice. Rejected: grouping by title or by the `[m:ss]` text.
+  - **A transcript and its recording are two results**, each drawn where its own turn put it. The relation is the
+    structured `reader.recording`; nothing groups the two on screen. The marked line follows a recording the page itself
+    plays (a clip or audio piece) while both are on the page; a YouTube embed reports no playhead (that is its player
+    API, not built), so its transcript lines seek and play it but no line is marked. Rejected: a `transcript` field on
+    the recording piece, which makes the server store one fact twice.
   - **`bench_frames` is one picture, a sheet** of up to `max_frames` frames at the moments she names, left to right
     then down, kept and counted exactly like a look (one row per call), so it needs no new table and the page shows what
     she saw under her answer.

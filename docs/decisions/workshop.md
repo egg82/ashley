@@ -93,8 +93,8 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   - **Her turn's pieces are read from the command log, never stored.** `Workshop.turn_pieces` takes the person turns of a
     bench's talk and returns, by `By.turn`, the sorted ids of the pieces their accepted commands touched (both ends of
     a link). A command since undone still counts, since her line still talks about that piece. The bench's conversation
-    serves them as `piece_ids` on her answer turn, the one `runs` and `looks` show under, so the mindmap shows her line
-    beside those pieces. No index: the read is bounded by the bench's primary key prefix, as `undo_turn`'s is.
+    serves them as `piece_ids` on her answer turn, the one `runs` and `looks` show under, so a chat draws those pieces
+    under her line. No index: the read is bounded by the bench's primary key prefix, as `undo_turn`'s is.
   - **A person's own changes from a chat carry their turn, so they draw under it.** `POST /api/benches/{id}/commands`,
     `POST /api/benches/{id}/files` and `POST /api/benches/{id}/pieces/{piece}/versions` take an optional `turn_id`,
     logged as `By.turn` with the person's command. It must be one of their own turns, in a conversation they took
@@ -106,10 +106,10 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
     stored as the person's turn on the chat's thread worded as the file's name, and the piece is added with that turn.
     Rejected: pairing a drop with the person's next message, which would need the logged Add to learn a turn after the
     fact (the log is never rewritten) or an upload held aside until the message.
-  - **Each of her turns in the stage log says what started it, joined from the turn and never copied.** `BenchDetail.asks`
+  - **What started each of her turns is read, joined from the turn and never copied.** `BenchDetail.asks`
     holds a `TurnAsk` per `By.turn` of `recent`, read from `Conversations.turns`: a person's message as its first words and
     its speaker, any other turn as the `Turn.cause` the turn loop stored (`Inbound.cause`, a column of `turns` only a
-    turn of the household has), worded by the client; a turn kept before causes were shows as her own. A turn the owner
+    turn of the household has); a turn kept before causes were has none. A turn the owner
     may not hear (`history.heard_by`, the rule the history route applies) has no row, so words said privately to
     someone else never leave the database for this route. Rejected: reading the cause back from `DoneAction`, which a
     turn that changed nothing outside has none of and which is pruned; parsing `Turn.source`, whose `wake:` prefix
@@ -167,17 +167,15 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
 - **A person's edit can make a new version** (`ashley.workshop.new_version`,
   `POST /api/benches/{id}/pieces/{piece}/versions`): the new text is added as a piece of the old one's kind and linked
   `version_of` it, so the old piece never changes. Two ordinary commands, Add then Link, logged and undone like any; a
-  Link refused takes its Add back. A large kind's version is made by uploading. The in-place Edit stays for the bench
-  page. Rejected: a new command type, which her tools, the log readers and replay would all have to learn.
+  Link refused takes its Add back. A large kind's version is made by uploading. Rejected: a new command type, which her
+  tools, the log readers and replay would all have to learn.
 - **Layout is an order, plus a person's pin and box** (`ashley.workshop.model.Place`): the pieces hold orders 0 to
-  n-1, the reading order her `bench_read` and the lists use, and the mindmap places each by its links and its own
-  size, parents first whichever piece is older. A piece stays where it was while its links are the ones it was placed
-  under and its spot is clear; a link added or removed places that piece again, gliding there, so the open page draws
-  what a reload draws. A move names the new order and the others shift, so every screen computes the same arrangement and animates
-  from the old one by piece id. A piece on a device's screen also has a size class (`small`, `medium`, `large` or
-  `full`, a share of the row), the one place `Place.size` is set; a bench's pieces have none, and pieces stored before
+  n-1, the reading order her `bench_read`, the look page and Move earlier use. A move names the new order and the others
+  shift, so every screen computes the same arrangement and animates from the old one by piece id. A piece on a device's
+  screen also has a size class (`small`, `medium`, `large` or `full`, a share of the row), the one place `Place.size`
+  is set; a bench's pieces have none, and pieces stored before
   keep the one they had unread. `pin` (a top-left corner in bench units, the goal centred at the origin)
-  and `box` (a width and height) stay None until a person drags or resizes the piece on the map; `workshop.json`'s
+  and `box` (a width and height) stay None until a `Move` sets them; `workshop.json`'s
   `layout` bounds both, and a move outside them is refused `bad_place`.
   They ride on `Move` (`ashley.workshop.pins`): a Move already replaces the piece's Place and its undo puts the whole
   previous Place back, so an undo restores the exact pin and box with no effect or undo rule of its own. A Move's
@@ -196,18 +194,6 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   piece's): then it takes the last free order, since orders stay 0 to n-1. Her
   tools offer no hold, and `screen_read` marks a held piece `held`. The place is its own small value so that Surfaces
   ([#154](https://github.com/egg82/ashley/issues/154)) can own layout later.
-- **The map's camera never changes the zoom a person chose.** A bench opens on the whole of it, as close as the opening zoom
-  and no further out than `minZoom` (the zoom where a chip still holds its title; every title reads at the floor at any
-  zoom, a full card only from zoom 1), when it fits there; else on the piece changed last with its neighbours at the
-  opening zoom. A person's click on a piece (`useFocus`) pans only as far as it takes to bring the piece, with its
-  neighbours when they fit, inside the toolbar and voice bar, and does not move the camera when it is already wholly
-  on screen; further out than 1, where every piece is a chip, the click zooms in to 1 about the piece so it opens, and
-  a click never zooms out. Her bringing a piece up (`turn`) zooms the same way. From zoom 1 every piece draws in full
-  (`model/fold.ts`), not only the focus and its neighbours, so what is on screen reads together as the list it
-  replaced did. The wheel and a trackpad's two-finger scroll move around the bench, shift for sideways; ctrl or a
-  pinch zooms. Rejected: folding all but the focus's neighbours, which on a bench of unlinked pieces left one piece
-  open at a time; a wheel that zoomed, which on a trackpad made reading zoom a target to hunt for. The layout's spacing is the cards' own size: pieces sit `GAP` apart and fill about half of their
-  bounding box, so a wide bench is wide because its cards are; the lever is the camera.
 - **One transaction per command.** It locks the bench's row, decides against the stored pieces (and, for an undo, the
   stored effect it names), writes the log row and the changed pieces, so commands racing on one bench from any pod of
   either site are decided one after the other. Tables `benches`, `bench_pieces` (the bench as it stands) and
@@ -341,8 +327,7 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   the address. Only `false` makes the client show a card (host, the page's title, "Open in a new tab") in place of the
   frame; unknown renders as ever, the frame and the link. Logged as `bench.frame` with bench, piece and outcome. Rejected: reading the
   page's text to guess, or a client probe (a refused frame cannot be told from a slow one); a column on the piece (the
-  fact belongs to the address, and the piece's versions would churn); measuring on every read. She makes them with the ordinary piece tools; a person adds one from the Add card with an
-  address (and, for a video, a start as seconds or `m:ss`), which the page shapes into the body and the server judges. Rejected: regex over a pasted URL in prose to pick a provider; a `provider` field she
+  fact belongs to the address, and the piece's versions would churn); measuring on every read. She makes them with the ordinary piece tools. Rejected: regex over a pasted URL in prose to pick a provider; a `provider` field she
   would have to get right, which the host already says.
 - **A session piece is one of the owner's Claude Code sessions, shown as it runs; only its id is stored** (kind
   `session`, family `live`, `ashley.workshop.session_piece`). Its body is `{"source": "herdr", "session": "<id>"}`
@@ -350,7 +335,7 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   lists it, and the label of the owner's herdr connection it is on. A body with no `machine` is on the owner's default
   machine, the first made, so a piece made before a second machine was added keeps its meaning. An Add or Edit of
   anything else is refused `bad_session`; an empty body is a draft. She puts one up with the ordinary piece tools, with an
-  id from `claude_sessions`; the page has no Add form for it. The page shows it by asking
+  id from `claude_sessions`. The page shows it by asking
   `GET /api/claude/sessions/{id}/screen` (`ashley.api.claude_screen`), which reads the signed-in person's own bridge each
   time (the session's status and its last `screen_lines`, `app/ashley/herdr/herdr.json`) and answers a state, never an
   error: `live`, `gone`, `not_connected`, `unknown_machine` (the named label is not one of the person's connections), `unreachable` or `refused`. It asks while the piece is on screen and the page
@@ -368,14 +353,14 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   `triggers`, `conditions`, `actions`, `mode`, and `max`, `max_exceeded`, `variables`, `trigger_variables`), each of
   its type, every trigger, condition and action an object, with no `id` (the install owns it). An Add or Edit of
   anything else is refused `bad_automation`; an empty body is a draft. What a trigger or action means is HA's to judge
-  when it is written. The room reads it as When, Only if and Then, one line per item, with the JSON folded under it,
-  and edits the JSON in the ordinary editor. Rejected: YAML text, which code cannot check without HA's schema and
+  when it is written. `AutomationView` reads it as When, Only if and Then, one line per item, with the JSON folded
+  under it; the web app has no editor for it. Rejected: YAML text, which code cannot check without HA's schema and
   which turns every edit into a parse; a form, which nothing needs yet.
 - **Installing is her Propose and the person's Install, both Commands** (`ashley.workshop.commands.Propose`,
   `Install`). She proposes a piece at the version she read (`bench_propose_install`), with whether it is enabled and
   an old automation to turn off; `decide` refuses `not_installable`, `stale_base` or `incomplete` (no alias, trigger or
-  action), and a Propose changes no piece and is never undone, as a Run. The room shows her proposal on the piece
-  (`BenchView.proposals`, read from the log) with an Install button; the person's `install` command names it, and is
+  action), and a Propose changes no piece and is never undone, as a Run. The chat's result shows her proposal
+  (`BenchView.proposals`, read from the log) with an install button; the person's `install` command names it, and is
   refused `no_proposal` (not this piece's, or installed already) or `stale_base` (the piece changed since). Only a
   person installs and only a person undoes an install: hers are refused `needs_person`, so every write to the house,
   either way, is the person's. Her tools write nothing outside the bench.

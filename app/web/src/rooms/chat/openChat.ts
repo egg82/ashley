@@ -28,7 +28,7 @@ export const sending = signal(false);
 export const hasMore = signal(false);
 export const readingMore = signal(false);
 
-const PAGE = 5;
+export const PAGE = 5;
 const FALLBACK_MS = 10000;
 
 /** The newest conversations, newest first, as last read; `older` are those read further back, appended after them. */

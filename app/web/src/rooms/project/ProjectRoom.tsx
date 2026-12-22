@@ -49,7 +49,7 @@ function Archive({ bench }: { bench: BenchDetail }) {
       {bench.shelf.map((p) => {
         const kind = rules.value?.kinds.find((k) => k.name === p.kind);
         return (
-          <li class="pj-chat" key={p.id}>
+          <li class="pj-chat" key={p.id} id={`piece-${p.id}`}>
             <span class="pj-chat-ico" aria-hidden="true">{glyphOf(kind)}</span>
             <span class="pj-chat-text">
               <span class="pj-archived-title">{p.title}</span>
@@ -152,7 +152,7 @@ function Page({ id }: { id: number }) {
         <section aria-labelledby="pj-saved-h">
           <h2 id="pj-saved-h">Saved</h2>
           {kept.value.length
-            ? <SavedList rows={kept.value} here={false} off={() => undefined} />
+            ? <SavedList rows={kept.value} here={false} off={() => undefined} anchored />
             : <p class="pj-none meta">{read.value ? 'Save a result in one of its chats to keep its latest version here.' : 'Reading…'}</p>}
           <h2 class="pj-method-h">Archive</h2>
           <Archive bench={bench} />

@@ -1,14 +1,11 @@
 // The bench open on this screen: as the server last answered it, read back whenever the live feed says it changed (her
-// change, another tab's, this page's own), and every change to it a command sent from here, one at a time. Each read
-// also says which commands landed since the one before (`stamps`), so each change can be shown by piece id.
+// change, another tab's, this page's own), and every change to it a command sent from here, one at a time.
 import { signal } from '@preact/signals';
-import { ApiError, applyCommand, getBench, runPiece } from '../../../api/client';
-import { undoTurn } from '../../../api/turnUndo';
-import type { BenchDetail, BenchPiece, CommandRequest, RefusalReason } from '../../../api/types';
+import { ApiError, applyCommand, getBench } from '../../../api/client';
+import type { BenchDetail, CommandRequest, RefusalReason } from '../../../api/types';
 import { liveUp, onBenchChanged, onResync } from '../../../session/live';
 import { roomReached } from '../../../shell/her/state';
 import { unreachable } from './benches';
-import { stampsOf, type Stamp } from './log';
 
 /** `missing`: no bench of this person's has the id (404). */
 export type BenchLoad = 'loading' | 'ready' | 'missing' | 'unreachable' | 'failed';
@@ -19,13 +16,6 @@ export type UploadWhy = 'too_large' | 'unsupported' | 'empty';
 
 export const detail = signal<BenchDetail | null>(null);
 export const benchState = signal<BenchLoad>('loading');
-/** The commands the latest read found since the read before it; replaced by each read. */
-export const stamps = signal<readonly Stamp[]>([]);
-/** The last command's outcome worth a line on screen; cleared by the next command. */
-export const notice = signal<Outcome | null>(null);
-/** The pieces this page has asked to run and not yet heard back about, by id. */
-export const running = signal<ReadonlySet<number>>(new Set());
-
 /** While the live feed is down, the bench is read back this often. */
 const FALLBACK_MS = 10000;
 /** A file link is read again this long before it ends, and no sooner than `LINK_MIN_MS` from now. */
@@ -52,7 +42,6 @@ async function read(id: number, mine: number): Promise<void> {
   const got = await getBench(id);
   if (id !== openId) return;
   if (mine !== reads) return newest;
-  stamps.value = stampsOf(detail.value, got);
   detail.value = got;
   benchState.value = 'ready';
   readBeforeLinksEnd(id, got);
@@ -102,73 +91,27 @@ function outcomeOf(error: unknown): Outcome {
   return { ok: false, why: unreachable(error) ? 'unreachable' : 'failed' };
 }
 
-async function sent(call: () => Promise<{ piece_id: number | null } | { undone_seqs: number[] } | { reason: RefusalReason }>): Promise<Outcome> {
+async function sent(call: () => Promise<{ piece_id: number | null } | { reason: RefusalReason }>): Promise<Outcome> {
   try {
     const got = await call();
     if ('reason' in got) return { ok: false, why: got.reason };
-    return { ok: true, piece: 'piece_id' in got ? got.piece_id : null };
+    return { ok: true, piece: got.piece_id };
   } catch (error) {
     return outcomeOf(error);
   }
 }
 
-function call(id: number, command: CommandRequest | Run | WholeTurn) {
-  if ('language' in command) return runPiece(id, { piece_id: command.piece.id, base_version: command.piece.piece_version, run_language: command.language });
-  if ('turn_of' in command) return undoTurn(id, command.turn_of);
-  return applyCommand(id, command);
-}
-
-async function send(id: number, command: CommandRequest | Run | WholeTurn): Promise<Outcome> {
-  const outcome = await sent(() => call(id, command));
+async function send(id: number, command: CommandRequest): Promise<Outcome> {
+  const outcome = await sent(() => applyCommand(id, command));
   if (id !== openId) return outcome;
-  notice.value = outcome.ok ? null : outcome;
   if (!(!outcome.ok && outcome.why === 'unreachable')) await refresh();
   return outcome;
 }
 
-/** Her whole turn that made command `turn_of`, taken back together. */
-interface WholeTurn {
-  turn_of: number;
-}
-
-/** Takes back the whole turn of hers that made command `seq`, after any command still on its way; all or nothing, and
- * the bench is read back after. */
-export function undoWholeTurn(seq: number): Promise<Outcome> {
-  return enqueue({ turn_of: seq });
-}
-
-interface Run {
-  piece: BenchPiece;
-  language: string;
-}
-
-function toggle(piece: number, on: boolean): void {
-  const next = new Set(running.value);
-  if (on) next.add(piece);
-  else next.delete(piece);
-  running.value = next;
-}
-
-/** Runs `piece` as this page shows it, in `language`, after any command still on its way; the bench is read back once
- * the run has ended, its result on the piece. */
-export async function run(piece: BenchPiece, language: string): Promise<Outcome> {
-  toggle(piece.id, true);
-  try {
-    return await enqueue({ piece, language });
-  } finally {
-    toggle(piece.id, false);
-  }
-}
-
 /** Sends one command to the open bench after any still on their way, then reads the bench back. */
 export function apply(command: CommandRequest): Promise<Outcome> {
-  return enqueue(command);
-}
-
-function enqueue(command: CommandRequest | Run | WholeTurn): Promise<Outcome> {
   const id = openId;
   if (id === null) return Promise.resolve({ ok: false, why: 'failed' });
-  notice.value = null;
   const done = queue.then(() => send(id, command));
   queue = done.catch(() => undefined);
   return done;
@@ -185,8 +128,6 @@ export function enterBench(id: number): void {
   if (openId === id) return;
   leaveBench();
   openId = id;
-  notice.value = null;
-  stamps.value = [];
   unsubscribe = [onBenchChanged((bench) => bench === id && void refresh()), onResync(() => void refresh())];
   fallbackTimer = setTimeout(() => fallback(id), FALLBACK_MS);
   void loadBench();
