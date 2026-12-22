@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Literal
 
+from .filing import FiledFrom
 from .links import Link as Link, Linked as Linked, Unlink as Unlink, Unlinked as Unlinked
 from .model import By, Piece, Place, Size, Text
 from .reader import Passage
@@ -18,12 +19,13 @@ from .saves import Save as Save, Saved as Saved, Unsave as Unsave, Unsaved as Un
 @dataclass(frozen=True)
 class Add:
     """Add a piece of `kind` with `text`, last on the bench, at `size` when it is a device's screen. Its id is this
-    command's `seq`."""
+    command's `seq`. `filed` is the piece it was copied from, set by the filing alone (`Workshop.file`)."""
 
     by: By
     kind: str
     text: Text
     size: Size | None = None
+    filed: FiledFrom | None = None
 
 
 @dataclass(frozen=True)

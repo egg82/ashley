@@ -17,6 +17,7 @@ from .commands import Command, Effect, Reason, ScreenCommand, ShownRow
 from .errors import (BenchClosed as BenchClosed, BenchNotFound as BenchNotFound, ScreenNotFound as ScreenNotFound,
                      UnknownOwner as UnknownOwner, WorkshopError as WorkshopError,
                      WorkshopUnavailable as WorkshopUnavailable)
+from .filed_numbers import FiledNumbers
 from .filing import Filed
 from .links import PieceLink
 from .model import Author, Bench, By, Change, Match, Owner, Piece
@@ -207,6 +208,12 @@ class Workshop(ChatBenches, Service, TurnReads):
         either; BenchClosed when `into` is closed; WorkshopUnavailable. Logs `workshop.filed` with both ids, the counts
         and the outcome. Not abstract: one that files nothing is unavailable."""
         raise WorkshopUnavailable("this workshop files no bench")
+
+    async def filed_numbers(self, owner: Owner, bench_id: int, piece_id: int) -> FiledNumbers | None:
+        """What the piece numbers in the script of piece `piece_id` mean when it was filed onto the bench (`file`); None
+        for a piece that was not, or was before filings recorded what they copied. Raises BenchNotFound;
+        WorkshopUnavailable. Reads only. Not abstract: one that files nothing has none."""
+        return None
 
     async def set_work(self, owner: Owner, bench_id: int, work: Sequence[str]) -> Bench:
         """Set bench `bench_id`'s kinds of work to `work`, in order and each once (a repeat is dropped; empty: no

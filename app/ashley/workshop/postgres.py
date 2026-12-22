@@ -23,6 +23,7 @@ from .postgres_errors import translated
 from .commands import (Add, Added, Archived, Command, Cued, Edit, Install, Link, Propose, Reason, Removed, Rename, Restored, Run,
                        Unlink, ScreenCommand, piece_of, type_of)
 from .decide import Accepted, Decision
+from .filed_numbers import FiledNumbers
 from .filing import Filed
 from .model import Bench, By, Match, Owner
 from .postgres_apply import decided
@@ -161,6 +162,13 @@ class PostgresWorkshop(PostgresChatBenches, Workshop):
         if last > next_seq:
             services.get(Live).publish(BenchChanged(Shown(owner.household_id, owner.person_id), into, last - 1, "person"))
         return Filed("filed", pieces, chats)
+
+    async def filed_numbers(self, owner: Owner, bench_id: int, piece_id: int) -> FiledNumbers | None:
+        with translated():
+            async with self._database.connection() as conn:
+                if await rows.bench(conn, owner, bench_id) is None:
+                    raise BenchNotFound(str(bench_id))
+                return await filing.numbers(conn, bench_id, piece_id, self._rules)
 
     async def set_work(self, owner: Owner, bench_id: int, work: Sequence[str]) -> Bench:
         if any(not k.strip() or has_nul(k) for k in work):
