@@ -3,6 +3,15 @@
 from .. import services
 from ..chats.chats import ChatNotFound, Chats, ChatsUnavailable
 from ..conversations.model import Conversation
+from .models import ChatConversation
+
+
+class OwnConversation(ChatConversation):
+    """The read of a person's own thread: `chat_id` is their chat the conversation is in, and `continuable` whether it
+    can be continued as one (`POST /api/chat/conversations/{id}/chat`)."""
+
+    chat_id: int | None
+    continuable: bool
 
 
 async def standing(household_id: int, person_id: int, found: Conversation) -> tuple[int | None, bool]:
