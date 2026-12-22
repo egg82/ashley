@@ -9237,6 +9237,103 @@
         }
       }
     },
+    "/api/saved": {
+      "get": {
+        "summary": "Saved",
+        "description": "200 `SavedList`: the person's own saved pieces on a layout or shelf, across all their benches, open and closed\n(only bench `bench_id`'s when it is given, none when that bench is not theirs), the newest save first, at most\n`limit`, those saved before save `before` when it is given. Never another person's. 401 `unauthorized`; 422 for a\nbad parameter; 503 `unavailable`.",
+        "operationId": "saved",
+        "parameters": [
+          {
+            "name": "bench_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bench Id"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the workshop could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a `limit` outside 1 to 100, or a `bench_id` or `before` below 1, gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workshop/kinds": {
       "get": {
         "summary": "Workshop Kinds",
@@ -12686,6 +12783,13 @@
             },
             "type": "array",
             "title": "Links"
+          },
+          "saved": {
+            "items": {
+              "$ref": "#/components/schemas/SavedPiece"
+            },
+            "type": "array",
+            "title": "Saved"
           }
         },
         "type": "object",
@@ -12696,10 +12800,11 @@
           "asks",
           "undo_next",
           "shelf",
-          "links"
+          "links",
+          "saved"
         ],
         "title": "BenchDetail",
-        "description": "A bench as a screen shows it: the bench, its pieces in order, and its latest commands, oldest first.\n`undo_next` is the `seq` an Undo should name now (one of `recent`'s), null when there is nothing to undo. `shelf`\nis its archived pieces, the most recently archived first: off the layout, not counted toward `max_pieces`, each\nkept whole with its last run, to restore. `links` is the links between pieces on the layout, by from, kind and to;\na link with an end removed or shelved is kept and listed again once that piece is back. `asks` says what started each\nturn of hers `recent` names in `by_turn` (`TurnAsk`), for the turns the owner may hear."
+        "description": "A bench as a screen shows it: the bench, its pieces in order, and its latest commands, oldest first.\n`undo_next` is the `seq` an Undo should name now (one of `recent`'s), null when there is nothing to undo. `shelf`\nis its archived pieces, the most recently archived first: off the layout, not counted toward `max_pieces`, each\nkept whole with its last run, to restore. `links` is the links between pieces on the layout, by from, kind and to;\na link with an end removed or shelved is kept and listed again once that piece is back. `saved` is its saved\npieces on the layout or shelf, the newest save first. `asks` says what started each\nturn of hers `recent` names in `by_turn` (`TurnAsk`), for the turns the owner may hear."
       },
       "BenchLink": {
         "properties": {
@@ -14164,7 +14269,9 @@
               "bad_link",
               "already_linked",
               "not_linked",
-              "held"
+              "held",
+              "already_saved",
+              "not_saved"
             ],
             "title": "Reason"
           },
@@ -14221,6 +14328,12 @@
           },
           {
             "$ref": "#/components/schemas/UnlinkRequest"
+          },
+          {
+            "$ref": "#/components/schemas/SaveRequest"
+          },
+          {
+            "$ref": "#/components/schemas/UnsaveRequest"
           }
         ],
         "title": "CommandRequest",
@@ -14237,8 +14350,10 @@
             "move": "#/components/schemas/MovePieceRequest",
             "remove": "#/components/schemas/RemovePieceRequest",
             "restore": "#/components/schemas/RestorePieceRequest",
+            "save": "#/components/schemas/SaveRequest",
             "undo": "#/components/schemas/UndoRequest",
-            "unlink": "#/components/schemas/UnlinkRequest"
+            "unlink": "#/components/schemas/UnlinkRequest",
+            "unsave": "#/components/schemas/UnsaveRequest"
           }
         }
       },
@@ -18004,7 +18119,9 @@
               "point",
               "surfaced",
               "link",
-              "unlink"
+              "unlink",
+              "save",
+              "unsave"
             ],
             "title": "Type"
           },
@@ -18054,7 +18171,9 @@
                   "bad_link",
                   "already_linked",
                   "not_linked",
-                  "held"
+                  "held",
+                  "already_saved",
+                  "not_saved"
                 ]
               }
             ],
@@ -22251,6 +22370,91 @@
         "title": "SatelliteSettings",
         "description": "Where a spoken device is reached and where its reply plays: `host` its ESPHome host name or IP, null while it has\nnone; `room_speaker` a Home Assistant `media_player` entity id, null for its own speaker."
       },
+      "SaveRequest": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "save",
+            "title": "Type"
+          },
+          "piece_id": {
+            "type": "integer",
+            "title": "Piece Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "piece_id"
+        ],
+        "title": "SaveRequest",
+        "description": "Save piece `piece_id`, which is on the layout. Refused `no_such_piece` for one that is not (a shelved piece is\nnot), `already_saved` when it is saved. A save changes nothing of the piece: not its version, nor what it last\nchanged by."
+      },
+      "SavedList": {
+        "properties": {
+          "saved": {
+            "items": {
+              "$ref": "#/components/schemas/SavedPiece"
+            },
+            "type": "array",
+            "title": "Saved"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "saved",
+          "next_before"
+        ],
+        "title": "SavedList",
+        "description": "Saved pieces, the newest save first. `next_before` is the `before` that fetches the page after, null at the\nend."
+      },
+      "SavedPiece": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "bench_id": {
+            "type": "integer",
+            "title": "Bench Id"
+          },
+          "piece_id": {
+            "type": "integer",
+            "title": "Piece Id"
+          },
+          "newest_id": {
+            "type": "integer",
+            "title": "Newest Id"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "bench_id",
+          "piece_id",
+          "newest_id",
+          "saved_at"
+        ],
+        "title": "SavedPiece",
+        "description": "Piece `piece_id` of bench `bench_id` is saved, since `saved_at`. `newest_id` is the newest version of what was\nsaved: the pieces on the layout made as later versions of it (linked `version_of`, from the newer to the older), of\nthose with no later version of their own the one made last; `piece_id` itself when there is none. `id` orders the\nperson's saves, the newest save the highest, and is what `before` takes to page past it."
+      },
       "ScreenFeed": {
         "properties": {
           "camera_title": {
@@ -23785,7 +23989,9 @@
               "bad_link",
               "already_linked",
               "not_linked",
-              "held"
+              "held",
+              "already_saved",
+              "not_saved"
             ],
             "title": "Reason"
           }
@@ -23845,7 +24051,9 @@
               "bad_link",
               "already_linked",
               "not_linked",
-              "held"
+              "held",
+              "already_saved",
+              "not_saved"
             ],
             "title": "Reason"
           },
@@ -23992,6 +24200,27 @@
         ],
         "title": "UnlinkRequest",
         "description": "Take away the link of `kind` from piece `from_id` to piece `to_id`; refused as a link is, and `not_linked` when\nthere is no such link."
+      },
+      "UnsaveRequest": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "unsave",
+            "title": "Type"
+          },
+          "piece_id": {
+            "type": "integer",
+            "title": "Piece Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "piece_id"
+        ],
+        "title": "UnsaveRequest",
+        "description": "Take the save off piece `piece_id`, on the layout or the shelf. Refused `no_such_piece` for one on neither,\n`not_saved` when it is not saved."
       },
       "VaultWrite": {
         "properties": {

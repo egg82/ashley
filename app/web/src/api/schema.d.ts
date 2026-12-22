@@ -2488,6 +2488,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saved
+         * @description 200 `SavedList`: the person's own saved pieces on a layout or shelf, across all their benches, open and closed
+         *     (only bench `bench_id`'s when it is given, none when that bench is not theirs), the newest save first, at most
+         *     `limit`, those saved before save `before` when it is given. Never another person's. 401 `unauthorized`; 422 for a
+         *     bad parameter; 503 `unavailable`.
+         */
+        get: operations["saved"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workshop/kinds": {
         parameters: {
             query?: never;
@@ -3466,7 +3489,8 @@ export interface components {
          *     `undo_next` is the `seq` an Undo should name now (one of `recent`'s), null when there is nothing to undo. `shelf`
          *     is its archived pieces, the most recently archived first: off the layout, not counted toward `max_pieces`, each
          *     kept whole with its last run, to restore. `links` is the links between pieces on the layout, by from, kind and to;
-         *     a link with an end removed or shelved is kept and listed again once that piece is back. `asks` says what started each
+         *     a link with an end removed or shelved is kept and listed again once that piece is back. `saved` is its saved
+         *     pieces on the layout or shelf, the newest save first. `asks` says what started each
          *     turn of hers `recent` names in `by_turn` (`TurnAsk`), for the turns the owner may hear.
          */
         BenchDetail: {
@@ -3483,6 +3507,8 @@ export interface components {
             shelf: components["schemas"]["BenchPiece"][];
             /** Links */
             links: components["schemas"]["BenchLink"][];
+            /** Saved */
+            saved: components["schemas"]["SavedPiece"][];
         };
         /**
          * BenchLink
@@ -4102,7 +4128,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
             /** Seq */
             seq: number;
             /** Detail */
@@ -4112,7 +4138,7 @@ export interface components {
          * CommandRequest
          * @description One change to a bench, told apart by `type`.
          */
-        CommandRequest: components["schemas"]["AddPieceRequest"] | components["schemas"]["RemovePieceRequest"] | components["schemas"]["MovePieceRequest"] | components["schemas"]["EditPieceRequest"] | components["schemas"]["ArchivePieceRequest"] | components["schemas"]["RestorePieceRequest"] | components["schemas"]["InstallPieceRequest"] | components["schemas"]["UndoRequest"] | components["schemas"]["ClearHighlightRequest"] | components["schemas"]["LinkRequest"] | components["schemas"]["UnlinkRequest"];
+        CommandRequest: components["schemas"]["AddPieceRequest"] | components["schemas"]["RemovePieceRequest"] | components["schemas"]["MovePieceRequest"] | components["schemas"]["EditPieceRequest"] | components["schemas"]["ArchivePieceRequest"] | components["schemas"]["RestorePieceRequest"] | components["schemas"]["InstallPieceRequest"] | components["schemas"]["UndoRequest"] | components["schemas"]["ClearHighlightRequest"] | components["schemas"]["LinkRequest"] | components["schemas"]["UnlinkRequest"] | components["schemas"]["SaveRequest"] | components["schemas"]["UnsaveRequest"];
         /**
          * ConnectionCatalogue
          * @description What the connection's service has now for a setting to pick from, read live at `read_at`, narrowed to `domains`
@@ -5840,9 +5866,9 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "add" | "remove" | "move" | "edit" | "run" | "propose" | "install" | "archive" | "restore" | "undo" | "rename" | "cue" | "point" | "surfaced" | "link" | "unlink";
+            type: "add" | "remove" | "move" | "edit" | "run" | "propose" | "install" | "archive" | "restore" | "undo" | "rename" | "cue" | "point" | "surfaced" | "link" | "unlink" | "save" | "unsave";
             /** Outcome */
-            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held");
+            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved");
             /** Piece Id */
             piece_id: number | null;
             /** By Turn */
@@ -7531,6 +7557,54 @@ export interface components {
             room_speaker: string | null;
         };
         /**
+         * SaveRequest
+         * @description Save piece `piece_id`, which is on the layout. Refused `no_such_piece` for one that is not (a shelved piece is
+         *     not), `already_saved` when it is saved. A save changes nothing of the piece: not its version, nor what it last
+         *     changed by.
+         */
+        SaveRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "save";
+            /** Piece Id */
+            piece_id: number;
+        };
+        /**
+         * SavedList
+         * @description Saved pieces, the newest save first. `next_before` is the `before` that fetches the page after, null at the
+         *     end.
+         */
+        SavedList: {
+            /** Saved */
+            saved: components["schemas"]["SavedPiece"][];
+            /** Next Before */
+            next_before: number | null;
+        };
+        /**
+         * SavedPiece
+         * @description Piece `piece_id` of bench `bench_id` is saved, since `saved_at`. `newest_id` is the newest version of what was
+         *     saved: the pieces on the layout made as later versions of it (linked `version_of`, from the newer to the older), of
+         *     those with no later version of their own the one made last; `piece_id` itself when there is none. `id` orders the
+         *     person's saves, the newest save the highest, and is what `before` takes to page past it.
+         */
+        SavedPiece: {
+            /** Id */
+            id: number;
+            /** Bench Id */
+            bench_id: number;
+            /** Piece Id */
+            piece_id: number;
+            /** Newest Id */
+            newest_id: number;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+        };
+        /**
          * ScreenFeed
          * @description The feed this screen shows: the camera's `camera_title`, the seconds it stays (`remaining_s`, after which the page
          *     takes it down), the seconds more the kiosk's takeover stays after that before it hands the screen back (`handback_s`),
@@ -8183,7 +8257,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
         };
         /**
          * TurnRefused
@@ -8200,7 +8274,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
             /** Refused */
             refused: components["schemas"]["TurnRefusal"][];
             /** Detail */
@@ -8274,6 +8348,20 @@ export interface components {
             kind: string;
             /** To Id */
             to_id: number;
+        };
+        /**
+         * UnsaveRequest
+         * @description Take the save off piece `piece_id`, on the layout or the shelf. Refused `no_such_piece` for one on neither,
+         *     `not_saved` when it is not saved.
+         */
+        UnsaveRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "unsave";
+            /** Piece Id */
+            piece_id: number;
         };
         /**
          * VaultWrite
@@ -16466,6 +16554,57 @@ export interface operations {
                 };
             };
             /** @description a missing or empty `q`, or a `limit` outside 1 to 50, gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the workshop could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    saved: {
+        parameters: {
+            query?: {
+                bench_id?: number | null;
+                before?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedList"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a `limit` outside 1 to 100, or a `bench_id` or `before` below 1, gets FastAPI's own validation error, which is not this schema */
             422: {
                 headers: {
                     [name: string]: unknown;
