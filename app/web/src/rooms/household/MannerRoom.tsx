@@ -1,4 +1,4 @@
-// Her, under Settings: what she always knows about the household, her manner in it and how she says its words.
+// Her, under Settings: the voice the household hears her in, what she always knows about the household, her manner in it and how she says its words.
 import { household, householdState } from '../../household/household';
 import { HerMark } from '../../shell/her/HerMark';
 import { Down } from './HouseholdRoom';
@@ -7,6 +7,7 @@ import { Manner } from './Manner';
 import { Notebook } from './Notebook';
 import { SaveBar } from './SaveBar';
 import { useHouseholdRoom } from './useHouseholdRoom';
+import { VoicePanel } from './VoicePanel';
 
 export function MannerRoom() {
   useHouseholdRoom();
@@ -20,6 +21,7 @@ export function MannerRoom() {
       {down ? <Down /> : (
         <div class="hh-grid">
           <div class="hh-col">
+            <div class="hh-o3"><VoicePanel /></div>
             <div class="hh-o4"><Notebook /></div>
             <div class="hh-o5"><Manner /></div>
           </div>
