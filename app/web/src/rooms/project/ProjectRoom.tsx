@@ -1,19 +1,25 @@
 // A project, at `/project/<id>`: its title, its chats newest first (each with when it last moved) and a way to start one in
-// it, what was saved in it, and how she works on it (its kinds of work and method, `workshop/bench/Method.tsx`). An open
-// project is renamed in place at its title and closed from its menu; a closed one reopens here. Its bench's canvas is still at `/workshop/<id>`.
+// it, what was saved in it, what was archived from it (with Restore), and how she works on it (its kinds of work and
+// method, `workshop/bench/Method.tsx`). An open project is renamed in place at its title and closed from its menu; a
+// closed one reopens here.
 import { useLocation } from 'preact-iso';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import type { BenchDetail } from '../../api/types';
 import { Icon } from '../../shell/frame/Icon';
 import { MoreMenu } from '../../shell/frame/MoreMenu';
 import { RenameTitle } from '../../shell/frame/RenameTitle';
 import { SavedList } from '../../shell/frame/SavedPanel';
 import { titleEdit } from '../../shell/frame/titleEdit';
 import { projectOf } from '../../shell/rooms';
+import { act } from '../chat/pieceActs';
+import { Toast } from '../chat/Toast';
 import { when } from '../her/where';
+import { moment } from '../memory/facts';
 import { watchKept, kept, read } from '../saved/saved';
 import { Method } from '../workshop/bench/Method';
 import { benchState, detail, enterBench, leaveBench, loadBench, refresh } from '../workshop/model/bench';
 import { close, loadRules, reopen, rules } from '../workshop/model/benches';
+import { glyphOf } from '../workshop/pieces/renderers';
 import { chatPath } from '../chat/chats';
 import { chatsRead, projectChats, renameProject, startChatIn, watchProjectChats } from './projects';
 
@@ -31,6 +37,31 @@ function Chats({ id }: { id: number }) {
           </a>
         </li>
       ))}
+    </ul>
+  );
+}
+
+function Archive({ bench }: { bench: BenchDetail }) {
+  if (!bench.shelf.length) return <p class="pj-none meta">Nothing archived.</p>;
+  const closed = bench.bench.closed_at !== null;
+  return (
+    <ul class="pj-chats">
+      {bench.shelf.map((p) => {
+        const kind = rules.value?.kinds.find((k) => k.name === p.kind);
+        return (
+          <li class="pj-chat" key={p.id}>
+            <span class="pj-chat-ico" aria-hidden="true">{glyphOf(kind)}</span>
+            <span class="pj-chat-text">
+              <span class="pj-archived-title">{p.title}</span>
+              <small class="meta">{`${kind?.label ?? p.kind} · ${p.changed_author === 'ashley' ? 'Ashley' : 'You'} · ${moment(p.changed_at)}`}</small>
+            </span>
+            {!closed && (
+              <button class="btn sm" type="button" aria-label={`Restore ${p.title}`}
+                onClick={() => void act(bench.bench.id, { type: 'restore', piece_id: p.id }, `Restored ${p.title}`, refresh)}>Restore</button>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -123,6 +154,8 @@ function Page({ id }: { id: number }) {
           {kept.value.length
             ? <SavedList rows={kept.value} here={false} off={() => undefined} />
             : <p class="pj-none meta">{read.value ? 'Save a result in one of its chats to keep its latest version here.' : 'Reading…'}</p>}
+          <h2 class="pj-method-h">Archive</h2>
+          <Archive bench={bench} />
         </section>
       </div>
     </div>
@@ -138,5 +171,10 @@ export function ProjectRoom() {
     void loadRules();
     return leaveBench;
   }, [id]);
-  return <div class="pj" key={id ?? 'none'}>{id === null ? <Down missing /> : <Page id={id} />}</div>;
+  return (
+    <>
+      <div class="pj" key={id ?? 'none'}>{id === null ? <Down missing /> : <Page id={id} />}</div>
+      <Toast />
+    </>
+  );
 }
