@@ -5,7 +5,7 @@ tables."""
 import ast
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 import ashley
@@ -29,11 +29,20 @@ def read(root: Path) -> Files:
     return {p: (source, ast.parse(source)) for p in sorted(root.rglob("*.py")) for source in [p.read_text()]}
 
 
+def statements(tree: ast.Module) -> Iterator[ast.AST]:
+    """Every statement at any depth. An import is always one, and skipping the expressions keeps the scan's time down."""
+    todo: list[ast.AST] = [tree]
+    while todo:
+        node = todo.pop()
+        yield node
+        todo.extend(c for c in ast.iter_child_nodes(node) if isinstance(c, (ast.stmt, ast.excepthandler, ast.match_case)))
+
+
 def imports_of(path: Path, files: Files, root: Path, package: str) -> set[Path]:
     module = path.relative_to(root).with_suffix("").parts
     here = (package, *module[:-1]) if path.name != "__init__.py" else (package, *module[:-1])
     found: set[Path] = set()
-    for node in ast.walk(files[path][1]):
+    for node in statements(files[path][1]):
         names: list[tuple[str, ...]] = []
         if isinstance(node, ast.Import):
             names = [tuple(a.name.split(".")) for a in node.names]
