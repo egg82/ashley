@@ -10,6 +10,7 @@ const PATHS = {
   menu: 'M4 7h16M4 12h16M4 17h16',
   plus: 'M12 5v14M5 12h14',
   settings: 'M4 7h9m4 0h3M4 17h3m4 0h9M15 4v6M9 14v6',
+  saved: 'M6 3h12v18l-6-4-6 4z',
   clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',
   check: 'M4 12l5 5L20 6',
   bell: 'M4 17h16l-2-4V9A6 6 0 0 0 6 9v4zM10 20q2 3 4 0',

@@ -1,36 +1,19 @@
-// The right Saved panel: what the person kept, the newest save first, each as its newest version's picture, title and kind and
-// opening at that version in the chat that made it (the project's page when no chat draws it). In a chat it lists that chat's bench's saves,
+// The right Saved panel: what the person kept, the newest save first, each a `SavedRow`. In a chat it lists that chat's bench's saves,
 // on a project that project's, anywhere else every save. It takes no width while it has none; it folds to an edge, and on a
 // phone it is a sheet the chat's menu opens.
 import { useLocation } from 'preact-iso';
 import { useEffect } from 'preact/hooks';
 import { refresh, summary } from '../../rooms/chat/openChat';
-import { folded, kept, openAt, read, setSaved, sheet, watchKept, type Kept } from '../../rooms/saved/saved';
-import { SavedThumb } from '../../rooms/saved/SavedThumb';
+import { folded, kept, read, sheet, watchKept, type Kept } from '../../rooms/saved/saved';
 import { chatOf } from '../rooms';
-
-function Row({ k, here, off, anchor }: { k: Kept; here: boolean; off: () => void; anchor?: string }) {
-  const unsave = async () => {
-    if (await setSaved(k.save.bench_id, k.save.piece_id, false) && here) void refresh();
-  };
-  return (
-    <li class="saved-row" id={anchor}>
-      <a class="saved-open" href={openAt(k)} onClick={off}>
-        <SavedThumb thumb={k.thumb} kind={k.of} />
-        <b>{k.title}</b>
-        <small>{k.kind} · {k.newer ? 'Newest version' : 'Latest'}</small>
-      </a>
-      <button class="btn sm ghost" type="button" aria-label={`Unsave ${k.title}`} onClick={() => void unsave()}>Unsave</button>
-    </li>
-  );
-}
+import { SavedRow } from './SavedRow';
 
 /** The saves as rows; on a project's page they are the page's own, so the panel stays away there, and `anchored` rows are
  * `#piece-<id>` of the version they show. */
 export function SavedList({ rows, here, off, anchored }: { rows: readonly Kept[]; here: boolean; off: () => void; anchored?: boolean }) {
   return (
     <ul class="saved-list" id="saved-list">
-      {rows.map((k) => <Row key={k.save.id} k={k} here={here} off={off} anchor={anchored ? `piece-${k.save.newest_id}` : undefined} />)}
+      {rows.map((k) => <SavedRow key={k.save.id} k={k} here={here} off={off} anchor={anchored ? `piece-${k.save.newest_id}` : undefined} />)}
     </ul>
   );
 }

@@ -57,6 +57,18 @@ function About({ piece, shut }: { piece: BenchPiece; shut: () => void }) {
   );
 }
 
+/** Remove, which asks once before it sends. */
+export function Removal({ asking, ask, keep, remove }: { asking: boolean; ask: () => void; keep: () => void; remove: () => void }) {
+  if (!asking) return <button class="btn sm ghost" type="button" onClick={ask}>Remove</button>;
+  return (
+    <span class="chat-ask" role="group" aria-label="Remove this result">
+      <span class="meta">It leaves the chat and the project.</span>
+      <button class="btn sm" type="button" onClick={remove}>Remove it</button>
+      <button class="btn sm ghost" type="button" onClick={keep}>Keep it</button>
+    </span>
+  );
+}
+
 function Items({ at, piece, edit, offers, shut }: { at: BenchDetail; piece: BenchPiece; edit: (() => void) | null; offers: Offers; shut: () => void }) {
   const [asking, setAsking] = useState<'remove' | 'link' | null>(null);
   const send: Send = (command, done) => {
@@ -70,13 +82,9 @@ function Items({ at, piece, edit, offers, shut }: { at: BenchDetail; piece: Benc
       {offers.edit && edit && item('Edit as a new version', () => { edit(); shut(); })}
       {offers.archive && item('Archive', () => send({ type: 'archive', ...on }, `Archived ${piece.title}`))}
       {offers.restore && item('Restore from the archive', () => send({ type: 'restore', ...on }, `Restored ${piece.title}`))}
-      {offers.remove && asking !== 'remove' && item('Remove', () => setAsking('remove'))}
-      {asking === 'remove' && (
-        <span class="chat-ask" role="group" aria-label="Remove this result">
-          <span class="meta">It leaves the chat and the project.</span>
-          <button class="btn sm" type="button" onClick={() => send({ type: 'remove', ...on }, `Removed ${piece.title}`)}>Remove it</button>
-          <button class="btn sm ghost" type="button" onClick={() => setAsking(null)}>Keep it</button>
-        </span>
+      {offers.remove && (
+        <Removal asking={asking === 'remove'} ask={() => setAsking('remove')} keep={() => setAsking(null)}
+          remove={() => send({ type: 'remove', ...on }, `Removed ${piece.title}`)} />
       )}
       {offers.earlier !== null && item('Move earlier', () => send({ type: 'move', ...on, placement: { order: offers.earlier! } }, `Moved ${piece.title} earlier`))}
       {offers.targets.length > 0 && (

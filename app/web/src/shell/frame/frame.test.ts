@@ -76,7 +76,8 @@ test('Recent chats lists each chat as a link to its page, marks the open one, an
 
 test('the Saved panel shows in a chat only: a project has its own Saved section, and other pages have none', () => {
   kept.value = [{ save: { id: 1, bench_id: 7, piece_id: 3, newest_id: 3, saved_at: '2026-12-20T10:20:00Z' }, title: 'Wall bracket',
-    kind: '3D model', of: undefined, thumb: { is: 'glyph' }, newer: false, chat: 5 }];
+    kind: '3D model', of: undefined, thumb: { is: 'glyph' }, chat: 5, number: 1, versions: [],
+    offers: { edit: false, archive: true, restore: false, remove: true, earlier: null, targets: [], links: [], download: null } }];
   assert.match(saved('/chat/5'), /Wall bracket/);
   for (const path of ['/', '/settings/household', '/project/7', '/board']) assert.equal(saved(path), '', path);
   kept.value = [];
