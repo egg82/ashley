@@ -2,10 +2,9 @@
 // under the turn that made it, and the composer, which sends in this chat. The turns draw as the stream's do (`her/Thread.tsx`).
 // At phone width it is one column.
 import { useLocation } from 'preact-iso';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { person } from '../../session/session';
 import { chatOf } from '../../shell/rooms';
-import { state as voice } from '../../speech/voice';
 import { Composer } from '../her/Composer';
 import { Attach } from '../her/desk/Attach';
 import { useDrops } from '../her/desk/useDrops';
@@ -22,6 +21,7 @@ import { Results } from './Results';
 import { Toast } from './Toast';
 import { TurnUndo } from './TurnUndo';
 import { editing } from './editing';
+import { useFoot } from './useFoot';
 
 function Gone({ missing }: { missing: boolean }) {
   return (
@@ -75,25 +75,19 @@ export function ChatRoom() {
     };
   }, [id]);
   const state = id === null ? 'missing' : loadState.value;
-  const scroll = useRef<HTMLDivElement>(null);
-  const size = talks.value.reduce((n, t) => n + t.lines.length, 0);
-  // A new line, her starting to think here, or her voice's control appearing keeps the newest at the foot in view.
-  useLayoutEffect(() => {
-    const el = scroll.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [size, thinking.value, voice.value?.phase, state]);
+  const { scroll, column, onScroll, onClick, show } = useFoot(id, sending.value);
   // A link to `#piece-<id>` brings that piece into view once the chat has been read.
-  useEffect(() => {
-    const at = url.split('#')[1];
-    if (state === 'ready' && at) document.getElementById(at)?.scrollIntoView({ block: 'center' });
+  useLayoutEffect(() => {
+    const at = location.hash.slice(1);
+    if (state === 'ready' && at) show(at);
   }, [url, state]);
   const composer = { thread: `chat:${id ?? 0}`, disabled: sending.value || state !== 'ready', send, talking };
   const drops = useDrops(composer.thread, send, dropInChat);
   return (
     <div class={drops.over ? 'chat-room dropping' : 'chat-room'} {...drops.handlers}>
       <ChatHead />
-      <div class="chat-scroll" ref={scroll} aria-live="polite">
-        <div class="chat-col">
+      <div class="chat-scroll" ref={scroll} onScroll={onScroll} onClickCapture={onClick} aria-live="polite">
+        <div class="chat-col" ref={column}>
           {state === 'loading' && <p class="chat-quiet meta">Reading…</p>}
           {(state === 'missing' || state === 'unreachable' || state === 'failed') && <Gone missing={state === 'missing'} />}
           {state === 'ready' && <Turns name={person.value?.name ?? ''} />}
