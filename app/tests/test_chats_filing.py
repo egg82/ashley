@@ -2,6 +2,7 @@
 chat's own bench onto the project's, all or nothing, keeping each piece's body, the message it draws under, its links
 and saved state; making a chat a project lists its own bench with nothing copied; a new chat can start in a project."""
 
+import json
 from collections.abc import Generator
 from typing import Any
 
@@ -202,3 +203,55 @@ def test_a_new_chat_in_a_project_lands_on_its_bench(signed_in: As, wired: Fakes)
     wired.inference.script = [_adds("hinges"), OK]
     assert alana.post(f"/api/chats/{chat.id}/messages", json={"text": "hinges?"}).status_code == 200
     assert [p["title"] for p in _read(alana, project)["pieces"]] == ["hinges"]
+
+
+def _her(client: TestClient, wired: Fakes, chat: int, kind: str, title: str, body: str) -> None:
+    call = ToolCall(f"add-{title}", "bench_add", {"kind": kind, "title": title, "body": body})
+    wired.inference.script = [ToolCalls((call,)), OK]
+    assert client.post(f"/api/chats/{chat}/messages", json={"text": f"add {title}"}).status_code == 200
+
+
+def _cited(client: TestClient, wired: Fakes) -> tuple[int, int, int]:
+    """A chat whose bench holds a note, a site of the person's and, made after, a facts piece of hers citing the site; the chat's id,
+    its bench's id and the site's id."""
+    chat = _chat(client)
+    _her(client, wired, chat.id, "note", "filler", "filler body")
+    bench = client.get(f"/api/chats/{chat.id}").json()["bench_id"]
+    site = _do(client, bench, {"type": "add", "kind": "site", "title": "datasheet", "body": "https://example.com/strap"})
+    row = {"kind": "choice", "name": "form", "label": "The lanyard", "value": "flat strap", "source": "datasheet",
+           "piece": site}
+    _her(client, wired, chat.id, "facts", "lanyard", json.dumps({"items": [row]}))
+    return chat.id, bench, site
+
+
+def _cites(client: TestClient, bench: int) -> tuple[int, str]:
+    """The piece the facts piece on `bench` cites, and the title of the piece that has that id."""
+    detail = _read(client, bench)
+    titles = {p["id"]: p["title"] for p in detail["pieces"]}
+    [facts] = (p for p in detail["pieces"] if p["kind"] == "facts")
+    cited = int(json.loads(facts["body"])["items"][0]["piece"])
+    return cited, titles[cited]
+
+
+def test_filing_a_facts_piece_makes_its_citation_name_the_cited_piece_on_the_project(signed_in: As, wired: Fakes) -> None:
+    alana = signed_in(ALANA)
+    chat, own, site = _cited(alana, wired)
+    assert _cites(alana, own) == (site, "datasheet")
+    project = _bench(alana, "Garden shed")
+    for n in range(3):
+        _do(alana, project, {"type": "add", "kind": "note", "title": f"n{n}", "body": "x"})
+    response = alana.post(f"/api/chats/{chat}/file", json={"project": project})
+    assert response.status_code == 200, response.text
+    cited, title = _cites(alana, project)
+    assert title == "datasheet" and cited != site
+
+
+def test_filing_a_facts_piece_whose_cited_piece_is_not_on_the_bench_is_refused(signed_in: As, wired: Fakes) -> None:
+    alana = signed_in(ALANA)
+    chat, own, site = _cited(alana, wired)
+    _do(alana, own, {"type": "remove", "piece_id": site})
+    project = _bench(alana, "Garden shed")
+    response = alana.post(f"/api/chats/{chat}/file", json={"project": project})
+    assert response.status_code == 409
+    assert (response.json()["code"], response.json()["reason"]) == ("refused", "bad_citation")
+    assert _read(alana, project)["pieces"] == []
