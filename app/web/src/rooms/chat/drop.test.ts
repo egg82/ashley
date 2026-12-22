@@ -115,6 +115,7 @@ test('a partly refused drop names the refused file and still opens the chat', as
   assert.equal(await dropInNewChat('person:1:web', [cat, dog]), 7);
   assert.match(dropped.value.said ?? '', /^cat\.jpg: Not added/);
   assert.doesNotMatch(dropped.value.said ?? '', /dog\.jpg/);
+  assert.equal(dropped.value.from, 'chat:7');
 });
 
 test('a wholly refused drop deletes the chat it made, keeps the words and says why', async () => {

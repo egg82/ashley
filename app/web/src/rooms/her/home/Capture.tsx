@@ -15,7 +15,7 @@ export function Capture({ thread, disabled, onFiles }: { thread: string; disable
     <div class="home-capture">
       <button class="btn" type="button" disabled={disabled} onClick={() => start(thread, 'Do this: ')}>Do this</button>
       <button class="btn" type="button" disabled={disabled} onClick={() => start(thread, 'Remember this: ')}>Remember this</button>
-      <Attach label="Drop a file" disabled={disabled} onFiles={onFiles} />
+      <Attach label="Drop a file" disabled={disabled} from={thread} onFiles={onFiles} />
     </div>
   );
 }

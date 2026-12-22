@@ -33,6 +33,11 @@ export const dropped = signal<{ from: string; working: boolean; left: number | n
 
 const set = (from: string, working: boolean, left: number | null, said: string | null) => { dropped.value = { from, working, left, said }; };
 
+/** Chat `chat`'s page was left, so its note goes; a drop still uploading keeps its place, to say how it ends. */
+export function leftChat(chat: number): void {
+  if (dropped.value.from === `chat:${chat}` && !dropped.value.working) set('', false, null, null);
+}
+
 /** Sends each of `files` to chat `chat`: whether any was kept, and each one that was not, by name, with why. */
 async function put(chat: number, files: readonly File[]): Promise<{ kept: boolean; said: string | null }> {
   let kept = false;
@@ -71,7 +76,8 @@ async function takeBack(from: string, chat: number, why: string | null): Promise
 }
 
 /** Starts one chat for `files`, loose or in `project`, and leaves the words typed on `thread` for that chat's page to
- * send. Answers the chat to open; null when there is none, and `dropped` says what happened. */
+ * send. Answers the chat to open; null when there is none, and `dropped` says what happened: what was refused of a chat
+ * that was opened is that chat's note, anything else `thread`'s. */
 export async function dropInNewChat(thread: string, files: readonly File[], project: number | null = null): Promise<number | null> {
   if (dropped.value.working || files.length === 0) return null;
   const typed = unsentOn(thread);
@@ -89,7 +95,7 @@ export async function dropInNewChat(thread: string, files: readonly File[], proj
     return null;
   }
   if (project !== null) reread();
-  set(thread, false, null, said);
+  set(said === null ? thread : `chat:${chat}`, false, null, said);
   sentOn(thread);
   sayOnEntering(chat, wordsFor(typed));
   return chat;
