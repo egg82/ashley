@@ -14,7 +14,7 @@ EXEMPT: dict[str, str] = {
                      "bench_restore", "bench_undo", "bench_link", "bench_rename", "bench_add_file", "bench_make_image",
                      "bench_add_printables_file", "bench_add_from_git", "bench_transcribe", "bench_propose_install",
                      "bench_run"), BENCH),
-    **dict.fromkeys(("bench_cue", "bench_point", "bench_show", "move_page", "screen_show_camera",
+    **dict.fromkeys(("bench_cue", "bench_point", "move_page", "screen_show_camera",
                      "screen_clear_camera"), VIEW),
     **dict.fromkeys(("run_code", "decline"), TURN),
     "remind_on_money": PROPOSAL,

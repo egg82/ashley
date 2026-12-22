@@ -33,7 +33,6 @@ from ..inference.model import Entry, Message, SystemPrompt, ToolCall, ToolResult
 from ..people.model import Household, Person
 from ..persona import persona
 from ..tools import bench_run
-from ..tools.bench_show import BenchShowTools
 from ..tools.bench_tools import BenchTools
 from ..tools.composite import CompositeTools
 from ..tools.move_page import NAME as MOVE_PAGE_NAME, MovePageTools
@@ -81,8 +80,7 @@ class _RunSpec(Tools):
 
 
 def bench_source(capture: Capture) -> Tools:
-    return CompositeTools({"bench": BenchTools(1, 1, capture.bench.id), "show": BenchShowTools(1, 1, capture.bench.id),
-                           "run": _RunSpec()})
+    return CompositeTools({"bench": BenchTools(1, 1, capture.bench.id), "run": _RunSpec()})
 
 
 async def run(runs: int, only: str | None, options: Options = Options()) -> list[Result]:
