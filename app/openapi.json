@@ -9975,7 +9975,7 @@
             }
           },
           "503": {
-            "description": "`unavailable`: the workshop could not be reached",
+            "description": "`unavailable`: the workshop or chats could not be reached",
             "content": {
               "application/json": {
                 "schema": {
@@ -23667,6 +23667,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Saved At"
+          },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
           }
         },
         "type": "object",
@@ -23675,10 +23686,11 @@
           "bench_id",
           "piece_id",
           "newest_id",
-          "saved_at"
+          "saved_at",
+          "chat_id"
         ],
         "title": "SavedPiece",
-        "description": "Piece `piece_id` of bench `bench_id` is saved, since `saved_at`. `newest_id` is the newest version of what was\nsaved: the pieces on the layout made as later versions of it (linked `version_of`, from the newer to the older), of\nthose with no later version of their own the one made last; `piece_id` itself when there is none. `id` orders the\nperson's saves, the newest save the highest, and is what `before` takes to page past it."
+        "description": "Piece `piece_id` of bench `bench_id` is saved, since `saved_at`. `newest_id` is the newest version of what was\nsaved: the pieces on the layout made as later versions of it (linked `version_of`, from the newer to the older), of\nthose with no later version of their own the one made last; `piece_id` itself when there is none. `id` orders the\nperson's saves, the newest save the highest, and is what `before` takes to page past it. `chat_id` is the person's\nown chat, not deleted, on bench `bench_id`, whose conversations list `newest_id` in a turn's `piece_ids`: of\nseveral, the one whose turn made it; null when none does."
       },
       "ScreenFeed": {
         "properties": {
