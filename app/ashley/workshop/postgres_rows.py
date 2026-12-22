@@ -41,14 +41,14 @@ async def insert_bench(conn: Conn, owner: Owner, title: str) -> Bench:
 
 async def open_benches(conn: Conn, owner: Owner) -> list[Bench]:
     cur = await conn.execute(
-        f"SELECT {_BENCH} FROM benches WHERE household_id = %s AND owner_id = %s AND closed_at IS NULL "
+        f"SELECT {_BENCH} FROM benches WHERE household_id = %s AND owner_id = %s AND closed_at IS NULL AND listed "
         "ORDER BY opened_at DESC, id DESC", (owner.household_id, owner.person_id))
     return [_bench(r) for r in await cur.fetchall()]
 
 
 async def closed_benches(conn: Conn, owner: Owner) -> list[Bench]:
     cur = await conn.execute(
-        f"SELECT {_BENCH} FROM benches WHERE household_id = %s AND owner_id = %s AND closed_at IS NOT NULL "
+        f"SELECT {_BENCH} FROM benches WHERE household_id = %s AND owner_id = %s AND closed_at IS NOT NULL AND listed "
         "ORDER BY closed_at DESC, id DESC", (owner.household_id, owner.person_id))
     return [_bench(r) for r in await cur.fetchall()]
 

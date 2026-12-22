@@ -187,13 +187,14 @@ class Workshop(Service):
 
     @abstractmethod
     async def open_benches(self, owner: Owner) -> list[Bench]:
-        """`owner`'s open benches, the most recently opened first (ties by id, higher first); closed ones are left out.
-        Each carries its `piece_count` and `last_changed_at`, read in the same query. Raises WorkshopUnavailable. Reads only."""
+        """`owner`'s open benches, the most recently opened first (ties by id, higher first); closed ones and unlisted
+        ones (a chat's own bench, `benches.listed`) are left out. Each carries its `piece_count` and `last_changed_at`,
+        read in the same query. Raises WorkshopUnavailable. Reads only."""
 
     @abstractmethod
     async def closed_benches(self, owner: Owner) -> list[Bench]:
-        """`owner`'s closed benches, the most recently closed first (ties by id, higher first), each as `open_benches`
-        gives one. Raises WorkshopUnavailable. Reads only."""
+        """`owner`'s closed benches, the most recently closed first (ties by id, higher first), unlisted ones left out,
+        each as `open_benches` gives one. Raises WorkshopUnavailable. Reads only."""
 
     @abstractmethod
     async def close(self, owner: Owner, bench_id: int) -> Bench:
@@ -273,7 +274,7 @@ class Workshop(Service):
     async def search(self, owner: Owner, query: str, limit: int) -> tuple[Match, ...]:
         """Up to `limit` of `owner`'s benches (by title) and pieces (by title and body, of the kinds whose body is
         content) matching the words of `query` (all of them, as stemmed full text), best match first, open or closed
-        benches and shelved pieces alike. Only the owner's own: another person's bench, and a device's screen, never
+        benches and shelved pieces alike, but no unlisted bench or its pieces. Only the owner's own: another person's bench, and a device's screen, never
         match. A blank query, or one of only stop words, matches nothing. Raises ValueError (before touching the
         database) for a `limit` below 1; WorkshopUnavailable. Reads only; logs `workshop.searched` with the person and
         the count, never the query."""
