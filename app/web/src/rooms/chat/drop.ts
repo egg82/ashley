@@ -28,8 +28,8 @@ async function one(chat: number, file: File): Promise<Why | null> {
 }
 
 /** Where a drop got to: the thread of the page it was made on, and whether it is working, the empty chat it could not take
- * back, or what went wrong. */
-export const dropped = signal<{ from: string; working: boolean; left: number | null; said: string | null }>({ from: '', working: false, left: null, said: null });
+ * back, or what went wrong. `turned` is the thread of the page a further drop was turned away on while it was working. */
+export const dropped = signal<{ from: string; working: boolean; left: number | null; said: string | null; turned?: string }>({ from: '', working: false, left: null, said: null });
 
 const set = (from: string, working: boolean, left: number | null, said: string | null) => { dropped.value = { from, working, left, said }; };
 
@@ -37,6 +37,8 @@ const set = (from: string, working: boolean, left: number | null, said: string |
 export function leftChat(chat: number): void {
   if (dropped.value.from === `chat:${chat}` && !dropped.value.working) set('', false, null, null);
 }
+
+const turnAway = (thread: string) => { dropped.value = { ...dropped.value, turned: thread }; };
 
 /** Sends each of `files` to chat `chat`: whether any was kept, and each one that was not, by name, with why. */
 async function put(chat: number, files: readonly File[]): Promise<{ kept: boolean; said: string | null }> {
@@ -53,8 +55,9 @@ async function put(chat: number, files: readonly File[]): Promise<{ kept: boolea
 /** Puts `files` in the open chat, one call each, and sends the typed words in the chat; `dropped` says how it went. */
 export async function dropInChat(files: readonly File[]): Promise<void> {
   const chat = summary.value;
-  if (!chat || dropped.value.working || files.length === 0) return;
+  if (!chat || files.length === 0) return;
   const thread = `chat:${chat.id}`;
+  if (dropped.value.working) return turnAway(thread);
   const typed = unsentOn(thread);
   set(thread, true, null, null);
   const { kept, said } = await put(chat.id, files);
@@ -79,7 +82,11 @@ async function takeBack(from: string, chat: number, why: string | null): Promise
  * send. Answers the chat to open; null when there is none, and `dropped` says what happened: what was refused of a chat
  * that was opened is that chat's note, anything else `thread`'s. */
 export async function dropInNewChat(thread: string, files: readonly File[], project: number | null = null): Promise<number | null> {
-  if (dropped.value.working || files.length === 0) return null;
+  if (files.length === 0) return null;
+  if (dropped.value.working) {
+    turnAway(thread);
+    return null;
+  }
   const typed = unsentOn(thread);
   set(thread, true, null, null);
   const chat = project === null ? await makeChat() : await makeChatIn(project);

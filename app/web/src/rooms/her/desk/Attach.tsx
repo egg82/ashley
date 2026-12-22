@@ -7,7 +7,7 @@ import { ACCEPT } from './drops';
 
 export function Attach({ disabled, onFiles, label = 'Attach a photo or file', from }: { disabled: boolean; onFiles: (files: File[]) => void; label?: string; from: string }) {
   const input = useRef<HTMLInputElement>(null);
-  const { working, left, said, from: at } = dropped.value;
+  const { working, left, said, from: at, turned } = dropped.value;
   const own = from === at;
   return (
     <div class="pocket-attach">
@@ -20,6 +20,7 @@ export function Attach({ disabled, onFiles, label = 'Attach a photo or file', fr
           e.currentTarget.value = '';
           if (got.length) onFiles(got);
         }} />
+      {working && turned === from && <p class="compose-note over" role="status">That wasn't added: one is still being added. Try it again in a moment.</p>}
       {own && said && <p class="compose-note over" role="status">{said}{left !== null && <> <a href={chatPath(left)}>Open the chat</a></>}</p>}
     </div>
   );

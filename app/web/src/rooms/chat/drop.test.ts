@@ -160,3 +160,22 @@ test('a wholly refused project drop takes its chat back and reads the project ag
   assert.equal(dropped.value.from, 'project:9');
   assert.match(dropped.value.said ?? '', /cat\.jpg: .*No chat was started/);
 });
+
+for (const [where, again, thread] of [
+  ['the same chat', () => dropInChat([dog]), 'chat:5'],
+  ['another page', () => dropInNewChat('person:1:web', [dog]), 'person:1:web'],
+] as const) {
+  test(`a drop on ${where} while one is uploading is turned away there, and the first still says how it went`, async () => {
+    let land = (_: unknown) => {};
+    g.answers = [new Promise((r) => (land = r))];
+    const first = dropInChat([cat]);
+    await again();
+    assert.equal(dropped.value.turned, thread);
+    assert.deepEqual([g.uploads, g.made], [[[5, 'cat.jpg']], 0]);
+    assert.deepEqual([dropped.value.from, dropped.value.working], ['chat:5', true]);
+    land({ status: 413 });
+    await first;
+    assert.equal(dropped.value.turned, undefined);
+    assert.match(dropped.value.said ?? '', /^cat\.jpg: .*too large/);
+  });
+}
