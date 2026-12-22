@@ -3,12 +3,12 @@ the bench's next state with the command accepted (and what it did) or refused (a
 a database or a random number, so replaying a bench's log from `EMPTY` through `decide` reproduces the bench, and the
 same outcome for every command in it, refusals included (`replay`)."""
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 
-from . import (automation_config, embed, job_body, facts, pins, reader, recipe, screen_controls, session_piece, shadow,
-               stored_file, surfacing, wake_rule)
+from . import automation_config, embed, facts, pins, reader, shadow, surfacing
+from .bodies import BODIES
 from .commands import (Add, Added, Archive, Archived, Command, Cue, Cued, Edit, Edited, Effect, Install, Installed, Link, Move, Moved,
                        Point, Pointed, Propose, Proposed, Ran, Reason, Remove, Removed, Rename, Renamed, Restore, Restored,
                        Run, Shown, Surfaced, Undo, Unlink)
@@ -69,23 +69,6 @@ PLAYED: tuple[BodyFormat, ...] = ("video", "clip", "audio")
 CITABLE: tuple[BodyFormat, ...] = ("image", "file", "reader", "site", "recipe")
 """The formats of the pieces a facts choice row may name as where it was seen or published."""
 
-# The body formats code checks on every Add and Edit, and the refusal for a body that is not empty and fails the check.
-_BODIES: Mapping[BodyFormat, tuple[Callable[[str], bool], Reason]] = MappingProxyType({
-    "automation": (automation_config.well_formed, "bad_automation"),
-    "wake": (wake_rule.well_formed, "bad_wake"),
-    "facts": (facts.well_formed, "bad_facts"),
-    "site": (embed.site_well_formed, "bad_site"),
-    "video": (embed.video_well_formed, "bad_video"),
-    "reader": (reader.well_formed, "bad_reader"),
-    "recipe": (recipe.well_formed, "bad_recipe"),
-    "image": (stored_file.image_well_formed, "bad_file"),
-    "clip": (stored_file.clip_well_formed, "bad_file"),
-    "audio": (stored_file.audio_well_formed, "bad_file"),
-    "file": (stored_file.file_well_formed, "bad_file"),
-    "controls": (screen_controls.well_formed, "bad_controls"),
-    "job": (job_body.well_formed, "bad_body"),
-    "session": (session_piece.well_formed, "bad_session"),
-})
 
 
 def decide(state: BenchState, command: Command, rules: Rules) -> Decision:
@@ -219,7 +202,7 @@ def _text_refusal(text: Text, kind: Kind, rules: Rules) -> Reason | None:
         return "bad_title"
     if len(text.body) > kind.max_chars:
         return "too_long"
-    checked = _BODIES.get(kind.format)
+    checked = BODIES.get(kind.format)
     if checked is not None and not checked[0](text.body):
         return checked[1]
     return None
