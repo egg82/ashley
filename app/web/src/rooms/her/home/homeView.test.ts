@@ -27,10 +27,10 @@ test('a readable empty board is zero', () => {
   assert.deepEqual(laneCounts([], true), { waiting: 0, doing: 0 });
 });
 
-test('the house line says how many need the person, else clear, else unknown', () => {
-  assert.equal(houseLine(1, true), '1 needs you');
-  assert.equal(houseLine(3, true), '3 need you');
-  assert.equal(houseLine(0, true), 'all clear');
-  assert.equal(houseLine(0, false), null);
-  assert.equal(houseLine(2, false), null);
+test('the house line says how many need the person, all clear only when every part was read, and what was not read', () => {
+  assert.deepEqual(houseLine(1, []), { said: '1 needs you', unread: null });
+  assert.deepEqual(houseLine(3, []), { said: '3 need you', unread: null });
+  assert.deepEqual(houseLine(0, []), { said: 'all clear', unread: null });
+  assert.deepEqual(houseLine(0, ['The house', 'Printers']), { said: null, unread: "couldn't read the house, printers" });
+  assert.deepEqual(houseLine(2, ['Printers']), { said: '2 need you', unread: "couldn't read printers" });
 });

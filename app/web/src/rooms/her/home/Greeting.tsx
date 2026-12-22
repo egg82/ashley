@@ -15,10 +15,12 @@ function Summary() {
   const items = work.value;
   const { waiting, doing } = laneCounts(items, workState.value === 'ready' || items.length > 0);
   const view = attentionView(houseAttention.attention.value);
-  const house = houseLine(view.needs.filter((n) => n.key !== 'waiting').length, view.unknown.every((u) => u.key === 'waiting'));
+  const house = houseLine(view.needs.filter((n) => n.key !== 'waiting').length,
+    view.unknown.filter((u) => u.key !== 'waiting').map((u) => u.text));
   return (
     <p class="home-summary">
-      <Count n={waiting} unit="waiting on you" />. She's doing <Count n={doing} unit="now" />. The house: {house ?? <span class="unk">unknown</span>}.
+      <Count n={waiting} unit="waiting on you" />. She's doing <Count n={doing} unit="now" />. The house:{' '}
+      {house.said === null ? <span class="unk">{house.unread}</span> : <>{house.said}{house.unread && <span class="meta"> ({house.unread})</span>}</>}.
     </p>
   );
 }

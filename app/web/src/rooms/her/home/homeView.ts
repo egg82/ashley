@@ -23,8 +23,9 @@ export function laneCounts(items: readonly WorkItem[], readable: boolean): Pick<
   return { waiting: count('waiting'), doing: count('doing') };
 }
 
-/** The house folded to one line. */
-export function houseLine(needs: number, readable: boolean): string | null {
-  if (!readable) return null;
-  return needs ? `${needs} need${needs === 1 ? 's' : ''} you` : 'all clear';
+/** The house folded to one line: `said` is how many things need the person, "all clear" only when every part was read,
+ *  null when nothing can be said; `unread` names the parts that could not be read, null when all were. */
+export function houseLine(needs: number, unread: readonly string[]): { said: string | null; unread: string | null } {
+  const said = needs ? `${needs} need${needs === 1 ? 's' : ''} you` : unread.length ? null : 'all clear';
+  return { said, unread: unread.length ? `couldn't read ${unread.map((u) => u.toLowerCase()).join(', ')}` : null };
 }
