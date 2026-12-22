@@ -2,9 +2,9 @@
 // first: its talk button sends what the person says, and its line says what is happening, or her new answer: its words
 // when it touched no piece, or which piece it is on, to fly there (the words are that piece's callout on the canvas). ⌨
 // swaps the line for her room's composer, which keeps what is typed per thread, so a draft reopens it.
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { BenchDetail } from '../../../api/types';
-import { redock } from '../../../shell/her/dock';
+import { HerMark } from '../../../shell/her/HerMark';
 import { herVoiced } from '../../../shell/her/state';
 import { TalkButton, TalkLine } from '../../../speech/TalkButton';
 import { Composer } from '../../her/Composer';
@@ -77,7 +77,6 @@ function VoiceBar({ thread, heard }: { thread: string; heard: Heard }) {
   useEffect(() => {
     if (typing) bar.current?.querySelector('textarea')?.focus();
   }, [typing]);
-  useLayoutEffect(() => redock(false), [herAt.value, typing]);
   const down = talkState.value !== 'ready';
   const drafted = unsentOn(thread).trim() !== '';
   useEffect(() => {
@@ -86,7 +85,7 @@ function VoiceBar({ thread, heard }: { thread: string; heard: Heard }) {
   }, [drafted]);
   return (
     <div class={`vbar${typing ? ' typing' : ''}`} ref={bar} role="group" aria-label="Talk to Ashley">
-      {herAt.value === null && <span class="vb-dock" data-dock />}
+      {herAt.value === null && <span class="vb-dock"><HerMark size={30} /></span>}
       {typing ? (
         <Composer thread={thread} disabled={talkSending.value || down} send={sendTalk} talking={benchTalking} ask="Ask Ashley about this"
           attachMax={rules.value?.kinds.find((k) => k.name === 'document')?.max_chars} />

@@ -1,8 +1,8 @@
 // Household, at bearing 020: the household's own settings read back as a sentence, where and when the house is, what she
 // always knows about it, her manner in it, its pronunciation words, the signed-in person's own quiet hours and its people.
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
 import { household, householdSaid, householdState, loadHousehold } from '../../household/household';
-import { dockIn } from '../../shell/her/dock';
+import { HerMark } from '../../shell/her/HerMark';
 import { herRoomLeft } from '../../shell/her/state';
 import { Lexicon } from './Lexicon';
 import { loadLexicon } from './lexiconWords';
@@ -65,16 +65,11 @@ export function HouseholdRoom() {
       herRoomLeft();
     };
   }, []);
-  const here = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const room = here.current?.closest('.room');
-    if (room && !room.classList.contains('leaving')) dockIn(room, false);
-  }, []);
   return (
-    <div class="set hh" ref={here}>
+    <div class="set hh">
       <div class="set-head">
         <h1>Household</h1>
-        <span class="set-dock" data-dock />
+        <span class="set-dock"><HerMark size={30} /></span>
       </div>
       {householdState.value === 'unavailable' && !household.value ? <Down /> : <Cards />}
       <SaveBar />

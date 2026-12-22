@@ -9,6 +9,7 @@ import { PHONE, useMedia } from '../../components/useMedia';
 import { watchHouse } from '../../session/house';
 import { person } from '../../session/session';
 import { herState, herWord } from '../../shell/her/state';
+import { HerMark } from '../../shell/her/HerMark';
 import {
   conversationId, enterRoom, leaveRoom, lines, loadChat, loadState, send, sending, startedAt, talking, threadThinking,
 } from './chat';
@@ -80,7 +81,7 @@ export function HerRoom() {
       {wide && <aside id="desk-board" class="desk-col desk-board" aria-label="Board"><Board open={open} /></aside>}
       <div class="her-room">
         <div class="chat-her">
-          <span class="chat-dock" data-dock />
+          <span class="chat-dock"><HerMark size={72} /></span>
           <span class={`her-word${her === 'unreachable' ? ' unreachable' : ''}`}>{herWord.value}</span>
           <Vis v="private" />
         </div>

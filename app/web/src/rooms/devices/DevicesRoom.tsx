@@ -2,7 +2,7 @@
 // notifications and the person's linked accounts.
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { herWord } from '../../shell/her/state';
-import { dockIn } from '../../shell/her/dock';
+import { HerMark } from '../../shell/her/HerMark';
 import { reduced } from '../../shell/motion';
 import { DevicePanel } from './DevicePanel';
 import { AddDevice, TokenShown } from './AddDevice';
@@ -17,7 +17,7 @@ import { Notifications } from './PushPanel';
 function Down({ failed }: { failed: boolean }) {
   return (
     <div class="panel set-down" role="alert">
-      <span class="down-dock" data-dock />
+      <span class="down-dock"><HerMark size={44} /></span>
       <div class="set-down-says">
         {!failed && <span class="her-word unreachable">{herWord.value}</span>}
         <b>{failed ? "The devices didn't load." : "Can't reach her right now."}</b>
@@ -81,20 +81,15 @@ export function DevicesRoom() {
     void loadLinked();
     return leaveRoom;
   }, []);
-  const here = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const room = here.current?.closest('.room');
-    if (room && !room.classList.contains('leaving')) dockIn(room, false);
-  }, []);
   const state = devicesState.value;
   const down = state === 'unreachable' || state === 'failed';
   return (
-    <div class="set dvs" ref={here}>
+    <div class="set dvs">
       <div class="set-head">
         <h1>Devices</h1>
         {state === 'ready' && devices.value.length > 0 && <span class="meta">{devices.value.length} sign in · by room</span>}
         {state === 'ready' && devices.value.length > 0 && <span class="dv-heard meta">last heard: <span class="unk">not recorded</span></span>}
-        {!down && <span class="set-dock" data-dock />}
+        {!down && <span class="set-dock"><HerMark size={30} /></span>}
       </div>
       {down && <><Down failed={state === 'failed'} /><div class="dv-solo"><Notifications /></div></>}
       {state === 'loading' && <p class="meta" role="status">Reading the devices…</p>}

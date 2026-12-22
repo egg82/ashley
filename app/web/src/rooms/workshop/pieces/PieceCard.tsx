@@ -5,6 +5,7 @@
 // says who for a moment, in their colour; her mark sits on it while she is shown changing it.
 import type { BenchPiece, PieceKind, WorkshopKinds } from '../../../api/types';
 import { moment } from '../../memory/facts';
+import { HerMark } from '../../../shell/her/HerMark';
 import { beginDraft, draftOf } from '../model/drafts';
 import { herAt, marks, type Mark } from './marks';
 import { PieceEdit } from './PieceEdit';
@@ -83,7 +84,7 @@ export function PieceCard(props: Props) {
         {!closed && <Grip {...props} />}
         <span class="ptype">{glyphOf(kind)}</span>
         <span class="ptitle" onDblClick={edit ?? undefined}>{piece.title}</span>
-        {ids.includes(herAt.value ?? -1) && <span class="piece-dock" data-dock />}
+        {ids.includes(herAt.value ?? -1) && <span class="piece-dock"><HerMark size={22} /></span>}
         <Who piece={piece} mark={mark} />
       </header>
       <div class="pmain">

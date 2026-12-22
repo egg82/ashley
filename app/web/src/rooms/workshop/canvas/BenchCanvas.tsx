@@ -5,7 +5,6 @@
 // pieces they are about (`HerLines.tsx`).
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { BenchDetail, WorkshopKinds } from '../../../api/types';
-import { redock } from '../../../shell/her/dock';
 import { apply, stamps } from '../model/bench';
 import { under } from '../model/dropPin';
 import { framing, onScreen, openingZoom, toBench, visibleBox, panTransform, zoomTransform, type Cam, type View } from '../model/camera';
@@ -114,7 +113,6 @@ export function BenchCanvas({ bench, rules, adding, doneAdding, locate, interrup
   const seen = (p: number) => !!rects.get(p) && onScreen(cam, view, rects.get(p)!);
   useEffect(() => markStamps(stamps.value, new Set(bench.pieces.map((p) => p.id)), seen), [stamps.value]);
   useEffect(() => { if (away.value && seen(away.value.piece)) away.value = null; }, [cam]);
-  useLayoutEffect(() => redock(false), [herAt.value, cam]);
   const orphans = draftsOn(id).filter(([p]) => !bench.pieces.some((x) => x.id === p));
   const whole = () => camera.fly(framing([GOAL_BOX, ...place.boxes.values()], view, 0, openingZoom(view), inset));
   return (
