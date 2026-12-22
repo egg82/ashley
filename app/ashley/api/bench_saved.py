@@ -28,10 +28,10 @@ _SAVED: dict[int | str, dict[str, Any]] = {
 async def saved(signed_in: Person, bench_id: Annotated[int | None, Query(ge=1)] = None,
                 before: Annotated[int | None, Query(ge=1)] = None,
                 limit: Annotated[int, Query(ge=1, le=100)] = 50) -> SavedList | JSONResponse:
-    """200 `SavedList`: the person's own saved pieces on a layout or shelf, across all their benches, open and closed
-    (only bench `bench_id`'s when it is given, none when that bench is not theirs), the newest save first, at most
-    `limit`, those saved before save `before` when it is given. Never another person's. 401 `unauthorized`; 422 for a
-    bad parameter; 503 `unavailable`."""
+    """200 `SavedList`: the person's own saved pieces on a layout or shelf, across all their benches, open and closed,
+    but not on a bench a chat was filed from, whose saves the project lists (only bench `bench_id`'s when it is given,
+    none when that bench is not theirs), the newest save first, at most `limit`, those saved before save `before` when
+    it is given. Never another person's. 401 `unauthorized`; 422 for a bad parameter; 503 `unavailable`."""
     owner = owner_of(signed_in)
     try:
         found = await services.get(Workshop).saved(owner, bench_id, before, limit + 1)
