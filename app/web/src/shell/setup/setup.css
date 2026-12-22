@@ -1,53 +1,42 @@
-/* The Set up frame (SetupFrame.tsx): areas with status · the room · what needs a person. Three columns from the design's
-   Set up screen; on a phone the left column is the first screen and the room opens over it. The needs rows reuse the
-   board's (.b-lane, .b-row in her/desk.css), warn because they wait on a person. */
+/* The Settings page (SetupFrame.tsx): the design's heading and her line, the areas with status on the left, the room beside
+   them. On a phone the areas are the first screen and the room opens over them. The needs rows reuse the board's
+   (.b-lane, .b-row in her/desk.css), warn because they wait on a person. */
 
-.sf { position: absolute; inset: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr) 290px; }
-.sf-left, .sf-right { min-height: 0; overflow: auto; padding: 16px 14px 24px; background: rgba(4,7,12,.55); scrollbar-width: thin; scrollbar-color: var(--line-hi) transparent; }
-.sf-left { border-right: 1px solid var(--line); display: grid; align-content: start; gap: 4px; }
-.sf-right { border-left: 1px solid var(--line); }
-.sf-mid { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.sf { position: absolute; inset: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 36px; padding: 0 48px; }
+.sf-head { grid-column: 1 / -1; padding: 40px 0 24px; display: grid; gap: 6px; }
+.sf-head h1 { font-size: 30px; letter-spacing: -.6px; line-height: 1.24; }
+.sf-head .meta { margin: 0; font-size: 14px; color: var(--muted); }
+.sf-callout { margin-top: 14px; padding: 14px 18px; background: var(--card); border-left: 3px solid var(--gold); border-radius: 0 var(--r-2) var(--r-2) 0; }
+.sf-callout b { color: var(--gold); font-size: 14px; }
+.sf-callout p { margin: 6px 0 0; font-size: 15px; }
+.sf-left { min-height: 0; overflow: auto; padding: 0 0 24px; scrollbar-width: thin; scrollbar-color: var(--line-hi) transparent; }
+.sf-mid { position: relative; min-width: 0; min-height: 0; overflow: hidden; margin-inline: -32px; }
 .sf-back { display: none; }
-.sf-left > .sf-needs { display: none; }
 
-.sf-areas { display: grid; gap: 4px; }
-.sf-areas > .label { margin: 14px 0 4px 12px; }
-.sf-areas > .label:first-child { margin-top: 0; }
-.sf-area { position: relative; display: grid; gap: 2px; padding: 9px 12px; border-radius: var(--r-1); text-decoration: none; color: var(--text); }
-.sf-area b { font-weight: 500; font-size: 14px; }
-.sf-area:hover { background: rgba(77,163,255,.07); }
-.sf-area[aria-current="page"] { background: var(--ink-3); }
-.sf-area[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--blue); }
-.sf-st { font: 13px/1.35 var(--f-mono); color: var(--text-3); }
+.sf-areas { display: grid; gap: 2px; align-content: start; }
+.sf-area { display: grid; gap: 2px; padding: 11px 12px; border-radius: var(--r-2); text-decoration: none; color: var(--text); }
+.sf-area b { font-weight: 500; font-size: 15px; }
+.sf-area:hover { background: var(--hover); }
+.sf-area[aria-current="page"] { background: var(--card); }
+.sf-area[aria-current="page"] b { color: var(--blue); }
+.sf-st { font-size: 13px; line-height: 1.35; color: var(--muted); }
 .sf-st.warn { color: var(--warn); }
-.sf-also { margin: 18px 12px 0; }
-.sf-also a { color: var(--text-2); text-decoration: none; border-bottom: 1px dotted var(--line-hi); }
-.sf-also a:hover { color: var(--blue-hi); }
 
-.sf-needs { display: grid; gap: 12px; align-content: start; }
-.sf-her { color: var(--brass); margin: 0; }
-.sf-line { margin: 0; padding-left: 10px; border-left: 3px solid var(--brass); font-size: 14px; color: var(--text); }
-.sf-needs .b-lane { --lc: var(--warn); }
+.sf-needsroom { display: grid; gap: 12px; align-content: start; }
+.sf-needsroom .b-lane { --lc: var(--warn); }
 .sf-foot { margin: 4px 0 0; }
 
-/* the frame's sidebar takes 263px, so the needs column gives way to the areas column sooner than the viewport says */
-@media (max-width: 1620px) {
-  .sf { grid-template-columns: 250px minmax(0, 1fr); }
-  .sf-right { display: none; }
-  .sf-left > .sf-needs { display: grid; margin-bottom: 18px; }
-}
-
 @media (max-width: 1000px) {
-  .sf { grid-template-columns: 210px minmax(0, 1fr); }
+  .sf { padding: 0 32px; column-gap: 20px; grid-template-columns: 190px minmax(0, 1fr); }
 }
 
 @media (max-width: 740px) {
-  .sf { display: block; }
-  .sf-left, .sf-mid { position: absolute; inset: 0; }
-  .sf-left { border-right: 0; padding: 14px 16px 24px; gap: 18px; }
-  .sf-left > .sf-needs { display: grid; }
-  .sf-right { display: none; }
-  .sf[data-phone="area"] .sf-left { display: none; }
+  .sf { display: block; padding: 0; overflow: auto; }
+  .sf-head { padding: 24px 16px 16px; }
+  .sf-head h1 { font-size: 28px; }
+  .sf-left { overflow: visible; padding: 0 16px 24px; }
+  .sf-mid { position: absolute; inset: 0; margin: 0; }
+  .sf[data-phone="area"] .sf-head, .sf[data-phone="area"] .sf-left { display: none; }
   .sf[data-phone="list"] .sf-mid { display: none; }
   .sf-back { display: inline-flex; position: absolute; top: 8px; left: 8px; z-index: 2; }
   .sf-mid .set { padding-top: 48px; }
