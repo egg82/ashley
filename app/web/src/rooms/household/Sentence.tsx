@@ -1,7 +1,7 @@
 // The household's settings as one sentence she would say back, each setting a word to change in place.
 import { household, householdSaid } from '../../household/household';
 import { Slot } from './Slot';
-import { draft } from './state';
+import { draft, edit } from './state';
 import { localeGloss, sentenceOf, type SlotField } from './settingsSentence';
 
 const LOCALES = ['en-US', 'en-GB', 'en-CA', 'en-AU', 'en-NZ', 'en-IE', 'fr-FR', 'fr-CA', 'de-DE', 'es-ES', 'es-MX', 'it-IT',
@@ -31,7 +31,11 @@ export function Sentence() {
   return (
     <div class="panel hh-sentence">
       <div class="hh-head">
-        <h2 class="hh-name">{h.name}</h2>
+        <label class="hh-name">
+          <span class="meta">Household name</span>
+          <input class="hh-in" type="text" value={d.name} maxLength={80} autocomplete="off"
+            onInput={(e) => edit({ name: e.currentTarget.value })} />
+        </label>
         <span class="meta">What she goes by here. Change a word and she changes with it.</span>
       </div>
       <p class="hh-said">

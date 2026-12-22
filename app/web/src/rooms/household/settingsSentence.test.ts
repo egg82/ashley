@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Draft } from './draft.ts';
 import { localeGloss, sentenceOf } from './settingsSentence.ts';
 
-const draft: Draft = { timezone: 'America/Denver', profile: '', locale: 'en-US', unit_system: 'imperial', clock: '24h', latitude: '', longitude: '' };
+const draft: Draft = { name: 'H', timezone: 'America/Denver', profile: '', locale: 'en-US', unit_system: 'imperial', clock: '24h', latitude: '', longitude: '' };
 const spoken = (d: Draft) => sentenceOf(d).map((p) => ('words' in p ? p.words : `[${p.reads}]`)).join('');
 
 test('six words are slots and each choice reads as what it means', () => {

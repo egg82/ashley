@@ -9,7 +9,8 @@
 /* the sentence */
 .hh-sentence { padding: 18px 20px 16px; display: grid; gap: 12px; }
 .hh-head { display: grid; gap: 4px; }
-.hh-name { font-size: 22px; overflow-wrap: anywhere; }
+.hh-name { display: grid; gap: 4px; }
+.hh-name .hh-in { height: 36px; max-width: 360px; font: 500 21px var(--f-display); }
 .hh-said { margin: 0; font: 500 21px/2.1 var(--f-display); color: var(--text); }
 .hh-slot { font: inherit; color: var(--blue-hi); background: none; border: 0; border-bottom: 1px solid var(--blue-glow);
   border-radius: 0; padding: 0 2px; margin: 0 2px; max-width: 100%; min-width: 3ch; field-sizing: content; }
