@@ -9,11 +9,16 @@ function tokens(): (token: string) => string {
   return (token) => style.getPropertyValue(token);
 }
 
+/** `body`'s Mermaid source drawn in the house colours, or why it could not be read. */
+export function drawDiagram(body: string): Promise<Drawn> {
+  return loadMermaid().then((m) => draw(m, body, themeVariables(tokens())));
+}
+
 export function DiagramView({ body }: { body: string }) {
   const [shown, setShown] = useState<{ body: string; drawn: Drawn } | null>(null);
   useEffect(() => {
     let live = true;
-    void tracked(loadMermaid().then((m) => draw(m, body, themeVariables(tokens()))).then(
+    void tracked(drawDiagram(body).then(
       (drawn) => { if (live) setShown({ body, drawn }); },
       (e: unknown) => {
         console.warn('diagram failed to load', e instanceof Error ? e.message : e);

@@ -61,3 +61,35 @@ test('saving sends the command on the piece\'s bench; a repeat of the state aske
   refuse = 'no_such_piece';
   assert.equal(await saved.setSaved(9, 7, true), false);
 });
+
+const thumbs = await build({
+  stdin: { contents: "export * from './thumb.ts';", resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts' },
+  bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
+});
+const { thumbOf } = (await import(`data:text/javascript;base64,${Buffer.from(thumbs.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./thumb');
+
+const shown = (extra: object, kind: object | undefined) => thumbOf({ body: 'x', file: null, last_run: null, ...extra } as never, kind as never);
+const MODEL = { format: 'code', language: 'build123d' };
+const run = (artifacts: object[]) => ({ last_run: { run_id: 3, run_output: { artifacts } } });
+const glb = { name: 'out/model.glb', url: '/m.glb' };
+
+test('a model with a kept GLB, a diagram and an image file each show their picture', () => {
+  assert.deepEqual(shown(run([glb]), MODEL), { is: 'model', url: '/m.glb', runId: 3 });
+  assert.deepEqual(shown({ body: 'graph TD; a-->b' }, { format: 'diagram' }), { is: 'diagram', body: 'graph TD; a-->b' });
+  assert.deepEqual(shown({ file: { image: true, url: '/p.png' } }, { format: 'image' }), { is: 'image', url: '/p.png' });
+});
+
+test('anything else, and a picture with nothing to show, is the glyph tile', () => {
+  const tiles = [
+    shown({}, { format: 'markdown' }),
+    shown({}, undefined),
+    shown({}, { format: 'code', language: 'python' }),
+    shown({}, MODEL),
+    shown(run([]), MODEL),
+    shown(run([{ ...glb, url: null }]), MODEL),
+    shown({ body: ' ' }, { format: 'diagram' }),
+    shown({ file: { image: true, url: null } }, { format: 'image' }),
+    shown({ file: { image: false, url: '/a.pdf' } }, { format: 'file' }),
+  ];
+  assert.deepEqual(tiles, tiles.map(() => ({ is: 'glyph' })));
+});

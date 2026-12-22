@@ -96,11 +96,20 @@
 .saved-head h2 { margin: 0; font: 600 16px/1.3 var(--display); }
 .saved-panel.folded .saved-head { padding: 0 8px; }
 .saved-list { list-style: none; margin: 0; padding: 0 20px; }
-.saved-row { display: flex; align-items: center; gap: 8px; padding: 13px 0; border-bottom: 1px solid var(--line); }
-.saved-open { flex: 1; min-width: 0; display: grid; gap: 3px; color: inherit; text-decoration: none; }
+.saved-row { display: flex; flex-direction: column; gap: 8px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.saved-row > .btn { align-self: flex-end; }
+.saved-open { min-width: 0; display: grid; gap: 3px; color: inherit; text-decoration: none; }
 .saved-open:hover b { color: var(--blue); }
 .saved-open b { font-weight: 600; overflow-wrap: anywhere; }
 .saved-open small { color: var(--muted); font-size: 13px; }
+/* A row's picture: the design's .thumb on its drafting stage. A still or an image fills it. */
+.saved-thumb { position: relative; display: grid; place-items: center; height: 104px; margin: 0 0 7px; overflow: hidden; border-radius: 8px;
+  background-color: #081320; background-image: radial-gradient(ellipse at 50% 65%, #22446688, transparent 72%), linear-gradient(#83b4ef0c 1px, transparent 1px), linear-gradient(90deg, #83b4ef0c 1px, transparent 1px); background-size: auto, 30px 30px, 30px 30px; }
+.saved-thumb > canvas, .saved-thumb > img, .saved-thumb > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.saved-thumb > canvas { visibility: hidden; }
+.saved-thumb.image > img { object-fit: cover; }
+.saved-thumb.diagram > svg { max-width: 100% !important; box-sizing: border-box; padding: 6px; }
+.saved-glyph { display: grid; place-items: center; width: 37px; height: 37px; border: 1px solid var(--edge); border-radius: 8px; color: var(--muted); font: 600 16px/1 var(--display); }
 .saved-none { margin: 0; padding: 16px 20px; }
 @media (max-width: 740px) {
   .saved-panel { display: none; }
