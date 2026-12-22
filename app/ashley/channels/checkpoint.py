@@ -51,7 +51,11 @@ class Checkpoint:
     by call id (`Steps.judged`); it never clears. `worked_s`: the seconds of work in the turn's current window, which a
     runner that resumes it counts its deadline from (`Steps.worked`), never the time spent waiting to be resumed.
     `windows`: how many fresh windows the turn has taken (`Steps.windowed`); it never clears. `cut_off`: how many steps
-    were asked again to act small after a reply was cut off at the token limit (`Steps.cut`); it never clears."""
+    were asked again to act small after a reply was cut off at the token limit (`Steps.cut`); it never clears. `chat_bench`: on a chat's turn, the bench whose
+    piece ids its steps hold (`Steps.at_bench`), where a runner that resumes it starts: the one her first add made or
+    found, then the project the chat was filed into once she has read it. None before either, on a turn that began on
+    its chat's bench (`Inbound.bench_id`) and has not left it, and in a checkpoint stored before the field
+    (`chat_bench.added_on`)."""
 
     inbound: Inbound
     conversation_id: int
@@ -74,6 +78,7 @@ class Checkpoint:
     worked_s: float = 0.0
     windows: int = 0
     cut_off: int = 0
+    chat_bench: int | None = None
 
     def to_resume(self) -> Progress:
         """The progress a new runner goes on from: each change that began with no result is done, as an error saying
@@ -111,6 +116,7 @@ def dumps(checkpoint: Checkpoint) -> str:
         "worked_s": checkpoint.worked_s,
         "windows": checkpoint.windows,
         "cut_off": checkpoint.cut_off,
+        "chat_bench": checkpoint.chat_bench,
     })
 
 
@@ -131,7 +137,8 @@ def loads(text: str) -> Checkpoint:
                       None if raw.get("acting") is None else _from_acting(raw["acting"]), bool(raw.get("left", False)),
                       _pair(raw.get("carried")), _trigger(raw.get("escalated")), bool(raw.get("unreachable_told", False)),
                       _taint(raw.get("tainted")), bool(raw.get("changed", False)), _judged(raw.get("judged", {})),
-                      float(raw.get("worked_s", 0.0)), int(raw.get("windows", 0)), int(raw.get("cut_off", 0)))
+                      float(raw.get("worked_s", 0.0)), int(raw.get("windows", 0)), int(raw.get("cut_off", 0)),
+                      None if raw.get("chat_bench") is None else int(raw["chat_bench"]))
 
 
 def addressed(text: str) -> tuple[Inbound, str | None] | None:

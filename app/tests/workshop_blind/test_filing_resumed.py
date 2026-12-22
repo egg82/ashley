@@ -4,7 +4,8 @@ names another piece there."""
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from itertools import pairwise
 
 import psycopg
 import pytest
@@ -19,7 +20,7 @@ from ashley.inference.model import ToolCalls
 from contract.conversations_support import POLICY, db_url as db_url, migrated_template as migrated_template
 from contract.inflight_outage_support import Outage
 from fastapi.testclient import TestClient
-from filing_support import OK, box as box, chat_of, detail, file, furnished_project, make, new_chat, settled, titles
+from filing_support import box as box, chat_of, detail, file, furnished_project, make, new_chat, settled, titles
 from respond_support import ALANA, wired as wired
 from test_chat_own_pieces import Box
 from test_filing_midturn import Interrupted, adds, called, loose
@@ -107,13 +108,15 @@ def test_an_id_of_the_bench_her_add_made_is_held_back_after_the_filing(box: Box,
     assert list(titles(client, project).values())[3:] == ["c-1", "c-two"]
 
 
-def test_the_bench_is_kept_by_the_save_that_keeps_the_adds_result(box: Box, db_url: str) -> None:
+def test_the_bench_is_kept_with_the_adds_result_and_by_no_save_of_its_own(box: Box, db_url: str) -> None:
     client = box(ALANA)
     chat = new_chat(client)
     store = died(client, chat, ran("add-c-one"), scripted(ToolCalls((adds("c-one"),))))
 
+    assert store.saved[0].chat_bench is None
     assert store.saved[-1].chat_bench == chat_of(client, chat).bench_id is not None
-    assert [c.chat_bench for c in store.saved[:-1]] == [None] * (len(store.saved) - 1)
+    without = [replace(c, chat_bench=None) for c in store.saved]
+    assert all(a != b for a, b in pairwise(without))
 
 
 @pytest.mark.parametrize(("began", "copied"), [("no bench", COPIED), ("its own bench", COPIED + 1)])
@@ -121,16 +124,15 @@ def test_a_turn_that_had_read_the_project_goes_on_with_its_ids(box: Box, db_url:
     client = box(ALANA)
     project, _ = furnished_project(client, db_url)
     chat = new_chat(client) if began == "no bench" else loose(client, db_url)[0]
-    edit = called("bench_edit", piece_id=copied, base_version=1, title="c-1", body="new")
     model = Interrupted(lambda: file(client, chat, project), (
         ToolCalls((adds("c-one"),)), ToolCalls((adds("c-two"),)), ToolCalls((called("bench_read"),)),
-        ToolCalls((edit,))), at=1)
-    store = died(client, chat, asked("bench_edit"), model)
+        ToolCalls((called("bench_remove", piece_id=copied),))), at=1)
+    store = died(client, chat, asked("bench_remove"), model)
 
     got = resumed(client, db_url, store)
 
-    assert got == [("add-c-one", "ok"), ("add-c-two", "ok"), ("bench_read", "ok"), ("bench_edit", "ok")]
-    assert titles(client, project)[copied] == "c-1"
+    assert got == [("add-c-one", "ok"), ("add-c-two", "ok"), ("bench_read", "ok"), ("bench_remove", "ok")]
+    assert copied not in titles(client, project)
 
 
 def test_a_change_asked_for_with_the_read_of_the_project_is_still_held_back(box: Box, db_url: str) -> None:
@@ -157,13 +159,12 @@ def test_a_chat_not_filed_goes_on_with_the_ids_of_its_own_bench(box: Box, db_url
     if old:
         stored_before(db_url)
 
-    got = resumed(client, db_url, store,
-                  ToolCalls((called("bench_edit", piece_id=1, base_version=1, title="c-1", body="new"),)))
+    got = resumed(client, db_url, store, ToolCalls((called("bench_remove", piece_id=1),)))
 
-    assert got == [("add-c-one", "ok"), ("bench_edit", "ok")]
+    assert got == [("add-c-one", "ok"), ("bench_remove", "ok")]
     bench = chat_of(client, chat).bench_id
     assert bench is not None
-    assert titles(client, bench) == {1: "c-1"}
+    assert titles(client, bench) == {}
 
 
 def test_a_turn_stored_before_whose_chat_became_a_project_reads_it_before_an_id_works(box: Box, db_url: str) -> None:

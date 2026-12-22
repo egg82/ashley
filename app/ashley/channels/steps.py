@@ -57,6 +57,10 @@ class Steps:
         `inbound`."""
         return None
 
+    def at_bench(self, bench: int) -> None:
+        """The piece ids the turn holds are of its chat's bench `bench` (`Checkpoint.chat_bench`), kept by the next
+        record made."""
+
     async def carried(self, talk: int, ask: int) -> None:
         """The turn's ask was carried into the bench talk `talk` as the turn `ask` (`continued.carried`): the turn is
         that talk's running turn from now on."""

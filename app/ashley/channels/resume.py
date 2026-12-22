@@ -116,6 +116,7 @@ async def _finished(work: Saved) -> None:
         landing = Landing(inbound, (saved.conversation_id, saved.said_id), LIMITS, saved.tainted)
         landing.recording(work)
         landing.resuming(saved.progress.entries, saved.progress.done)
+        await landing.resuming_at(saved.chat_bench, saved.progress)
         catalogue = await tool_loop.offered(landing)
         speaker = await _speaker(saved)
 
