@@ -5,6 +5,7 @@ import { useLocation } from 'preact-iso';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { person } from '../../session/session';
 import { chatOf } from '../../shell/rooms';
+import { state as voice } from '../../speech/voice';
 import { Composer } from '../her/Composer';
 import { Attach } from '../her/desk/Attach';
 import { useDrops } from '../her/desk/useDrops';
@@ -75,11 +76,11 @@ export function ChatRoom() {
   const state = id === null ? 'missing' : loadState.value;
   const scroll = useRef<HTMLDivElement>(null);
   const size = talks.value.reduce((n, t) => n + t.lines.length, 0);
-  // A new line, or her starting to think here, keeps the newest at the foot in view.
+  // A new line, her starting to think here, or her voice's control appearing keeps the newest at the foot in view.
   useLayoutEffect(() => {
     const el = scroll.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [size, thinking.value, state]);
+  }, [size, thinking.value, voice.value?.phase, state]);
   // A link to `#piece-<id>` brings that piece into view once the chat has been read.
   useEffect(() => {
     const at = url.split('#')[1];
