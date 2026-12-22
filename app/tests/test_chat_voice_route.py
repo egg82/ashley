@@ -14,7 +14,7 @@ from contract.conversations_support import db_url as db_url, migrated_template a
 from contract.conversations_support import scalar
 from fastapi.testclient import TestClient
 from respond_support import ALANA, SAM, Fakes, wired as wired
-from test_chats_talk import _chat, signed_in as signed_in  # pyright: ignore[reportPrivateUsage]
+from test_chats_talk import new_chat, signed_in as signed_in
 from test_workshop_routes import As
 from voice_support import FakeSpeech
 
@@ -46,7 +46,7 @@ def _voice(client: TestClient, chat_id: int, turn: int) -> tuple[int, str]:
 
 def test_her_answer_said_aloud_in_a_chat_is_voiced_and_its_owner_hears_it(signed_in: As, wired: Fakes) -> None:
     alana = signed_in(ALANA)
-    chat = _chat(alana)
+    chat = new_chat(alana)
     turn = _said(alana, wired, chat.id)
     assert [c.aloud for c in wired.contexts] == [True]
     assert _hers(alana, chat.id) == [(turn, True)]
@@ -62,7 +62,7 @@ def test_her_answer_said_aloud_in_a_chat_is_voiced_and_its_owner_hears_it(signed
 def test_anything_but_the_owners_own_voiced_turn_of_that_chat_is_one_404(signed_in: As, wired: Fakes,
                                                                          db_url: str) -> None:
     alana = signed_in(ALANA)
-    chat, other = _chat(alana), _chat(alana, "Roof")
+    chat, other = new_chat(alana), new_chat(alana, "Roof")
     turn = _said(alana, wired, chat.id)
     silent = _said(alana, wired, other.id, Reply(spoken="Sure.", text="Sure!"))
     speech = FakeSpeech(audio=b"ID3-voice")
