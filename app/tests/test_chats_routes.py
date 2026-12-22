@@ -76,7 +76,6 @@ def test_the_list_pages_and_filters_by_project(signed_in: As) -> None:
     assert alana.get("/api/chats?before=nonsense").status_code == 422
 
 
-@pytest.mark.xfail(strict=True, reason="#481: loose reads as having no bench")
 def test_the_loose_list_keeps_a_chat_with_its_own_bench_until_it_is_made_a_project(signed_in: As, db_url: str) -> None:
     alana = signed_in(ALANA)
     bare, own = _made(alana, "bare"), _made(alana, "own")

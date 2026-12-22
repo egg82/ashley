@@ -11,8 +11,9 @@ from .models import ChatConversationTurn
 
 
 class ChatSummary(BaseModel):
-    """One chat of the signed-in person. `bench_id` is the bench the chat works on, null for a loose chat.
-    `last_active_at` is when its latest conversation last had a turn, or `created_at` while it has none."""
+    """One chat of the signed-in person. `bench_id` is the bench the chat works on, a project's or a loose chat's own
+    unlisted one, null while it has none. `last_active_at` is when its latest conversation last had a turn, or
+    `created_at` while it has none."""
 
     id: int
     title: str

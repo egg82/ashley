@@ -40,7 +40,7 @@ class UnknownBench(ChatError):
 @dataclass(frozen=True)
 class Chat:
     """`last_active_at` is the latest `last_activity_at` of its conversations, or `created_at` when that is later or
-    it has none. `bench_id` is None for a loose chat."""
+    it has none. `bench_id` is None until the chat is given a bench: a project's, or its own unlisted one."""
 
     id: int
     household_id: int
@@ -78,7 +78,8 @@ class Members:
 
 
 Bench = int | Literal["loose"] | None
-"""Which chats a list holds: None every one, `"loose"` those with no bench, a bench id those on that bench."""
+"""Which chats a list holds: None every one, `"loose"` those in no project (no bench, or one that is not listed), a
+bench id those on that bench."""
 
 
 class Chats(Service):

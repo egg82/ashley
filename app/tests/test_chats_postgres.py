@@ -1,7 +1,7 @@
 """Chats over a real database, from the `Chats` contract: a chat is its owner's alone, and anyone else's, a deleted
 one and a missing one are the same ChatNotFound; the list is newest activity first, that activity read from its
-conversations, keyset-paged and filtered loose or by bench; a rename is kept; a soft delete hides the chat and keeps
-its conversations naming it; a conversation's chat and a chat's bench are each set once."""
+conversations, keyset-paged and filtered loose (in no project) or by bench; a rename is kept; a soft delete hides
+the chat and keeps its conversations naming it; a conversation's chat and a chat's bench are each set once."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -155,7 +155,6 @@ def test_the_list_filters_loose_chats_or_one_benchs(db_url: str) -> None:
     run(scenario())
 
 
-@pytest.mark.xfail(strict=True, reason="#481: loose reads as having no bench")
 def test_a_chat_on_an_unlisted_bench_is_loose_until_the_bench_is_listed(db_url: str) -> None:
     home = household(db_url)
     alana = person(db_url, home)

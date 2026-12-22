@@ -25,7 +25,8 @@ _LISTED = f"""
     SELECT * FROM (
         SELECT {_CHAT} AS active FROM chats h
         WHERE h.household_id = %(household)s AND h.owner_id = %(owner)s AND h.deleted_at IS NULL
-          AND (NOT %(loose)s OR h.bench_id IS NULL)
+          AND (NOT %(loose)s OR NOT EXISTS (
+              SELECT 1 FROM benches b WHERE b.id = h.bench_id AND b.household_id = h.household_id AND b.listed))
           AND (%(bench)s::bigint IS NULL OR h.bench_id = %(bench)s)) listed
     WHERE %(at)s::timestamptz IS NULL OR (active, id) < (%(at)s::timestamptz, %(id)s::bigint)
     ORDER BY active DESC, id DESC
