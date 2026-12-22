@@ -76,7 +76,7 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   is decoded). Everything else (a document, code, a design, a model, the whole bench) is a JPEG screenshot of the bench's page taken by headless Chromium in a pod of the sandbox namespace
   (`ashley.looks.kubernetes.KubernetesLooker`, one pod per look, deleted however it ends, no state on a node, so
   either site takes any look; a warm pod takes it first, below). The pod opens `/look/<token>`, the client's own page (`rooms/workshop/look/`) drawing
-  the same piece components read-only, and waits for `body[data-look="ready"]`; its data is `GET /api/look/{token}`.
+  the pieces read-only in one column, as the chat view draws results, and waits for `body[data-look="ready"]`; its data is `GET /api/look/{token}`.
   The token (`ashley.looks.links`) names household, person, bench and optionally a piece, lasts `link_ttl_s`
   and is the only credential; it is a different purpose from a file link. With no browser wired
   (`LOOK_IMAGE`, `LOOK_APP_URL`) only an image piece can be looked at.

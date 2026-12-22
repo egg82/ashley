@@ -270,8 +270,9 @@
 .col.pieces.dropping { outline: 2px dashed var(--blue-hi); outline-offset: -6px; }
 .col.pieces.dropping .pgrid { opacity: .45; }
 .drop-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 36; padding: 12px 18px; text-align: center; pointer-events: none; border-radius: var(--r-2); background: var(--ink-3); border: 1px solid var(--blue-hi); color: var(--text); font-weight: 600; }
-.look-page { position: relative; width: 100vw; min-height: 100vh; }
-.look-page .bcanvas { position: relative; overflow: hidden; }
+.look-page { min-height: 100vh; padding: 24px 0 32px; }
+.look-goal { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 14px; }
+.look-goal h1 { font-size: 22px; line-height: 1.3; overflow-wrap: anywhere; }
 :is(html, body):has(.look-page) { height: auto; overflow: visible; }
 
 /* A clip or audio piece (MediaView.tsx): the player, the file's row, and a line of what her last cue did. */
