@@ -6,7 +6,7 @@ import { useLocation } from 'preact-iso';
 import { useEffect } from 'preact/hooks';
 import { refresh, summary } from '../../rooms/chat/openChat';
 import { folded, kept, openAt, read, setSaved, sheet, watchKept, type Kept } from '../../rooms/saved/saved';
-import { benchOf, chatOf } from '../rooms';
+import { benchOf, chatOf, projectOf } from '../rooms';
 
 function Row({ k, here, off }: { k: Kept; here: boolean; off: () => void }) {
   const unsave = async () => {
@@ -23,16 +23,22 @@ function Row({ k, here, off }: { k: Kept; here: boolean; off: () => void }) {
   );
 }
 
+/** The saves as rows; on a project's page they are the page's own, so the panel stays away there. */
+export function SavedList({ rows, here, off }: { rows: readonly Kept[]; here: boolean; off: () => void }) {
+  return <ul class="saved-list" id="saved-list">{rows.map((k) => <Row key={k.save.id} k={k} here={here} off={off} />)}</ul>;
+}
+
 export function SavedPanel() {
   const { path } = useLocation();
+  const project = projectOf(path) !== null;
   const chat = chatOf(path);
   const own = chat !== null && summary.value?.id === chat ? (summary.value.bench_id ?? 'none') : 'none';
   const at = chat === null ? benchOf(path) : own;
-  useEffect(() => watchKept(at), [at]);
+  useEffect(() => (project ? undefined : watchKept(at)), [at, project]);
   const rows = kept.value;
   const open = sheet.value;
   useEffect(() => { sheet.value = false; }, [path]);
-  if (!rows.length && !open) return null;
+  if (project || (!rows.length && !open)) return null;
   const off = () => { sheet.value = false; };
   const hidden = folded.value && !open;
   return (
@@ -48,7 +54,7 @@ export function SavedPanel() {
       </header>
       {!hidden && (
         rows.length
-          ? <ul class="saved-list" id="saved-list">{rows.map((k) => <Row key={k.save.id} k={k} here={chat !== null} off={off} />)}</ul>
+          ? <SavedList rows={rows} here={chat !== null} off={off} />
           : <p class="saved-none meta">{read.value ? 'Save a result to keep its latest version here.' : 'Reading…'}</p>
       )}
     </aside>

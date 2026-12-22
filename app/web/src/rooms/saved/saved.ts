@@ -29,9 +29,9 @@ export const sheet = signal(false);
 
 const LIMIT = 50;
 
-/** Where a kept piece is opened: its chat at the piece, else its bench. */
+/** Where a kept piece is opened: its chat at the piece, else its project's page. */
 export function openAt(k: Kept): string {
-  return k.chat === null ? `/workshop/${k.save.bench_id}` : `/chat/${k.chat}#piece-${k.save.newest_id}`;
+  return k.chat === null ? `/project/${k.save.bench_id}` : `/chat/${k.chat}#piece-${k.save.newest_id}`;
 }
 
 async function chatOn(bench: number): Promise<number | null> {

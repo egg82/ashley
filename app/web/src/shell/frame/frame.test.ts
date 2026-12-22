@@ -38,24 +38,24 @@ const sam = { id: 1, name: 'Sam Reed', household_id: 1, admin: true };
 const hrefs = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
 
 test('the sidebar links the pages, each open bench as a project, the room screens, the person and Settings', () => {
-  benches.value = [{ id: 7, title: 'Living room shelf' }, { id: 9, title: 'Garden irrigation' }];
+  benches.value = [{ id: 7, title: 'Living room shelf', chat_count: 3 }, { id: 9, title: 'Garden irrigation', chat_count: 1 }];
   assert.deepEqual(hrefs(side(sam, '/board')), [
-    '/', '/', '/find', '/board', '/house', '/workshop', '/workshop/7', '/workshop/9', '/kiosk', '/you', '/settings/household',
+    '/', '/', '/find', '/board', '/house', '/workshop', '/project/7', '/project/9', '/kiosk', '/you', '/settings/household',
   ]);
 });
 
 test('the page the path names is the one marked current', () => {
-  benches.value = [{ id: 7, title: 'Living room shelf' }];
+  benches.value = [{ id: 7, title: 'Living room shelf', chat_count: 3 }];
   assert.equal(side(sam, '/house').match(/aria-current="page"/g)?.length, 1);
   assert.match(side(sam, '/house'), /aria-current="page"[^>]*>(<svg.*?<\/svg>)?The house/);
-  assert.match(side(sam, '/workshop/7'), /aria-current="page"[^>]*>(<svg.*?<\/svg>)?<span>Living room shelf/);
+  assert.match(side(sam, '/project/7'), /aria-current="page"[^>]*>(<svg.*?<\/svg>)?<span>Living room shelf<\/span><small class="sb-count">3</);
   assert.equal(side(sam, '/settings/devices').match(/aria-current="page"/g)?.length, 1);
   assert.equal(side(sam, '/nowhere').match(/aria-current="page"/g), null);
 });
 
 test('with no open bench there is no project link, and the Saved slot draws nothing', () => {
   benches.value = [];
-  assert.equal(hrefs(side(sam, '/')).filter((h) => h!.startsWith('/workshop/')).length, 0);
+  assert.equal(hrefs(side(sam, '/')).filter((h) => h!.startsWith('/project/')).length, 0);
   assert.equal(saved(), '');
 });
 

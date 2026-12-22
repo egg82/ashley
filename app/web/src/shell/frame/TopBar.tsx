@@ -9,6 +9,12 @@ import { Icon } from './Icon';
 import { Presence } from './Presence';
 import { WaitingPill } from './WaitingPill';
 
+function projectOfChat(): { id: number; title: string } | undefined {
+  const at = summary.value?.bench_id;
+  const found = at == null ? undefined : benches.value.find((b) => b.id === at);
+  return found && { id: found.id, title: found.title };
+}
+
 function benchTitles(): Map<number, string> {
   const titles = new Map(benches.value.map((b) => [b.id, b.title]));
   const open = detail.value?.bench;
@@ -21,7 +27,7 @@ export function TopBar({ drawer, onMenu }: { drawer: boolean; onMenu: () => void
   return (
     <header class="topbar">
       <button class="menu-btn" type="button" aria-label="Menu" aria-expanded={drawer} aria-controls="sidebar" onClick={onMenu}><Icon name="menu" /></button>
-      <Crumb trail={crumbFor(path, benchTitles(), NAV, summary.value?.title)} />
+      <Crumb trail={crumbFor(path, benchTitles(), NAV, summary.value?.title, projectOfChat())} />
       <div class="spacer" />
       <Presence />
       <WaitingPill />

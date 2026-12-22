@@ -1,8 +1,9 @@
-// The chat's title, renamed in place (Enter or leaving the box saves, Esc puts it back), and its menu: Rename and Delete. A
+// The chat's title, renamed in place (Enter or leaving the box saves, Esc puts it back), and its menu: Rename, Move to project and Make it a project (for a chat in none), and Delete. A
 // deleted chat leaves the lists and the person lands on Home; its conversations are kept.
 import { useLocation } from 'preact-iso';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { sheet } from '../saved/saved';
+import { Filing } from './Filing';
 import { remove, rename, summary } from './openChat';
 
 function Title({ title, editing, start, done }: { title: string; editing: boolean; start: () => void; done: () => void }) {
@@ -58,6 +59,7 @@ function Menu({ rename: start }: { rename: () => void }) {
         <a class="btn sm ghost" href={`/chat/${summary.value?.id ?? 0}/bench`}>Bench view</a>
         <button class="btn sm ghost chat-saved-item" type="button" onClick={() => { sheet.value = true; if (menu.current) menu.current.open = false; }}>Saved</button>
         <button class="btn sm ghost" type="button" onClick={() => { start(); if (menu.current) menu.current.open = false; }}>Rename</button>
+        <Filing done={() => { if (menu.current) menu.current.open = false; }} />
         {!asking && <button class="btn sm ghost" type="button" onClick={() => setAsking(true)}>Delete</button>}
         {asking && (
           <span class="chat-ask" role="group" aria-label="Delete this chat">

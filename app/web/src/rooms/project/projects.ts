@@ -1,0 +1,70 @@
+// The projects: each open bench with a title, its chats (read when one is on show, for its page and the sidebar's tree),
+// starting a chat in one, and opening a new one by its title. The projects' own list is `workshop/model/benches.ts`.
+import { signal } from '@preact/signals';
+import { ApiError, openBench } from '../../api/client';
+import { createChat, getChats } from '../../api/chats';
+import type { ChatSummary } from '../../api/types';
+import { onBenchChanged, onResync, onThreadTurn } from '../../session/live';
+import { load as reloadSession } from '../../session/session';
+import { loadBenches } from '../workshop/model/benches';
+import { chatPath } from '../chat/chats';
+
+/** The chats of each project last read, newest activity first. */
+export const projectChats = signal<ReadonlyMap<number, readonly ChatSummary[]>>(new Map());
+/** Whether the chats of project `id` have been read yet. */
+export const chatsRead = signal<ReadonlySet<number>>(new Set());
+
+const LIMIT = 50;
+
+/** The path of project `id`'s page. */
+export function projectPath(id: number): string {
+  return `/project/${id}`;
+}
+
+function fail(error: unknown): void {
+  if (error instanceof ApiError && error.status === 401) void reloadSession();
+}
+
+/** Reads project `id`'s chats again, quietly: a failure leaves what is held. */
+export async function loadProjectChats(id: number): Promise<void> {
+  try {
+    const got = (await getChats(LIMIT, String(id))).chats;
+    projectChats.value = new Map(projectChats.value).set(id, got);
+    chatsRead.value = new Set(chatsRead.value).add(id);
+  } catch (error) {
+    fail(error);
+  }
+}
+
+/** Keeps project `id`'s chats current while something shows them; returns the stop. */
+export function watchProjectChats(id: number): () => void {
+  void loadProjectChats(id);
+  const read = () => void loadProjectChats(id);
+  const off = [onThreadTurn((t) => t.startsWith('chat:') && read()), onBenchChanged(read), onResync(read)];
+  return () => off.forEach((o) => o());
+}
+
+/** Starts a chat in project `id` and answers its path, or null when it was not made. */
+export async function startChatIn(id: number): Promise<string | null> {
+  try {
+    const made = await createChat(id);
+    void loadProjectChats(id);
+    void loadBenches();
+    return chatPath(made.id);
+  } catch (error) {
+    fail(error);
+    return null;
+  }
+}
+
+/** Opens a project called `title` and answers its path, or null when it did not open. */
+export async function openProject(title: string): Promise<string | null> {
+  try {
+    const made = await openBench({ title });
+    void loadBenches();
+    return projectPath(made.id);
+  } catch (error) {
+    fail(error);
+    return null;
+  }
+}
