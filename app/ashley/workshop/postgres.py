@@ -6,7 +6,7 @@ import time
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
-from typing import get_args
+from typing import Literal, get_args
 
 import psycopg
 from psycopg import errors
@@ -84,8 +84,8 @@ def _text_of(command: Command) -> str:
 class _FileRefused(Exception):
     """A filing had a refusal: raised inside the transaction so none of it is kept."""
 
-    def __init__(self, reason: Reason) -> None:
-        self.reason: Reason = reason
+    def __init__(self, reason: Literal["in_project"] | Reason) -> None:
+        self.reason: Literal["in_project"] | Reason = reason
 
 
 class _GroupRefused(Exception):
@@ -168,6 +168,8 @@ class PostgresWorkshop(Workshop):
                     (source, _), (target, next_seq) = found[bench_id], found[into]
                     if target.closed_at is not None:
                         raise BenchClosed(str(into))
+                    if not await filing.loose(conn, source):
+                        raise _FileRefused("in_project")
                     pieces, last, refused = await filing.replayed(conn, source, target, next_seq,
                                                                   By(owner.person_id), self._rules)
                     if refused is not None:

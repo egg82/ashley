@@ -88,6 +88,14 @@ async def replayed(conn: Conn, source: Bench, target: Bench, next_seq: int, by: 
     return len(ids), next_seq, None
 
 
+async def loose(conn: Conn, bench: Bench) -> bool:
+    """Whether `bench` is a chat's own: unlisted, with a chat still on it (filing moves every chat off). Holds for the
+    rest of the transaction only when the caller holds the bench's row."""
+    cur = await conn.execute("SELECT 1 FROM chats WHERE bench_id = %s AND household_id = %s LIMIT 1",
+                             (bench.id, bench.household_id))
+    return not bench.listed and await cur.fetchone() is not None
+
+
 async def moved_chats(conn: Conn, source: Bench, target: Bench) -> int:
     """The chats working on `source` now work on `target`: how many moved."""
     cur = await conn.execute(

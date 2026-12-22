@@ -181,10 +181,6 @@ def at_once(db_url: str, *calls: Callable[[], Response]) -> list[Response]:
         return [r.result(timeout=20) for r in running]
 
 
-RACE = ("a filing reads that the chat is loose before the transaction that moves it, and nothing checks again: both "
-        "calls are 200 and the pieces are copied twice (unforced double requests did so 8 times in 8)")
-
-
 def one_won(responses: list[Response], loser: tuple[int, str, str | None]) -> int:
     """Which of two calls won, the other refused as `loser`."""
     statuses = [r.status_code for r in responses]
@@ -194,7 +190,6 @@ def one_won(responses: list[Response], loser: tuple[int, str, str | None]) -> in
     return winner
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=RACE)
 @pytest.mark.parametrize("same", [True, False])
 def test_filing_a_chat_twice_at_once_carries_it_once(box: Box, db_url: str, same: bool) -> None:
     client = box(ALANA)
