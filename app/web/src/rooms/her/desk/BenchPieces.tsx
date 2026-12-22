@@ -27,7 +27,7 @@ export function BenchPieces({ bench, look }: { bench: number; look: (piece: numb
         {read.state === 'closed' ? 'Pieces' : 'Hide pieces'}
       </button>
       {read.state === 'loading' && <p class="meta">Reading…</p>}
-      {read.state === 'failed' && <p class="meta" role="alert"><span class="unk">couldn't read this bench</span></p>}
+      {read.state === 'failed' && <p class="meta" role="alert"><span class="unk">couldn't read this project</span></p>}
       {read.state === 'ready' && !read.pieces.length && <p class="meta">Nothing on it yet.</p>}
       {read.state === 'ready' && read.pieces.length > 0 && (
         <ul class="b-piece-list">

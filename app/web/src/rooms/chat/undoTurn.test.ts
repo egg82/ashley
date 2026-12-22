@@ -54,5 +54,5 @@ test('a refusal says nothing was undone and gives each reason once', () => {
   const says = refusedSays({ code: 'refused', reason: 'changed_since', detail: '', refused });
   assert.ok(says.startsWith('Nothing was undone. '));
   assert.equal(says.split('the piece has changed since').length, 2);
-  assert.ok(says.includes('No room.'));
+  assert.ok(says.includes('No room for another piece'));
 });

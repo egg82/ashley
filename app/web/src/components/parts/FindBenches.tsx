@@ -33,21 +33,21 @@ function row(bench: BenchSummary, onOpen: (id: number) => void, reopen?: { go: (
 
 export function FindBenches({ benches, onOpen, onReopen, failed }: FindBenchesProps) {
   if (benches === undefined) return <p class="meta">Reading…</p>;
-  if (benches === null) return <p class="k-find-down" role="alert"><span class="unk">unknown</span> Couldn't read the benches.</p>;
+  if (benches === null) return <p class="k-find-down" role="alert"><span class="unk">unknown</span> Couldn't read the projects.</p>;
   const { open, closed } = benches;
   return (
     <div class="k-find-results">
-      <section aria-label="Benches">
-        <h3 class="label">Benches</h3>
+      <section aria-label="Projects">
+        <h3 class="label">Projects</h3>
         {open.length ? (
           <ul class="k-find-list">{open.map((b) => row(b, onOpen))}</ul>
         ) : (
-          <p class="meta">{closed.length ? 'No bench is open.' : 'No bench yet. Ask her for one.'}</p>
+          <p class="meta">{closed.length ? 'No project is open.' : 'No project yet. Ask her for one.'}</p>
         )}
       </section>
       {closed.length > 0 && (
-        <section aria-label="Closed benches">
-          <h3 class="label">Closed benches</h3>
+        <section aria-label="Closed projects">
+          <h3 class="label">Closed projects</h3>
           <ul class="k-find-list">
             {closed.map((b) => row(b, onOpen, { go: onReopen, failed: failed === b.id }))}
           </ul>

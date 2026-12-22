@@ -74,9 +74,9 @@ test('the Benches chip switches the scope on and back off', () => {
 test('each open bench is a row with its pieces and when it was opened; the closed ones are under their own heading', () => {
   const tree = parts.FindBenches({ benches: benchRows([OLD, NEW], [SHUT]), onOpen: () => undefined, onReopen: () => undefined, failed: null });
   const text = textOf(tree);
-  assert.match(text, /Benches.*Balcony watering.*1 piece.*opened Nov 20.*Pump bracket.*2 pieces.*opened Nov 1/);
-  assert.match(text, /Closed benches.*Spare key box.*no pieces.*closed Oct 9.*Reopen/);
-  assert.equal(find(tree, (n) => n.props?.['aria-label'] === 'Closed benches').length, 1);
+  assert.match(text, /Projects.*Balcony watering.*1 piece.*opened Nov 20.*Pump bracket.*2 pieces.*opened Nov 1/);
+  assert.match(text, /Closed projects.*Spare key box.*no pieces.*closed Oct 9.*Reopen/);
+  assert.equal(find(tree, (n) => n.props?.['aria-label'] === 'Closed projects').length, 1);
 });
 
 test('following a row opens that bench, and Reopen reopens it without opening it', () => {
@@ -93,14 +93,14 @@ test('following a row opens that bench, and Reopen reopens it without opening it
 test('a reopen that failed says so on its row; with no benches the part says nothing is open', () => {
   const failed = textOf(parts.FindBenches({ benches: { open: [], closed: [SHUT] }, onOpen: () => undefined, onReopen: () => undefined, failed: 3 }));
   assert.match(failed, /Spare key box.*Didn't reopen/);
-  assert.match(failed, /No bench is open/);
+  assert.match(failed, /No project is open/);
   const none = textOf(parts.FindBenches({ benches: { open: [], closed: [] }, onOpen: () => undefined, onReopen: () => undefined, failed: null }));
-  assert.match(none, /No bench yet/);
+  assert.match(none, /No project yet/);
 });
 
 test('benches that could not be read are named as unknown, never as none; before they are read it says so', () => {
   const down = textOf(parts.FindBenches({ benches: null, onOpen: () => undefined, onReopen: () => undefined, failed: null }));
-  assert.match(down, /unknown.*Couldn't read the benches/);
-  assert.doesNotMatch(down, /No bench/);
+  assert.match(down, /unknown.*Couldn't read the projects/);
+  assert.doesNotMatch(down, /No project/);
   assert.match(textOf(parts.FindBenches({ benches: undefined, onOpen: () => undefined, onReopen: () => undefined, failed: null })), /Reading/);
 });

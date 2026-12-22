@@ -120,7 +120,7 @@ export function crumbFor(path: string, titles: ReadonlyMap<number, string>, rows
     return [head, { label: chat ?? 'Chat', href: null }];
   }
   const r = roomIn(rows, path);
-  if (bench !== null) return [{ label: r.label, href: '/workshop' }, { label: titles.get(bench) ?? 'Bench', href: null }];
+  if (bench !== null) return [{ label: r.label, href: '/workshop' }, { label: titles.get(bench) ?? 'Project', href: null }];
   if (r.group === 'page') return [{ label: r.label, href: null }];
   const settings: Crumb = { label: 'Settings', href: MOVED['/settings']! };
   if (!isCataloguePath(path)) return [settings, { label: r.label, href: null }];
