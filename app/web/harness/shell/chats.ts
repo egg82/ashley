@@ -37,13 +37,26 @@ const PIECES = [
     '## What a shelf this size carries\n\nWith an **8 mm plate** the bracket holds about 45 kg before it drops more than 1 mm.\n\n- Curved rib: 14 mm more clearance\n- Two anchors per bracket, into the stud\n- Keep the plate flat; the rib is the part that bends'),
   piece(42, 'model', 'Wall bracket', 'from build123d import *\nshow(Box(215, 154, 8))', {
     last_run: { run_id: 3, piece_version: 1, started_at: at(20, '10:20'), finished_at: at(20, '10:21'), run_output: OUTPUT } }),
+  piece(44, 'model', 'Wall bracket, thicker plate', 'from build123d import *\nshow(Box(215, 154, 10))'),
   piece(43, 'code', 'Drop at 45 kg',
     'def drop_mm(load_kg, plate_mm=8, rib=True):\n    stiff = plate_mm ** 3 * (1.35 if rib else 1.0)\n    return load_kg * 120 / stiff\n\nprint(round(drop_mm(45), 2))'),
 ];
 
+const save = (id: number, bench_id: number, piece_id: number, newest_id: number, day: number) => (
+  { id, bench_id, piece_id, newest_id, saved_at: at(day, '11:00') });
+/** What is saved: the load notes and the bracket (whose newest version is the thicker plate) of the chat's bench, and a cut list of project 1. */
+const SAVES = [save(9, 31, 42, 44, 20), save(8, 31, 41, 41, 19), save(7, 1, 11, 11, 15)];
+
 export const CHAT_BENCH = {
-  bench: { id: 31, title: 'Wall shelf bracket', opened_at: at(20, '09:00'), closed_at: null, work: [], piece_count: 3, last_changed_at: at(20, '10:20'), thread: 'bench-31' },
-  pieces: PIECES, recent: [], asks: [], undo_next: null, shelf: [], links: [],
+  bench: { id: 31, title: 'Wall shelf bracket', opened_at: at(20, '09:00'), closed_at: null, work: [], piece_count: 4, last_changed_at: at(20, '10:20'), thread: 'bench-31' },
+  pieces: PIECES, recent: [], asks: [], undo_next: null, shelf: [], links: [], saved: SAVES.filter((s) => s.bench_id === 31),
+};
+
+/** Project 1, with a document saved on it and no chat. */
+export const PROJECT_BENCH = {
+  bench: { id: 1, title: 'Living room shelf', opened_at: at(10, '09:00'), closed_at: null, work: [], piece_count: 1, last_changed_at: at(15, '10:20'), thread: 'bench-1' },
+  pieces: [piece(11, 'document', 'Shelf cut list', '- 3 x 1400 mm oak\n- 6 brackets')], recent: [], asks: [], undo_next: null, shelf: [], links: [],
+  saved: SAVES.filter((s) => s.bench_id === 1),
 };
 
 const OLDER = {
@@ -59,7 +72,13 @@ const NEWER = {
   ] };
 
 /** The answer to a chats route, or null when the path is not one. */
-export function chatsAnswer(path: string, method: string): { status: number; body: unknown } | null {
+export function chatsAnswer(path: string, method: string, search = ''): { status: number; body: unknown } | null {
+  if (path === '/api/saved') {
+    const bench = new URLSearchParams(search).get('bench_id');
+    return { status: 200, body: { saved: SAVES.filter((s) => bench === null || s.bench_id === Number(bench)), next_before: null } };
+  }
+  if (path === '/api/chats' && new URLSearchParams(search).get('project') === '31') return { status: 200, body: { chats: CHATS.slice(0, 1), next: null } };
+  if (path === '/api/chats' && /^\d+$/.test(new URLSearchParams(search).get('project') ?? '')) return { status: 200, body: { chats: [], next: null } };
   if (path === '/api/chats' && method === 'POST') return { status: 201, body: summary(7, 'New chat', 21) };
   if (path === '/api/chats') return { status: 200, body: { chats: CHATS, next: null } };
   const one = /^\/api\/chats\/(\d+)(\/conversations)?$/.exec(path);

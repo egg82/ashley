@@ -2,7 +2,7 @@
 // harness's fixtures, so any path (`/`, `/board`, `/house`, `/you`, `/settings/household`, `/workshop`) can be opened and
 // looked at. Query: `att` needs (default), zero or unknown for the house glance; `away=1` has her working at a bench the
 // page is not on (the presence pill and the Follow and Stay bar). `/chat/5` is a chat with a document, a 3D model and a code piece
-// under its turns; `/chat/6` is one with nothing yet. Paths no route answers are logged to `window.unanswered`.
+// under its turns, three saves in the panel, one with a newer version; `/chat/6` is one with nothing yet; `/workshop/1` has a save of its own. Paths no route answers are logged to `window.unanswered`.
 // Built by `node harness/shell/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
@@ -41,7 +41,7 @@ import type { WorkItem } from '../../src/api/types';
 import { NONE, priced, provider, response } from '../../src/rooms/spend/fixtures';
 import { FACTS, PRINTS } from '../person/fixtures';
 import { bracketGlb } from './glb';
-import { chatsAnswer, CHAT_BENCH, KINDS_BODY } from './chats';
+import { chatsAnswer, CHAT_BENCH, KINDS_BODY, PROJECT_BENCH } from './chats';
 import { ASKING, CONTROLS, CONVERSATION, glanceOf, PRINTERS, WORK } from '../desk/fixtures';
 
 const q = new URLSearchParams(location.search);
@@ -97,11 +97,13 @@ const PERSONA = { sections: [{ section: 'manner', label: 'How I answer', shipped
 
 (window as unknown as { unanswered: string[] }).unanswered = [];
 
-function answer(path: string, method: string): Response {
-  const chats = chatsAnswer(path, method);
+function answer(path: string, method: string, search = ''): Response {
+  const chats = chatsAnswer(path, method, search);
   if (chats) return chats.status === 204 ? new Response(null, { status: 204 }) : json(chats.body, chats.status);
   if (path === '/harness/model.glb') return new Response(bracketGlb(), { headers: { 'content-type': 'model/gltf-binary' } });
   if (path === '/api/benches/31') return json(CHAT_BENCH);
+  if (path === '/api/benches/1') return json(PROJECT_BENCH);
+  if (method === 'POST' && path.endsWith('/commands')) return json({ piece_id: 42 });
   if (path === '/api/me') return json({ person: me });
   if (path === '/api/health') return json({ status: 'ok', version: 'harness' });
   if (path === '/api/benches') return json({ benches: BENCHES });
@@ -139,7 +141,7 @@ class QuietFeed extends EventTarget {
 window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   await new Promise((r) => setTimeout(r, 100));
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.origin);
-  return answer(url.pathname, init?.method ?? 'GET');
+  return answer(url.pathname, init?.method ?? 'GET', url.search);
 };
 
 if (q.get('away') === '1') setTimeout(() => benchChangedBy(2, 'her'), 1500);

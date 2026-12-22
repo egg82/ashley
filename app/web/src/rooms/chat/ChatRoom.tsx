@@ -6,11 +6,14 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { person } from '../../session/session';
 import { chatOf } from '../../shell/rooms';
 import { Composer } from '../her/Composer';
+import { Attach } from '../her/desk/Attach';
+import { useDrops } from '../her/desk/useDrops';
 import { Thread } from '../her/Thread';
 import { when } from '../her/where';
 import { ChatHead } from './ChatHead';
+import { dropInChat } from './drop';
 import {
-  enterChat, hasMore, leaveChat, loadChat, loadState, readFurtherBack, readingMore, send, sending, talking, talks, thinking,
+  enterChat, hasMore, leaveChat, loadChat, loadState, readFurtherBack, readingMore, send, sending, summary, talking, talks, thinking,
 } from './openChat';
 import { Results } from './Results';
 
@@ -50,7 +53,7 @@ function Turns({ name }: { name: string }) {
 }
 
 export function ChatRoom() {
-  const { path } = useLocation();
+  const { path, url } = useLocation();
   const id = chatOf(path);
   useEffect(() => {
     if (id === null) return;
@@ -65,9 +68,15 @@ export function ChatRoom() {
     const el = scroll.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [size, thinking.value, state]);
+  // A link to `#piece-<id>` brings that piece into view once the chat has been read.
+  useEffect(() => {
+    const at = url.split('#')[1];
+    if (state === 'ready' && at) document.getElementById(at)?.scrollIntoView({ block: 'center' });
+  }, [url, state]);
   const composer = { thread: `chat:${id ?? 0}`, disabled: sending.value || state !== 'ready', send, talking };
+  const drops = useDrops(composer.thread, send, summary.value?.bench_id == null ? undefined : dropInChat);
   return (
-    <div class="chat-room">
+    <div class={drops.over ? 'chat-room dropping' : 'chat-room'} {...drops.handlers}>
       <ChatHead />
       <div class="chat-scroll" ref={scroll} aria-live="polite">
         <div class="chat-col">
@@ -76,7 +85,7 @@ export function ChatRoom() {
           {state === 'ready' && <Turns name={person.value?.name ?? ''} />}
         </div>
       </div>
-      <div class="chat-foot"><div class="chat-col"><Composer {...composer} ask="Message Ashley" /></div></div>
+      <div class="chat-foot"><div class="chat-col"><Composer {...composer} ask="Message Ashley" /><Attach disabled={composer.disabled} onFiles={(f) => void drops.files(f)} /></div></div>
     </div>
   );
 }
