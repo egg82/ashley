@@ -49,3 +49,9 @@
   .pj summary { align-content: center; }
   .pj .ws-m-chip { height: auto; }
 }
+/* The row of buttons wraps here, so the menu opens under the row and not leftwards from its own button, off the screen. */
+@media (max-width: 600px) {
+  .pj-acts { position: relative; }
+  .pj-acts .chat-menu { position: static; }
+  .pj-acts .chat-pop { left: 0; right: auto; }
+}
