@@ -107,7 +107,11 @@ def test_the_chats_own_bench_is_closed_as_it_stood(box: Box, db_url: str, wired:
     assert after.bench.closed_at is not None and before.bench.closed_at is None
     assert (after.bench.bench_listed, after.bench.chat_count) == (False, 0)
     assert settled(after.pieces) == settled(before.pieces)
-    assert (after.shelf, after.links, after.saved) == (before.shelf, before.links, before.saved)
+    assert (after.shelf, after.links) == (before.shelf, before.links)
+    # `chat_id` is read, not kept: the chat has moved to the project, so no chat on this bench draws the piece.
+    assert [s.model_dump(exclude={"chat_id"}) for s in after.saved] == [
+        s.model_dump(exclude={"chat_id"}) for s in before.saved]
+    assert {s.chat_id for s in after.saved} == {None}
     assert detail(client, project).bench.chat_count == 2
 
 
@@ -155,8 +159,8 @@ def test_the_saves_are_listed_for_the_project(box: Box, db_url: str, wired: Fake
 
     listed = SavedList.model_validate(client.get(f"/api/saved?bench_id={project}").json()).saved
     name = {p.id: p.title for p in detail(client, project).pieces}
-    assert sorted((name[s.piece_id], name[s.newest_id]) for s in listed) == [
-        ("c-keep", "c-keep v2"), ("p-floor", "p-floor")]
+    assert sorted((name[s.piece_id], name[s.newest_id], s.chat_id) for s in listed) == [
+        ("c-keep", "c-keep v2", chat), ("p-floor", "p-floor", None)]
 
 
 @pytest.mark.xfail(strict=True, raises=AssertionError,
