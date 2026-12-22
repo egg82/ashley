@@ -33,6 +33,9 @@ export interface Caption {
   yours: Line | null;
   /** Her last line; null while she has said nothing here. */
   hers: Line | null;
+  /** Whether `hers` is from before the person agreed to something (`Line.agreed`) and nothing on it still waits
+   * (`Line.agree`). */
+  past: boolean;
   /** The answers `hers` offers, when the chat would draw them under it (`choicesOn`, on the newest conversation). */
   choices: readonly string[];
 }
@@ -41,9 +44,11 @@ export function captionOf(talks: readonly Talk[], thinking: boolean): Caption {
   const hers = lastLine(talks, 'ashley');
   const newestLines = talks.at(-1)?.lines ?? [];
   const at = hers ? newestLines.indexOf(hers) : -1;
+  const lines = talks.flatMap((t) => t.lines);
   return {
     yours: lastLine(talks, 'person'),
     hers,
+    past: hers !== null && hers.agree === undefined && lines.slice(lines.indexOf(hers) + 1).some((l) => l.agreed),
     choices: at < 0 ? [] : choicesOn(newestLines[at]!, at < newestLines.length - 1, thinking),
   };
 }

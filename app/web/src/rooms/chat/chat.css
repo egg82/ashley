@@ -157,7 +157,9 @@
 .gb .receipt-title, .gb .receipt-detail { font-size: 15px; }
 .gb-said { font: 500 28px/1.35 var(--display); letter-spacing: -.3px; overflow-wrap: anywhere; }
 .gb-said p { margin: 0 0 .5em; }
-.gb-said.quiet { color: var(--text-2); }
+.gb-said.quiet, .gb-hers.past .gb-said { color: var(--text-2); }
+.gb-hers.past .gb-said { font-size: 18px; }
+.gb-caption .receipt-agreed { font-size: 20px; color: var(--text); }
 .gb-this { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--text-2); font-size: 17px; }
 .gb-this b { color: var(--text); }
 .gb-this-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
@@ -183,6 +185,7 @@
   .gb-stage .mview { height: 34vh; min-height: 220px; }
   .gb-said { font-size: 22px; }
   .gb-mine { font-size: 17px; }
+  .gb-caption .receipt-agreed { font-size: 17px; }
 }
 .chat-file { display: grid; gap: 4px; padding: 4px 0 4px 10px; border-left: 1px solid var(--line); }
 .chat-file input { height: 34px; min-width: 0; padding: 0 10px; border: 1px solid var(--line-hi); border-radius: var(--r-1); background: var(--ink-1); color: inherit; font: inherit; }

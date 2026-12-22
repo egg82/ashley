@@ -64,3 +64,29 @@ test('answers are offered only while her line is the newest and she is not think
   assert.deepEqual(offered([[asks], [line('r', 'person', 'later')]]), []);
   assert.deepEqual(offered([[asks, line('s', 'ashley', 'Done.')]]), []);
 });
+
+test('her line from before an agreement is past, unless something on it still waits, and she is not past once she answers', () => {
+  const held = line('h', 'ashley', 'held');
+  const agreeing: Line = { ...line('g', 'person', 'yes'), agreed: { interrupted: false, carried: [{ summary: 'Turn on the lamp', status: 'ran' }] } };
+  const past = (...lines: Line[][]) => captionOf(lines.map((l) => talk(l, [])), false).past;
+  assert.equal(past([held, agreeing]), true);
+  assert.equal(past([held], [agreeing]), true);
+  assert.equal(past([held, agreeing], [line('t', 'person', 'later')]), true);
+  assert.equal(past([held, agreeing, line('t', 'person', 'thanks')]), true);
+  assert.equal(past([held, line('t', 'person', 'thanks')]), false);
+  assert.equal(past([{ ...held, agree: 4 }, agreeing]), false);
+  assert.equal(past([held, agreeing, line('n', 'ashley', 'since')]), false);
+  assert.equal(past([agreeing, held]), false);
+  assert.equal(past([agreeing]), false);
+});
+
+test('several calls with different outcomes, and an interrupted run, are past all the same', () => {
+  for (const agreed of [
+    { interrupted: false, carried: [{ summary: 'a', status: 'failed' }, { summary: 'b', status: 'not_run' }, { summary: 'c', status: 'ran' }] },
+    { interrupted: true, carried: [] },
+  ] satisfies Line['agreed'][]) {
+    const caption = captionOf([talk([line('h', 'ashley', 'held'), { ...line('g', 'person', 'yes'), agreed }], [])], false);
+    assert.equal(caption.past, true);
+    assert.equal(caption.yours?.agreed, agreed);
+  }
+});

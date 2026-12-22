@@ -13,14 +13,17 @@ Object.assign(globalThis, {
 });
 
 const calls: string[] = [];
+/** What her held turn and anything after it are read back as; a test may put an agreement after it. */
+let after: object[] = [];
+let waits: number | null = 4;
 globalThis.fetch = (async (input: string, init?: { method?: string }) => {
   calls.push(`${init?.method ?? 'GET'} ${input}`);
   const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
   const held = { id: 2, author: 'ashley', text: 'Shall I?', at: '2026-12-01T10:00:00Z', follows: false, continued_on: null,
-    attachment: null, runs: [], looks: [], working: false, agree: 4, voiced: false, piece_ids: [], brought_up: [], answer_choices: [] };
+    attachment: null, runs: [], looks: [], working: false, agree: waits, voiced: false, piece_ids: [], brought_up: [], answer_choices: [] };
   if (input === '/api/chats/5') return ok({ id: 5, title: 'Shelf', bench_id: null, created_at: '', last_active_at: '' });
   if (input.startsWith('/api/chats/5/conversations')) {
-    return ok({ talks: [{ id: 21, state: 'open', started_at: held.at, last_activity_at: held.at, turns: [held] }], next: null });
+    return ok({ talks: [{ id: 21, state: 'open', started_at: held.at, last_activity_at: held.at, turns: [held, ...after.map((more) => ({ ...held, ...more }))] }], next: null });
   }
   return ok({});
 }) as unknown as typeof fetch;
@@ -80,3 +83,24 @@ for (const [name, draw] of [
     assert.ok(!calls.includes('GET /api/chat/conversation'), calls.join());
   });
 }
+
+/** What `node` draws, as text, its own components drawn too: an element's class or a component's name, then its children. */
+function drawn(node: unknown): string {
+  if (Array.isArray(node)) return node.map(drawn).join(' ');
+  if (typeof node === 'string') return node;
+  if (!node || typeof node !== 'object') return '';
+  const { type, props } = node as Node;
+  if (typeof type === 'function' && type.name === 'Agreed') return drawn((type as (p: unknown) => unknown)(props));
+  if (typeof type === 'function') return `<${type.name}> ${String(props.text ?? '')} ${drawn(props.children)}`;
+  return `${String(props.class ?? '')} ${drawn(props.children)}`;
+}
+
+test("the chat's bench view shows what came of an Agree beside it, and her older line as from before it", async (t) => {
+  waits = null;
+  after = [{ id: 3, author: 'person', text: 'Agreed.', agreed: { interrupted: false, carried: [{ summary: 'Turn on the lamp', status: 'failed' }] } }];
+  t.after(() => { waits = 4; after = []; page.leaveChat(); });
+  page.enterChat(5);
+  await settled();
+  const caption = drawn(page.BenchCaption({ mark: null }));
+  assert.match(caption, /gb-yours .*Agreed\. .*receipt-agreed +Didn't work: Turn on the lamp .*gb-hers past .*Ashley, before you agreed .*Shall I\?/);
+});
