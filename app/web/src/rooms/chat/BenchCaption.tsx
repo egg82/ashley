@@ -9,7 +9,7 @@ import { Choices } from '../her/Choices';
 import { LineText } from '../her/Markdown';
 import { MissedNote } from '../her/MissedNote';
 import { Held } from '../her/Receipts';
-import { send, talks, thinking } from './openChat';
+import { refresh, send, talks, thinking } from './openChat';
 import { captionOf } from './stage';
 import type { markedOn } from './thisOne';
 
@@ -32,8 +32,8 @@ export function BenchCaption({ mark }: { mark: ReturnType<typeof markedOn> }) {
         {voice.value && <VoiceMark turn={voice.value.turn} />}
         {hers && choices.length > 0 && <Choices key={hers.key} labels={choices} answer={(words) => void send(words)} />}
         {hers?.agree !== undefined && (hers.receipts
-          ? <Held key={hers.key} receipts={hers.receipts} agree={hers.agree} />
-          : <AgreeButton key={hers.key} proposal={hers.agree} />)}
+          ? <Held key={hers.key} receipts={hers.receipts} agree={hers.agree} readBack={refresh} />
+          : <AgreeButton key={hers.key} proposal={hers.agree} readBack={refresh} />)}
         {mark && <p class="gb-this"><span class="gb-this-dot" aria-hidden="true" /><span>This one: <b>{mark.part}</b>{mark.by === 'ashley' ? ', where she pointed' : ', which you marked'}</span></p>}
       </div>
     </section>

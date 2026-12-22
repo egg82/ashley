@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { person } from '../../../session/session';
 import { rules } from '../../workshop/model/benches';
 import {
-  benchEarlier, benchTalking, retryTalk, sendTalk, talkConversation, talkLines, talkSending, talkStartedAt, talkState,
+  benchEarlier, benchTalking, rereadTalk, retryTalk, sendTalk, talkConversation, talkLines, talkSending, talkStartedAt, talkState,
   talkThinking,
 } from '../../workshop/model/talk';
 import { Composer } from '../Composer';
@@ -37,7 +37,7 @@ export function PieceTalk({ thread: talkThread, closed }: { thread: string; clos
         {state === 'ready' && <Earlier open={open} more={more} stream={benchEarlier} />}
         {state === 'ready' && before > 0 && began && shown.length > 0 && <Divider at={began} channel="web" place={null} />}
         {state === 'ready' && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open}
-          answer={closed ? undefined : (words) => void sendTalk(words)} />}
+          answer={closed ? undefined : (words) => void sendTalk(words)} readBack={rereadTalk} />}
         {state === 'ready' && reading !== 'loading' && before === 0 && !shown.length && !thinking && (
           <p class="chat-quiet meta">Ask her about this piece.</p>
         )}

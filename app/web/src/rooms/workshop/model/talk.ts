@@ -74,6 +74,11 @@ export function retryTalk(): Promise<void> {
   return openId === null ? Promise.resolve() : load(openId, false);
 }
 
+/** Reads the open bench's talk again without showing a load; a failure keeps what is shown. */
+export function rereadTalk(): Promise<void> {
+  return openId === null ? Promise.resolve() : load(openId, true);
+}
+
 /** The piece a paste becomes on the bench: a large document, titled by its first line. */
 async function putUp(pasted: string, titleMax: number): Promise<{ piece: number } | { why: string }> {
   const title = firstLine(pasted, Math.min(titleMax, PASTE_TITLE)) || 'Pasted text';

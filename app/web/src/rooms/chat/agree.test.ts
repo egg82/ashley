@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import type { VNode } from 'preact';
+
+Object.assign(globalThis, {
+  matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  location: { search: '', pathname: '/chat/5', hash: '', origin: 'http://x' },
+  document: { hidden: false, documentElement: { dataset: {} }, querySelector: () => null, addEventListener() {}, removeEventListener() {} },
+  addEventListener() {},
+  history: { pushState() {}, replaceState() {} },
+});
+
+const calls: string[] = [];
+globalThis.fetch = (async (input: string, init?: { method?: string }) => {
+  calls.push(`${init?.method ?? 'GET'} ${input}`);
+  const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+  const held = { id: 2, author: 'ashley', text: 'Shall I?', at: '2026-12-01T10:00:00Z', follows: false, continued_on: null,
+    attachment: null, runs: [], looks: [], working: false, agree: 4, voiced: false, piece_ids: [], brought_up: [], answer_choices: [] };
+  if (input === '/api/chats/5') return ok({ id: 5, title: 'Shelf', bench_id: null, created_at: '', last_active_at: '' });
+  if (input.startsWith('/api/chats/5/conversations')) {
+    return ok({ talks: [{ id: 21, state: 'open', started_at: held.at, last_activity_at: held.at, turns: [held] }], next: null });
+  }
+  return ok({});
+}) as unknown as typeof fetch;
+
+// The chat's two pages are bundled with the real chat store and no renderer: the hooks hold nothing and run nothing.
+const stubs: Record<string, string> = {
+  'preact/hooks': `export const useState = (v) => [v, () => {}]; export const useRef = () => ({ current: null });
+    export const useEffect = () => {}; export const useLayoutEffect = () => {}; export const useMemo = (f) => f();
+    export const useId = () => 'i'; export const useContext = () => null; export const useCallback = (f) => f;`,
+  'preact-iso': `export const useLocation = () => ({ path: '/chat/5', url: '/chat/5', route() {} });`,
+};
+const built = await build({
+  stdin: {
+    contents: "export { ChatRoom } from './ChatRoom.tsx'; export { BenchCaption } from './BenchCaption.tsx'; export { loadChat, enterChat, leaveChat } from './openChat.ts';",
+    resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts',
+  },
+  bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', jsx: 'automatic', jsxImportSource: 'preact',
+  loader: { '.css': 'empty', '.woff2': 'empty', '.woff': 'empty' },
+  plugins: [{ name: 'stubs', setup(b) {
+    b.onResolve({ filter: /.*/ }, (args) => (args.path in stubs ? { path: args.path, namespace: 'stub' } : undefined));
+    b.onLoad({ filter: /.*/, namespace: 'stub' }, (args) => ({ contents: stubs[args.path], loader: 'js' }));
+  } }],
+});
+const page = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as
+  typeof import('./ChatRoom') & typeof import('./BenchCaption') & typeof import('./openChat');
+const settled = () => new Promise((r) => setTimeout(r, 30));
+
+type Node = VNode<Record<string, unknown>>;
+const DRAWN = new Set(['Turns', 'Thread', 'Said', 'Held', 'AgreeButton', 'BenchCaption']);
+
+/** The Agree button under `node`, drawing the components on the way to it. */
+function agreeIn(node: unknown): Node | null {
+  if (Array.isArray(node)) return node.map(agreeIn).find((n) => n) ?? null;
+  if (!node || typeof node !== 'object') return null;
+  const { type, props } = node as Node;
+  if (typeof type === 'function' && DRAWN.has(type.name)) return agreeIn((type as (p: unknown) => unknown)(props));
+  if (props.class === 'agree-btn') return node as Node;
+  return agreeIn(props.children);
+}
+
+for (const [name, draw] of [
+  ['the chat', () => page.ChatRoom()],
+  ["the chat's bench view", () => page.BenchCaption({ mark: null })],
+] as const) {
+  test(`Agree on ${name} reads that chat back, not her own conversation`, async (t) => {
+    page.enterChat(5);
+    // Left even when an assertion fails, or the chat's read-back timer keeps the run alive.
+    t.after(() => page.leaveChat());
+    await settled();
+    const button = agreeIn(draw());
+    assert.ok(button, 'the held line draws Agree');
+    calls.length = 0;
+    (button.props.onClick as () => void)();
+    await settled();
+    assert.ok(calls.includes('POST /api/chat/agree'), calls.join());
+    assert.ok(calls.includes('GET /api/chats/5'), calls.join());
+    assert.ok(!calls.includes('GET /api/chat/conversation'), calls.join());
+  });
+}

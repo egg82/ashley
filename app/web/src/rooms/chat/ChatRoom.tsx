@@ -15,7 +15,7 @@ import { ChatHead } from './ChatHead';
 import { dropInChat } from './drop';
 import { closeLarge, Large } from './Large';
 import {
-  enterChat, hasMore, leaveChat, loadChat, loadState, readFurtherBack, readingMore, send, sending, summary, talking, talks, thinking,
+  enterChat, hasMore, leaveChat, loadChat, loadState, readFurtherBack, readingMore, refresh, send, sending, summary, talking, talks, thinking,
 } from './openChat';
 import { AddLink } from './AddLink';
 import { Results } from './Results';
@@ -48,7 +48,7 @@ function Turns({ name }: { name: string }) {
           <section key={t.conversation ?? 'new'} class="chat-talk thread" aria-label={`Conversation from ${t.at}`}>
             {t.lines.length > 0 && i > 0 && <div class="past-divider" role="separator"><span>{when(t.at)}</span></div>}
             <Thread lines={t.lines} name={name} thinking={last && thinking.value} conversation={t.conversation}
-              answer={last ? (words) => void send(words) : undefined}
+              answer={last ? (words) => void send(words) : undefined} readBack={refresh}
               under={(l) => {
                 const ids = l.turn === undefined ? undefined : t.pieces.get(l.turn);
                 return <><Results ids={ids} /><TurnUndo lines={t.lines} line={l} ids={ids} /></>;

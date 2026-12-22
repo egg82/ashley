@@ -48,14 +48,16 @@ export function Changed({ receipts }: { receipts: WireReceipts }) {
   );
 }
 
-export function Held({ receipts, agree }: { receipts: WireReceipts; agree: number | undefined }) {
+export function Held({ receipts, agree, readBack }: {
+  receipts: WireReceipts; agree: number | undefined; readBack: () => Promise<void>;
+}) {
   const card = heldCard(receipts, agree);
   if (card === null) return null;
   return (
     <div class={`receipt receipt-held${card.agreeable ? '' : ' gone'}`} role="group" aria-label={copy.held}>
       <div class="receipt-title">{copy.held}</div>
       <ul class="receipt-list">{card.items.map((r, i) => <Detail key={i} receipt={r} />)}</ul>
-      {card.proposal !== undefined ? <AgreeButton proposal={card.proposal} /> : <p class="receipt-gone">{copy.gone}</p>}
+      {card.proposal !== undefined ? <AgreeButton proposal={card.proposal} readBack={readBack} /> : <p class="receipt-gone">{copy.gone}</p>}
     </div>
   );
 }
