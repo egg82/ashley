@@ -1,7 +1,8 @@
 // A chat's bench view, at `/chat/<id>/bench`: the chat for a screen on the bench, read standing with hands busy. Its newest
 // result is on the stage at full size (a 3D model takes it), her last line is captioned in large type, the chat's other
 // results are chips that switch the stage, and the composer is a large talk button with typing folded away. It has no
-// sidebar, only a way out. It reads and stays current as the chat page does (`openChat.ts`).
+// sidebar, only a way out. It reads and stays current as the chat page does (`openChat.ts`). A model on the stage carries
+// a marker on each part; "this one" is the part tapped or the one she pointed at (`thisOne.ts`), named under her line.
 import { useLocation } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
 import type { BenchPiece } from '../../api/types';
@@ -16,6 +17,8 @@ import { SaveToggle } from './Results';
 import { bench, enterChat, leaveChat, loadChat, loadState, piecesById, send, sending, summary, talking, talks } from './openChat';
 import { isModel } from '../workshop/pieces/modelFacts';
 import { captionOf, chosen, newest, resultsOf, staged } from './stage';
+import { PartMarking } from '../workshop/solid/marks';
+import { markedOn, partsOf, tapOn, tapped } from './thisOne';
 
 function Head({ id }: { id: number }) {
   const title = summary.value?.title;
@@ -33,10 +36,13 @@ function Head({ id }: { id: number }) {
 function Caption() {
   const said = captionOf(talks.value);
   const name = person.value?.name ?? '';
+  const shown = onStage();
+  const mark = shown ? markedOn(shown, tapped.value) : null;
   return (
     <section class="gb-caption" aria-label="Ashley's last line" aria-live="polite">
       <p class="gb-who">Ashley</p>
       {said ? <div class="gb-said"><LineText hers text={said.text} /></div> : <p class="gb-said quiet">{`Say what you want to work on${name ? `, ${name}` : ''}.`}</p>}
+      {mark && <p class="gb-this"><span class="gb-this-dot" aria-hidden="true" />This one: <b>{mark.part}</b>{mark.by === 'ashley' ? ', where she pointed' : ', which you marked'}</p>}
     </section>
   );
 }
@@ -66,12 +72,17 @@ function Chips({ picked }: { picked: number | undefined }) {
   );
 }
 
+function onStage(): BenchPiece | null {
+  return staged(resultsOf(talks.value, piecesById.value), chosen.value, lead());
+}
+
 function Stage() {
   const at = bench.value?.bench.id;
-  const all = resultsOf(talks.value, piecesById.value);
-  const shown = staged(all, chosen.value, lead());
+  const shown = onStage();
   if (at === undefined || !shown) return <div class="gb-stage empty"><p class="gb-quiet">Nothing to show yet. Ask her for something and it lands here.</p></div>;
   const kind = rules.value?.kinds.find((k) => k.name === shown.kind);
+  const parts = kind && isModel(kind) ? partsOf(shown) : [];
+  const marks = parts.length ? { marked: markedOn(shown, tapped.value)?.part ?? null, pick: (part: string) => { tapped.value = tapOn(shown, part); } } : null;
   return (
     <>
       <section class="gb-stage" id={`piece-${shown.id}`} aria-label={shown.title}>
@@ -81,7 +92,10 @@ function Stage() {
           <span class="meta">{kind?.label ?? shown.kind}</span>
           <span class="chat-piece-tools"><SaveToggle bench={at} piece={shown} /></span>
         </header>
-        <PieceBody bench={at} piece={shown} kind={kind} />
+        <PartMarking.Provider value={marks}>
+          <PieceBody bench={at} piece={shown} kind={kind} />
+        </PartMarking.Provider>
+        {marks && <p class="gb-hint">Tap a marker to say which part “this one” is.</p>}
       </section>
       <Chips picked={shown.id} />
     </>
@@ -113,8 +127,9 @@ export function ChatBench() {
   useEffect(() => {
     if (id === null) return;
     chosen.value = null;
+    tapped.value = null;
     enterChat(id);
-    return leaveChat;
+    return () => { tapped.value = null; leaveChat(); };
   }, [id]);
   if (id === null) return null;
   const state = loadState.value;

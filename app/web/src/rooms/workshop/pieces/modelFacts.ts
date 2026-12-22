@@ -1,6 +1,7 @@
 // What a model piece's latest run gave, read for the page: the files it kept by name, the names downloads are saved
 // under, and the numbers of a check as text. No three.js here.
-import type { BenchPiece, PieceKind, ReportCheck, ReportPrint, ReportPrintPart, RunArtifact, RunOutput } from '../../../api/types';
+import type { BenchPiece, PieceKind, ReportCheck, ReportPart, ReportPrint, ReportPrintPart, RunArtifact, RunOutput } from '../../../api/types';
+import type { Vec3 } from '../solid/views';
 
 /** The `language` of a kind whose pieces are models: its page is the picture of the run, not the source. */
 export const MODEL_LANGUAGE = 'build123d';
@@ -19,6 +20,19 @@ export function isModel(kind: PieceKind): boolean {
 /** The run the piece shows: its latest, when it left an output. */
 export function outputOf(piece: BenchPiece): RunOutput | null {
   return piece.last_run?.run_output ?? null;
+}
+
+/** A part a marker can name, at the middle of its bounding box (millimetres, the model's frame). */
+export interface PartAt {
+  name: string;
+  at: Vec3;
+}
+
+export function partsAt(parts: readonly ReportPart[]): PartAt[] {
+  return parts.map((p) => {
+    const [a, b] = [p.bbox_min, p.bbox_max];
+    return { name: p.name, at: [(a[0]! + b[0]!) / 2, (a[1]! + b[1]!) / 2, (a[2]! + b[2]!) / 2] };
+  });
 }
 
 export function artifactNamed(out: RunOutput, name: string): RunArtifact | null {

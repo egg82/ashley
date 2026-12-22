@@ -194,6 +194,12 @@
 .mview[data-phase="loading"]::after { content: "Drawing…"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-3); font-size: 13px; }
 .mview-says { position: absolute; inset: 0; margin: 0; padding: 16px; display: grid; place-items: center; text-align: center; background: var(--unk-hatch); }
 .mview-size { position: absolute; left: 8px; bottom: 6px; margin: 0; padding: 1px 6px; border-radius: var(--r-1); background: rgba(8,16,26,.8); pointer-events: none; }
+.mview-marks { position: absolute; inset: 0; pointer-events: none; }
+.mview-mark { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px 0 10px;
+  border: 1.5px dashed var(--blue-hi); border-radius: 20px; background: rgba(10,19,32,.88); color: var(--text); font: 500 15px var(--f-body); white-space: nowrap; cursor: pointer; pointer-events: auto; }
+.mview-mark:hover { border-color: var(--blue); }
+.mview-mark[aria-pressed="true"] { border-style: solid; border-color: var(--blue); background: color-mix(in srgb, var(--blue) 30%, var(--ink-1)); color: #fff; z-index: 1; }
+.mview-mark-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue-hi); }
 .mview-grid { position: absolute; inset: 0; display: grid; grid-template: 1fr 1fr / 1fr 1fr; pointer-events: none; }
 .mview-grid span { padding: 4px 8px; border: 0 solid var(--line-hi); font: 600 13px var(--f-body); color: var(--text-2); }
 .mview-grid span:nth-child(odd) { border-right-width: 1px; }

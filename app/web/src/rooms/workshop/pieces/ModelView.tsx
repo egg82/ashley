@@ -7,7 +7,7 @@ import { languageNamed } from '../../../highlight/languages';
 import { ModelCanvas } from './ModelCanvas';
 import { ModelChecks } from './ModelChecks';
 import { ModelPrint } from './ModelPrint';
-import { DOWNLOADS, GLB, artifactNamed, fileNameOf, outputOf } from './modelFacts';
+import { DOWNLOADS, GLB, artifactNamed, fileNameOf, outputOf, partsAt } from './modelFacts';
 
 function Downloads({ piece, out }: { piece: BenchPiece; out: RunOutput }) {
   const got = DOWNLOADS.flatMap((d) => {
@@ -38,7 +38,7 @@ export function ModelView({ piece, kind }: { piece: BenchPiece; kind: PieceKind 
   return (
     <div class="pbody pmodel">
       {glb?.url && piece.last_run
-        ? <ModelCanvas url={glb.url} runId={piece.last_run.run_id} title={piece.title} />
+        ? <ModelCanvas url={glb.url} runId={piece.last_run.run_id} title={piece.title} parts={partsAt(out?.report?.parts ?? [])} />
         : <Empty piece={piece} />}
       {out && <Downloads piece={piece} out={out} />}
       {out && <ModelChecks report={out.report} />}

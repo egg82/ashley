@@ -57,7 +57,7 @@ function piece(id: number, s: Seed, order: number, ago: number): BenchPiece {
   return {
     id, kind: s.kind, title: s.title, body: s.body, piece_version: 1, placement: { order },
     changed_by: id, changed_at: at, changed_author: id % 2 ? 'ashley' : 'person', changed_person_id: id % 2 ? null : 1,
-    last_run: null, automation: null, video: null, reader: null, pointer: null, file: null, site: null, recipe: null, wake: null,
+    last_run: null, automation: null, video: null, reader: null, pointer: null, part_pointer: null, file: null, site: null, recipe: null, wake: null,
   } as BenchPiece;
 }
 
