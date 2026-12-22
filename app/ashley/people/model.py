@@ -33,7 +33,7 @@ class Person:
 
 @dataclass(frozen=True)
 class Household:
-    """`timezone` is an IANA name (`America/Denver`): the household's local time, for anything said about the time of
+    """`name` is what the household is called, empty when it has no name. `timezone` is an IANA name (`America/Denver`): the household's local time, for anything said about the time of
     day. `profile` is what she always knows about the household, as prose for the system prompt (who lives there,
     pronouns, pets, how calendars and lists are named); empty when none is set. Standing facts in memory replace
     it. `people` are ordered by id. `locale` is a BCP 47 tag (`en-US`) for how dates and numbers are written,
@@ -57,6 +57,7 @@ class Household:
 class HouseholdEdit:
     """What a person may set on their household from the web: every field, whole."""
 
+    name: str
     timezone: str
     profile: str
     locale: str

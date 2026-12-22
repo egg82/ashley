@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 _LOCALE = re.compile(r"^[a-z]{2,3}(-[A-Z][a-z]{3})?(-(?:[A-Z]{2}|[0-9]{3}))?$")
 PROFILE_MAX = 8000
 """The most characters a profile holds: it is in every system prompt."""
+NAME_MAX = 80
+"""The most characters a person's or a household's name holds."""
 
 
 def is_timezone(name: str) -> bool:

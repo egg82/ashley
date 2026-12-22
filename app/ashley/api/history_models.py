@@ -52,7 +52,8 @@ class PastMatches(BaseModel):
 
 class PastTurn(ChatTurn):
     """A turn of an earlier conversation. `speaker` is the first name the household knows the person by who said it,
-    the household's name on its own turn, null for her turns and a speaker no one identified."""
+    the household's name on its own turn, null for her turns, a speaker no one identified and a household with no
+    name."""
 
     speaker: str | None
 

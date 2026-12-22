@@ -17255,7 +17255,7 @@
           "longitude"
         ],
         "title": "Household",
-        "description": "The signed-in person's household as its people set it. `timezone` is an IANA name (`America/Denver`), the\nhousehold's local time for anything said about the time of day. `profile` is what she always knows about the\nhousehold, as prose (empty when none is set), at most `profile_limit` characters. `locale` is a BCP 47 tag (`en-US`)\nfor how dates and numbers are written; `unit_system` the units she speaks in; `clock` whether times are written on\na 12- or 24-hour clock. `latitude` and `longitude` are the house's own location in degrees, both null until a person\nsets one; place search reads it before Home Assistant's. `name` is set by the admin and only read here."
+        "description": "The signed-in person's household as its people set it. `timezone` is an IANA name (`America/Denver`), the\nhousehold's local time for anything said about the time of day. `profile` is what she always knows about the\nhousehold, as prose (empty when none is set), at most `profile_limit` characters. `locale` is a BCP 47 tag (`en-US`)\nfor how dates and numbers are written; `unit_system` the units she speaks in; `clock` whether times are written on\na 12- or 24-hour clock. `latitude` and `longitude` are the house's own location in degrees, both null until a person\nsets one; place search reads it before Home Assistant's. `name` is what the household is called, empty when it has no name."
       },
       "HouseholdConnection": {
         "properties": {
@@ -17410,6 +17410,11 @@
       },
       "HouseholdRequest": {
         "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Name"
+          },
           "timezone": {
             "type": "string",
             "maxLength": 64,
@@ -17473,6 +17478,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "name",
           "timezone",
           "profile",
           "locale",
@@ -20628,7 +20634,7 @@
           "speaker"
         ],
         "title": "PastTurn",
-        "description": "A turn of an earlier conversation. `speaker` is the first name the household knows the person by who said it,\nthe household's name on its own turn, null for her turns and a speaker no one identified."
+        "description": "A turn of an earlier conversation. `speaker` is the first name the household knows the person by who said it,\nthe household's name on its own turn, null for her turns, a speaker no one identified and a household with no\nname."
       },
       "PeopleResponse": {
         "properties": {

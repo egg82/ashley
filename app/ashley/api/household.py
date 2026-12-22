@@ -1,5 +1,5 @@
-"""The household page: a signed-in person reads and sets their own household's timezone, profile, locale, unit system,
-clock and location. The household is always the session's, so no route names or reaches another's. Only this route
+"""The household page: a signed-in person reads and sets their own household's name, timezone, profile, locale, unit
+system, clock and location. The household is always the session's, so no route names or reaches another's. Only this route
 and the wiring reach `HouseholdWriter`, so nothing she does on her own sets them (a boundary test holds that).
 
 `GET /api/household` answers the household; `PUT /api/household` replaces every field and answers it as stored. A
@@ -83,7 +83,7 @@ async def write_household(signed_in: Person, body: HouseholdRequest) -> Househol
         logs.info(log, "people.household.refused", household=person.household_id, person=person.id, reason=why)
         return JSONResponse(status_code=422, content=HouseholdRefused(
             invalid=why, detail=f"that is not a {why} she can use").model_dump())
-    edit = model.HouseholdEdit(timezone=body.timezone, profile=body.profile, locale=body.locale,
+    edit = model.HouseholdEdit(name=body.name, timezone=body.timezone, profile=body.profile, locale=body.locale,
                                unit_system=body.unit_system, clock=body.clock, latitude=body.latitude,
                                longitude=body.longitude)
     try:

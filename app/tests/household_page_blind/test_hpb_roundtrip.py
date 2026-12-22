@@ -6,11 +6,13 @@ from fastapi.testclient import TestClient
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from household_page_blind_support import FIELDS, NEUTRAL_DEFAULTS, People, as_, body, fields_of, put, stored
-from ashley.people.fields import PROFILE_MAX
+from ashley.people.fields import NAME_MAX, PROFILE_MAX
 
 ZONES = st.sampled_from(["UTC", "America/Denver", "Europe/Paris", "Asia/Tokyo", "Australia/Sydney", "America/Sao_Paulo"])
 LOCALES = st.sampled_from(["en", "en-US", "fr-CA", "de-DE", "pt-BR", "zh-Hant-TW", "ja-JP"])
 PROFILES = st.text(alphabet=st.characters(exclude_characters="\x00", exclude_categories=["Cs"]), max_size=300)
+NAMES = st.text(alphabet=st.characters(exclude_characters="\x00", exclude_categories=["Cs"]),
+                max_size=NAME_MAX).map(str.strip)
 LATS = st.floats(-90, 90, allow_nan=False, allow_infinity=False)
 LONS = st.floats(-180, 180, allow_nan=False, allow_infinity=False)
 PLACES = st.one_of(st.tuples(st.none(), st.none()), st.tuples(LATS, LONS))
@@ -19,7 +21,7 @@ PLACES = st.one_of(st.tuples(st.none(), st.none()), st.tuples(LATS, LONS))
 @st.composite
 def edits(draw: st.DrawFn) -> dict[str, Any]:
     place = draw(PLACES)
-    return {"timezone": draw(ZONES), "profile": draw(PROFILES), "locale": draw(LOCALES),
+    return {"name": draw(NAMES), "timezone": draw(ZONES), "profile": draw(PROFILES), "locale": draw(LOCALES),
             "unit_system": draw(st.sampled_from(["imperial", "metric"])), "clock": draw(st.sampled_from(["12h", "24h"])),
             "latitude": place[0], "longitude": place[1]}
 
@@ -55,7 +57,7 @@ def test_the_same_write_twice_is_the_same_household(client: TestClient, edit: di
 def test_a_write_changes_nothing_the_page_does_not_set(client: TestClient, people: People) -> None:
     before = stored(client)
     after = put(client, body()).json()
-    assert (after["id"], after["name"], after["profile_limit"]) == (before["id"], before["name"], before["profile_limit"])
+    assert (after["id"], after["profile_limit"]) == (before["id"], before["profile_limit"])
     assert set(after) == set(before)
 
 

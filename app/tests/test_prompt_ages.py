@@ -43,6 +43,14 @@ def test_a_turn_of_the_household_is_an_event_from_it_by_name_never_a_person_sayi
     assert prompt.said_before((carried[0],), HOME) == ("(Wed 15 Jul 2026 11:00) home: event alana_arrived; about Alana",)
 
 
+def test_an_unnamed_households_turn_is_from_the_household() -> None:
+    unnamed = Household(1, "", "UTC", "", (ALANA,))
+    turn = Turn(1, "household", None, "event alana_arrived", NOW)
+    [event] = prompt.messages((), turn, unnamed)
+    assert event.text == "[From the household, not words anyone said] event alana_arrived"
+    assert prompt.said_before((turn,), unnamed) == ("(Wed 15 Jul 2026 12:00) The household: event alana_arrived",)
+
+
 def test_a_note_ends_the_message_answered_and_no_other() -> None:
     carried = (Turn(1, "person", ALANA.id, "hi", NOW - timedelta(minutes=5)),)
     said = Turn(2, "household", None, "alana_arrived · Alana", NOW)

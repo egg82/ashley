@@ -145,5 +145,5 @@ def _wire(found: Conversation, household: Household | None, who: PersonRecord) -
 
 def _speaker(turn: Turn, names: dict[int, str], household: Household | None) -> str | None:
     if turn.author == "household":
-        return None if household is None else household.name
+        return None if household is None else household.name or None
     return None if turn.speaker_id is None else names.get(turn.speaker_id)

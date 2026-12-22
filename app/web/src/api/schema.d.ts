@@ -5223,7 +5223,7 @@ export interface components {
          *     household, as prose (empty when none is set), at most `profile_limit` characters. `locale` is a BCP 47 tag (`en-US`)
          *     for how dates and numbers are written; `unit_system` the units she speaks in; `clock` whether times are written on
          *     a 12- or 24-hour clock. `latitude` and `longitude` are the house's own location in degrees, both null until a person
-         *     sets one; place search reads it before Home Assistant's. `name` is set by the admin and only read here.
+         *     sets one; place search reads it before Home Assistant's. `name` is what the household is called, empty when it has no name.
          */
         Household: {
             /** Id */
@@ -5353,6 +5353,8 @@ export interface components {
          * @description Every field the household page sets, whole: a field left out is refused, never kept or cleared.
          */
         HouseholdRequest: {
+            /** Name */
+            name: string;
             /** Timezone */
             timezone: string;
             /** Profile */
@@ -6630,7 +6632,8 @@ export interface components {
         /**
          * PastTurn
          * @description A turn of an earlier conversation. `speaker` is the first name the household knows the person by who said it,
-         *     the household's name on its own turn, null for her turns and a speaker no one identified.
+         *     the household's name on its own turn, null for her turns, a speaker no one identified and a household with no
+         *     name.
          */
         PastTurn: {
             /** Id */

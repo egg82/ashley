@@ -6,14 +6,14 @@ from collections.abc import Generator
 
 import pytest
 from ashley.db.pool import PoolDatabase
-from ashley.people.fields import PROFILE_MAX
+from ashley.people.fields import NAME_MAX, PROFILE_MAX
 from ashley.people.postgres import PostgresPeople
 from ashley.persona import facts
 from contract.conversations_support import run
 from fastapi.testclient import TestClient
 from household_page_support import BASE, LOCATED, METRIC, People, app_client, as_, people_in, put, stored
 
-DEFAULTS = ("America/Denver", "", "en-US", "imperial", "24h", None, None)
+DEFAULTS = ("home", "America/Denver", "", "en-US", "imperial", "24h", None, None)
 
 
 @pytest.fixture
@@ -50,9 +50,9 @@ def test_any_person_of_the_household_sets_it_and_another_household_is_untouched(
     assert put(client, METRIC).status_code == 200
     as_(client, people, "kim")
     assert client.get(BASE).json()["id"] == people.other
-    assert put(client, {**METRIC, "timezone": "Asia/Tokyo"}).json()["id"] == people.other
+    assert put(client, {**METRIC, "name": "other", "timezone": "Asia/Tokyo"}).json()["id"] == people.other
     assert stored(db_url, people.home) == tuple(METRIC.values())
-    assert stored(db_url, people.other)[0] == "Asia/Tokyo"
+    assert stored(db_url, people.other)[1] == "Asia/Tokyo"
 
 
 @pytest.mark.parametrize(("field", "value"), [
@@ -69,13 +69,37 @@ def test_a_timezone_or_locale_she_cannot_use_is_refused_by_name(client: TestClie
 @pytest.mark.parametrize("body", [
     {**METRIC, "unit_system": "kelvin"}, {**METRIC, "clock": "13h"}, {**METRIC, "latitude": 91.0, "longitude": 0.0},
     {**METRIC, "latitude": 0.0, "longitude": -180.5}, {k: v for k, v in LOCATED.items() if k != "latitude"}, {**METRIC, "profile": "x" * (PROFILE_MAX + 1)},
-    {k: v for k, v in METRIC.items() if k != "clock"}, {**METRIC, "name": "renamed"}])
+    {k: v for k, v in METRIC.items() if k != "clock"}, {**METRIC, "nickname": "renamed"}, {**METRIC, "name": "x" * (NAME_MAX + 1)},
+    {k: v for k, v in METRIC.items() if k != "name"}])
 def test_a_body_outside_the_schema_is_422_and_stores_nothing(client: TestClient, people: People, db_url: str,
                                                             body: dict[str, str]) -> None:
     got = put(client, body)
     assert got.status_code == 422, got.text
     assert "invalid" not in got.json()
     assert stored(db_url, people.home) == DEFAULTS
+
+
+@pytest.mark.parametrize(("sent", "kept"), [
+    ("  The Willows  ", "The Willows"), ("x" * NAME_MAX, "x" * NAME_MAX), (f" {'x' * NAME_MAX} ", "x" * NAME_MAX),
+    ("   ", ""), ("", "")])
+def test_a_name_is_stored_trimmed_and_a_blank_one_leaves_it_unnamed(client: TestClient, people: People, db_url: str,
+                                                                   sent: str, kept: str) -> None:
+    got = put(client, {**METRIC, "name": sent})
+    assert got.status_code == 200, got.text
+    assert got.json()["name"] == kept
+    assert client.get(BASE).json()["name"] == kept
+    assert stored(db_url, people.home)[0] == kept
+    assert stored(db_url, people.other)[0] == "other"
+
+
+def test_renaming_logs_the_field_never_the_name(client: TestClient, capsys: pytest.CaptureFixture[str]) -> None:
+    put(client, METRIC)
+    capsys.readouterr()
+    put(client, {**METRIC, "name": "Willowbank"})
+    out = capsys.readouterr().out
+    [line] = [x for x in out.splitlines() if "people.household.changed" in x]
+    assert "changed=name" in line and "fields=1" in line
+    assert "Willowbank" not in out
 
 
 def test_no_session_reads_or_writes_nothing(client: TestClient, people: People, db_url: str) -> None:
@@ -93,7 +117,7 @@ def test_a_write_from_another_site_is_403(client: TestClient, people: People, db
 def test_the_write_logs_which_fields_changed_never_their_values(client: TestClient,
                                                                 capsys: pytest.CaptureFixture[str]) -> None:
     capsys.readouterr()
-    put(client, {"timezone": "America/Denver", "profile": "Mochi the cat.", "locale": "en-US",
+    put(client, {"name": "home", "timezone": "America/Denver", "profile": "Mochi the cat.", "locale": "en-US",
                  "unit_system": "metric", "clock": "24h", "latitude": None, "longitude": None})
     out = capsys.readouterr().out
     [line] = [x for x in out.splitlines() if "people.household.changed" in x]
@@ -123,10 +147,10 @@ def test_a_location_is_stored_read_back_and_cleared_by_null(client: TestClient, 
     assert got.status_code == 200, got.text
     assert (got.json()["latitude"], got.json()["longitude"]) == (LOCATED["latitude"], LOCATED["longitude"])
     assert client.get(BASE).json() == got.json()
-    assert stored(db_url, people.home)[5:] == (LOCATED["latitude"], LOCATED["longitude"])
+    assert stored(db_url, people.home)[6:] == (LOCATED["latitude"], LOCATED["longitude"])
     cleared = put(client, METRIC)
     assert (cleared.json()["latitude"], cleared.json()["longitude"]) == (None, None)
-    assert stored(db_url, people.home)[5:] == (None, None)
+    assert stored(db_url, people.home)[6:] == (None, None)
 
 
 @pytest.mark.parametrize("body", [{**METRIC, "latitude": 51.5}, {**METRIC, "longitude": -0.12}])
@@ -140,7 +164,7 @@ def test_one_coordinate_without_the_other_is_refused_as_a_location(client: TestC
 
 def test_a_location_belongs_to_the_household_that_set_it(client: TestClient, people: People, db_url: str) -> None:
     put(client, LOCATED)
-    assert stored(db_url, people.other)[5:] == (None, None)
+    assert stored(db_url, people.other)[6:] == (None, None)
     as_(client, people, "kim")
     assert client.get(BASE).json()["latitude"] is None
 
