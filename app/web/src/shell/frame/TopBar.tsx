@@ -4,6 +4,7 @@ import { benches } from '../../rooms/workshop/model/benches';
 import { detail } from '../../rooms/workshop/model/bench';
 import { crumbFor } from '../rooms';
 import { Crumb } from './Crumb';
+import { Icon } from './Icon';
 import { Presence } from './Presence';
 import { WaitingPill } from './WaitingPill';
 
@@ -14,10 +15,11 @@ function benchTitles(): Map<number, string> {
   return titles;
 }
 
-export function TopBar() {
+export function TopBar({ drawer, onMenu }: { drawer: boolean; onMenu: () => void }) {
   const { path } = useLocation();
   return (
     <header class="topbar">
+      <button class="menu-btn" type="button" aria-label="Menu" aria-expanded={drawer} aria-controls="sidebar" onClick={onMenu}><Icon name="menu" /></button>
       <Crumb trail={crumbFor(path, benchTitles())} />
       <div class="spacer" />
       <Presence />

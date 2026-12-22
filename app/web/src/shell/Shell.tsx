@@ -28,7 +28,6 @@ import { Frame } from './frame/Frame';
 import { redirectFor } from './frame/redirects';
 import { BoardPage, FindPage, HousePage, YouPage } from './pages/Pages';
 import { SetupFrame } from './setup/SetupFrame';
-import { PocketBar } from './topbar/PocketBar';
 
 const VIEWS: Record<RoomId, { view: ComponentType; label: string }> = {
   signin: { view: SigninRoom, label: 'Sign in' },
@@ -96,7 +95,6 @@ export function Shell() {
   return (
     <>
       {who && target !== 'signin' ? <Frame person={who}>{room}</Frame> : room}
-      {who && target === 'her' && <PocketBar />}
       {who && target !== 'signin' && <Announcement />}
       {who && target !== 'signin' && <CameraFeed card={screenCard} />}
     </>

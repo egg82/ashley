@@ -41,7 +41,7 @@
   .sf { grid-template-columns: 210px minmax(0, 1fr); }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 740px) {
   .sf { display: block; }
   .sf-left, .sf-mid { position: absolute; inset: 0; }
   .sf-left { border-right: 0; padding: 14px 16px 24px; gap: 18px; }

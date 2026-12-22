@@ -32,12 +32,12 @@ function useBenches(): void {
   }, []);
 }
 
-export function Sidebar({ person }: { person: Person }) {
+export function Sidebar({ person, open: drawer }: { person: Person; open: boolean }) {
   const { path } = useLocation();
   useBenches();
   const open = benchOf(path);
   return (
-    <aside class="sidebar" aria-label="Navigation">
+    <aside class={drawer ? 'sidebar open' : 'sidebar'} id="sidebar" aria-label="Navigation">
       <header class="sb-head">
         <a class="sb-brand" href="/">
           <svg class="sb-mark" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 16v4m6-9v14M15 5v26m6-22v18m6-14v10m6-7v4" /></svg>
