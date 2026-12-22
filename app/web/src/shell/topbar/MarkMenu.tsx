@@ -28,7 +28,6 @@ export function MarkMenu({ person, path, bench }: { person: Person; path: string
     <details class="mark-menu" ref={menu} onKeyDown={escape} onClick={followed}>
       <summary aria-label="Ashley, menu">
         <span class="mark-still"><AshleyMark size={bench ? 28 : 34} /></span>
-        {!bench && <span class="mark-dock" data-dock-home />}
       </summary>
       <MenuPanel person={person} path={path} />
     </details>

@@ -3,7 +3,7 @@
 // Every piece draws in full, and past the zoom where a card's text would drop below 12 px everything is a chip
 // (`model/fold.ts`). Dragging a piece pins it (`pinDrag.ts`); her lines sit beside the
 // pieces they are about (`HerLines.tsx`).
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
 import type { BenchDetail, WorkshopKinds } from '../../../api/types';
 import { apply, stamps } from '../model/bench';
 import { under } from '../model/dropPin';
@@ -18,7 +18,7 @@ import { fullIndex, inOrder } from '../model/layout';
 import { rootsOf, type Box } from '../model/mindmap';
 import { cardWidth, placeOf } from '../model/placing';
 import { AddPiece, Orphan } from '../pieces/AddPiece';
-import { away, herAt, markStamps } from '../pieces/marks';
+import { away, markStamps } from '../pieces/marks';
 import type { PieceActions } from '../pieces/PieceCard';
 import { CanvasCard } from './CanvasCard';
 import type { Locate } from './drop';

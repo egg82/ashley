@@ -57,11 +57,10 @@ test('the menu groups You, Desk, Set up and This screen, with Account\'s rows an
   for (const row of ['What she knows about you', 'Sign out', 'Motion: full']) assert.ok(html.includes(row), row);
 });
 
-test('the button always draws a still copy of her mark; only on the Desk does it also hold the home dock', () => {
+test('the button always draws a still copy of her mark; on the Desk and on a bench', () => {
   const desk = menu(member, '/', false);
-  assert.ok(desk.includes('data-dock-home') && desk.includes('mark-still') && desk.includes('<svg'));
+  assert.ok(desk.includes('mark-still') && desk.includes('<svg'));
   const bench = menu(member, '/workshop/12', true);
-  assert.ok(!bench.includes('data-dock-home'));
   assert.ok(bench.includes('mark-still') && bench.includes('<svg'));
 });
 

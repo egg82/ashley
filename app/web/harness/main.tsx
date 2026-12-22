@@ -2,7 +2,7 @@
 // (`fixtures.ts`) and applies a person's moves to it, so drags, pins and boxes go through the real client. Query:
 // `n` the bench's size (5, 11, 32), `shape=real6|real23` an unlinked bench of a real bench's counts and sizes, `log=1` the stage log open, `model=<fails>` adds a model piece whose run reported 29 checks and that many failing, `refuse=1` refuses every move, `add=<ms>` has her add a piece after that long.
 // `window.feed(event)` hands the live feed one event, as the server would: `{type: 'show', bench_id: 1, piece_ids: [3, 5], fold: false}`.
-// Her mark travels as in the app, docked in the first dock the bench lays out. `window.speak(true|false)` has a satellite start or stop speaking (her voice sounding). A file posted to the bench becomes a note
+// Her mark draws in place, as in the app. `window.speak(true|false)` has a satellite start or stop speaking (her voice sounding). A file posted to the bench becomes a note
 // named for it, so a drop can be looked at.
 // Built by `node harness/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
@@ -10,9 +10,7 @@ import { LocationProvider } from 'preact-iso';
 import type { BenchDetail, BenchPiece, CommandRequest } from '../src/api/types';
 import { refresh } from '../src/rooms/workshop/model/bench';
 import { openLive } from '../src/session/live';
-import { dockIn } from '../src/shell/her/dock';
 import { herLive } from '../src/shell/her/state';
-import { TravellingMark } from '../src/shell/her/TravellingMark';
 import { BenchView } from '../src/rooms/workshop/bench/BenchView';
 import { logOpen } from '../src/rooms/workshop/bench/StageLog';
 import '../src/shell/motion';
@@ -102,8 +100,6 @@ if (addAfter) {
 render(
   <LocationProvider>
     <div class="ws"><BenchView id={1} /></div>
-    <TravellingMark />
   </LocationProvider>,
   document.getElementById('app')!,
 );
-dockIn(document.getElementById('app'), true);
