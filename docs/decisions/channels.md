@@ -394,6 +394,19 @@ that made something become chats, a list of their own beside the stream (`ashley
   piece there (`bench_add`, `channels/chat_bench`) or the person drops a file, and kept out of the bench lists, the
   bench search, the voice bench list and the work list; a voice focus or a watch names it by id and reaches it. A
   chat's bench is set once, and read from the chat row, so a turn resumed on another pod works the same bench.
+- **A loose chat joins a project by filing or by becoming one.** A project is a listed open bench; a new chat can start
+  in one (`POST /api/chats` with `project`). Filing (`POST /api/chats/{id}/file`, `Workshop.file`) is a bench-level
+  operation beside Close and Reopen, not a Command: in one transaction holding both bench rows, the chat's own bench's
+  pieces are replayed onto the project's as Adds through `decide`, each as the one who added it with the turn it was
+  added in (so the conversation route still draws it under the same message), shelved ones added then archived, then
+  its links with the ids remapped and its saves as Save commands; the own bench is closed as it stands and the chats on
+  it move to the project (the one move of a chat's bench, made in that transaction, never by `Chats.set_bench`). Any
+  refusal on the project (`full` for no room) rolls all of it back and is returned. Replay rather than moving rows,
+  because a bench's state is its log replayed from empty and a piece's id is the seq that added it: rows moved across
+  would carry seqs the project's log never decided. A chat with no bench just takes the project as its bench; one
+  already in a project is refused `in_project`. Making a chat a project (`POST /api/chats/{id}/project`,
+  `Workshop.list_bench`) titles its own bench and lists it, nothing copied. A filed piece's edits are not replayed
+  (it arrives at version 1 with its current text), and a facts piece citing another piece keeps the cited id as written.
 - **A chat is its owner's alone.** Another person's chat, one in another household and a deleted one are the same
   not-found as one that never existed. Deleting is soft: the person never sees it again, and its conversations and
   turns stay for her memory under the same hearing rule, still naming it.
@@ -407,7 +420,7 @@ that made something become chats, a list of their own beside the stream (`ashley
   who, and a snippet of the text, so a client follows it to the conversation route.
 - **Logs** carry the person, conversation and chat ids and counts (`chat.history`, `chat.past`, `chat.search`,
   `conversation.listed`, `conversation.searched`, `chat.created`, `chat.listed`, `chat.renamed`, `chat.deleted`,
-  `chat.attached`, `chat.benched`), never turn text, a chat's title or the query.
+  `chat.attached`, `chat.benched`, `chat.filed`, `chat.project`, `workshop.filed`, `workshop.listed`), never turn text, a chat's title or the query.
 
 ## A composer never cuts what was typed
 
