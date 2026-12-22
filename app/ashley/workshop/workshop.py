@@ -13,36 +13,15 @@ from typing import Literal
 
 from ..services import Service
 from .commands import Command, Effect, Reason, ScreenCommand, ShownRow
+from .errors import (BenchClosed as BenchClosed, BenchNotFound as BenchNotFound, ScreenNotFound as ScreenNotFound,
+                     UnknownOwner as UnknownOwner, WorkshopError as WorkshopError,
+                     WorkshopUnavailable as WorkshopUnavailable)
 from .links import PieceLink
 from .model import Author, Bench, By, Change, Match, Owner, Piece
 from .proposals import Proposal
 from .reactions import Unseen
 from .reader import Passage
 from .saves import SavedPiece
-
-
-class WorkshopError(Exception):
-    """Base of what the service raises on purpose."""
-
-
-class WorkshopUnavailable(WorkshopError):
-    """No writable primary could be reached, or none is wired. Nothing was written. Transient."""
-
-
-class BenchNotFound(WorkshopError):
-    """No bench of the owner's has that id."""
-
-
-class BenchClosed(WorkshopError):
-    """The bench is closed, so it takes no command. Nothing was logged."""
-
-
-class UnknownOwner(WorkshopError):
-    """The owner is not a person of that household."""
-
-
-class ScreenNotFound(WorkshopError):
-    """The household has no unrevoked device of that id."""
 
 
 @dataclass(frozen=True)
