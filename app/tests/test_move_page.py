@@ -62,7 +62,7 @@ class Benches(Workshop):
             raise WorkshopUnavailable()
         return [Bench(b, owner.household_id, owner.person_id, "B", EPOCH, None) for b in self.mine]
 
-    async def open(self, owner: Owner, title: str) -> Bench:
+    async def open(self, owner: Owner, title: str, listed: bool = True) -> Bench:
         raise NotImplementedError
 
     async def close(self, owner: Owner, bench_id: int) -> Bench:

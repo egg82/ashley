@@ -25,7 +25,7 @@ class FakeWorkshop(Workshop):
     applied: list[tuple[Owner, int, Command]] = field(default_factory=list[tuple[Owner, int, Command]])
     reads: list[tuple[Owner, int]] = field(default_factory=list[tuple[Owner, int]])
 
-    async def open(self, owner: Owner, title: str) -> Bench:
+    async def open(self, owner: Owner, title: str, listed: bool = True) -> Bench:
         raise NotImplementedError
 
     async def of_kind(self, household_id: int, kind: str) -> tuple[Placed, ...]:

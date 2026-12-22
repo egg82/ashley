@@ -26,3 +26,17 @@ def test_an_unlisted_bench_is_in_no_list_and_no_search(db_url: str) -> None:
             assert [b.id for b in await shop.closed_benches(alana)] == [shown.id]
 
     run(scenario())
+
+
+def test_a_bench_opened_unlisted_is_read_by_its_id_and_in_no_list(db_url: str) -> None:
+    home = household(db_url)
+    alana = Owner(home, person(db_url, home))
+
+    async def scenario() -> None:
+        async with workshop_on(db_url) as shop:
+            shown = await shop.open(alana, "lighthouse")
+            hidden = await shop.open(alana, "attic", listed=False)
+            assert [b.id for b in await shop.open_benches(alana)] == [shown.id]
+            assert (await shop.read(alana, hidden.id)).bench.title == "attic"
+
+    run(scenario())

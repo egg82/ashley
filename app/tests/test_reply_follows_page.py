@@ -44,7 +44,7 @@ class Shop(FakeWorkshop):
     opened: list[str] = field(default_factory=list[str])
     down: bool = False
 
-    async def open(self, owner: Owner, title: str) -> Bench:
+    async def open(self, owner: Owner, title: str, listed: bool = True) -> Bench:
         self.opened.append(title)
         return Bench(9, owner.household_id, owner.person_id, title, EPOCH, None)
 

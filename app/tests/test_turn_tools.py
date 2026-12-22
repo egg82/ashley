@@ -54,7 +54,7 @@ class Opening(Workshop):
     raises: Exception | None = None
     opened: list[tuple[Owner, str]] = field(default_factory=list[tuple[Owner, str]])
 
-    async def open(self, owner: Owner, title: str) -> Bench:
+    async def open(self, owner: Owner, title: str, listed: bool = True) -> Bench:
         if self.raises is not None:
             raise self.raises
         if not title.strip():
