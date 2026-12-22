@@ -1,7 +1,7 @@
 /* The household room, in devices.css's room frame (.set, .set-head, .dc-*, .set-down) and connections.css's .cn-form. Two columns of
-   cards; on a phone the columns dissolve and each card takes its place in the order the .hh-oN classes give. */
+   cards; when the room is narrow (a phone, or inside Settings on a small window) the columns dissolve and each card takes its place in the order the .hh-oN classes give. */
 
-.set.hh { max-width: 1160px; }
+.set.hh { max-width: 1160px; container-type: inline-size; }
 .hh-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
 .hh-col { display: grid; gap: 16px; min-width: 0; }
 .hh-down { max-width: none; }
@@ -57,7 +57,7 @@ select.hh-slot option { font: 14px var(--f-body); color: var(--text); background
 .hh-save-acts { display: flex; gap: 6px; margin-left: auto; }
 @keyframes hh-rise { from { opacity: 0; transform: translateY(10px); } }
 
-@media (max-width: 900px) {
+@container (max-width: 760px) {
   .hh-grid { grid-template-columns: minmax(0, 1fr); }
   .hh-col { display: contents; }
   .hh-o1 { order: 1; } .hh-o2 { order: 2; } .hh-o3 { order: 3; } .hh-o4 { order: 4; } .hh-o5 { order: 5; } .hh-o6 { order: 6; } .hh-o7 { order: 7; } .hh-o8 { order: 8; } .hh-o9 { order: 9; }
