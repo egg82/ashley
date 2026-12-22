@@ -4,15 +4,19 @@ import { signal } from '@preact/signals';
 import { ApiError, applyCommand, getBench } from '../../api/client';
 import { getChats } from '../../api/chats';
 import { getSaved } from '../../api/saved';
-import type { SavedPiece } from '../../api/types';
+import type { PieceKind, SavedPiece } from '../../api/types';
 import { onBenchChanged, onResync } from '../../session/live';
 import { load as reloadSession } from '../../session/session';
 import { loadRules, rules } from '../workshop/model/benches';
+import { thumbOf, type Thumb } from './thumb';
 
 export interface Kept {
   save: SavedPiece;
   title: string;
   kind: string;
+  /** The newest version's kind in the rules, undefined for one they don't list. */
+  of: PieceKind | undefined;
+  thumb: Thumb;
   /** Whether a later version than the one saved is the newest. */
   newer: boolean;
   /** The chat the bench is, or null when it is no chat's. */
@@ -46,8 +50,8 @@ async function resolve(saves: readonly SavedPiece[]): Promise<readonly Kept[]> {
   return saves.flatMap((save) => {
     const piece = pieces.get(`${save.bench_id}:${save.newest_id}`);
     if (!piece) return [];
-    const label = rules.value?.kinds.find((k) => k.name === piece.kind)?.label ?? piece.kind;
-    return [{ save, title: piece.title, kind: label, newer: save.newest_id !== save.piece_id, chat: chatOfBench.get(save.bench_id) ?? null }];
+    const of = rules.value?.kinds.find((k) => k.name === piece.kind);
+    return [{ save, title: piece.title, kind: of?.label ?? piece.kind, of, thumb: thumbOf(piece, of), newer: save.newest_id !== save.piece_id, chat: chatOfBench.get(save.bench_id) ?? null }];
   });
 }
 

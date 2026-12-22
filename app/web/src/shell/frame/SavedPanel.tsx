@@ -1,4 +1,4 @@
-// The right Saved panel: what the person kept, the newest save first, each as its newest version's title and kind and
+// The right Saved panel: what the person kept, the newest save first, each as its newest version's picture, title and kind and
 // opening at that version in its chat (the bench's page when no chat is on it). In a chat it lists that chat's bench's saves,
 // on a project that project's, anywhere else every save. It takes no width while it has none; it folds to an edge, and on a
 // phone it is a sheet the chat's menu opens.
@@ -6,6 +6,7 @@ import { useLocation } from 'preact-iso';
 import { useEffect } from 'preact/hooks';
 import { refresh, summary } from '../../rooms/chat/openChat';
 import { folded, kept, openAt, read, setSaved, sheet, watchKept, type Kept } from '../../rooms/saved/saved';
+import { SavedThumb } from '../../rooms/saved/SavedThumb';
 import { benchOf, chatOf, projectOf } from '../rooms';
 
 function Row({ k, here, off }: { k: Kept; here: boolean; off: () => void }) {
@@ -15,6 +16,7 @@ function Row({ k, here, off }: { k: Kept; here: boolean; off: () => void }) {
   return (
     <li class="saved-row">
       <a class="saved-open" href={openAt(k)} onClick={off}>
+        <SavedThumb thumb={k.thumb} kind={k.of} />
         <b>{k.title}</b>
         <small>{k.kind} · {k.newer ? 'Newest version' : 'Latest'}</small>
       </a>
