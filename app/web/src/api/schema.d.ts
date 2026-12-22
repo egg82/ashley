@@ -1684,8 +1684,8 @@ export interface paths {
         /**
          * Chats
          * @description 200 `ChatList`, the person's chats newest activity first, `limit` at a time from `before` (a `next` a page
-         *     returned); `project` is a bench id for the chats on that bench or `loose` for those on none; 401 `unauthorized`;
-         *     422 `refused` for a `before` no page returned; 503 `unavailable`.
+         *     returned); `project` is a bench id for the chats on that bench or `loose` for those in no project (no bench, or
+         *     their own unlisted one); 401 `unauthorized`; 422 `refused` for a `before` no page returned; 503 `unavailable`.
          */
         get: operations["chats"];
         put?: never;
@@ -4266,8 +4266,9 @@ export interface components {
         };
         /**
          * ChatSummary
-         * @description One chat of the signed-in person. `bench_id` is the bench the chat works on, null for a loose chat.
-         *     `last_active_at` is when its latest conversation last had a turn, or `created_at` while it has none.
+         * @description One chat of the signed-in person. `bench_id` is the bench the chat works on, a project's or a loose chat's own
+         *     unlisted one, null while it has none. `last_active_at` is when its latest conversation last had a turn, or
+         *     `created_at` while it has none.
          */
         ChatSummary: {
             /** Id */
