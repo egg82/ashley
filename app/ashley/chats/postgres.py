@@ -240,28 +240,6 @@ class PostgresChats(Chats):
         logs.info(log, "chat.attached", chat=chat_id, conversation=conversation_id, now=now)
         return int(found[0])
 
-    async def set_bench(self, household_id: int, owner_id: int, chat_id: int, bench_id: int) -> int:
-        params = {"chat": chat_id, "household": household_id, "owner": owner_id, "bench": bench_id}
-        try:
-            async with self._database.connection() as conn:
-                if await (await conn.execute(f"SELECT 1 FROM chats h WHERE {_MINE} FOR UPDATE", params)).fetchone() is None:
-                    raise ChatNotFound(f"no chat {chat_id}")
-                owned = await (await conn.execute(
-                    "SELECT 1 FROM benches WHERE id = %(bench)s AND household_id = %(household)s AND owner_id = %(owner)s",
-                    params)).fetchone()
-                if owned is None:
-                    raise UnknownBench(f"no bench {bench_id} of the chat's owner")
-                cur = await conn.execute(
-                    f"UPDATE chats h SET bench_id = %(bench)s WHERE {_MINE} AND h.bench_id IS NULL RETURNING h.bench_id",
-                    params)
-                now = await cur.fetchone() is not None
-                found = await (await conn.execute(f"SELECT h.bench_id FROM chats h WHERE {_MINE}", params)).fetchone()
-        except _DOWN as e:
-            raise ChatsUnavailable("database unreachable") from e
-        assert found is not None
-        logs.info(log, "chat.benched", chat=chat_id, bench=bench_id, now=now)
-        return int(found[0])
-
     async def turn_on_bench(self, household_id: int, owner_id: int, turn_id: int, bench_id: int) -> bool:
         return await self._one(_TURN_ON_BENCH, {"turn": turn_id, "household": household_id, "owner": owner_id,
                                                 "bench": bench_id}) is not None

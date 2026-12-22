@@ -413,7 +413,8 @@ that made something become chats, a list of their own beside the stream (`ashley
   pieces are replayed onto the project's as Adds through `decide`, each as the one who added it with the turn it was
   added in (so the conversation route still draws it under the same message), shelved ones added then archived, then
   its links with the ids remapped and its saves as Save commands; the own bench is closed as it stands and the chats on
-  it move to the project (the one move of a chat's bench, made in that transaction, never by `Chats.set_bench`). Any
+  it move to the project (the one move of a chat's bench, made in that transaction; `Workshop.join_chat` and
+  `open_for_chat` only fill an empty one). Any
   refusal on the project (`full` for no room) rolls all of it back and is returned. Replay rather than moving rows,
   because a bench's state is its log replayed from empty and a piece's id is the seq that added it: rows moved across
   would carry seqs the project's log never decided. A chat with no bench just takes the project as its bench
