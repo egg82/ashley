@@ -84,8 +84,8 @@ async def chats(signed_in: Person, limit: Annotated[int, Query(ge=1, le=50)] = 2
                 before: Annotated[str | None, Query(max_length=64)] = None,
                 project: Annotated[str | None, Query(pattern=r"^(loose|[0-9]{1,18})$")] = None) -> ChatList | JSONResponse:
     """200 `ChatList`, the person's chats newest activity first, `limit` at a time from `before` (a `next` a page
-    returned); `project` is a bench id for the chats on that bench or `loose` for those on none; 401 `unauthorized`;
-    422 `refused` for a `before` no page returned; 503 `unavailable`."""
+    returned); `project` is a bench id for the chats on that bench or `loose` for those in no project (no bench, or
+    their own unlisted one); 401 `unauthorized`; 422 `refused` for a `before` no page returned; 503 `unavailable`."""
     who = signed_in.person
     after = _after(before)
     if before is not None and after is None:
