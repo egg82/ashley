@@ -317,9 +317,10 @@ finds the speaker and the conversation, stores both turns, builds the prompt, an
   its own reply envelope and loses the person's words when the reply fails.
 - **Spoken to, she decides whether to answer aloud**, as she decides when and where to speak elsewhere. A tagged message offers `Reply.aloud` in one line of `# Now` (`ashley.channels.aloud.offered`), as a spoken
   turn offers `to_phone`; set, her `spoken` is stored on her turn beside `text` (`Turn.spoken`), in the same insert,
-  and the page that sent the message plays it from `GET /api/chat/turns/{id}/voice` (the kiosk's
-  `/api/kiosk/turns/{id}/voice`), synthesised on the fetch with the household's words, fetchable for `voice_s` and
-  only on the caller's own thread. Only the tab that sent it plays it; it primes its audio inside the record tap,
+  and the page that sent the message plays it from `GET /api/chat/turns/{id}/voice` (a chat's
+  `/api/chats/{chat_id}/turns/{id}/voice`, the kiosk's `/api/kiosk/turns/{id}/voice`), synthesised on the fetch with
+  the household's words, fetchable for `voice_s` and only on the caller's own thread or a chat of theirs. Only the tab
+  that sent it plays it; it primes its audio inside the record tap,
   since phone browsers refuse audio a page starts later, and shows a play control when playback is still refused.
   A screen that draws her face asks `?timings=1` of that route, the kiosk's, and `GET /api/voice/clips/{token}`: the
   body is then NDJSON (`VoiceLine`: `media`, then `audio` lines each followed by the `spans` that came with it), the
