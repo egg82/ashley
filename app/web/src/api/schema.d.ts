@@ -7920,7 +7920,9 @@ export interface components {
          * @description Piece `piece_id` of bench `bench_id` is saved, since `saved_at`. `newest_id` is the newest version of what was
          *     saved: the pieces on the layout made as later versions of it (linked `version_of`, from the newer to the older), of
          *     those with no later version of their own the one made last; `piece_id` itself when there is none. `id` orders the
-         *     person's saves, the newest save the highest, and is what `before` takes to page past it.
+         *     person's saves, the newest save the highest, and is what `before` takes to page past it. `chat_id` is the person's
+         *     own chat, not deleted, on bench `bench_id`, whose conversations list `newest_id` in a turn's `piece_ids`: of
+         *     several, the one whose turn made it; null when none does.
          */
         SavedPiece: {
             /** Id */
@@ -7936,6 +7938,8 @@ export interface components {
              * Format: date-time
              */
             saved_at: string;
+            /** Chat Id */
+            chat_id: number | null;
         };
         /**
          * ScreenFeed
@@ -17517,7 +17521,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `unavailable`: the workshop could not be reached */
+            /** @description `unavailable`: the workshop or chats could not be reached */
             503: {
                 headers: {
                     [name: string]: unknown;
