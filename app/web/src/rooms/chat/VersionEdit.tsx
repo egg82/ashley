@@ -1,26 +1,13 @@
 // A result's text edited in place as a new version: its title and body in two boxes, saved as a piece of its own made from
-// this one (which stays as it was), drawn under the person's newest turn. Esc or Cancel leaves it as it was.
+// this one (which stays as it was), drawn under the person's newest turn. An automation's body is its config's JSON as
+// stored. Esc or Cancel leaves it as it was.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { BenchPiece, NewVersionRequest, PieceKind } from '../../api/types';
-import { newVersion } from '../../api/versions';
+import type { BenchPiece, PieceKind } from '../../api/types';
 import { rules } from '../workshop/model/benches';
-import { whyNot } from '../workshop/pieces/why';
 import { editing } from './editing';
 import { refresh } from './openChat';
+import { saveVersion } from './versionSave';
 import { ownTurn, showPiece } from './versions';
-
-const FAILED = "Not saved. It didn't go through; what you typed is still here.";
-
-/** Makes the version: the new piece's id (null when the answer named none), or why it was not made. */
-async function attempt(bench: number, piece: number, text: NewVersionRequest): Promise<{ made: number | null } | { why: string }> {
-  try {
-    const got = await newVersion(bench, piece, text, ownTurn());
-    if (got.status === 200 && 'applied' in got) return { made: got.applied.piece_id ?? null };
-    return { why: 'refused' in got ? whyNot(got.refused.reason) : FAILED };
-  } catch {
-    return { why: FAILED };
-  }
-}
 
 export function VersionEdit({ bench, piece, kind }: { bench: number; piece: BenchPiece; kind: PieceKind | undefined }) {
   const [title, setTitle] = useState(piece.title);
@@ -28,12 +15,13 @@ export function VersionEdit({ bench, piece, kind }: { bench: number; piece: Benc
   const [saving, setSaving] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  const automation = kind?.format === 'automation';
   useEffect(() => area.current?.focus({ preventScroll: true }), []);
   const save = async () => {
     if (saving || !title.trim()) return;
     setSaving(true);
     setSaid(null);
-    const got = await attempt(bench, piece.id, { title: title.trim(), body });
+    const got = await saveVersion(bench, piece.id, { title: title.trim(), body }, ownTurn());
     setSaving(false);
     if ('why' in got) return setSaid(got.why);
     editing.value = null;
@@ -45,10 +33,12 @@ export function VersionEdit({ bench, piece, kind }: { bench: number; piece: Benc
       if (e.key === 'Escape') { e.stopPropagation(); editing.value = null; }
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') void save();
     }}>
-      <p class="pedit-says">Saves as a new version. This one stays as it is.</p>
+      <p class="pedit-says">{automation
+        ? 'Saves as a new version. This one, and anything installed from it, stays as it is. To install the new one, ask Ashley to propose it.'
+        : 'Saves as a new version. This one stays as it is.'}</p>
       <div class="pedit-fields">
         <input class="pedit-title" value={title} maxLength={rules.value?.title_max_chars ?? 120} aria-label="Title" onInput={(e) => setTitle(e.currentTarget.value)} />
-        <textarea ref={area} class="pedit-body" value={body} maxLength={kind?.max_chars} aria-label="Text" onInput={(e) => setBody(e.currentTarget.value)} />
+        <textarea ref={area} class={automation ? 'pedit-body chat-vedit-code' : 'pedit-body'} spellcheck={!automation} value={body} maxLength={kind?.max_chars} aria-label="Text" onInput={(e) => setBody(e.currentTarget.value)} />
       </div>
       {said && <p class="pedit-err" role="alert">{said}</p>}
       <div class="pedit-acts">
