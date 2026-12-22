@@ -28,6 +28,7 @@ from .speech import AudioFormat, Heard, Speech, SpeechTask, Transcript
 from .speech_router import SpeechCalls
 from .voiceprint import Voiceprint, VoiceprintTask
 from .voiceprint_router import VoiceprintCalls
+from .voices import HouseholdVoices, VoiceChoice, VoicesUnavailable
 
 T = TypeVar("T", bound=BaseModel)
 log = logging.getLogger("ashley.inference")
@@ -44,7 +45,7 @@ class Failed:
 class RoutedInference(Inference):
     def __init__(self, routes: Routes, providers: Iterable[Wired], ledger: SpendLedger, catalogue: ModelCatalogue,
                  clock: Callable[[], float] = time.monotonic, image_cap: ImageCap | None = None, keyed: KeyedProviders | None = None,
-                 households: HouseholdRoutes | None = None) -> None:
+                 households: HouseholdRoutes | None = None, voices: HouseholdVoices | None = None) -> None:
         """`providers` are the wired ones that need no key, by `Wired.name` (two with one name raise ValueError); a
         route naming any other is unwired. `keyed` adds the providers the keys in force turn on: every call first awaits
         `KeyedProviders.refresh`, then sees its `current` beside `providers`, so a key added or rotated on any pod is
@@ -53,11 +54,13 @@ class RoutedInference(Inference):
         call's duration; `catalogue` prices each call when it is recorded and is refreshed before each call;
         `image_cap` is what limits pictures, none meaning
         none may be drawn. `households` picks the routes a text call (`generate`, `step`) walks from the household of
-        its `conversation_id` (`HouseholdRoutes.for_call`); None walks `routes` for every call. `routes` stays what
+        its `conversation_id` (`HouseholdRoutes.for_call`); None walks `routes` for every call. `voices` is the
+        voice each household chose, read on each `speak` that names one; None speaks as the routes do. `routes` stays what
         speech, embeddings, voiceprints, pictures and `cooldown_s` use. Which providers are resting is held in this process only: a restarted pod tries each once
         again, which costs one failed call."""
         self._roster = Roster(routes, providers, ledger, catalogue, clock, keyed)
         self._households = households
+        self._voices = voices
         self._speech = SpeechCalls(self._roster)
         self._embedding = EmbedCalls(self._roster)
         self._voiceprints = VoiceprintCalls(self._roster)
@@ -68,9 +71,21 @@ class RoutedInference(Inference):
         return await self._speech.transcribe(task, heard, conversation_id)
 
     async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
-                    timings: bool = False) -> Speech:
+                    timings: bool = False, household_id: int | None = None) -> Speech:
         await self._roster.refresh()
-        return await self._speech.speak(task, text, conversation_id, timings)
+        voice = None if household_id is None else await self._voice_of(household_id)
+        return await self._speech.speak(task, text, conversation_id, timings, voice, household_id)
+
+    async def _voice_of(self, household_id: int) -> VoiceChoice | None:
+        if self._voices is None:
+            return None
+        try:
+            return await self._voices.of_household(household_id)
+        except VoicesUnavailable:
+            logs.warning(log, "inference.voice_unreadable", household=household_id)
+        except Exception:
+            logs.error(log, "inference.voice_unreadable", exc=True, household=household_id)
+        return None
 
     async def warm(self, task: SpeechTask | EmbedTask | VoiceprintTask) -> None:
         await self._roster.refresh()

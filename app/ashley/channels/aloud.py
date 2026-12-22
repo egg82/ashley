@@ -57,6 +57,7 @@ async def voiced_of(household_id: int, thread: str, turn_id: int, timings: bool)
         if body is None:
             return None
         said, respelled = (await services.get(Lexicons).of(household_id)).respell_spans(body)
-        return Voiced(await services.get(Inference).speak("speak", said, timings=timings), said, respelled)
+        return Voiced(await services.get(Inference).speak(
+            "speak", said, timings=timings, household_id=household_id), said, respelled)
     except (ConversationsUnavailable, InferenceUnavailable) as e:
         raise AloudUnavailable() from e

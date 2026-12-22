@@ -162,7 +162,7 @@ class Recording(Inference):
         raise AssertionError("the writer never transcribes")
 
     async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
-                    timings: bool = False) -> Speech:
+                    timings: bool = False, household_id: int | None = None) -> Speech:
         raise AssertionError("the writer never speaks")
 
 

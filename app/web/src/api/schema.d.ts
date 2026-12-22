@@ -1416,6 +1416,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/household/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Household Voice
+         * @description 200 `HouseholdVoiceResponse`; 401 `unauthorized`; 503 `unavailable`.
+         */
+        get: operations["read_household_voice"];
+        /**
+         * Write Household Voice
+         * @description 200 `HouseholdVoiceResponse` as stored; 401 `unauthorized`; 403 `forbidden`; 422 `HouseholdVoiceRefused`; 503
+         *     `unavailable`.
+         */
+        put: operations["write_household_voice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/people": {
         parameters: {
             query?: never;
@@ -5480,6 +5505,52 @@ export interface components {
             longitude: number | null;
         };
         /**
+         * HouseholdVoiceRefused
+         * @description `not_offered`: the provider's list does not offer that voice now.
+         */
+        HouseholdVoiceRefused: {
+            /**
+             * Code
+             * @default refused
+             * @constant
+             */
+            code: "refused";
+            /**
+             * Reason
+             * @constant
+             */
+            reason: "not_offered";
+            /** Detail */
+            detail: string;
+        };
+        /**
+         * HouseholdVoiceRequest
+         * @description `voice_id` is one of the offered `voices`; null goes back to the shipped voice.
+         */
+        HouseholdVoiceRequest: {
+            /** Voice Id */
+            voice_id: string | null;
+        };
+        /**
+         * HouseholdVoiceResponse
+         * @description `chosen_voice` is the household's choice, by the name it was chosen by; null means the shipped voice. `voices` is what
+         *     the provider offers now, by name, without the shipped voice; `shipped_voice` is that one, null when the provider's list does
+         *     not name it. `listing` says how `voices` was read: `listed`; `unreadable` when the provider's list could not be read,
+         *     with `voices` empty and the choice still in force; `unwired` when no speech provider that offers voices has a key.
+         *     A `chosen_voice` not in a `listed` `voices` is no longer offered; if it cannot be spoken the shipped voice is heard.
+         */
+        HouseholdVoiceResponse: {
+            chosen_voice: components["schemas"]["VoiceModel"] | null;
+            shipped_voice: components["schemas"]["VoiceModel"] | null;
+            /** Voices */
+            voices: components["schemas"]["VoiceModel"][];
+            /**
+             * Listing
+             * @enum {string}
+             */
+            listing: "listed" | "unreadable" | "unwired";
+        };
+        /**
          * InstallPieceRequest
          * @description Approve her proposal `proposal` (`automation.install_proposal.seq` of piece `piece_id`): install the piece into Home
          *     Assistant as she proposed. Refused `no_proposal` when that is not the piece's proposal or was installed already,
@@ -8709,6 +8780,16 @@ export interface components {
             type: "media";
             /** Media Type */
             media_type: string;
+        };
+        /**
+         * VoiceModel
+         * @description One voice of the speech provider: `voice_id` is what a choice sends back, `name` what a person reads.
+         */
+        VoiceModel: {
+            /** Voice Id */
+            voice_id: string;
+            /** Name */
+            name: string;
         };
         /**
          * VoiceSpan
@@ -13790,6 +13871,104 @@ export interface operations {
                 };
             };
             /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_household_voice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdVoiceResponse"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the choice could not be read or written, or a new one could not be checked against the provider's list */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    write_household_voice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HouseholdVoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdVoiceResponse"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a voice the provider does not offer now; nothing was stored. A body outside the request's schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdVoiceRefused"];
+                };
+            };
+            /** @description `unavailable`: the choice could not be read or written, or a new one could not be checked against the provider's list */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -62,6 +62,14 @@ class Alignment:
     ends: tuple[float, ...]
 
 
+@dataclass(frozen=True)
+class Voice:
+    """One voice a speech provider can say her words in: its `id` there, and the `name` a person knows it by."""
+
+    id: str
+    name: str
+
+
 def no_alignment() -> Alignment | None:
     return None
 

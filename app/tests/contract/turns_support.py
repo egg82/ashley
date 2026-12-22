@@ -232,7 +232,7 @@ class FakeInference(Inference):
         raise AssertionError("respond does not listen")
 
     async def speak(self, task: SpeechTask, text: str, *, conversation_id: int | None = None,
-                    timings: bool = False) -> Speech:
+                    timings: bool = False, household_id: int | None = None) -> Speech:
         raise AssertionError("respond does not speak")
 
     async def step(self, task: Task, prompt: Prompt, output: type[T], *,

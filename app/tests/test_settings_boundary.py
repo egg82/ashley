@@ -2,9 +2,10 @@
 connection's settings (`ashley.connections.settings_write` and the Postgres writer), a household's own fields
 (`ashley.people.household_write` and its Postgres writer), its persona overrides (`ashley.skills.persona_write` and
 its Postgres writer) and its model choices (`ashley.inference.route_choice_write` and its Postgres writer) and its provider budgets
-(`ashley.inference.provider_budget_write` and its Postgres writer) are imported
+(`ashley.inference.provider_budget_write` and its Postgres writer) and the voice it hears her in
+(`ashley.inference.voice_choice_write` and its Postgres writer) are imported
 only by their person route and the wiring that registers them, so no tool, channel or model call can reach
-`SettingsWriter`, `HouseholdWriter`, `PersonaWriter`, `RouteChoiceWriter` or `ProviderBudgetWriter` (`decisions.md`, "A connection has settings
+`SettingsWriter`, `HouseholdWriter`, `PersonaWriter`, `RouteChoiceWriter`, `ProviderBudgetWriter` or `VoiceChoiceWriter` (`decisions.md`, "A connection has settings
 its person sets", "A household may override her taste, never her contract", "A household chooses the model for its
 chat"). Who is an admin (`ashley.people.admins` and its Postgres writer) is written only by the people and sign-in routes
 and the wiring ("An admin changes what the deployment shares"), and a model catalogue override
@@ -32,6 +33,8 @@ GUARDED: dict[str, tuple[set[str], set[str]]] = {
                {"ashley.api.spend_routes", "ashley.wiring_inference", "ashley.inference.postgres_route_choice_write"}),
     "budgets": ({"ashley.inference.provider_budget_write", "ashley.inference.postgres_provider_budget_write"},
                 {"ashley.api.spend_budgets", "ashley.wiring_inference", "ashley.inference.postgres_provider_budget_write"}),
+    "voice": ({"ashley.inference.voice_choice_write", "ashley.inference.postgres_voice_choice_write"},
+              {"ashley.api.household_voice", "ashley.wiring_inference", "ashley.inference.postgres_voice_choice_write"}),
     "catalogue": ({"ashley.inference.catalogue_override_write", "ashley.inference.postgres_catalogue_override_write"},
                   {"ashley.api.model_catalogue", "ashley.wiring_inference",
                    "ashley.inference.postgres_catalogue_override_write"}),
@@ -91,6 +94,8 @@ def test_the_gate_catches_a_tool_a_channel_or_a_model_call_importing_a_writer() 
         "ashley.channels.routes": "from ..inference import postgres_route_choice_write\n",
         "ashley.inference.router_planted": "from .route_choice_write import RouteChoiceWriter\n",
         "ashley.tools.route_reads": "from ..inference.route_choices import RouteChoiceReads\n",
+        "ashley.tools.voice": "from ..inference.voice_choice_write import VoiceChoiceWriter\n",
+        "ashley.channels.voice_reads": "from ..inference.voices import HouseholdVoices\n",
         "ashley.tools.trusting": "from ..trust.trust_write import TrustWriter\n",
         "ashley.channels.trusting": "from ..trust import postgres_trust_write\n",
         "ashley.tools.trust_reads": "from ..trust.trust import Trust\n",
@@ -99,7 +104,8 @@ def test_the_gate_catches_a_tool_a_channel_or_a_model_call_importing_a_writer() 
     writers = {name for names, _ in GUARDED.values() for name in names}
     found = writers_imported_by({m: ast.parse(src) for m, src in planted.items()}, writers)
     assert set(found) == set(planted) - {"ashley.tools.clean", "ashley.tools.reads", "ashley.tools.persona_reads",
-                                         "ashley.tools.route_reads", "ashley.tools.trust_reads"}, found
+                                         "ashley.tools.route_reads", "ashley.tools.trust_reads",
+                                         "ashley.channels.voice_reads"}, found
 
 
 def test_the_writer_modules_exist_where_the_gate_names_them() -> None:

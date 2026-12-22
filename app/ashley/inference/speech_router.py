@@ -2,16 +2,18 @@
 `Inference.transcribe` and `Inference.speak`."""
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 
+from .. import logs
 from .inference import InferenceUnavailable
 from .model import Route, Usage
-from .provider import ProviderFailed
+from .provider import Failure, ProviderFailed
 from .roster import Roster
 from .spend import Outcome
 from .speech import Heard, Speech, SpeechTask, Transcript
-from .speech_provider import Speaker, SpeechStream, Transcriber
+from .speech_provider import Speaker, SpeechStream, Transcriber, VoicedSpeaker
 from .utterance import Utterance
+from .voices import VoiceChoice
 
 log = logging.getLogger("ashley.inference")
 
@@ -48,20 +50,38 @@ class SpeechCalls:
                                   {"audio_ms": audio_ms}, conversation_id, reason)
 
     async def speak(self, task: SpeechTask, text: str, conversation_id: int | None = None,
-                    timings: bool = False) -> Speech:
+                    timings: bool = False, voice: VoiceChoice | None = None,
+                    household_id: int | None = None) -> Speech:
+        """`voice` is `household_id`'s choice: a route of its provider is called in it first and, when that fails, as
+        shipped, logged `inference.voice_fallback` (ids only). Its failing rests nothing, since the provider may
+        refuse one voice and serve another; the shipped call's failure rests it as ever."""
         if task != "speak" or not text:
             raise ValueError("speak takes the speak task and non-empty text")
         for route, provider in self._roster.candidates(task, Speaker):
-            started = self._roster.clock()
-            try:
-                stream = await provider.speak(route.model, route.params, text, route.timeout_s, timings)
-            except ProviderFailed as e:
-                await self._record_speech(task, route, e.failure, len(text), started, conversation_id, str(e))
-                self._roster.failed(route, e.failure)
-                continue
-            return Speech(stream.media_type, self._relay(task, route, stream, len(text), started, conversation_id),
-                          route.provider, route.model, stream.alignment)
+            if voice is not None and voice.provider == route.provider and isinstance(provider, VoicedSpeaker):
+                params = provider.in_voice(route.params, voice.voice.id)
+                started = await self._start(task, route, provider, params, text, conversation_id, timings)
+                if isinstance(started, Speech):
+                    return started
+                logs.warning(log, "inference.voice_fallback", household=household_id, provider=route.provider,
+                             voice=voice.voice.id, failure=started)
+            started = await self._start(task, route, provider, route.params, text, conversation_id, timings)
+            if isinstance(started, Speech):
+                return started
+            self._roster.failed(route, started)
         raise InferenceUnavailable(f"no route started for task {task}")
+
+    async def _start(self, task: SpeechTask, route: Route, provider: Speaker, params: Mapping[str, object], text: str,
+                     conversation_id: int | None, timings: bool) -> Speech | Failure:
+        """`text` started on `route` with `params`, or why it did not start; a call that did not start is recorded."""
+        started = self._roster.clock()
+        try:
+            stream = await provider.speak(route.model, params, text, route.timeout_s, timings)
+        except ProviderFailed as e:
+            await self._record_speech(task, route, e.failure, len(text), started, conversation_id, str(e))
+            return e.failure
+        return Speech(stream.media_type, self._relay(task, route, stream, len(text), started, conversation_id),
+                      route.provider, route.model, stream.alignment)
 
     async def warm(self, task: SpeechTask) -> None:
         if task != "speak":
