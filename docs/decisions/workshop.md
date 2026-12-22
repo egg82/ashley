@@ -81,7 +81,8 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
     naming a command that is not an undoable change (`nothing_to_undo` and its hint).
   - **Her changes carry the turn that made them, and "undo that" undoes the turn together.** `By.turn` (the person's
     turn her bench tools were built for, `BenchTools(turn_id=)`) is logged in the command's JSON beside `runner`, so
-    no table changes; a person's change and one made outside a turn carry none. `bench_undo` with `whole_turn` true
+    no table changes; a change made outside a turn carries none (a person's own, below, carries theirs). The turn's
+    group is her commands alone (`person_id` null on the row). `bench_undo` with `whole_turn` true
     names any `seq` of the turn and `Workshop.undo_turn` undoes every accepted command made in that turn, newest
     first, each as an ordinary Undo in one transaction. Runs, Proposes, Cues, Points, Surfaceds, Installs, Undos and
     commands an Undo already took back are not in the group. It is all or nothing: if any command is refused
@@ -94,6 +95,17 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
     a link). A command since undone still counts, since her line still talks about that piece. The bench's conversation
     serves them as `piece_ids` on her answer turn, the one `runs` and `looks` show under, so the mindmap shows her line
     beside those pieces. No index: the read is bounded by the bench's primary key prefix, as `undo_turn`'s is.
+  - **A person's own changes from a chat carry their turn, so they draw under it.** `POST /api/benches/{id}/commands`,
+    `POST /api/benches/{id}/files` and `POST /api/benches/{id}/pieces/{piece}/versions` take an optional `turn_id`,
+    logged as `By.turn` with the person's command. It must be one of their own turns, in a conversation they took
+    part in, of their chat on that bench (`Chats.turn_on_bench`), else `422 refused`. `Workshop.own_turn_pieces` reads
+    them as `turn_pieces` reads hers, split on the row's `person_id`, and the chat serves them as `piece_ids` on the
+    person's turn itself, where hers go on her answer. Her turn's undo (`undo_turn`) and counted changes
+    (`turn_changes`) leave the person's own alone. A file dropped into a chat (`POST /api/chats/{id}/files`) is its own
+    turn: the chat's unlisted bench is made as her first `bench_add` makes it (`chat_bench.bench_of_chat`), the drop is
+    stored as the person's turn on the chat's thread worded as the file's name, and the piece is added with that turn.
+    Rejected: pairing a drop with the person's next message, which would need the logged Add to learn a turn after the
+    fact (the log is never rewritten) or an upload held aside until the message.
   - **Each of her turns in the stage log says what started it, joined from the turn and never copied.** `BenchDetail.asks`
     holds a `TurnAsk` per `By.turn` of `recent`, read from `Conversations.turns`: a person's message as its first words and
     its speaker, any other turn as the `Turn.cause` the turn loop stored (`Inbound.cause`, a column of `turns` only a
@@ -145,6 +157,18 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   Nothing stored follows a new version, so nothing can disagree with the bench. Served as `BenchDetail.saved` and,
   across the person's own benches newest save first, `GET /api/saved` (`bench_id` narrows it to one bench, `before`
   pages). Rejected: a separate saved store beside the bench, which could disagree with it and would need its own undo.
+- **A piece's version number is derived on read, never stored** (`ashley.workshop.versions`): each piece of a bench
+  read carries `version_number`, its place in its `version_of` chain (1 for a piece made from none), and `version_of`,
+  the piece it was made from, walked over every `version_of` link the bench holds, so a chain keeps its numbers when an
+  older version is removed or shelved. A piece linked `version_of` several is taken as made from the oldest (lowest
+  id); a loop stops counting where it would repeat. Rejected: a stored number, which a new version, an unlink or an
+  undo would have to keep right. Named `version_number` because `version` is `HealthResponse`'s build string and one
+  field name has one type API-wide.
+- **A person's edit can make a new version** (`ashley.workshop.new_version`,
+  `POST /api/benches/{id}/pieces/{piece}/versions`): the new text is added as a piece of the old one's kind and linked
+  `version_of` it, so the old piece never changes. Two ordinary commands, Add then Link, logged and undone like any; a
+  Link refused takes its Add back. A large kind's version is made by uploading. The in-place Edit stays for the bench
+  page. Rejected: a new command type, which her tools, the log readers and replay would all have to learn.
 - **Layout is an order, plus a person's pin and box** (`ashley.workshop.model.Place`): the pieces hold orders 0 to
   n-1, the reading order her `bench_read` and the lists use, and the mindmap places each by its links and its own
   size, parents first whichever piece is older. A piece stays where it was while its links are the ones it was placed

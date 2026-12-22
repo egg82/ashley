@@ -2901,6 +2901,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/benches/{bench_id}/pieces/{piece_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Version
+         * @description 200 `CommandApplied`: `piece_id` is the new version, `seq` the link that made it one; 401 `unauthorized`; 403
+         *     `forbidden`; 404 `not_found`; 409 `CommandRefused`; 410 `closed`; 422 `refused` for a piece not on the bench's
+         *     layout or of a kind only an upload makes, or a `turn_id` not of the person's own turns on the bench's chat; 503
+         *     `unavailable`.
+         */
+        post: operations["new_version"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/claude/sessions/{session_id}/screen": {
         parameters: {
             query?: never;
@@ -6410,6 +6433,17 @@ export interface components {
             kind: string;
             /** Label */
             label: string;
+        };
+        /**
+         * NewVersionRequest
+         * @description The `title` and `body` of a piece's next version: a new piece of its kind, linked `version_of` it, which is left
+         *     as it was.
+         */
+        NewVersionRequest: {
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
         };
         /**
          * OAuthStartRequest
@@ -18106,6 +18140,99 @@ export interface operations {
             };
             /** @description `unsupported`: the bytes are no type a bench takes, or not the type `X-File-Type` says */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the workshop could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    new_version: {
+        parameters: {
+            query?: {
+                /** @description The person's own turn, in a conversation of their chat on this bench, that the change belongs to; it is drawn under that turn */
+                turn_id?: number | null;
+            };
+            header?: never;
+            path: {
+                bench_id: number;
+                piece_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandApplied"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no bench of this person's has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refused`, with the reason; the bench is left as it was */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandRefused"];
+                };
+            };
+            /** @description `closed`: the bench is closed and takes no change */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
