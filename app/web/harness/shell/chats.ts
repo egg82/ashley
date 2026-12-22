@@ -14,7 +14,7 @@ const summary = (id: number, title: string, day: number, bench_id: number | null
 export const FILED = summary(5, 'Wall shelf bracket', 20, 1);
 
 export const CHATS = [
-  summary(5, 'Wall shelf bracket', 20, 31), summary(4, 'Espresso grinder dial-in', 19), summary(3, 'Radiator clearance', 17),
+  { ...summary(5, 'Wall shelf bracket', 20, 31), results: 5 }, { ...summary(4, 'Espresso grinder dial-in', 19), results: 1 }, summary(3, 'Radiator clearance', 17),
   summary(2, "Miso's feeding plan", 14), summary(1, 'Saturday bike route', 9),
 ];
 
