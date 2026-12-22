@@ -7,7 +7,7 @@ import { useEffect } from 'preact/hooks';
 import { refresh, summary } from '../../rooms/chat/openChat';
 import { folded, kept, openAt, read, setSaved, sheet, watchKept, type Kept } from '../../rooms/saved/saved';
 import { SavedThumb } from '../../rooms/saved/SavedThumb';
-import { chatOf, projectOf } from '../rooms';
+import { chatOf } from '../rooms';
 
 function Row({ k, here, off, anchor }: { k: Kept; here: boolean; off: () => void; anchor?: string }) {
   const unsave = async () => {
@@ -37,15 +37,14 @@ export function SavedList({ rows, here, off, anchored }: { rows: readonly Kept[]
 
 export function SavedPanel() {
   const { path } = useLocation();
-  const project = projectOf(path) !== null;
   const chat = chatOf(path);
   const own = chat !== null && summary.value?.id === chat ? (summary.value.bench_id ?? 'none') : 'none';
   const at = chat === null ? null : own;
-  useEffect(() => (project ? undefined : watchKept(at)), [at, project]);
+  useEffect(() => (chat === null ? undefined : watchKept(at)), [at, chat]);
   const rows = kept.value;
   const open = sheet.value;
   useEffect(() => { sheet.value = false; }, [path]);
-  if (project || (!rows.length && !open)) return null;
+  if (chat === null || (!rows.length && !open)) return null;
   const off = () => { sheet.value = false; };
   const hidden = folded.value && !open;
   return (

@@ -21,18 +21,20 @@ const built = await build({
       import { benches } from '../../rooms/workshop/model/benches.ts';
       import { chats } from '../../rooms/chat/chats.ts';
       export const side = (person, path) => renderToString(h(LocationProvider, { url: path }, h(Sidebar, { person })));
-      export const saved = () => renderToString(h(SavedPanel, {}));
-      export { benches, chats };`,
+      import { kept } from '../../rooms/saved/saved.ts';
+      export const saved = (path = '/') => renderToString(h(LocationProvider, { url: path }, h(SavedPanel, {})));
+      export { benches, chats, kept };`,
     resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'tsx',
   },
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', jsx: 'automatic', jsxImportSource: 'preact',
   loader: { '.css': 'empty', '.woff2': 'empty', '.woff': 'empty' },
 });
-const { side, saved, benches, chats } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as {
+const { side, saved, benches, chats, kept } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as {
   side: (person: object, path: string) => string;
-  saved: () => string;
+  saved: (path?: string) => string;
   benches: { value: object[] };
   chats: { value: object[] };
+  kept: { value: object[] };
 };
 const sam = { id: 1, name: 'Sam Reed', household_id: 1, admin: true };
 const hrefs = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
@@ -70,4 +72,12 @@ test('Recent chats lists each chat as a link to its page, marks the open one, an
   assert.ok(html.indexOf('Projects') < html.indexOf('Recent chats'));
   chats.value = [];
   assert.equal(hrefs(side(sam, '/')).filter((h) => h!.startsWith('/chat/')).length, 0);
+});
+
+test('the Saved panel shows in a chat only: a project has its own Saved section, and other pages have none', () => {
+  kept.value = [{ save: { id: 1, bench_id: 7, piece_id: 3, newest_id: 3, saved_at: '2026-12-20T10:20:00Z' }, title: 'Wall bracket',
+    kind: '3D model', of: undefined, thumb: { is: 'glyph' }, newer: false, chat: 5 }];
+  assert.match(saved('/chat/5'), /Wall bracket/);
+  for (const path of ['/', '/settings/household', '/project/7', '/board']) assert.equal(saved(path), '', path);
+  kept.value = [];
 });
