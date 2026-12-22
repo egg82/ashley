@@ -1,5 +1,5 @@
 // A result's place among its versions, read from the bench's pieces (`version_number`, `version_of`): the chip it wears,
-// the newer one an older version points to, and what a person's edit needs of the chat: which text-like pieces take one,
+// the newer one an older version points to, the save it falls under, and what a person's edit needs of the chat: which text-like pieces take one,
 // and the turn to put the new version under. An old version never changes; a newer one is a piece of its own.
 import { computed } from '@preact/signals';
 import type { BenchPiece, PieceKind } from '../../api/types';
@@ -21,6 +21,17 @@ export const newerOf = computed<ReadonlyMap<number, BenchPiece>>(() => {
 /** The version this one was made from, when the bench still holds it. */
 export function olderOf(piece: BenchPiece): BenchPiece | undefined {
   return piece.version_of === null ? undefined : piecesById.value.get(piece.version_of);
+}
+
+/** The saved piece `piece` reads as saved through: itself, else the nearest one it is a later version of; null when none is.
+ * A save covers the piece saved and its later versions, not earlier ones. */
+export function savedAs(piece: BenchPiece, saved: ReadonlySet<number>): number | null {
+  const seen = new Set<number>();
+  for (let p: BenchPiece | undefined = piece; p && !seen.has(p.id); p = olderOf(p)) {
+    if (saved.has(p.id)) return p.id;
+    seen.add(p.id);
+  }
+  return null;
 }
 
 /** Whether a person's edit can make a new version of a piece of this kind: its body is text they type, not a page, a job's
