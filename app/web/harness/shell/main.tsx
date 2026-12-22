@@ -107,8 +107,8 @@ function answer(path: string, method: string, search = ''): Response {
   if (chats) return chats.status === 204 ? new Response(null, { status: 204 }) : json(chats.body, chats.status);
   if (path === '/harness/model.glb') return new Response(bracketGlb(), { headers: { 'content-type': 'model/gltf-binary' } });
   if (path === '/api/benches/31') return json(CHAT_BENCH);
-  if (path === '/api/benches/1') return json(PROJECT_BENCH);
-  if (method === 'POST' && path.endsWith('/commands')) return json({ piece_id: 42 });
+  if (path === '/api/benches/1') return json(q.get('shelf') === 'none' ? { ...PROJECT_BENCH, shelf: [] } : PROJECT_BENCH);
+  if (method === 'POST' && path.endsWith('/commands')) return json({ seq: 20, piece_id: 42 });
   if (path === '/api/me') return json({ person: me });
   if (path === '/api/health') return json({ status: 'ok', version: 'harness' });
   if (path === '/api/benches') return json({ benches: BENCHES });

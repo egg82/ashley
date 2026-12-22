@@ -42,7 +42,7 @@ function Piece({ bench: at, piece }: { bench: number; piece: BenchPiece }) {
         <button class="btn sm ghost chat-large-open" type="button" aria-label="Open large" title="Open large" onClick={() => openLarge(piece.id)}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
-        <PieceMenu bench={at} edit={edit} />
+        <PieceMenu piece={piece} edit={edit} />
       </>}
       action={<button class="linkish" type="button" onClick={() => continueFrom(piece)}>{`Continue from v${piece.version_number}`}</button>}>
       {editing.value === piece.id ? <VersionEdit bench={at} piece={piece} kind={kind} /> : <PieceBody bench={at} piece={piece} kind={kind} />}

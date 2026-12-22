@@ -17,6 +17,7 @@ import {
   enterChat, hasMore, leaveChat, loadChat, loadState, readFurtherBack, readingMore, send, sending, summary, talking, talks, thinking,
 } from './openChat';
 import { Results } from './Results';
+import { Toast } from './Toast';
 import { editing } from './VersionEdit';
 
 function Gone({ missing }: { missing: boolean }) {
@@ -93,6 +94,7 @@ export function ChatRoom() {
       </div>
       <div class="chat-foot"><div class="chat-col"><Composer {...composer} ask="Message Ashley" /><Attach disabled={composer.disabled} onFiles={(f) => void drops.files(f)} /></div></div>
       <Large />
+      <Toast />
     </div>
   );
 }

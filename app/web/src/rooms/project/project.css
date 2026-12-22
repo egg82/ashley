@@ -17,6 +17,7 @@
 .pj-chat-ico { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: #1a3350; color: var(--muted); }
 .pj-chat-text { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .pj-chat-text b { font-weight: 500; color: var(--blue); overflow-wrap: anywhere; }
+.pj-archived-title { overflow-wrap: anywhere; }
 .pj-go { flex: none; color: var(--muted); font-size: 18px; }
 .pj-none { margin: 10px 0 0; }
 .pj .saved-list { padding: 0; }

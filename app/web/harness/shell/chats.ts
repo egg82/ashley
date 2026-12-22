@@ -26,7 +26,8 @@ const KINDS = [
   { name: 'code', family: 'stored', label: 'Code', max_chars: 20000, format: 'code', language: 'python' },
   { name: 'model', family: 'stored', label: '3D model', max_chars: 20000, format: 'code', language: 'build123d' },
 ];
-export const KINDS_BODY = { kinds: KINDS, link_kinds: [], max_pieces: 40, title_max_chars: 80, run_languages: ['python'], run_max_chars: 20000, work_kinds: [], max_work_kinds: 3 };
+const LINK_KINDS = [{ name: 'part_of', label: 'Part of' }, { name: 'depends_on', label: 'Depends on' }, { name: 'version_of', label: 'Version of' }];
+export const KINDS_BODY = { kinds: KINDS, link_kinds: LINK_KINDS, max_pieces: 40, title_max_chars: 80, run_languages: ['python'], run_max_chars: 20000, work_kinds: [], max_work_kinds: 3 };
 
 const piece = (id: number, kind: string, title: string, body: string, extra: object = {}) => ({
   id, kind, title, body, piece_version: 1, placement: { order: id }, changed_by: 1, changed_at: at(20, '10:20'), changed_author: 'ashley',
@@ -56,13 +57,14 @@ const SAVES = [save(9, 31, 42, 44, 20), save(8, 31, 41, 41, 19), save(7, 1, 11, 
 
 export const CHAT_BENCH = {
   bench: { id: 31, title: 'Wall shelf bracket', opened_at: at(20, '09:00'), closed_at: null, work: [], piece_count: 4, last_changed_at: at(20, '10:20'), thread: 'bench-31' },
-  pieces: PIECES, recent: [], asks: [], undo_next: null, shelf: [], links: [], saved: SAVES.filter((s) => s.bench_id === 31),
+  pieces: PIECES, recent: [], asks: [], undo_next: null, shelf: [], links: [{ from_id: 43, kind: 'depends_on', to_id: 41 }], saved: SAVES.filter((s) => s.bench_id === 31),
 };
 
 /** Project 1, with a document saved on it and no chat. */
 export const PROJECT_BENCH = {
   bench: { id: 1, title: 'Living room shelf', opened_at: at(10, '09:00'), closed_at: null, work: ['Woodworking', '3D printing'], piece_count: 1, last_changed_at: at(15, '10:20'), thread: 'bench-1' },
-  pieces: [piece(11, 'document', 'Shelf cut list', '- 3 x 1400 mm oak\n- 6 brackets')], recent: [], asks: [], undo_next: null, shelf: [], links: [],
+  pieces: [piece(11, 'document', 'Shelf cut list', '- 3 x 1400 mm oak\n- 6 brackets')], recent: [], asks: [], undo_next: null, links: [],
+  shelf: [piece(12, 'code', 'Old sag estimate', 'print(1.9)', { changed_author: 'person', changed_person_id: 1 })],
   saved: SAVES.filter((s) => s.bench_id === 1),
 };
 
