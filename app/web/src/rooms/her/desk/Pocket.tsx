@@ -1,5 +1,6 @@
-// Her room at phone width: a list, voice and quick capture first. A big hold-to-talk, the composer for a line or a link,
-// attach, Find, her thread kept short, then what waits on the person and what she is doing, and the house's controls. A
+// Home at phone width: a list, voice and quick capture first. The greeting, a big hold-to-talk, the composer for a line or
+// a link, attach, her thread kept short, then what waits on the person and what she is doing. Find and the house are
+// the tab bar's. A
 // bench on that list opens its pieces, and a piece opens on its own (`OnePiece.tsx`) over the list, which Back brings back;
 // an errand's row opens its card over the list the same way.
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -20,7 +21,7 @@ const SHORT = ['waiting', 'doing'] as const;
 
 type ComposerProps = Parameters<typeof Composer>[0];
 
-export function Pocket({ open, thread, composer }: { open: number | null; thread: ComponentChildren; composer: ComposerProps }) {
+export function Pocket({ open, head, thread, composer }: { open: number | null; head: ComponentChildren; thread: ComponentChildren; composer: ComposerProps }) {
   const [held, setHeld] = useState(false);
   const [full, setFull] = useState(false);
   const [one, setOne] = useState<{ bench: number; piece: number } | null>(null);
@@ -40,13 +41,13 @@ export function Pocket({ open, thread, composer }: { open: number | null; thread
         </div>
       )}
       <div class="pocket-list" hidden={one !== null || card !== null}>
+        {head}
         <div class="pocket-talk">
           <TalkButton talk={composer.talking} disabled={composer.disabled} onHeld={setHeld} />
           <TalkLine talk={composer.talking} held={held} />
         </div>
         <Composer {...composer} voice={false} />
         <Attach disabled={composer.disabled} onFiles={(files) => void drops.files(files)} />
-        <div class="pocket-find" id="pocket-find">{drawPart('find', PERSON_SOURCES)}</div>
         <div class="pocket-thread">{thread}</div>
         <section class="pocket-board" aria-label="Board">
           <Board open={open} only={full ? undefined : SHORT} extra={extra} openPart={(part, ref) => setCard({ part, ref })} />
@@ -54,7 +55,6 @@ export function Pocket({ open, thread, composer }: { open: number | null; thread
             {full ? 'Short list' : 'Full board'}
           </button>
         </section>
-        <section class="house pocket-house" id="pocket-house" aria-label="House">{drawPart('controls', PERSON_SOURCES)}</section>
       </div>
     </div>
   );

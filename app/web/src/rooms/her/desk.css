@@ -1,15 +1,7 @@
-/* The Desk: her room as three columns on wide screens (board · conversation · house), a fixed grid from the merged
-   design's desk block; below 1200px the board and the house fold into toggles above the conversation. Tokens and the
-   .label/.meta/.unk/.btn/.pill vocabulary are tokens.css; the house column's parts are the kiosk's (kiosk.css) drawn
+/* The board's rows and the house's parts, as Home, the board and the house pages draw them, and the Pocket's list. Tokens
+   and the .label/.meta/.unk/.btn/.pill vocabulary are tokens.css; the house's parts are the kiosk's (kiosk.css) drawn
    smaller here. A lane's bar is the token that means it: warn waits on the person, brass is hers, ok is done. */
 
-.desk { position: absolute; inset: 0; }
-.desk.wide { display: grid; grid-template-columns: 300px minmax(0, 1fr) 280px; }
-.desk.wide > .her-room { position: relative; left: auto; transform: none; width: 100%; max-width: 760px; justify-self: center; min-height: 0; padding: 0 24px; }
-.desk-col { min-height: 0; overflow: auto; padding: 14px 14px 24px; scrollbar-color: var(--line-hi) transparent; scrollbar-width: thin; background: rgba(4,7,12,.55); }
-.desk-board { border-right: 1px solid var(--line); }
-.desk-house { border-left: 1px solid var(--line); }
-.chat-her .vis { color: var(--text-3); }
 
 /* the board */
 .board { display: grid; gap: 16px; }
@@ -72,15 +64,6 @@ button.b-opens:hover, button.b-opens[aria-expanded="true"] { color: var(--blue-h
 .today-at { font: 13px var(--f-mono); color: var(--text-3); margin-right: 6px; }
 .house .k-more { border-style: dashed; }
 
-/* below the Desk's width: two toggles, and the open one's section above the conversation */
-.desk-folds { margin: 0 0 6px; }
-.desk-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.desk-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); font: 13px/1.6 var(--f-mono); color: var(--text-2); text-align: left; }
-.desk-toggle > .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.desk-toggle:hover { color: var(--text); }
-.desk-toggle[aria-expanded="true"] { border-color: var(--blue); color: var(--text); }
-.desk-toggle:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
-.desk-fold { margin-top: 6px; max-height: 45vh; overflow: auto; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel); }
 
 /* phone width: the Pocket, one scrolling list under her mark; voice and capture first */
 .pocket { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding-bottom: 24px; scrollbar-width: thin; }
@@ -95,7 +78,6 @@ button.b-opens:hover, button.b-opens[aria-expanded="true"] { color: var(--blue-h
 .pocket-thread .thread { flex: none; max-height: 34vh; min-height: 120px; padding: 10px 0; gap: 8px; }
 .pocket-board { margin-top: 10px; display: grid; gap: 8px; }
 .pocket-more { min-height: 44px; justify-self: stretch; }
-.pocket-house { margin-top: 14px; }
 .pocket .b-acts .btn.sm, .pocket .b-agree { min-height: 44px; }
 .pocket .house .k-control { min-height: 44px; }
 .pocket.dropping { outline: 2px dashed var(--blue-hi); outline-offset: -4px; }
@@ -150,22 +132,17 @@ button.b-opens:hover, button.b-opens[aria-expanded="true"] { color: var(--blue-h
 .k-find-turn { margin: 0; padding: 4px 8px; font-size: 13px; border-left: 2px solid var(--line); overflow-wrap: anywhere; }
 .k-find-turn .meta { display: block; }
 .k-find-turn.here { border-left-color: var(--blue); background: var(--panel); }
-.pocket-find .k-find-record, .pocket-find .k-find-box .btn, .pocket-find .k-find-box input { min-height: 44px; }
 .bench-find { position: relative; }
 .bench-find > summary { list-style: none; cursor: pointer; }
 .bench-find > summary::-webkit-details-marker { display: none; }
 .bench-find-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: min(380px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; padding: 10px; background: var(--ink-1); }
 
-/* the interruption slots (`camera/slot.ts`): the head of the House column on the Desk, and over the top of the list on a
-   narrow Desk and the Pocket, under her mark's row, taking no room so the conversation and the list never move */
-.desk-interrupt:empty { display: none; }
-.desk-interrupt { margin-bottom: 14px; }
-.desk-interrupt .cam-feed { position: static; width: auto; animation: desk-interrupt-in 420ms var(--ease-out) both; }
+/* the interruption slot (`camera/slot.ts`): over the top of Home and of the Pocket's list, taking no
+   room so the page never moves */
 .her-interrupt { position: relative; height: 0; z-index: 36; }
 .her-interrupt .cam-feed { position: absolute; top: 0; left: 0; right: 0; bottom: auto; width: min(420px, 100%); margin-inline: auto; touch-action: none;
   animation: her-interrupt-in 420ms var(--ease-out) both; }
 .her-interrupt .cam-feed.leaving { animation: her-interrupt-out 240ms ease-in both; }
-@keyframes desk-interrupt-in { from { opacity: 0; transform: translateX(32px); } }
 @keyframes her-interrupt-in { from { opacity: 0; transform: translateY(-100%); } }
 @keyframes her-interrupt-out { to { opacity: 0; transform: translateY(-100%); } }
-:root[data-motion="reduced"] .desk-interrupt .cam-feed, :root[data-motion="reduced"] .her-interrupt .cam-feed { animation: none; }
+:root[data-motion="reduced"] .her-interrupt .cam-feed { animation: none; }
