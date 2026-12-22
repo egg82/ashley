@@ -1,6 +1,6 @@
 // The person's earlier conversations above the open one, oldest first as the thread reads, each under a quiet divider
 // saying when and where it happened. Read only: no keeping a line, no reply. At the top, a way to ask for older ones.
-import { Fragment } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import type { PastConversation, PastSummary, PastTurn } from '../../api/types';
 import { person } from '../../session/session';
 import { moment } from '../memory/facts';
@@ -36,7 +36,9 @@ function Spoke({ turn, mine }: { turn: PastTurn; mine: string }) {
   );
 }
 
-export function Earlier({ open, more, stream = chatEarlier }: { open: number | null; more: () => void; stream?: EarlierStream }) {
+export function Earlier({ open, more, stream = chatEarlier, under }: {
+  open: number | null; more: () => void; stream?: EarlierStream; under?: (conversation: PastConversation) => ComponentChildren;
+}) {
   const { earlier, earlierMore, earlierState } = stream;
   const loaded = earlier.value;
   const state = earlierState.value;
@@ -58,6 +60,7 @@ export function Earlier({ open, more, stream = chatEarlier }: { open: number | n
           {c.lines.map((t) => t.author === 'household'
             ? <HouseholdLine key={t.id} id={t.id} name={t.speaker} text={t.text} at={t.at} />
             : <Spoke key={t.id} turn={t} mine={mine} />)}
+          {under?.(c)}
         </Fragment>
       ))}
     </>

@@ -23,6 +23,7 @@ import {
 } from '../../shell/her/state';
 import { talk } from '../../speech/talk';
 import { awaitVoice, offer, owns, sounding, stopVoice, voiceRoute } from '../../speech/voice';
+import type { Standing } from './continue';
 import { stillOn } from './owed';
 import { awaiting, failedLine, overlaid, storedLine, type Line, type Missed } from './overlay';
 export { awaiting, failedLine, overlaid, type Line, type Missed, type Overlay } from './overlay';
@@ -34,6 +35,8 @@ export const loadState = signal<Load>('loading');
 export const startedAt = signal<string | null>(null);
 /** The open conversation's id, as last read back; null when none is open. */
 export const conversationId = signal<number | null>(null);
+/** The open conversation's chat and whether it can be continued as one, as last read back. */
+export const standing = signal<Standing>({ chat_id: null, continuable: false });
 /** Whether a message of the person's is waiting for her reply; the composer sends one at a time. */
 export const sending = signal(false);
 
@@ -90,6 +93,7 @@ async function readBack(): Promise<void> {
   startedAt.value = got.started_at;
   herWorking(stillOn(stored.value));
   conversationId.value = got.conversation_id;
+  standing.value = { chat_id: got.chat_id, continuable: got.continuable };
   if (!sending.value) outgoing.value = null;
   if (reply.value && (!reply.value.held || stored.value.at(-1)?.author === 'ashley')) reply.value = null;
   if (more && loadState.value === 'ready' && !sending.value) herSaidLater(owns());

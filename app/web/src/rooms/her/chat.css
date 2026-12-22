@@ -85,6 +85,13 @@
 .past-divider { display: flex; align-items: center; gap: 12px; margin: 6px 0 2px; font: 13px/1.6 var(--f-mono); color: var(--text-3); }
 .past-divider::before, .past-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .past-note { margin: 0; text-align: center; }
+
+/* "Continue as a chat" under a conversation in her stream, or the link to the chat it already is */
+.chat-continue { margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.chat-continue a.linkish { display: inline-flex; align-items: center; }
+@media (max-width: 600px) {
+  .chat-continue .linkish { min-height: 44px; }
+}
 .thread > .m.past { animation: none; }
 .m.past > div { background: var(--panel); }
 .m.past p { color: var(--text-2); }
