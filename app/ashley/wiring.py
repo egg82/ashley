@@ -39,6 +39,8 @@ from .connections.settings_read import SettingsReader
 from .connections.settings_write import SettingsWriter
 from .connections.settings_write_postgres import PostgresSettingsWriter
 from .connections.sealing import Sealer, sealer_of
+from .chats.chats import Chats
+from .chats.postgres import PostgresChats
 from .conversations import policy
 from .conversations.conversations import Conversations
 from .conversations.inflight import InFlight
@@ -227,6 +229,7 @@ def wire(settings: Settings, narrow: Callable[[Routes], Routes] = without_fallba
     services.register(Database, database or PoolDatabase(settings.database_url))
     register_secrets(settings)
     services.register(Conversations, PostgresConversations(services.get(Database), policy.load()))
+    services.register(Chats, PostgresChats(services.get(Database)))
     services.register(InFlight, PostgresInFlight(services.get(Database), policy.load(), resume.CONFIG.claim_s))
     services.register(People, PostgresPeople(services.get(Database), bool(settings.admin_group)))
     services.register(Admins, PostgresAdmins(services.get(Database)))

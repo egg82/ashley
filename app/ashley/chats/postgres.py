@@ -1,0 +1,154 @@
+"""Chats in Postgres, table `chats`; a conversation names its chat in `conversations.chat_id`."""
+
+import logging
+from typing import Any, LiteralString
+
+import psycopg
+
+from .. import logs
+from ..db.database import Database, DatabaseUnavailable
+from .chats import (Bench, Chat, ChatNotFound, Chats, ChatsUnavailable, Cursor, Page, UnknownBench, UnknownConversation,
+                    UnknownOwner)
+
+log = logging.getLogger("ashley.chats")
+
+_DOWN = (DatabaseUnavailable, psycopg.Error)
+
+_ACTIVE = """greatest(h.created_at, (SELECT max(c.last_activity_at) FROM conversations c
+                                     WHERE c.chat_id = h.id AND c.household_id = h.household_id))"""
+
+_CHAT = f"h.id, h.household_id, h.owner_id, h.title, h.bench_id, h.created_at, {_ACTIVE}"
+
+_MINE = "h.id = %(chat)s AND h.household_id = %(household)s AND h.owner_id = %(owner)s AND h.deleted_at IS NULL"
+
+_LISTED = f"""
+    SELECT * FROM (
+        SELECT {_CHAT} AS active FROM chats h
+        WHERE h.household_id = %(household)s AND h.owner_id = %(owner)s AND h.deleted_at IS NULL
+          AND (NOT %(loose)s OR h.bench_id IS NULL)
+          AND (%(bench)s::bigint IS NULL OR h.bench_id = %(bench)s)) listed
+    WHERE %(at)s::timestamptz IS NULL OR (active, id) < (%(at)s::timestamptz, %(id)s::bigint)
+    ORDER BY active DESC, id DESC
+    LIMIT %(fetch)s
+"""
+
+_TAKES_PART = """EXISTS (SELECT 1 FROM conversation_participants cp
+                         WHERE cp.conversation_id = c.id AND cp.person_id = %(owner)s)"""
+
+
+def _chat(row: tuple[Any, ...]) -> Chat:
+    return Chat(int(row[0]), int(row[1]), int(row[2]), str(row[3]), None if row[4] is None else int(row[4]), row[5],
+                row[6])
+
+
+def _checked(title: str) -> str:
+    if not title.strip() or "\x00" in title:
+        raise ValueError("a chat's title is not only whitespace and holds no NUL")
+    return title
+
+
+class PostgresChats(Chats):
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def create(self, household_id: int, owner_id: int, title: str) -> Chat:
+        query = (f"WITH h AS (INSERT INTO chats (household_id, owner_id, title) VALUES (%(household)s, %(owner)s, "
+                 f"%(title)s) RETURNING *) SELECT {_CHAT} FROM h")
+        try:
+            row = await self._one(query, {"household": household_id, "owner": owner_id, "title": _checked(title)})
+        except psycopg.errors.ForeignKeyViolation as e:
+            raise UnknownOwner(f"person {owner_id} is not in household {household_id}") from e
+        assert row is not None
+        made = _chat(row)
+        logs.info(log, "chat.created", chat=made.id, owner=owner_id)
+        return made
+
+    async def get(self, household_id: int, owner_id: int, chat_id: int) -> Chat:
+        row = await self._one(f"SELECT {_CHAT} FROM chats h WHERE {_MINE}",
+                              {"chat": chat_id, "household": household_id, "owner": owner_id})
+        if row is None:
+            raise ChatNotFound(f"no chat {chat_id}")
+        return _chat(row)
+
+    async def of_owner(self, household_id: int, owner_id: int, limit: int, after: Cursor | None = None,
+                       bench: Bench = None) -> Page:
+        if limit < 1:
+            raise ValueError("limit is at least 1")
+        params = {"household": household_id, "owner": owner_id, "fetch": limit + 1, "loose": bench == "loose",
+                  "bench": bench if isinstance(bench, int) else None,
+                  "at": None if after is None else after.last_active_at, "id": None if after is None else after.id}
+        try:
+            async with self._database.connection() as conn:
+                rows = await (await conn.execute(_LISTED, params)).fetchall()
+        except _DOWN as e:
+            raise ChatsUnavailable("database unreachable") from e
+        items = tuple(_chat(r) for r in rows[:limit])
+        more = items[-1] if len(rows) > limit else None
+        logs.info(log, "chat.listed", owner=owner_id, count=len(items), more=more is not None)
+        return Page(items, None if more is None else Cursor(more.last_active_at, more.id))
+
+    async def rename(self, household_id: int, owner_id: int, chat_id: int, title: str) -> Chat:
+        row = await self._one(
+            f"WITH h AS (UPDATE chats h SET title = %(title)s WHERE {_MINE} RETURNING h.*) SELECT {_CHAT} FROM h",
+            {"chat": chat_id, "household": household_id, "owner": owner_id, "title": _checked(title)})
+        if row is None:
+            raise ChatNotFound(f"no chat {chat_id}")
+        logs.info(log, "chat.renamed", chat=chat_id)
+        return _chat(row)
+
+    async def delete(self, household_id: int, owner_id: int, chat_id: int) -> None:
+        row = await self._one(f"UPDATE chats h SET deleted_at = now() WHERE {_MINE} RETURNING h.id",
+                              {"chat": chat_id, "household": household_id, "owner": owner_id})
+        if row is None:
+            raise ChatNotFound(f"no chat {chat_id}")
+        logs.info(log, "chat.deleted", chat=chat_id)
+
+    async def attach(self, household_id: int, owner_id: int, chat_id: int, conversation_id: int) -> int:
+        params = {"chat": chat_id, "household": household_id, "owner": owner_id, "conversation": conversation_id}
+        mine = f"c.id = %(conversation)s AND c.household_id = %(household)s AND {_TAKES_PART}"
+        try:
+            async with self._database.connection() as conn:
+                if await (await conn.execute(f"SELECT 1 FROM chats h WHERE {_MINE} FOR SHARE", params)).fetchone() is None:
+                    raise ChatNotFound(f"no chat {chat_id}")
+                cur = await conn.execute(
+                    f"UPDATE conversations c SET chat_id = %(chat)s WHERE {mine} AND c.chat_id IS NULL RETURNING c.chat_id",
+                    params)
+                now = await cur.fetchone() is not None
+                found = await (await conn.execute(f"SELECT c.chat_id FROM conversations c WHERE {mine}", params)).fetchone()
+        except _DOWN as e:
+            raise ChatsUnavailable("database unreachable") from e
+        if found is None:
+            raise UnknownConversation(f"no conversation {conversation_id} of the chat's owner")
+        logs.info(log, "chat.attached", chat=chat_id, conversation=conversation_id, now=now)
+        return int(found[0])
+
+    async def set_bench(self, household_id: int, owner_id: int, chat_id: int, bench_id: int) -> int:
+        params = {"chat": chat_id, "household": household_id, "owner": owner_id, "bench": bench_id}
+        try:
+            async with self._database.connection() as conn:
+                if await (await conn.execute(f"SELECT 1 FROM chats h WHERE {_MINE} FOR UPDATE", params)).fetchone() is None:
+                    raise ChatNotFound(f"no chat {chat_id}")
+                owned = await (await conn.execute(
+                    "SELECT 1 FROM benches WHERE id = %(bench)s AND household_id = %(household)s AND owner_id = %(owner)s",
+                    params)).fetchone()
+                if owned is None:
+                    raise UnknownBench(f"no bench {bench_id} of the chat's owner")
+                cur = await conn.execute(
+                    f"UPDATE chats h SET bench_id = %(bench)s WHERE {_MINE} AND h.bench_id IS NULL RETURNING h.bench_id",
+                    params)
+                now = await cur.fetchone() is not None
+                found = await (await conn.execute(f"SELECT h.bench_id FROM chats h WHERE {_MINE}", params)).fetchone()
+        except _DOWN as e:
+            raise ChatsUnavailable("database unreachable") from e
+        assert found is not None
+        logs.info(log, "chat.benched", chat=chat_id, bench=bench_id, now=now)
+        return int(found[0])
+
+    async def _one(self, query: LiteralString, params: dict[str, object]) -> tuple[Any, ...] | None:
+        try:
+            async with self._database.connection() as conn:
+                return await (await conn.execute(query, params)).fetchone()
+        except psycopg.errors.ForeignKeyViolation:
+            raise
+        except _DOWN as e:
+            raise ChatsUnavailable("database unreachable") from e

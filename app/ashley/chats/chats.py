@@ -1,0 +1,146 @@
+"""The Chats service (`ashley.services`): a person's chats, each a titled row the conversations that formed it name.
+Callers import only this module; the Postgres implementation lives beside it.
+
+A chat is its owner's alone: another person's chat, one in another household and a deleted one are the same
+ChatNotFound as an id that never existed. When a chat was last active is read from its conversations each time, never
+stored. Titles are stored and never logged."""
+
+from abc import abstractmethod
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Literal
+
+from ..services import Service
+
+
+class ChatError(Exception):
+    """Base of what the service raises on purpose."""
+
+
+class ChatsUnavailable(ChatError):
+    """The database could not be reached, or no Chats is wired. Nothing was written. Transient."""
+
+
+class ChatNotFound(ChatError):
+    """No chat of that owner has that id: missing, deleted, another person's or another household's."""
+
+
+class UnknownOwner(ChatError):
+    """The owner is not a person in that household."""
+
+
+class UnknownConversation(ChatError):
+    """No conversation of that household with that id has the chat's owner taking part."""
+
+
+class UnknownBench(ChatError):
+    """No bench of the chat's owner, in that household, has that id."""
+
+
+@dataclass(frozen=True)
+class Chat:
+    """`last_active_at` is the latest `last_activity_at` of its conversations, or `created_at` when that is later or
+    it has none. `bench_id` is None for a loose chat."""
+
+    id: int
+    household_id: int
+    owner_id: int
+    title: str
+    bench_id: int | None
+    created_at: datetime
+    last_active_at: datetime
+
+
+@dataclass(frozen=True)
+class Cursor:
+    """A place in the newest-first order of `Chats.of_owner`: the last activity and id of a page's last chat."""
+
+    last_active_at: datetime
+    id: int
+
+
+@dataclass(frozen=True)
+class Page:
+    """Up to the asked number of chats, newest activity first. `next` is the cursor of the following page, None on the
+    last."""
+
+    items: tuple[Chat, ...]
+    next: Cursor | None
+
+
+Bench = int | Literal["loose"] | None
+"""Which chats a list holds: None every one, `"loose"` those with no bench, a bench id those on that bench."""
+
+
+class Chats(Service):
+    @classmethod
+    def null(cls) -> "Chats":
+        return NullChats()
+
+    @abstractmethod
+    async def create(self, household_id: int, owner_id: int, title: str) -> Chat:
+        """A new loose chat of `owner_id`, titled `title`, with no conversation yet, now. Raises ValueError (before
+        touching the database) for a blank title or one holding a NUL; UnknownOwner. Logs `chat.created` with its id and
+        the owner."""
+
+    @abstractmethod
+    async def get(self, household_id: int, owner_id: int, chat_id: int) -> Chat:
+        """The chat as it stands. Raises ChatNotFound. Reads only."""
+
+    @abstractmethod
+    async def of_owner(self, household_id: int, owner_id: int, limit: int, after: Cursor | None = None,
+                       bench: Bench = None) -> Page:
+        """`owner_id`'s chats in `household_id`, newest activity first (ties by id, higher first); deleted ones are left
+        out. At most `limit` come back; `next` is set when more follow, and passing it as `after` reads them. Raises
+        ValueError (before touching the database) for a `limit` below 1. Reads only; logs `chat.listed` with the owner,
+        the count and whether more follow."""
+
+    @abstractmethod
+    async def rename(self, household_id: int, owner_id: int, chat_id: int, title: str) -> Chat:
+        """Retitle the chat; returns it as stored. Raises ValueError (before touching the database) as `create` does;
+        ChatNotFound. Logs `chat.renamed` with its id."""
+
+    @abstractmethod
+    async def delete(self, household_id: int, owner_id: int, chat_id: int) -> None:
+        """Delete the chat for its owner, now: from here on it is ChatNotFound and never listed. Its conversations and
+        their turns are kept, and keep naming it. Raises ChatNotFound, so deleting twice raises the second time. Logs
+        `chat.deleted` with its id."""
+
+    @abstractmethod
+    async def attach(self, household_id: int, owner_id: int, chat_id: int, conversation_id: int) -> int:
+        """Make `conversation_id`, which the owner took part in, one of the chat's. A conversation's chat is set once:
+        returns the chat it is in after the call, `chat_id` when attached now or before, another id when it was already
+        another chat's (left as it was). Raises ChatNotFound; UnknownConversation. Logs `chat.attached` with both ids
+        and whether it was attached now."""
+
+    @abstractmethod
+    async def set_bench(self, household_id: int, owner_id: int, chat_id: int, bench_id: int) -> int:
+        """Make `bench_id`, one of the owner's benches, the chat's bench. A chat's bench is set once: returns the bench
+        it has after the call, `bench_id` when set now or before, another id when it already had one (left as it was).
+        Raises ChatNotFound; UnknownBench. Logs `chat.benched` with both ids and whether it was set now."""
+
+
+class NullChats(Chats):
+    """What a process without a database sees: every call raises ChatsUnavailable."""
+
+    async def create(self, household_id: int, owner_id: int, title: str) -> Chat:
+        raise ChatsUnavailable("no chats are wired")
+
+    async def get(self, household_id: int, owner_id: int, chat_id: int) -> Chat:
+        raise ChatsUnavailable("no chats are wired")
+
+    async def of_owner(self, household_id: int, owner_id: int, limit: int, after: Cursor | None = None,
+                       bench: Bench = None) -> Page:
+        raise ChatsUnavailable("no chats are wired")
+
+    async def rename(self, household_id: int, owner_id: int, chat_id: int, title: str) -> Chat:
+        raise ChatsUnavailable("no chats are wired")
+
+    async def delete(self, household_id: int, owner_id: int, chat_id: int) -> None:
+        raise ChatsUnavailable("no chats are wired")
+
+    async def attach(self, household_id: int, owner_id: int, chat_id: int, conversation_id: int) -> int:
+        raise ChatsUnavailable("no chats are wired")
+
+    async def set_bench(self, household_id: int, owner_id: int, chat_id: int, bench_id: int) -> int:
+        raise ChatsUnavailable("no chats are wired")
