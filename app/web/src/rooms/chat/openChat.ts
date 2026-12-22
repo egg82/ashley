@@ -12,7 +12,7 @@ import { chatsVoiceUrl, transcribeChat } from '../../api/speech';
 import type { BenchDetail, ChatAttachment, ChatPast, ChatSummary } from '../../api/types';
 import { liveUp, onBenchChanged, onResync, onThreadTurn, onTurnFailed } from '../../session/live';
 import { load as reloadSession } from '../../session/session';
-import { herAsked, herNoReply, herReplied, herRoomLeft, herState, herVoicePlaying, herWorking, roomReached } from '../../shell/her/state';
+import { herAsked, herHears, herNoReply, herReplied, herRoomLeft, herState, herVoicePlaying, herWorking, roomReached } from '../../shell/her/state';
 import { talk } from '../../speech/talk';
 import { awaitVoice, offer, owns, sounding, stopVoice, voiceRoute } from '../../speech/voice';
 import { missedOf } from '../her/chat';
@@ -202,7 +202,7 @@ export const talking = talk(
     }
   },
   (text, aloud) => void send(text, null, aloud),
-  () => undefined,
+  (phase) => herHears(phase === 'listening' ? 'listening' : phase === 'hearing' ? 'transcribing' : null),
 );
 
 /** Renames the chat; whether it took. */

@@ -5,7 +5,7 @@
 // buttons that answer for the person, where the shell can send.
 import { Fragment, type ComponentChildren } from 'preact';
 import { moment } from '../memory/facts';
-import type { Line, Missed } from './chat';
+import type { Line } from './chat';
 import { HouseholdLine } from './HouseholdLine';
 import { KeepButton, KeepNote } from './KeepButton';
 import { LineText } from './Markdown';
@@ -17,22 +17,10 @@ import { Agreed, Changed, Held } from './Receipts';
 import { Facts } from './Facts';
 import { Brought } from './Brought';
 import { Choices } from './Choices';
+import { MissedNote } from './MissedNote';
 import { choicesOn } from './choicesView';
 import { canKeep, keep } from './remember';
 import { VoiceMark } from '../../speech/VoiceMark';
-
-const MISSED: Record<Missed, string> = {
-  refused: 'She declined to answer that.',
-  unreachable: "Can't reach Ashley, so she didn't get that. Try sending it again.",
-  failed: "That didn't send. Try sending it again.",
-  stalled: "She didn't finish that one. Try sending it again.",
-  retrying: "She couldn't finish that and is trying again.",
-  unfinished: "She couldn't finish that. Ask again if you still want it.",
-  too_big: 'That was too big to do in one go. Try asking for a smaller part.',
-};
-
-/** Missed states that are a status, not a failed send: a quiet line beside the message, as a receipt is. */
-const STATUS: ReadonlySet<Missed> = new Set<Missed>(['retrying', 'unfinished', 'too_big']);
 
 /** Where the rest of her reply was said: a quiet link line the page words itself, never a line of hers. */
 function ContinuedOn({ bench, title, turn }: { bench: number; title: string; turn: number | undefined }) {
@@ -74,9 +62,7 @@ function Said({ line, name, conversation, later, offered, answer }: {
         {line.attachment && <Paste attachment={line.attachment} />}
         {line.runs?.map((r) => <RunDetails key={r.id} run={r} />)}
         {hers && <Fold receipts={line.receipts} looks={line.looks} />}
-        {line.missed && (STATUS.has(line.missed)
-          ? <p class="receipt receipt-done" role="status">{MISSED[line.missed]}</p>
-          : <div class="m-err" role="alert">{MISSED[line.missed]}</div>)}
+        {line.missed && <MissedNote missed={line.missed} />}
       </div>
     </div>
   );
