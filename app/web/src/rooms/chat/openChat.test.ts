@@ -23,6 +23,9 @@ const talksPage = [
   { id: 21, state: 'closed', started_at: '2026-12-01T10:00:00Z', last_activity_at: '2026-12-01T10:05:00Z', turns: [turn(1, 'person', 'first'), turn(2, 'ashley', 'made it', [7])] },
 ];
 const calls: string[] = [];
+/** The cursor the newest page hands out, and the conversation read with it. */
+let further: string | null = null;
+const earlier = { id: 20, state: 'closed', started_at: '2026-11-30T10:00:00Z', last_activity_at: '2026-11-30T10:05:00Z', turns: [turn(0, 'person', 'long ago')] };
 let benchId: number | null = 9;
 /** Her answer to a message is held until this settles. */
 let answered: Promise<unknown> = Promise.resolve();
@@ -30,7 +33,7 @@ globalThis.fetch = (async (input: string, init?: { method?: string }) => {
   calls.push(`${init?.method ?? 'GET'} ${input}`);
   const ok = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
   if (input === '/api/chats/5') return ok({ id: 5, title: 'Shelf', bench_id: benchId, created_at: '', last_active_at: '' });
-  if (input.startsWith('/api/chats/5/conversations')) return ok({ talks: talksPage, next: null });
+  if (input.startsWith('/api/chats/5/conversations')) return ok(input.includes('before=') ? { talks: [earlier], next: null } : { talks: talksPage, next: further });
   if (input === '/api/benches/9') return ok({ bench: { id: 9 }, pieces: [piece(7)], shelf: [piece(8)], recent: [], asks: [], undo_next: null, links: [] });
   if (input === '/api/workshop/kinds') return ok({ kinds: [] });
   if (input === '/api/chats/5/messages') {
@@ -64,6 +67,17 @@ test('a chat reads its conversations oldest first, each turn with the pieces it 
   assert.deepEqual([...chat.piecesById.value.keys()].sort(), [7, 8]);
   assert.ok(calls.includes('GET /api/benches/9'));
   chat.leaveChat();
+});
+
+test('conversations read further back go above those shown', async () => {
+  further = 'c1';
+  chat.enterChat(5);
+  await settled();
+  await chat.readFurtherBack();
+  assert.deepEqual(chat.talks.value.map((t) => t.conversation), [20, 21, 22]);
+  assert.equal(chat.hasMore.value, false);
+  chat.leaveChat();
+  further = null;
 });
 
 test('a chat with no bench has no pieces, and no bench is read', async () => {
