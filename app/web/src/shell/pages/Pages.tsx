@@ -4,7 +4,6 @@ import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { Controls } from '../../components/parts/Controls';
 import { drawPart } from '../../components/parts/registry';
-import { Board } from '../../rooms/her/board/Board';
 import { Today } from '../../rooms/her/desk/Today';
 import { watchHouse } from '../../session/house';
 import { PERSON_SOURCES as SOURCES } from '../../session/parts';
@@ -23,10 +22,6 @@ function Page({ title, sub, children }: { title: string; sub: string; children: 
 
 export function FindPage() {
   return <Page title="Find" sub="Across everything she holds: records, chats and projects.">{drawPart('find', SOURCES)}</Page>;
-}
-
-export function BoardPage() {
-  return <Page title="Her board" sub="What waits on you, what she is doing, and what she did on her own."><Board open={null} /></Page>;
 }
 
 function Printers() {

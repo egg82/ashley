@@ -1,0 +1,48 @@
+/* The board page (`BoardPage.tsx`): her board in two columns after the design's #board. A lane with a tile under its rows
+   draws the row as tile, words and named buttons beneath; the others draw the words with their actions at the right. */
+
+.b-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.b-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.board-page > .b-mode { display: flex; gap: 8px; margin: 0 auto 20px; width: 100%; }
+.b-mode .btn[aria-pressed="true"] { border-color: var(--blue); background: rgba(104, 175, 255, .16); color: var(--blue); }
+.board-page > .b-form { padding-left: 0; margin: 0 auto 20px; width: 100%; }
+.board-page > .b-form > label, .board-page > .b-form > .b-note { max-width: 520px; }
+
+.board-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; align-items: start; }
+.board-cols > .b-stale { grid-column: 1 / -1; }
+.b-col { display: grid; gap: 28px; align-content: start; }
+.board-cols .b-lh { margin: 0 0 4px; font-family: var(--display); font-size: 20px; font-weight: 500; color: var(--ink); }
+.board-cols .b-lane[data-lane="waiting"] .b-lh, .board-cols .b-lane[data-lane="needs"] .b-lh { color: var(--warn); }
+.board-cols .b-row { padding: 14px 0; font-size: 15px; }
+.board-cols .b-row::before { content: none; }
+.board-cols .b-title { color: var(--ink); }
+.board-cols .b-cause { font-size: 13px; color: var(--muted); }
+.board-cols .b-cause > span { color: var(--muted); }
+.board-cols .b-top { align-items: center; }
+.board-cols .b-t { align-self: stretch; }
+
+.board-cols .b-lane:not([data-tiles]) .b-acts .btn.ghost { border-color: transparent; color: var(--blue); }
+.board-cols .b-lane:not([data-tiles]) .b-acts .btn.ghost:hover { border-color: var(--line-hi); }
+.board-cols .b-lane:not([data-tiles]) .b-acts { flex-wrap: nowrap; }
+.board-cols .b-lane[data-tiles] .b-top { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+.board-cols .b-lane[data-tiles] .b-acts { grid-column: 2; justify-content: flex-start; max-width: none; margin-top: 8px; }
+.board-cols .b-lane[data-tiles] .b-acts .btn.sm, .board-cols .b-lane[data-tiles] .b-agree { height: 34px; padding: 0 14px; font-size: 14px; }
+.board-cols .b-agree { background: var(--blue); border: 1px solid var(--blue); border-radius: var(--r-1); color: var(--ink-0); font-weight: 600; }
+.b-tile { grid-row: 1 / span 2; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--hover); color: var(--gold); }
+.b-lane[data-lane="waiting"] .b-tile { color: var(--warn); }
+.b-lane[data-lane="doing"] .b-tile { color: var(--blue); }
+.b-lane[data-lane="needs"] .b-tile { color: var(--warn); }
+.board-cols .b-lane[data-tiles] .b-tile + .b-t { grid-column: 2; }
+
+.b-trust { position: fixed; z-index: 30; top: 150px; right: 24px; left: auto; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 180px); margin: 0; padding: 0; overflow: auto; border: 1px solid var(--line-hi); border-radius: 12px; background: var(--card); color: var(--ink); box-shadow: 0 18px 48px rgba(0, 0, 0, .5); }
+.b-trust:focus { outline: none; }
+.b-trust-x { position: absolute; top: 8px; right: 10px; z-index: 1; }
+.b-trust .panel { border: 0; background: none; }
+.b-trust .ph { padding: 14px 80px 0 16px; }
+.b-trust .dc-body { padding: 8px 16px 16px; }
+
+@media (max-width: 740px) {
+  .board-cols { grid-template-columns: 1fr; gap: 28px; }
+  .b-trust { top: auto; right: 12px; left: 12px; bottom: 76px; width: auto; max-height: 70vh; }
+  .board-cols .b-lane[data-tiles] .b-acts .btn.sm, .board-cols .b-lane[data-tiles] .b-agree { min-height: 44px; }
+}

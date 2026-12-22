@@ -10,14 +10,12 @@ import { drawPart } from '../../../components/parts/registry';
 import { PERSON_SOURCES } from '../../../session/parts';
 import { TalkButton, TalkLine } from '../../../speech/TalkButton';
 import { Board } from '../board/Board';
+import { SHORT_LANES } from '../board/lanes';
 import { Composer } from '../Composer';
 import { Attach } from './Attach';
 import { BenchPieces } from './BenchPieces';
 import { OnePiece } from './OnePiece';
 import { useDrops } from './useDrops';
-
-/** The lanes the short list shows; the rest are one tap away on the full board. */
-const SHORT = ['waiting', 'doing'] as const;
 
 type ComposerProps = Parameters<typeof Composer>[0];
 
@@ -50,7 +48,7 @@ export function Pocket({ open, head, thread, composer }: { open: number | null; 
         <Attach disabled={composer.disabled} onFiles={(files) => void drops.files(files)} />
         <div class="pocket-thread">{thread}</div>
         <section class="pocket-board" aria-label="Board">
-          <Board open={open} only={full ? undefined : SHORT} extra={extra} openPart={(part, ref) => setCard({ part, ref })} />
+          <Board open={open} only={full ? undefined : SHORT_LANES} extra={extra} openPart={(part, ref) => setCard({ part, ref })} />
           <button class="btn pocket-more" type="button" aria-expanded={full} onClick={() => setFull(!full)}>
             {full ? 'Short list' : 'Full board'}
           </button>

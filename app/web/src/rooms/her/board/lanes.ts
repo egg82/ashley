@@ -14,10 +14,15 @@ const LANE_NAME: Record<(typeof LANE_ORDER)[number], string> = {
   kept_quiet: 'Kept quiet',
 };
 
+/** The lanes the short list shows; the rest are one tap away on the full board. */
+export const SHORT_LANES = ['waiting', 'doing'] as const;
+
 export interface Lane {
   lane: string;
   name: string;
   items: WorkItem[];
+  /** Each row draws a tile for what kind of thing it is (the board page). */
+  tiles?: boolean;
 }
 
 export function laneName(lane: string): string {
