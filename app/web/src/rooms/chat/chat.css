@@ -82,6 +82,7 @@
 .chat-large-body .pbody { margin: 0 auto; max-width: 960px; font-size: 17px; }
 .chat-large-body .mview { aspect-ratio: auto; height: min(70vh, 720px); min-height: 280px; }
 .chat-vedit { border-bottom: 0; }
+.chat-vedit .chat-vedit-code { font: 12.5px/1.5 var(--f-mono); }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduced"]) .chat-large { animation: large-in .16s ease-out; }
   @keyframes large-in { from { opacity: 0; transform: scale(.985); } }

@@ -34,10 +34,10 @@ export function savedAs(piece: BenchPiece, saved: ReadonlySet<number>): number |
   return null;
 }
 
-/** Whether a person's edit can make a new version of a piece of this kind: its body is text they type, not a page, a job's
- * card or bytes. */
+/** Whether a person's edit can make a new version of a piece of this kind: its body is text they type (an automation's
+ * is its config's JSON), not a page, a job's card or bytes. */
 export function takesEdit(kind: PieceKind | undefined): boolean {
-  return kind?.family === 'stored' && (kind.format === 'markdown' || kind.format === 'plain' || kind.format === 'code');
+  return kind?.family === 'stored' && (kind.format === 'markdown' || kind.format === 'plain' || kind.format === 'code' || kind.format === 'automation');
 }
 
 /** The person's newest turn the chat has stored, which a version they make is drawn under; null when it has none. */
