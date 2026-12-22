@@ -2,6 +2,7 @@
 // deleted chat leaves the lists and the person lands on Home; its conversations are kept.
 import { useLocation } from 'preact-iso';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { sheet } from '../saved/saved';
 import { remove, rename, summary } from './openChat';
 
 function Title({ title, editing, start, done }: { title: string; editing: boolean; start: () => void; done: () => void }) {
@@ -54,6 +55,7 @@ function Menu({ rename: start }: { rename: () => void }) {
     <details class="chat-menu" ref={menu}>
       <summary class="btn sm ghost" aria-label="More for this chat" title="More for this chat">⋯</summary>
       <div class="chat-pop">
+        <button class="btn sm ghost chat-saved-item" type="button" onClick={() => { sheet.value = true; if (menu.current) menu.current.open = false; }}>Saved</button>
         <button class="btn sm ghost" type="button" onClick={() => { start(); if (menu.current) menu.current.open = false; }}>Rename</button>
         {!asking && <button class="btn sm ghost" type="button" onClick={() => setAsking(true)}>Delete</button>}
         {asking && (

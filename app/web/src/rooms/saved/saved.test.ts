@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+
+Object.assign(globalThis, {
+  matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  location: { search: '', pathname: '/', hash: '', origin: 'http://x' },
+  document: { hidden: false, documentElement: { dataset: {} }, querySelector: () => null, addEventListener() {}, removeEventListener() {} },
+  addEventListener() {},
+  history: { pushState() {}, replaceState() {} },
+});
+
+const piece = (id: number, title: string, kind = 'document') => ({ id, kind, title, body: 'x' });
+const save = (id: number, bench_id: number, piece_id: number, newest_id: number) => ({ id, bench_id, piece_id, newest_id, saved_at: '2026-12-01T10:00:00Z' });
+const calls: string[] = [];
+let refuse: string | null = null;
+globalThis.fetch = (async (input: string, init?: { method?: string; body?: string }) => {
+  calls.push(`${init?.method ?? 'GET'} ${input}${init?.body ? ` ${init.body}` : ''}`);
+  const ok = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  if (input.startsWith('/api/saved')) return ok({ saved: [save(3, 9, 7, 8), save(2, 4, 5, 5)], next_before: null });
+  if (input === '/api/benches/9') return ok({ bench: { id: 9 }, pieces: [piece(8, 'Load notes v2')], shelf: [piece(7, 'Load notes')], saved: [] });
+  if (input === '/api/benches/4') return ok({ bench: { id: 4 }, pieces: [piece(5, 'Garden plan', 'code')], shelf: [], saved: [] });
+  if (input === '/api/chats?limit=1&project=9') return ok({ chats: [{ id: 5 }], next: null });
+  if (input.startsWith('/api/chats?')) return ok({ chats: [], next: null });
+  if (input === '/api/workshop/kinds') return ok({ kinds: [{ name: 'document', label: 'Document' }] });
+  if (input.endsWith('/commands')) return refuse ? ok({ reason: refuse }, 409) : ok({ piece_id: 7 });
+  return ok({}, 404);
+}) as unknown as typeof fetch;
+
+const built = await build({
+  stdin: { contents: "export * from './saved.ts';", resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts' },
+  bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', loader: { '.css': 'empty', '.woff2': 'empty', '.woff': 'empty' },
+});
+const saved = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./saved');
+
+test('each save shows its newest version, with its kind, and the chat its bench is', async () => {
+  await saved.loadKept(null);
+  assert.equal(saved.read.value, true);
+  assert.deepEqual(saved.kept.value.map((k) => [k.title, k.kind, k.newer, k.chat]), [['Load notes v2', 'Document', true, 5], ['Garden plan', 'code', false, null]]);
+  assert.deepEqual(saved.kept.value.map(saved.openAt), ['/chat/5#piece-8', '/workshop/4']);
+});
+
+test('a bench is asked for its own saves only, and a chat with no bench asks for none', async () => {
+  calls.length = 0;
+  await saved.loadKept(9);
+  assert.ok(calls.includes('GET /api/saved?limit=50&bench_id=9'));
+  calls.length = 0;
+  await saved.loadKept('none');
+  assert.deepEqual(calls, []);
+  assert.deepEqual(saved.kept.value, []);
+});
+
+test('saving sends the command on the piece\'s bench; a repeat of the state asked for counts as taken, another refusal does not', async () => {
+  calls.length = 0;
+  assert.equal(await saved.setSaved(9, 7, true), true);
+  assert.ok(calls.includes('POST /api/benches/9/commands {"type":"save","piece_id":7}'));
+  refuse = 'already_saved';
+  assert.equal(await saved.setSaved(9, 7, true), true);
+  assert.equal(await saved.setSaved(9, 7, false), false);
+  refuse = 'no_such_piece';
+  assert.equal(await saved.setSaved(9, 7, true), false);
+});

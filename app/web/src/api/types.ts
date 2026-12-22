@@ -183,3 +183,5 @@ export type ChatSummary = components['schemas']['ChatSummary'];
 export type ChatPast = components['schemas']['ChatPast'];
 export type ChatConversations = components['schemas']['ChatConversations'];
 export type ChatList = components['schemas']['ChatList'];
+export type SavedPiece = components['schemas']['SavedPiece'];
+export type SavedList = components['schemas']['SavedList'];

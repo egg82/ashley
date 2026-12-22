@@ -87,3 +87,23 @@
 .sb-recent:first-child .sb-title { margin-top: 0; }
 @media (max-width: 980px) { .sb-plus { width: 44px; height: 44px; } }
 .sb-recent:first-child { margin-bottom: 14px; }
+
+/* The Saved panel: the design's #saved (280 wide, the rail's colour, a line at its left). It exists only while it has something
+   to show; folded it is a narrow edge. On a phone it is a sheet over the page, opened from the chat's menu. */
+.saved-panel { width: 280px; flex: none; display: flex; flex-direction: column; overflow: auto; border-left: 1px solid var(--line); background: var(--rail); }
+.saved-panel.folded { width: 112px; }
+.saved-head { height: 53px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line); }
+.saved-head h2 { margin: 0; font: 600 16px/1.3 var(--display); }
+.saved-panel.folded .saved-head { padding: 0 8px; }
+.saved-list { list-style: none; margin: 0; padding: 0 20px; }
+.saved-row { display: flex; align-items: center; gap: 8px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.saved-open { flex: 1; min-width: 0; display: grid; gap: 3px; color: inherit; text-decoration: none; }
+.saved-open:hover b { color: var(--blue); }
+.saved-open b { font-weight: 600; overflow-wrap: anywhere; }
+.saved-open small { color: var(--muted); font-size: 13px; }
+.saved-none { margin: 0; padding: 16px 20px; }
+@media (max-width: 740px) {
+  .saved-panel { display: none; }
+  .saved-panel.open { display: flex; position: fixed; z-index: 60; inset: 0 0 0 auto; width: min(320px, 88vw); box-shadow: -10px 0 28px #0008; }
+  .saved-row .btn, .saved-fold { min-height: 44px; }
+}
