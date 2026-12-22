@@ -4683,6 +4683,88 @@
         }
       }
     },
+    "/api/spend/budgets/{provider}": {
+      "put": {
+        "summary": "Write Budget",
+        "description": "200 `SpendBudgetsResponse` as stored; 401 `unauthorized`; 403 `forbidden`; 422 `SpendBudgetRefused`; 503\n`unavailable`.",
+        "operationId": "write_budget",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Provider"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpendBudgetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendBudgetsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a provider that is not paid or a figure out of range; nothing was stored. A body outside the request's schema gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendBudgetRefused"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the budgets could not be read or written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/spend/routes": {
       "get": {
         "summary": "Read Routes",
@@ -21789,6 +21871,25 @@
         "title": "ProtonVerifiedLogin",
         "description": "The password again, with the `label` the login began under, once the person has passed Proton's human check."
       },
+      "ProviderBudget": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "monthly_usd": {
+            "type": "number",
+            "title": "Monthly Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "monthly_usd"
+        ],
+        "title": "ProviderBudget",
+        "description": "One provider's monthly budget, in USD. `provider` is its name as `GET /api/spend` names it."
+      },
       "PushEndpointRequest": {
         "properties": {
           "endpoint": {
@@ -23929,6 +24030,68 @@
         ],
         "title": "SpendBalance",
         "description": "`read`: `quota` as of `read_at`. `failed`: a read was tried at `read_at` and gave nothing. `unknown`: the provider\noffers no read, or none is set up here, and `why` says which. `free`: a local model, with nothing to run out of.\n`docs_url` is the documentation page for the provider's billing, when there is one."
+      },
+      "SpendBudgetRefused": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "not_paid",
+              "out_of_range"
+            ],
+            "title": "Reason"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "detail"
+        ],
+        "title": "SpendBudgetRefused",
+        "description": "Why nothing was stored: `not_paid` (not a provider that costs money here), `out_of_range` (not a number above 0\nand at most 100000)."
+      },
+      "SpendBudgetRequest": {
+        "properties": {
+          "monthly_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Usd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "monthly_usd"
+        ],
+        "title": "SpendBudgetRequest",
+        "description": "The monthly budget in USD, above 0 and at most 100000, or null for none."
+      },
+      "SpendBudgetsResponse": {
+        "properties": {
+          "budgets": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderBudget"
+            },
+            "type": "array",
+            "title": "Budgets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "budgets"
+        ],
+        "title": "SpendBudgetsResponse",
+        "description": "`budgets`: every budget the household set, by provider name; a paid provider not listed has none. `GET /api/spend`\nshows each beside that provider's spend as `estimate`."
       },
       "SpendEstimate": {
         "properties": {

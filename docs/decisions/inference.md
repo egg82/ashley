@@ -177,8 +177,13 @@ breaking her.
   unpriced, never as free. Of the paid providers only ElevenLabs documents a remaining quota
   (`GET /v1/user/subscription`, in characters, not money); Anthropic and OpenAI document past usage and cost behind
   admin keys the app does not hold, and Gemini's prepaid balance is readable only in AI Studio. Those read "unknown"
-  with the reason. A household may set a monthly budget per paid provider in `budgets.json` (shipped empty), which
-  shows "budget less this month's spend", labelled an estimate. A failed read renders "couldn't read", never 0.
+  with the reason. A household may set a monthly budget per paid provider, its own setting written by a person
+  through `PUT /api/spend/budgets/{provider}` (`ashley.inference.provider_budget_write.ProviderBudgetWriter`, table
+  `provider_budgets`, empty for a new household), which shows "budget less this month's spend", labelled an estimate.
+  A budget stops and reroutes nothing; making it do so needs its own decision on which route takes over. The ledger is the deployment's, so each household's remainder is against every
+  household's spend. A failed read renders "couldn't read", never 0.
+  - Rejected: the budget in a shipped data file (`budgets.json`, as it first was). A household's choice is a setting
+    (`principles.md`, "Env var, file, connection or setting"), and one file cannot hold a figure per household.
 - **The Claude subscription is a provider through its CLI, for tasks that offer no tools**
   (`ashley.inference.claude_cli.ClaudeCliProvider`, route name `claude_cli`). Each call runs `claude -p` once from the
   binary pinned in `app/Containerfile`: `--output-format json`, the reply schema as `--json-schema`, no built-in

@@ -1,9 +1,10 @@
 """Nothing she does on her own can widen what she trusts or reset what her household set: the modules that write a
 connection's settings (`ashley.connections.settings_write` and the Postgres writer), a household's own fields
 (`ashley.people.household_write` and its Postgres writer), its persona overrides (`ashley.skills.persona_write` and
-its Postgres writer) and its model choices (`ashley.inference.route_choice_write` and its Postgres writer) are imported
+its Postgres writer) and its model choices (`ashley.inference.route_choice_write` and its Postgres writer) and its provider budgets
+(`ashley.inference.provider_budget_write` and its Postgres writer) are imported
 only by their person route and the wiring that registers them, so no tool, channel or model call can reach
-`SettingsWriter`, `HouseholdWriter`, `PersonaWriter` or `RouteChoiceWriter` (`decisions.md`, "A connection has settings
+`SettingsWriter`, `HouseholdWriter`, `PersonaWriter`, `RouteChoiceWriter` or `ProviderBudgetWriter` (`decisions.md`, "A connection has settings
 its person sets", "A household may override her taste, never her contract", "A household chooses the model for its
 chat"). Who is an admin (`ashley.people.admins` and its Postgres writer) is written only by the people and sign-in routes
 and the wiring ("An admin changes what the deployment shares"), and a model catalogue override
@@ -29,6 +30,8 @@ GUARDED: dict[str, tuple[set[str], set[str]]] = {
                 {"ashley.api.persona", "ashley.wiring_skills", "ashley.skills.postgres_persona_write"}),
     "routes": ({"ashley.inference.route_choice_write", "ashley.inference.postgres_route_choice_write"},
                {"ashley.api.spend_routes", "ashley.wiring_inference", "ashley.inference.postgres_route_choice_write"}),
+    "budgets": ({"ashley.inference.provider_budget_write", "ashley.inference.postgres_provider_budget_write"},
+                {"ashley.api.spend_budgets", "ashley.wiring_inference", "ashley.inference.postgres_provider_budget_write"}),
     "catalogue": ({"ashley.inference.catalogue_override_write", "ashley.inference.postgres_catalogue_override_write"},
                   {"ashley.api.model_catalogue", "ashley.wiring_inference",
                    "ashley.inference.postgres_catalogue_override_write"}),

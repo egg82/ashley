@@ -21,8 +21,12 @@ from .inference.layered_routes import LayeredRoutes
 from .inference.postgres import PostgresSpendLedger
 from .inference.postgres_catalogue import PostgresCatalogue
 from .inference.postgres_catalogue_override_write import PostgresCatalogueOverrideWriter
+from .inference.postgres_provider_budget_write import PostgresProviderBudgetWriter
+from .inference.postgres_provider_budgets import PostgresProviderBudgets
 from .inference.postgres_route_choice_write import PostgresRouteChoiceWriter
 from .inference.postgres_route_choices import PostgresRouteChoices
+from .inference.provider_budget_write import ProviderBudgetWriter
+from .inference.provider_budgets import ProviderBudgets
 from .inference.provider_keys import ConnectionProviderKeys
 from .inference.route_choice_write import RouteChoiceWriter
 from .inference.router import RoutedInference
@@ -38,7 +42,7 @@ def wire_inference(settings: Settings, narrow: Callable[[Routes], Routes],
     (`ashley.inference.compatible`) and Wyoming (`ashley.inference.wyoming_kind`), whose keys and addresses are the first
     household's connections where it has them and the env's elsewhere, read again every `REFRESH_S`; routes are
     checked against every provider a key could turn on, and a household's choices are laid over them. The spend page
-    reads the keyed providers' balances and sets the household's choices. The model catalogue prices every call from
+    reads the keyed providers' balances and sets the household's choices and budgets. The model catalogue prices every call from
     the image's snapshot, the stored fetch and a person's overrides (`ashley.inference.stored_catalogue`)."""
     wired, env, database = providers(settings), env_keys(settings), services.get(Database)
     local, addressed = env_compatible(settings), env_addressed(settings)
@@ -53,6 +57,8 @@ def wire_inference(settings: Settings, narrow: Callable[[Routes], Routes],
                                lambda: keyless | keyed.current().keys(), PostgresRouteChoices(database), narrow)
     services.register(HouseholdRoutes, households)
     services.register(RouteChoiceWriter, PostgresRouteChoiceWriter(database))
+    services.register(ProviderBudgets, PostgresProviderBudgets(database))
+    services.register(ProviderBudgetWriter, PostgresProviderBudgetWriter(database))
     catalogue = StoredCatalogue(catalogue_snapshot.load(), PostgresCatalogue(database), catalogue_config.load())
     services.register(ModelCatalogue, catalogue)
     services.register(CatalogueOverrideWriter, PostgresCatalogueOverrideWriter(database))

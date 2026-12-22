@@ -1193,6 +1193,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/spend/budgets/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write Budget
+         * @description 200 `SpendBudgetsResponse` as stored; 401 `unauthorized`; 403 `forbidden`; 422 `SpendBudgetRefused`; 503
+         *     `unavailable`.
+         */
+        put: operations["write_budget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/spend/routes": {
         parameters: {
             query?: never;
@@ -7158,6 +7179,16 @@ export interface components {
             password: string;
         };
         /**
+         * ProviderBudget
+         * @description One provider's monthly budget, in USD. `provider` is its name as `GET /api/spend` names it.
+         */
+        ProviderBudget: {
+            /** Provider */
+            provider: string;
+            /** Monthly Usd */
+            monthly_usd: number;
+        };
+        /**
          * PushEndpointRequest
          * @description Which browser: its push subscription's endpoint.
          */
@@ -8091,6 +8122,37 @@ export interface components {
             why: string | null;
             /** Docs Url */
             docs_url: string | null;
+        };
+        /**
+         * SpendBudgetRefused
+         * @description Why nothing was stored: `not_paid` (not a provider that costs money here), `out_of_range` (not a number above 0
+         *     and at most 100000).
+         */
+        SpendBudgetRefused: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "not_paid" | "out_of_range";
+            /** Detail */
+            detail: string;
+        };
+        /**
+         * SpendBudgetRequest
+         * @description The monthly budget in USD, above 0 and at most 100000, or null for none.
+         */
+        SpendBudgetRequest: {
+            /** Monthly Usd */
+            monthly_usd: number | null;
+        };
+        /**
+         * SpendBudgetsResponse
+         * @description `budgets`: every budget the household set, by provider name; a paid provider not listed has none. `GET /api/spend`
+         *     shows each beside that provider's spend as `estimate`.
+         */
+        SpendBudgetsResponse: {
+            /** Budgets */
+            budgets: components["schemas"]["ProviderBudget"][];
         };
         /**
          * SpendEstimate
@@ -12889,6 +12951,68 @@ export interface operations {
                 };
             };
             /** @description `unavailable`: the ledger could not be read */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    write_budget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpendBudgetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendBudgetsResponse"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a provider that is not paid or a figure out of range; nothing was stored. A body outside the request's schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendBudgetRefused"];
+                };
+            };
+            /** @description `unavailable`: the budgets could not be read or written */
             503: {
                 headers: {
                     [name: string]: unknown;

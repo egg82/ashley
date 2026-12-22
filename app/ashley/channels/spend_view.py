@@ -1,4 +1,5 @@
-"""`SpendView`: the SpendReport over the ledger, the household's time zone, the provider balances and the catalog."""
+"""`SpendView`: the SpendReport over the ledger, the household's time zone and budgets, the provider balances and the
+catalog."""
 
 import asyncio
 import logging
@@ -13,6 +14,7 @@ import psycopg
 from .. import logs
 from ..db.database import Database, DatabaseUnavailable
 from ..inference.balance import ProviderBalances, Reading
+from ..inference.provider_budgets import BudgetsUnavailable, ProviderBudgets
 from ..inference.spend_catalog import Catalog, ProviderInfo
 from ..inference.spend_tally import Tally, tally
 from ..inference.spend_windows import windows
@@ -35,20 +37,22 @@ def _balance(info: ProviderInfo | None, reading: Reading | None) -> Balance:
     return Balance("read" if reading.quota is not None else "failed", reading.quota, reading.read_at, None, source)
 
 
-def _estimate(budget: float | None, month: Totals) -> Estimate | None:
+def _estimate(budget: Decimal | None, month: Totals) -> Estimate | None:
     if budget is None:
         return None
     spent = month.cost_usd or Decimal(0)
-    return Estimate(Decimal(repr(budget)), spent, Decimal(repr(budget)) - spent, month.metered - month.priced)
+    return Estimate(budget, spent, budget - spent, month.metered - month.priced)
 
 
 class SpendView(SpendReport):
     def __init__(self, database: Database, people: Callable[[], People], balances: Callable[[], ProviderBalances],
-                 catalog: Catalog, now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
+                 catalog: Catalog, budgets: Callable[[], ProviderBudgets],
+                 now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
         self._database = database
         self._people = people
         self._balances = balances
         self._catalog = catalog
+        self._budgets = budgets
         self._now = now
 
     async def report(self, household_id: int) -> Report:
@@ -58,13 +62,15 @@ class SpendView(SpendReport):
             as_of = self._now()
             spans = windows(as_of, zone)
             tallies = await tally(self._database, spans)
-        except (DatabaseUnavailable, psycopg.OperationalError, PeopleUnavailable) as e:
+            budgets = await self._budgets().of_household(household_id)
+        except (DatabaseUnavailable, psycopg.OperationalError, PeopleUnavailable, BudgetsUnavailable) as e:
             raise SpendUnavailable(type(e).__name__) from e
         by_provider = {name: list(rows) for name, rows in groupby(tallies, key=lambda t: t.provider)}
         paid = [name for name, info in self._catalog.providers.items() if info.kind == "paid"]
         names = paid + sorted(set(by_provider) - set(paid))
         readings = await asyncio.gather(*(self._reading(name) for name in names))
-        shown = tuple(self._usage(name, by_provider.get(name, []), reading) for name, reading in zip(names, readings))
+        shown = tuple(self._usage(name, by_provider.get(name, []), reading, budgets.get(name))
+                      for name, reading in zip(names, readings))
         logs.info(log, "spend.report", household=household_id, providers=len(shown), rows=len(tallies))
         return Report(zone.key, as_of, spans, shown)
 
@@ -72,11 +78,11 @@ class SpendView(SpendReport):
         info = self._catalog.providers.get(provider)
         return None if info is not None and info.kind == "local" else await self._balances().reading(provider)
 
-    def _usage(self, provider: str, rows: list[Tally], reading: Reading | None) -> ProviderUsage:
+    def _usage(self, provider: str, rows: list[Tally], reading: Reading | None, budget: Decimal | None) -> ProviderUsage:
         info = self._catalog.providers.get(provider)
         spans = spans_of(rows)
         tasks = tuple(TaskUsage(task, spans_of(task_rows)) for task, task_rows in
                       groupby(sorted(rows, key=lambda t: t.task), key=lambda t: t.task))
         return ProviderUsage(provider, provider if info is None else info.label, "unlisted" if info is None else info.kind,
                              spans, tasks, _balance(info, reading),
-                             _estimate(self._catalog.monthly_usd.get(provider), spans.month))
+                             _estimate(budget, spans.month))
