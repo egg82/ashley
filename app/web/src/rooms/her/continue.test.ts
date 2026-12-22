@@ -79,3 +79,14 @@ test('a failure is said for that conversation, opens nothing, and it can be pres
   assert.deepEqual([...made.failed.value], []);
   assert.deepEqual(opened, ['/chat/7']);
 });
+
+test('her room is left unread, so coming back reads nothing earlier against the conversation it held before', async () => {
+  const room = await build({
+    entryPoints: [fileURLToPath(new URL('./chat.ts', import.meta.url))],
+    bundle: true, format: 'esm', write: false, target: 'es2022',
+  });
+  const chat = await import(`data:text/javascript,${encodeURIComponent(room.outputFiles[0]!.text)}`) as typeof import('./chat');
+  chat.loadState.value = 'ready';
+  chat.leaveRoom();
+  assert.equal(chat.loadState.value, 'loading');
+});

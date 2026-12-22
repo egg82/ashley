@@ -226,10 +226,12 @@ export function enterRoom(): void {
   });
 }
 
-/** The room is left: stop reading back, and her state stops answering for it. */
+/** The room is left: stop reading back, and her state stops answering for it. What was read is not shown as current again:
+ * the next visit starts unread. */
 export function leaveRoom(): void {
   shown = false;
   visit++;
+  loadState.value = 'loading';
   clearTimeout(fallbackTimer);
   unsubscribe.forEach((u) => u());
   unsubscribe = [];
