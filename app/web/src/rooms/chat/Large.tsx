@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { rules } from '../workshop/model/benches';
 import { glyphOf, PieceBody } from '../workshop/pieces/renderers';
 import { bench, piecesById } from './openChat';
+import { ResultControls } from './ResultControls';
 import { VersionChips } from './VersionChips';
 
 const at = signal<{ id: number; from: Element | null } | null>(null);
@@ -59,7 +60,10 @@ export function Large() {
         <VersionChips piece={piece} />
         <button class="btn sm" type="button" ref={close} onClick={closeLarge}>Close</button>
       </header>
-      <div class="chat-large-body"><PieceBody bench={room} piece={piece} kind={kind} /></div>
+      <div class="chat-large-body">
+        <PieceBody bench={room} piece={piece} kind={kind} />
+        <ResultControls key={piece.id} bench={room} piece={piece} kind={kind} />
+      </div>
     </div>
   );
 }

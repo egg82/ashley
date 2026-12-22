@@ -10,6 +10,7 @@ import { openLarge } from './Large';
 import { bench, piecesById, refresh } from './openChat';
 import { PieceFrame } from './PieceFrame';
 import { PieceMenu } from './PieceMenu';
+import { ResultControls } from './ResultControls';
 import { editing, VersionEdit } from './VersionEdit';
 import { VersionChips } from './VersionChips';
 import { continueFrom, savedAs, takesEdit } from './versions';
@@ -45,6 +46,7 @@ function Piece({ bench: at, piece }: { bench: number; piece: BenchPiece }) {
       </>}
       action={<button class="linkish" type="button" onClick={() => continueFrom(piece)}>{`Continue from v${piece.version_number}`}</button>}>
       {editing.value === piece.id ? <VersionEdit bench={at} piece={piece} kind={kind} /> : <PieceBody bench={at} piece={piece} kind={kind} />}
+      {editing.value !== piece.id && <ResultControls bench={at} piece={piece} kind={kind} />}
     </PieceFrame>
   );
 }
