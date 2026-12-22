@@ -103,11 +103,13 @@
   .chat-large-head { padding: 10px 16px; }
   .chat-large-body { padding: 14px 16px 24px; }
   .chat-piece-head .vchip { height: 28px; }
-  .chat-piece-tools .btn.sm, .chat-piece-foot .linkish { min-height: 44px; }
+  .chat-room button, .chat-room summary, .chat-room a.btn { min-height: 44px; }
+  .chat-room summary { align-content: center; }
+  .chat-room .past-note { min-height: 44px; }
+  .chat-room .talk-btn { width: 44px; }
+  .chat-room .keep, .chat-room .vchip-go { margin-block: -13px; }
   .chat-large-open { width: 44px; }
-  .rc .btn.sm { min-height: 44px; }
   .chat-piece-foot .linkish { padding: 0 4px; }
-  .chat-turn-undo .linkish { min-height: 44px; }
   .chat-foot .pocket-attach .btn { height: 44px; padding: 0 14px; }
 }
 

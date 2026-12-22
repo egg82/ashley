@@ -45,4 +45,7 @@
   .pj-head h1, .pj-head input.pj-title { font-size: 26px; }
   .pj-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .pj-chat, .pj .saved-row .btn, .pj .saved-version, .pj-acts .pocket-attach .btn, .pj-acts .pj-log-open, .pj-log .btn, .pj-log .linkish, .pj-log summary { min-height: 44px; }
+  .pj button, .pj summary, .pj a.btn { min-height: 44px; }
+  .pj summary { align-content: center; }
+  .pj .ws-m-chip { height: auto; }
 }
