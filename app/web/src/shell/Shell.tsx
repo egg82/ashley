@@ -12,6 +12,7 @@ import { watchWork } from '../session/work';
 import { loadingLines } from '../signin/LoadingLines';
 import { reveal, revealed, unreveal } from '../signin/reveal';
 import { pageMoved } from './her/moves';
+import { ChatRoom } from '../rooms/chat/ChatRoom';
 import { ConnectionsRoom } from '../rooms/connections/ConnectionsRoom';
 import { DevicesRoom } from '../rooms/devices/DevicesRoom';
 import { HerRoom } from '../rooms/her/HerRoom';
@@ -40,6 +41,7 @@ const VIEWS: Record<RoomId, { view: ComponentType; label: string }> = {
   house: { view: HousePage, label: 'The house' },
   you: { view: YouPage, label: 'You' },
   workshop: { view: WorkshopRoom, label: 'Workshop' },
+  chat: { view: ChatRoom, label: 'Chat' },
   household: { view: HouseholdRoom, label: 'Household' },
   manner: { view: MannerRoom, label: 'Her' },
   devices: { view: DevicesRoom, label: 'Devices' },

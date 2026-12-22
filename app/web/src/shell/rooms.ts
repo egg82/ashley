@@ -1,6 +1,6 @@
 // The pages the shell opens, by path: each a row of `NAV`. A path no row claims opens her room (the Desk).
 
-export type RoomId = 'signin' | 'her' | 'find' | 'board' | 'house' | 'you' | 'workshop' | 'household' | 'manner' | 'devices' | 'connections' | 'spend' | 'needs';
+export type RoomId = 'signin' | 'her' | 'find' | 'board' | 'house' | 'you' | 'workshop' | 'chat' | 'household' | 'manner' | 'devices' | 'connections' | 'spend' | 'needs';
 export type NavRoomId = Exclude<RoomId, 'signin'>;
 
 export interface NavRoom {
@@ -19,6 +19,7 @@ export const NAV: readonly NavRoom[] = [
   { id: 'house', path: '/house', label: 'The house', group: 'page' },
   { id: 'you', path: '/you', label: 'You', group: 'page' },
   { id: 'workshop', path: '/workshop', label: 'Projects', group: 'page' },
+  { id: 'chat', path: '/chat', label: 'Chats', group: 'page' },
   { id: 'household', path: '/settings/household', label: 'Household', group: 'settings' },
   { id: 'manner', path: '/settings/her', label: 'Her', group: 'settings' },
   { id: 'devices', path: '/settings/devices', label: 'Devices & kiosks', group: 'settings' },
@@ -52,6 +53,12 @@ export function benchOf(path: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** The chat a path names (`/chat/<id>`), or null. */
+export function chatOf(path: string): number | null {
+  const m = /^\/chat\/(\d+)\/?$/.exec(path);
+  return m ? Number(m[1]) : null;
+}
+
 /** The model catalogue page, which the connections room holds for an admin. */
 export const CATALOGUE_PATH = '/settings/connections/catalogue';
 
@@ -66,7 +73,7 @@ export function pathTo(id: NavRoomId, bench: number | null): string {
 
 /** Whether `path` is one of the shell's own routes: a page, a bench, or an earlier path that now redirects. */
 export function isRoomPath(path: string): boolean {
-  return NAV.some((r) => r.path === path) || benchOf(path) !== null || path in MOVED;
+  return NAV.some((r) => r.path === path) || benchOf(path) !== null || chatOf(path) !== null || path in MOVED;
 }
 
 export interface YouEntry {
@@ -90,9 +97,10 @@ export interface Crumb {
   href: string | null;
 }
 
-/** Where `path` sits: the page's name, `Projects › <bench title>`, `Settings › <area>`, `Settings › Connections › Model catalogue`. `titles` holds the open benches' titles by id. */
-export function crumbFor(path: string, titles: ReadonlyMap<number, string>, rows: readonly NavRoom[] = NAV): Crumb[] {
+/** Where `path` sits: the page's name, `Projects › <bench title>`, `Chats › <chat title>`, `Settings › <area>`, `Settings › Connections › Model catalogue`. `titles` holds the open benches' titles by id. */
+export function crumbFor(path: string, titles: ReadonlyMap<number, string>, rows: readonly NavRoom[] = NAV, chat?: string): Crumb[] {
   const bench = benchOf(path);
+  if (chatOf(path) !== null) return [{ label: 'Chats', href: null }, { label: chat ?? 'Chat', href: null }];
   const r = roomIn(rows, path);
   if (bench !== null) return [{ label: r.label, href: r.path }, { label: titles.get(bench) ?? 'Bench', href: null }];
   if (r.group === 'page') return [{ label: r.label, href: null }];

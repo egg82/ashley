@@ -19,18 +19,20 @@ const built = await build({
       import { Sidebar } from './Sidebar.tsx';
       import { SavedPanel } from './SavedPanel.tsx';
       import { benches } from '../../rooms/workshop/model/benches.ts';
+      import { chats } from '../../rooms/chat/chats.ts';
       export const side = (person, path) => renderToString(h(LocationProvider, { url: path }, h(Sidebar, { person })));
       export const saved = () => renderToString(h(SavedPanel, {}));
-      export { benches };`,
+      export { benches, chats };`,
     resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'tsx',
   },
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', jsx: 'automatic', jsxImportSource: 'preact',
   loader: { '.css': 'empty', '.woff2': 'empty', '.woff': 'empty' },
 });
-const { side, saved, benches } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as {
+const { side, saved, benches, chats } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as {
   side: (person: object, path: string) => string;
   saved: () => string;
   benches: { value: object[] };
+  chats: { value: object[] };
 };
 const sam = { id: 1, name: 'Sam Reed', household_id: 1, admin: true };
 const hrefs = (html: string) => [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
@@ -55,4 +57,17 @@ test('with no open bench there is no project link, and the Saved slot draws noth
   benches.value = [];
   assert.equal(hrefs(side(sam, '/')).filter((h) => h!.startsWith('/workshop/')).length, 0);
   assert.equal(saved(), '');
+});
+
+test('Recent chats lists each chat as a link to its page, marks the open one, and has a + for a new chat', () => {
+  chats.value = [{ id: 4, title: 'Espresso grinder dial-in' }, { id: 3, title: 'Radiator clearance' }];
+  benches.value = [];
+  const html = side(sam, '/chat/3');
+  assert.deepEqual(hrefs(html).filter((h) => h!.startsWith('/chat/')), ['/chat/4', '/chat/3']);
+  assert.match(html, /aria-current="page"[^>]*><span>Radiator clearance/);
+  assert.equal(html.match(/aria-current="page"/g)?.length, 1);
+  assert.match(html, /aria-label="New chat"/);
+  assert.ok(html.indexOf('Projects') < html.indexOf('Recent chats'));
+  chats.value = [];
+  assert.equal(hrefs(side(sam, '/')).filter((h) => h!.startsWith('/chat/')).length, 0);
 });

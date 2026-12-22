@@ -74,7 +74,7 @@ export function HerRoom() {
   return (
     <div class={`her-room home${drops.over ? ' dropping' : ''}`} {...drops.handlers}>
       <div class="her-interrupt" data-interrupt="top" />
-      {phone ? <Pocket open={open} head={<Greeting />} thread={pane} composer={composer} /> : (
+      {phone ? <Pocket open={open} head={<><Greeting /><WhereYouLeftOff /></>} thread={pane} composer={composer} /> : (
         <div class="home-page">
           <Greeting />
           <Composer {...composer} />

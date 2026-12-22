@@ -1,0 +1,44 @@
+/* A chat (`ChatRoom.tsx`): the design's #chat. A head with the title, one column of turns with each result under the turn that
+   made it, and the composer at the foot. The turns, lines and composer are her room's (`her/chat.css`). */
+
+.chat-room { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.chat-head { flex: none; display: flex; align-items: center; gap: 10px; width: min(100% - 80px, 906px); margin: 0 auto; padding: 14px 0 6px; }
+.chat-title { flex: 1; min-width: 0; margin: 0; font: 600 22px/1.3 var(--display); letter-spacing: -.4px; }
+.chat-title button { max-width: 100%; padding: 2px 6px; margin-left: -6px; border: 0; border-radius: var(--r-1); background: none; color: inherit; font: inherit; letter-spacing: inherit;
+  text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+.chat-title button:hover { background: var(--hover); }
+.chat-title.edit { padding: 4px 10px; border: 1px solid var(--blue); border-radius: var(--r-1); background: var(--card); color: inherit; outline: none; }
+.chat-menu { position: relative; flex: none; }
+.chat-menu summary { list-style: none; cursor: pointer; }
+.chat-menu summary::-webkit-details-marker { display: none; }
+.chat-pop { position: absolute; right: 0; z-index: 20; min-width: 190px; margin-top: 4px; padding: 6px; display: grid; gap: 2px; border: 1px solid var(--edge); border-radius: var(--r-1); background: var(--card); box-shadow: 0 10px 28px #0008; }
+.chat-pop .btn { justify-content: flex-start; }
+.chat-ask { display: grid; gap: 6px; padding: 6px; }
+
+.chat-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line-hi) transparent; }
+.chat-col { width: min(100% - 80px, 906px); margin: 0 auto; }
+.chat-col .chat-down, .chat-col .chat-quiet { margin: 48px auto; }
+.chat-talk.thread { flex: none; overflow: visible; padding: 10px 0 8px; }
+.chat-talk .m { max-width: 740px; }
+.chat-talk .m.you { max-width: 600px; }
+.chat-foot { flex: none; padding-top: 4px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+.chat-foot .compose { margin: 6px 0 16px; padding: 10px 10px 10px 14px; border-radius: 17px; border-color: var(--edge); background: linear-gradient(120deg, #142439, #101e30); }
+.chat-foot .compose:focus-within { border-color: var(--blue); }
+.chat-foot .compose textarea { min-height: 36px; max-height: 140px; font-size: 16px; }
+
+/* results: a piece under the turn that made it, at the chat's width */
+.chat-results { display: grid; gap: 14px; margin: 2px 0 6px; min-width: 0; }
+.chat-piece { min-width: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: var(--card); }
+.chat-piece-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.chat-piece-head b { font-weight: 600; overflow-wrap: anywhere; }
+.chat-piece-head .link { margin-left: auto; }
+.chat-piece-glyph { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: color-mix(in srgb, var(--blue) 16%, transparent); color: var(--blue); font: 600 13px/1 var(--display); }
+.chat-piece .pbody { margin: 0; padding: 12px 14px; max-width: none; }
+.chat-piece-foot { padding: 8px 14px; border-top: 1px solid var(--line); }
+
+@media (max-width: 740px) {
+  .chat-head { width: calc(100% - 32px); padding-top: 10px; }
+  .chat-col { width: calc(100% - 32px); }
+  .chat-talk .m, .chat-talk .m.you { max-width: none; }
+  .chat-foot .compose { margin-bottom: 10px; }
+}

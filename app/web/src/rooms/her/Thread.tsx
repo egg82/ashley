@@ -3,6 +3,7 @@
 // stored line can be kept with its "Remember" action, which says what came of it beside it. What her tools
 // brought up hangs under her words as cards, folded to chips once a later line exists. Her latest line's choices are
 // buttons that answer for the person, where the shell can send.
+import { Fragment, type ComponentChildren } from 'preact';
 import { moment } from '../memory/facts';
 import type { Line, Missed } from './chat';
 import { HouseholdLine } from './HouseholdLine';
@@ -94,17 +95,24 @@ function Thinking() {
 }
 
 /** `conversation` is the open conversation the lines are of, which a stored line is remembered from; null when none.
- * `answer` sends a tapped choice as the person's message on this thread; without it no choices are drawn. */
-export function Thread({ lines, name, thinking, conversation, answer }: {
+ * `answer` sends a tapped choice as the person's message on this thread; without it no choices are drawn. `under`
+ * draws what hangs below a line, a chat's results under the turn that made them. */
+export function Thread({ lines, name, thinking, conversation, answer, under }: {
   lines: readonly Line[]; name: string; thinking: boolean; conversation: number | null; answer?: (words: string) => void;
+  under?: (line: Line) => ComponentChildren;
 }) {
   if (!lines.length && !thinking) return null;
   return (
     <>
       {lines.map((l, i) => l.author === 'household'
         ? <HouseholdLine key={l.key} id={l.turn} text={l.text} at={l.at} />
-        : <Said key={l.key} line={l} name={name} conversation={conversation} later={i < lines.length - 1}
-            offered={choicesOn(l, i < lines.length - 1, thinking)} answer={answer} />)}
+        : (
+          <Fragment key={l.key}>
+            <Said line={l} name={name} conversation={conversation} later={i < lines.length - 1}
+              offered={choicesOn(l, i < lines.length - 1, thinking)} answer={answer} />
+            {under?.(l)}
+          </Fragment>
+        ))}
       {thinking && <Thinking />}
     </>
   );
