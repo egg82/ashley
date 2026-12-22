@@ -5,7 +5,7 @@ import { useState } from 'preact/hooks';
 import { projectPath } from '../project/projects';
 import { benches } from '../workshop/model/benches';
 import { becomeProject, moveTo } from './joining';
-import { summary } from './openChat';
+import { bench, summary } from './openChat';
 
 type Mode = 'move' | 'make' | null;
 
@@ -44,8 +44,7 @@ function Name({ say }: { say: (words: string | null) => void }) {
 export function Filing({ done }: { done: () => void }) {
   const [mode, setMode] = useState<Mode>(null);
   const [words, setWords] = useState<string | null>(null);
-  const at = summary.value?.bench_id ?? null;
-  if (at !== null && benches.value.some((b) => b.id === at)) return null;
+  if (bench.value?.bench.bench_listed) return null;
   const open = (m: Mode) => {
     setWords(null);
     setMode(mode === m ? null : m);
