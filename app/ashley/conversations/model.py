@@ -190,11 +190,11 @@ class Hearer:
 
 @dataclass(frozen=True)
 class Place:
-    """Where a turn was said: its conversation's `thread` (`bench:4`, `person:1:web`), and the title of the bench when
-    that thread is a bench's."""
+    """Where a turn was said: its conversation's `thread` (`bench:4`, `chat:2`, `person:1:web`), and the title of the
+    bench or chat when that thread is one's."""
 
     thread: str
-    bench_title: str | None
+    title: str | None
 
 
 @dataclass(frozen=True)

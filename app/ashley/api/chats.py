@@ -10,18 +10,20 @@ from fastapi import APIRouter, Path, Query
 from fastapi.responses import JSONResponse, Response
 
 from .. import logs, services
+from ..channels import chat_turns, pasted
 from ..chats.chats import Bench, Chat, ChatNotFound, Chats, ChatsUnavailable, Cursor
 from ..conversations.conversations import Conversations, ConversationsUnavailable
 from ..conversations.inflight import InFlightUnavailable
-from ..conversations.model import Cursor as ConversationCursor
+from ..conversations.model import Attachment, Cursor as ConversationCursor
 from ..runs.runs import RunsUnavailable
 from ..workshop.model import Owner
 from ..workshop.workshop import Workshop, WorkshopError
 from .benches import RULES
-from .chat import conversation_turns
+from .chat import answer, conversation_turns
+from .chat_models import ChatMessage
 from .chats_models import ChatConversations, ChatList, ChatNew, ChatPast, ChatRename, ChatSummary
 from .history import cursor_text, heard_by, parse_cursor
-from .models import ErrorResponse
+from .models import ChatReply, ErrorResponse
 from .person import Person
 
 log = logging.getLogger("ashley.api")
@@ -171,6 +173,26 @@ async def chat_conversations(signed_in: Person, chat_id: _Id, limit: Annotated[i
         return _unavailable()
     logs.info(log, "chat.read", chat=chat_id, person=who.id, count=len(past))
     return ChatConversations(talks=[p for p in past if p is not None], next=_text(members.next))
+
+
+@router.post("/api/chats/{chat_id}/messages", response_model=ChatReply, responses={
+    **_WRITE, **_ONE, 422: {"model": ErrorResponse, "description": "`refused` when she declined; a path or body outside "
+                            "its model gets FastAPI's own validation error, which is not this schema"}})
+async def send_in_chat(signed_in: Person, chat_id: _Id, body: ChatMessage) -> ChatReply | JSONResponse:
+    """Her turn on the chat's thread, `chat:<id>`, as `POST /api/chat/messages` takes one on the stream: the
+    conversation the thread carries, a new one of the same chat when the last closed, working the chat's bench. 200
+    `ChatReply`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 422 `refused`; 503 `unavailable`."""
+    who = signed_in.person
+    try:
+        chat = await services.get(Chats).get(who.household_id, who.id, chat_id)
+    except ChatNotFound:
+        return _not_found()
+    except ChatsUnavailable:
+        return _unavailable()
+    attached = None if body.attachment is None else Attachment(body.attachment.title, body.attachment.text)
+    inbound = chat_turns.on_chat(who.household_id, who.id, chat.id, chat.bench_id, body.text)
+    return await answer(replace(inbound, said_aloud=body.said_aloud, attachment=attached,
+                                taint=pasted.taint_of(attached)))
 
 
 async def _past(household_id: int, person_id: int, chat: Chat, conversation_id: int) -> ChatPast | None:

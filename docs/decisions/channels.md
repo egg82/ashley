@@ -384,12 +384,16 @@ that made something become chats, a list of their own beside the stream (`ashley
   no turn, and continuing a chat opens a new conversation with the same `chat_id`.
 - **A stream conversation forms a chat** once her turn adds a piece (`channels/bench_changes.made`), something from it
   is saved, or the person continues or files it. A quick "lights off" is a `command` conversation that makes nothing,
-  so it stays in the stream and in Find and never lists. The web's "New chat" makes a chat at once. Its title is the
-  provisional one a bench opened from an ask gets (the person's first words) until the person renames it; nothing keys
-  behaviour on it.
+  so it stays in the stream and in Find and never lists. The web's "New chat" makes a chat at once. A chat formed by a
+  piece is titled as the bench the piece went on (`channels/chat_turns.formed`, at landing, so a resumed turn forms the
+  same one) and stays loose, that bench staying the stream's; the person may rename it, and nothing keys behaviour on
+  the title. A chat's own thread is `chat:<id>` (`POST /api/chats/{id}/messages`): the conversation it carries is
+  attached to the chat as the person's turn is stored, so continuing after a close is a new conversation of the same
+  chat, and its turns are carried elsewhere marked `chat <id> "<title>"`, as a bench's are.
 - **A loose chat's bench is its own and unlisted** (`benches.listed = false`), made the first time her turn adds a
-  piece there or the person drops a file, and kept out of the bench lists and the bench search. A chat's bench is set
-  once.
+  piece there (`bench_add`, `channels/chat_bench`) or the person drops a file, and kept out of the bench lists, the
+  bench search, the voice bench list and the work list; a voice focus or a watch names it by id and reaches it. A
+  chat's bench is set once, and read from the chat row, so a turn resumed on another pod works the same bench.
 - **A chat is its owner's alone.** Another person's chat, one in another household and a deleted one are the same
   not-found as one that never existed. Deleting is soft: the person never sees it again, and its conversations and
   turns stay for her memory under the same hearing rule, still naming it.

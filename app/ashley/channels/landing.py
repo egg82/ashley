@@ -20,7 +20,7 @@ from ..tools import outside_config
 from ..tools.outside import Outside
 from ..tools.results import Results, bound
 from ..tools.tools import Catalogue, Tools, ToolsUnavailable
-from . import bench_changes, bench_facts, cites, cut, escalation, judge_words, on_demand, standing, turn_tools
+from . import bench_changes, bench_facts, chat_turns, cites, cut, escalation, judge_words, on_demand, standing, turn_tools
 from .limits import Limits
 from .model import Inbound
 from .tool_loop import NO_STEPS, Arrived, Steps
@@ -172,8 +172,12 @@ class Landing(Tools):
 
     async def _changed(self, receipts: Receipts | None) -> Receipts | None:
         """`receipts` with what the turn changed (`Receipts.changed`): each change of its calls (`ToolResult.receipts`),
-        then the one her commands made on the bench she is on (`bench_changes`)."""
-        done = (*self._changes, *await bench_changes.made(self._inbound, self._said[1]))
+        then the one her commands made on the bench she is on (`bench_changes`). Pieces she added there form a chat of a
+        stream conversation (`chat_turns.formed`)."""
+        counted = await bench_changes.counted(self._inbound, self._said[1])
+        if counted is not None and counted.added:
+            await chat_turns.formed(self._inbound, self._said[0], counted.title)
+        done = (*self._changes, *bench_changes.receipts(counted))
         if not done:
             return receipts
         return Receipts(changed=done) if receipts is None else replace(receipts, changed=done)

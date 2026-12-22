@@ -162,7 +162,9 @@ class Inbound:
     the turn begins with her having looked at that recording (`channels.seen`), its picture in her first step. `cause` is
     the record that started an `unprompted` turn (its wake, reminder occurrence, watch or bench), set by the code that
     builds that turn: what she changes in it is recorded as done on her own with that cause (`ashley.tools.outside`).
-    None on every other turn."""
+    None on every other turn. `chat_id` is the chat whose thread (`chat:<id>`) this is, set only by the chats adapter:
+    the conversation is made one of the chat's, and her tools work the chat's bench, made unlisted the first time she
+    adds a piece when it has none (`channels.chat_turns`)."""
 
     household_id: int
     thread: str
@@ -209,6 +211,7 @@ class Inbound:
     home_channel: int | None = None
     seen: tuple[str, str | None] | None = None
     cause: Cause | None = None
+    chat_id: int | None = None
 
     @property
     def lands_on(self) -> int | None:
