@@ -19,7 +19,7 @@ NAME = "open_bench"
 SPEC = ToolSpec(NAME, "Open a new bench for the person you are talking with: a board where you and they make something "
                 "together out of notes and documents. Takes their page there and returns its id and the path to link to.",
                 {"type": "object", "properties": {"title": {"type": "string", "description": "a short name for it"}},
-                 "required": ["title"]}, outside=False, tier="runs", label="Opened a bench")
+                 "required": ["title"]}, outside=False, tier="runs", label="Opened a project")
 INSTRUCTIONS = ("An ask that will take several rounds, or that is a plan, a list to build up, a draft, a design, or "
                 "work from sources you will gather, belongs on a bench. Open one with open_bench yourself in the same "
                 "turn, without asking first. Opening it takes their page there, and the rest of this turn is a turn on "

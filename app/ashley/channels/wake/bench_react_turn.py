@@ -29,7 +29,7 @@ def said(unseen: Unseen, zone: tzinfo) -> str:
     """What the person did, by command number, kind of change and piece, each with when it was, in `zone`."""
     listed = ", ".join(_one(d, zone) for d in unseen.done)
     more = unseen.count - len(unseen.done)
-    return f"{unseen.count} changes on the bench: {listed}" + (f" (and {more} earlier)" if more > 0 else "")
+    return f"{unseen.count} changes to the pieces: {listed}" + (f" (and {more} earlier)" if more > 0 else "")
 
 
 def _one(done: Done, zone: tzinfo) -> str:

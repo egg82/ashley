@@ -74,7 +74,7 @@ def test_a_fact_with_a_naive_now_is_refused() -> None:
 def test_the_bench_reaction_gives_each_change_its_time() -> None:
     seen = Unseen(4, 1, 10, 0, 6, 3, (Done(5, "add", 5, "note", THEN - timedelta(hours=2)),
                                       Done(6, "edit", 5, "note", THEN)))
-    assert said(seen, DENVER) == ("3 changes on the bench: #5 add note 5 (Sun 1 Nov 2026 03:05), "
+    assert said(seen, DENVER) == ("3 changes to the pieces: #5 add note 5 (Sun 1 Nov 2026 03:05), "
                                   "#6 edit note 5 (Sun 1 Nov 2026 05:05) (and 1 earlier)")
 
 

@@ -47,7 +47,7 @@ def test_commands_still_within_the_pause_wake_nothing_and_after_it_one_turn_list
             assert NOTE in said and SECRET not in said
             [(author, text, source), hers] = w.turns()
             assert author == "household" and source == f"bench_react:{bench}:{piece + 1}"
-            assert hers == ("ashley", SAYS.text, None) and text.startswith("2 changes on the bench")
+            assert hers == ("ashley", SAYS.text, None) and text.startswith("2 changes to the pieces")
             assert w.mark(bench) == piece + 1
     run(go())
 

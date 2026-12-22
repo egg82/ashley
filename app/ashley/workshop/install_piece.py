@@ -33,8 +33,8 @@ log = logging.getLogger("ashley.workshop")
 UNREACHABLE = "Home Assistant could not be reached; nothing was changed"
 CHANGED = "the piece changed before it reached the house; nothing was written"
 NO_ENTITY = "written, but Home Assistant did not show it in time, so it was not turned on or off; check it there"
-TAKEN = ("Home Assistant already has an automation under this piece's id that this bench never installed; nothing "
-         "was written")
+TAKEN = ("Home Assistant already has an automation under this piece's id that was never installed from here; "
+         "nothing was written")
 NOTHING = "the install wrote nothing to the house, so there was nothing to take back"
 PART_WAY = "Home Assistant stopped answering part way ({step}); some of it may have changed, so check it there"
 

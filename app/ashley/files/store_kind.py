@@ -72,7 +72,7 @@ async def check(base: str, secret: str, person_id: int) -> Refusal | None:
 
 KIND = ConnectionKind(
     name=NAME, title="File storage", what="her file storage",
-    blurb="An S3-compatible bucket (MinIO, Garage, a NAS) where she keeps bench files and pictures. Give the endpoint of "
+    blurb="An S3-compatible bucket (MinIO, Garage, a NAS) where she keeps files and pictures. Give the endpoint of "
           "each site, comma-separated with this site’s first; every one must hold the same bucket.",
     connected="Connected. She keeps files here from now on.",
     removed="Removed. She keeps no files unless the deployment’s own setup names a store.",

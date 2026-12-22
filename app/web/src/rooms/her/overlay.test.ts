@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ChatConversationTurn } from '../../api/types';
-import { awaiting, overlaid, storedLine, type Line } from './overlay.ts';
+import { awaiting, continuedLabel, overlaid, storedLine, type Line } from './overlay.ts';
 import { stillOn } from './owed.ts';
 
 test("a fired reminder is the household's line, which the thread draws as a HouseholdLine, never a bubble of the person", () => {
@@ -82,7 +82,7 @@ test('her thinking clears when the turn is reported failed and the server no lon
   assert.equal(awaiting(shown, false, true), false);
 });
 
-const started: Line = { key: 't9', author: 'household', text: '2 changes on the bench: #50 add image', at, turn: 9 };
+const started: Line = { key: 't9', author: 'household', text: '2 changes to the pieces: #50 add image', at, turn: 9 };
 
 test('her thinking shows for a turn the server started, from the live feed or the server read, with no send here', () => {
   assert.equal(awaiting([started], false, true), true);
@@ -95,4 +95,8 @@ test('her thinking for a turn the server started clears when she answers it, whe
   assert.equal(awaiting([{ ...started, working: false }], false, false), false);
   assert.equal(awaiting([{ ...started, missed: 'failed' }], false, true), false);
   assert.equal(awaiting([started], false, false), false);
+});
+
+test('the link to where a reply was continued names the place by its title, not as a project', () => {
+  assert.equal(continuedLabel('Shed plans'), 'Continued in \u201CShed plans\u201D');
 });
