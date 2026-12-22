@@ -32,7 +32,7 @@ from ...watches.registry import KINDS
 from ...watches.rows import changes_of
 from ...watches.watches import Watches
 from ...workshop.model import Owner, thread_of
-from ...workshop.workshop import Workshop
+from ...workshop.workshop import BenchNotFound, Workshop
 from ..model import Inbound, Taint
 from ..respond import RespondRefused, respond
 
@@ -117,8 +117,11 @@ async def fired(wake_id: int, wake: WatchWake, age_s: float) -> Outcome:
 
 
 async def _open(watch: Watch) -> bool:
-    """Whether the bench is one of the person's open ones. Raises WorkshopUnavailable."""
+    """Whether the bench is one of the person's open ones, listed or a chat's own. Raises WorkshopUnavailable."""
     if watch.bench_id is None:
         return False
-    benches = await services.get(Workshop).open_benches(Owner(watch.household_id, watch.person_id))
-    return any(b.id == watch.bench_id for b in benches)
+    try:
+        found = await services.get(Workshop).read(Owner(watch.household_id, watch.person_id), watch.bench_id)
+    except BenchNotFound:
+        return False
+    return found.bench.closed_at is None

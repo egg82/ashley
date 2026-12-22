@@ -1,10 +1,11 @@
 """Fakes for working at a bench by voice: a recording `VoiceFocus`, and a workshop whose person has open and closed
 benches and can reopen one."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ashley.workshop.model import Bench, Owner
 from ashley.workshop.voice_focus import VoiceFocus, VoiceFocusUnavailable
+from ashley.workshop.workshop import BenchNotFound, BenchView
 from bench_tools_support import EPOCH, FakeWorkshop
 
 
@@ -40,13 +41,14 @@ class FakeFocus(VoiceFocus):
 
 @dataclass
 class Benches(FakeWorkshop):
-    """The asking owner's benches: `open_ids` open, `closed_ids` closed, each titled by `titles`; `reopen` moves a closed
-    one to the open ones and records it."""
+    """The asking owner's benches: `open_ids` open, `closed_ids` closed, `unlisted_ids` open and off both lists (a chat's
+    own), each titled by `titles`; `reopen` moves a closed one to the open ones and records it."""
 
     open_ids: list[int] = field(default_factory=lambda: [4])
     closed_ids: list[int] = field(default_factory=lambda: [6])
     titles: dict[int, str] = field(default_factory=lambda: {4: "Light show", 6: "Porch lamp", 9: "Alana comes home"})
     reopened: list[int] = field(default_factory=list[int])
+    unlisted_ids: list[int] = field(default_factory=list[int])
 
     def _bench(self, owner: Owner, bench_id: int, closed: bool) -> Bench:
         return Bench(bench_id, owner.household_id, owner.person_id, self.titles.get(bench_id, "B"), EPOCH,
@@ -57,6 +59,11 @@ class Benches(FakeWorkshop):
 
     async def closed_benches(self, owner: Owner) -> list[Bench]:
         return [self._bench(owner, b, True) for b in self.closed_ids]
+
+    async def read(self, owner: Owner, bench_id: int) -> BenchView:
+        if bench_id not in (*self.open_ids, *self.closed_ids, *self.unlisted_ids):
+            raise BenchNotFound(bench_id)
+        return replace(await super().read(owner, bench_id), bench=self._bench(owner, bench_id, bench_id in self.closed_ids))
 
     async def reopen(self, owner: Owner, bench_id: int) -> Bench:
         self.reopened.append(bench_id)

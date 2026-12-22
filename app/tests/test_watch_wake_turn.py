@@ -116,6 +116,18 @@ def test_the_same_wake_handed_in_twice_is_one_turn(db_url: str, connection_kinds
     run(go())
 
 
+def test_a_wake_from_a_chats_own_bench_off_the_lists_lands_in_its_talk(db_url: str, connection_kinds_wired: None) -> None:
+    async def go() -> None:
+        async with watching(db_url) as w:
+            bench = (await w.home.workshop.open(w.home.owner, "attic", listed=False)).id
+            w.home.model.script = [SAYS]
+            due = await woken(w, bench)
+            assert isinstance(due.wake, WatchWake)
+            assert await watch_turn.fired(due.id, due.wake, due.age_s) == "turn"
+            assert [a for a, _, _ in turns_on(db_url, f"bench:{bench}")] == ["household", "ashley"]
+    run(go())
+
+
 def facts_of(w: Watching) -> str:
     """The facts of the moment the woken turn's prompt carried."""
     return w.home.model.prompts[0].system["default"].moment

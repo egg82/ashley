@@ -126,6 +126,13 @@ def test_focusing_a_closed_bench_reopens_it_first(shop: Benches, focus: FakeFocu
     assert not got.is_error and shop.reopened == [6] and focus.put == [(Owner(10, 1), 6)] and arrival.bench == 6
 
 
+def test_a_chats_own_bench_off_the_lists_is_focused_by_its_id(shop: Benches, focus: FakeFocus) -> None:
+    shop.unlisted_ids.append(8)
+    arrival = Arrival()
+    got = call(NAMED, "focus_bench", arrival, bench_id=8)
+    assert not got.is_error and shop.reopened == [] and focus.put == [(Owner(10, 1), 8)] and arrival.bench == 8
+
+
 @pytest.mark.parametrize("args", [{"bench_id": 9}, {}, {"bench_id": "4"}, {"bench_id": True}])
 def test_a_bench_not_theirs_or_a_bad_argument_focuses_nothing(shop: Benches, focus: FakeFocus,
                                                               args: dict[str, object]) -> None:
