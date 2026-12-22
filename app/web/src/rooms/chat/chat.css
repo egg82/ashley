@@ -121,6 +121,7 @@
 .gb-tools .pill { height: 44px; padding: 0 16px; border-radius: 22px; font-size: 16px; }
 .gb-exit { flex: none; height: 44px; }
 .gb .btn.sm { min-height: 44px; }
+.gb-type .compose .btn, .gb .mview-mark { min-height: 44px; }
 .gb-stage summary { min-height: 44px; line-height: 44px; }
 .gb .voice-btn { min-height: 44px; padding: 6px 18px; }
 .gb .voice-mark { margin: 0 0 8px; font-size: 16px; }
@@ -151,6 +152,7 @@
 .gb-caption .m-err, .gb-caption .receipt-done { margin: 8px 0 0; font-size: 16px; }
 .gb .fact-option, .gb .agree-btn { min-height: 56px; padding: 10px 22px; font-size: 20px; }
 .gb .choices { gap: 10px; }
+.gb .fact-option:not([aria-pressed="true"]) { color: var(--text); }
 .gb .receipt-held { font-size: 16px; }
 .gb .receipt-title, .gb .receipt-detail { font-size: 15px; }
 .gb-said { font: 500 28px/1.35 var(--display); letter-spacing: -.3px; overflow-wrap: anywhere; }
