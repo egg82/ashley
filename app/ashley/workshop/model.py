@@ -138,7 +138,8 @@ class Bench:
     """A bench, without its pieces. `closed_at` is None while it is open; a closed bench is kept, listed among the
     closed ones, and can be reopened. `piece_count` is how many pieces its layout holds now (not its shelf); `last_changed_at` is when its last accepted command was decided,
     not counting a Cue or a Point, which change nothing; None while it has none. `work` is its kinds of work in the order they load
-    (kinds of the household's `Skills`), empty until she or the person sets one."""
+    (kinds of the household's `Skills`), empty until she or the person sets one. `listed` is false for a chat's own bench,
+    left out of the bench lists; `chat_count` is how many of the owner's chats, deleted ones left out, work on it now."""
 
     id: int
     household_id: int
@@ -149,6 +150,8 @@ class Bench:
     piece_count: int = 0
     last_changed_at: datetime | None = None
     work: tuple[str, ...] = ()
+    listed: bool = True
+    chat_count: int = 0
 
     @property
     def thread(self) -> str:

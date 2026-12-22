@@ -17,7 +17,9 @@ Conn = AsyncConnection[tuple[Any, ...]]
 _BENCH = ("id, household_id, owner_id, title, opened_at, closed_at, next_seq, "
           "(SELECT count(*) FROM bench_pieces p WHERE p.bench_id = benches.id AND NOT p.shelved), "
           "(SELECT max(c.at) FROM bench_commands c WHERE c.bench_id = benches.id AND c.outcome = 'accepted' "
-          "AND c.command->>'type' NOT IN ('cue', 'point', 'surfaced')), work")
+          "AND c.command->>'type' NOT IN ('cue', 'point', 'surfaced')), work, listed, "
+          "(SELECT count(*) FROM chats h WHERE h.household_id = benches.household_id AND h.owner_id = benches.owner_id "
+          "AND h.bench_id = benches.id AND h.deleted_at IS NULL)")
 _PIECE = "piece_id, kind, title, body, version, place_order, place_size, changed_by, outside, pin_x, pin_y, box_w, box_h, held"
 _LOGGED = "seq, at, person_id, command, outcome, effect"
 
@@ -28,7 +30,7 @@ def _utc(moment: datetime) -> datetime:
 
 def _bench(row: tuple[Any, ...]) -> Bench:
     return Bench(row[0], row[1], row[2], row[3], _utc(row[4]), None if row[5] is None else _utc(row[5]),
-                 int(row[7]), None if row[8] is None else _utc(row[8]), tuple(row[9]))
+                 int(row[7]), None if row[8] is None else _utc(row[8]), tuple(row[9]), bool(row[10]), int(row[11]))
 
 
 async def insert_bench(conn: Conn, owner: Owner, title: str, listed: bool = True) -> Bench:
@@ -67,6 +69,15 @@ async def close_bench(conn: Conn, bench_id: int) -> Bench | None:
     """Closes it now when open; None when it was already closed."""
     cur = await conn.execute(
         f"UPDATE benches SET closed_at = now() WHERE id = %s AND closed_at IS NULL RETURNING {_BENCH}", (bench_id,))
+    row = await cur.fetchone()
+    return None if row is None else _bench(row)
+
+
+async def list_bench(conn: Conn, owner: Owner, bench_id: int, title: str) -> Bench | None:
+    """Titles the owner's bench and lists it; None when they have no such bench."""
+    cur = await conn.execute(
+        f"UPDATE benches SET title = %s, listed = true WHERE id = %s AND household_id = %s AND owner_id = %s "
+        f"RETURNING {_BENCH}", (title, bench_id, owner.household_id, owner.person_id))
     row = await cur.fetchone()
     return None if row is None else _bench(row)
 

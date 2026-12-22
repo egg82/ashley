@@ -3,8 +3,9 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from ..workshop.commands import Reason
 from .models import ChatConversationTurn
 
 
@@ -29,9 +30,33 @@ class ChatList(BaseModel):
 
 class ChatNew(BaseModel):
     """A chat to start. A `title` that is absent or only whitespace becomes "New chat"; one over the workshop's title
-    length is cut to it."""
+    length is cut to it. `project`, one of the person's open projects (a bench listed by `GET /api/benches`), is the
+    bench the chat works on from the start; absent, the chat is loose."""
 
     title: str | None = None
+    project: int | None = Field(default=None, ge=1)
+
+
+class ChatFile(BaseModel):
+    """The open project (a bench listed by `GET /api/benches`) to file a loose chat into."""
+
+    project: int = Field(ge=1)
+
+
+class ChatProject(BaseModel):
+    """The title of the project a loose chat becomes: not only whitespace, and cut to the workshop's title length."""
+
+    title: str
+
+
+class ChatFileRefused(BaseModel):
+    """Nothing changed on the chat or either bench. `code` is `in_project` for a chat already in a project, with no
+    `reason`; or `refused` when the project refused a command the filing replays onto it, `reason` saying why (`full`:
+    it has no room for the chat's pieces)."""
+
+    code: Literal["refused", "in_project"]
+    reason: Reason | None
+    detail: str
 
 
 class ChatRename(BaseModel):

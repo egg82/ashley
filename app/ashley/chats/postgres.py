@@ -60,16 +60,21 @@ class PostgresChats(Chats):
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def create(self, household_id: int, owner_id: int, title: str) -> Chat:
-        query = (f"WITH h AS (INSERT INTO chats (household_id, owner_id, title) VALUES (%(household)s, %(owner)s, "
-                 f"%(title)s) RETURNING *) SELECT {_CHAT} FROM h")
+    async def create(self, household_id: int, owner_id: int, title: str, bench_id: int | None = None) -> Chat:
+        query = (f"WITH h AS (INSERT INTO chats (household_id, owner_id, title, bench_id) SELECT %(household)s, "
+                 f"%(owner)s, %(title)s, %(bench)s WHERE %(bench)s::bigint IS NULL OR EXISTS (SELECT 1 FROM benches "
+                 f"WHERE id = %(bench)s AND household_id = %(household)s AND owner_id = %(owner)s) RETURNING *) "
+                 f"SELECT {_CHAT} FROM h")
+        params: dict[str, object] = {"household": household_id, "owner": owner_id, "title": _checked(title),
+                                     "bench": bench_id}
         try:
-            row = await self._one(query, {"household": household_id, "owner": owner_id, "title": _checked(title)})
+            row = await self._one(query, params)
         except psycopg.errors.ForeignKeyViolation as e:
             raise UnknownOwner(f"person {owner_id} is not in household {household_id}") from e
-        assert row is not None
+        if row is None:
+            raise UnknownBench(f"no bench {bench_id} of the chat's owner")
         made = _chat(row)
-        logs.info(log, "chat.created", chat=made.id, owner=owner_id)
+        logs.info(log, "chat.created", chat=made.id, owner=owner_id, bench=bench_id)
         return made
 
     async def form(self, household_id: int, owner_id: int, conversation_id: int, title: str) -> Chat:

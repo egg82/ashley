@@ -1,0 +1,65 @@
+"""Filing one bench into another (`Workshop.file`), in the caller's transaction on two bench rows it holds locked: the
+filed bench's pieces are replayed onto the other as Adds, then its links and saves, as commands decided and logged
+there like any other, since a bench's state is its log replayed from empty and a piece's id is the seq that added it."""
+
+from dataclasses import replace
+from typing import Any
+
+from psycopg import AsyncConnection
+
+from . import postgres_links, postgres_saves
+from . import postgres_rows as rows
+from .codec import decode_command
+from .commands import Add, Archive, Command, Reason
+from .decide import Accepted
+from .links import Link
+from .model import Bench, By, Piece
+from .postgres_apply import decided
+from .rules import Rules
+from .saves import Save
+
+Conn = AsyncConnection[tuple[Any, ...]]
+
+
+async def _adders(conn: Conn, bench_id: int, pieces: list[Piece]) -> dict[int, By]:
+    """Who added each piece, with the turn they added it in, read from the command that added it (its id is its seq)."""
+    cur = await conn.execute("SELECT seq, person_id, command FROM bench_commands WHERE bench_id = %s AND seq = ANY(%s)",
+                             (bench_id, [p.id for p in pieces]))
+    return {int(seq): decode_command(raw, By(person_id)).by for seq, person_id, raw in await cur.fetchall()}
+
+
+async def replayed(conn: Conn, source: Bench, target: Bench, next_seq: int, by: By,
+                   rules: Rules) -> tuple[int, int, Reason | None]:
+    """`source`'s layout and shelf replayed onto `target`, whose next seq is `next_seq`: each piece added last, in
+    order, as the one who added it in the turn they added it, marked outside as it is; then its links between them,
+    its saves and the shelf's archives, made `by` the person filing. How many pieces were added, `target`'s next seq, and
+    the first refusal's reason, after which nothing more is tried and the caller rolls back."""
+    layout, shelf = await rows.pieces(conn, source.id), await rows.shelf(conn, source.id)
+    pieces = [*layout, *shelf]
+    adders = await _adders(conn, source.id, pieces)
+    ids: dict[int, int] = {}
+    for piece in pieces:
+        added = Add(replace(adders[piece.id], outside=piece.outside), piece.kind, piece.text, piece.place.size)
+        decision = await decided(conn, target.id, target.household_id, next_seq, target.title, added, rules)
+        if not isinstance(decision, Accepted):
+            return len(ids), next_seq, decision.reason
+        ids[piece.id], next_seq = decision.seq, decision.state.next_seq
+    links = sorted((l for l in await postgres_links.held(conn, source.id) if l.from_id in ids and l.to_id in ids),
+                   key=lambda l: (l.from_id, l.kind, l.to_id))
+    saves = sorted(i for i in await postgres_saves.held(conn, source.id) if i in ids)
+    then: list[Command] = [*(Link(by, ids[l.from_id], l.kind, ids[l.to_id]) for l in links),
+                           *(Save(by, ids[i]) for i in saves), *(Archive(by, ids[p.id]) for p in shelf)]
+    for command in then:
+        decision = await decided(conn, target.id, target.household_id, next_seq, target.title, command, rules)
+        if not isinstance(decision, Accepted):
+            return len(ids), next_seq, decision.reason
+        next_seq = decision.state.next_seq
+    return len(ids), next_seq, None
+
+
+async def moved_chats(conn: Conn, source: Bench, target: Bench) -> int:
+    """The chats working on `source` now work on `target`: how many moved."""
+    cur = await conn.execute(
+        "UPDATE chats SET bench_id = %s WHERE bench_id = %s AND household_id = %s RETURNING id",
+        (target.id, source.id, source.household_id))
+    return len(await cur.fetchall())

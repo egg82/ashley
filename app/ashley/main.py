@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
 from . import logs, services, settings as settings_module, wiring, wiring_singletons
-from .api import (accounts, admin_gate, bench_choices, bench_files, bench_jobs, bench_runs, bench_saved, bench_search, bench_talk, bench_turn_undo, benches, chat, chats, claude_screen, connection_devices, connection_holders, connection_oauth, connection_settings, connections, device_controls, device_writes, devices, errand_card, files, find, health, history, household, house, kiosk, lexicon, look, mail_bridge, mail_bridge_login,
+from .api import (accounts, admin_gate, bench_choices, bench_files, bench_jobs, bench_runs, bench_saved, bench_search, bench_talk, bench_turn_undo, benches, chat, chat_projects, chats, claude_screen, connection_devices, connection_holders, connection_oauth, connection_settings, connections, device_controls, device_writes, devices, errand_card, files, find, health, history, household, house, kiosk, lexicon, look, mail_bridge, mail_bridge_login,
                   kiosk_device, live, memory, messages, model_catalogue, outside_actions, people, person, persona, push, ready, reminders, screen_feed, screens, signin, signin_waiting, skills, spend, spend_routes, spoken,
                   trust, validation, voice_clips, voice_enrol, voice_turns, wakes, work)
 from .api.access import AccessLog
@@ -21,7 +21,7 @@ from .web.static import mount_client
 ROUTED = (health, ready, messages, wakes, voice_clips, voice_turns, signin, memory, voice_enrol, outside_actions, reminders,
            accounts, connections, connection_oauth, connection_holders, connection_settings, connection_devices, mail_bridge,
            mail_bridge_login, devices, device_controls, device_writes, spend, spend_routes, model_catalogue, lexicon, household,
-           people, signin_waiting, persona, chat, chats, history, find, live, push, screens, house, kiosk, screen_feed, spoken, bench_search, bench_saved, benches, bench_turn_undo, bench_talk, bench_runs,
+           people, signin_waiting, persona, chat, chats, chat_projects, history, find, live, push, screens, house, kiosk, screen_feed, spoken, bench_search, bench_saved, benches, bench_turn_undo, bench_talk, bench_runs,
            bench_choices, bench_jobs, bench_files, claude_screen, files, look, skills, trust, work, errand_card, legal, assetlinks)
 """Every route module, included in this order (an earlier path wins a clash)."""
 

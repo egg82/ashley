@@ -17,13 +17,15 @@ from ..live.events import BenchChanged, BenchCued, Event, ScreenChanged, Shown
 from ..live.live import Live
 from ..text import has_nul
 from . import postgres_frames as frames
+from . import postgres_file as filing
 from . import postgres_links, postgres_saves
 from . import postgres_reactions as reactions
 from . import postgres_rows as rows
 from . import postgres_search as finding
-from .commands import (Add, Added, Archived, Command, Cued, Edit, Install, Link, Propose, Removed, Rename, Restored, Run, Unlink,
-                       ScreenCommand, piece_of, type_of)
+from .commands import (Add, Added, Archived, Command, Cued, Edit, Install, Link, Propose, Reason, Removed, Rename, Restored, Run,
+                       Unlink, ScreenCommand, piece_of, type_of)
 from .decide import Accepted, Decision
+from .filing import Filed
 from .model import Bench, By, Match, Owner
 from .postgres_apply import decided
 from .postgres_turn import undo_all
@@ -76,6 +78,13 @@ def _text_of(command: Command) -> str:
     if isinstance(command, (Link, Unlink)):
         return command.kind
     return f"{command.text.title}{command.text.body}" if isinstance(command, Edit) else ""
+
+
+class _FileRefused(Exception):
+    """A filing had a refusal: raised inside the transaction so none of it is kept."""
+
+    def __init__(self, reason: Reason) -> None:
+        self.reason: Reason = reason
 
 
 class _GroupRefused(Exception):
@@ -142,6 +151,46 @@ class PostgresWorkshop(Workshop):
             return found[0]
         logs.info(log, "workshop.closed" if closing else "workshop.reopened", bench=bench_id)
         return changed
+
+    async def file(self, owner: Owner, bench_id: int, into: int) -> Filed:
+        if bench_id == into:
+            raise ValueError("a bench is filed into another")
+        try:
+            with _translated():
+                async with self._database.connection() as conn:
+                    found: dict[int, tuple[Bench, int]] = {}
+                    for each in sorted((bench_id, into)):
+                        locked = await rows.bench(conn, owner, each, lock=True)
+                        if locked is None:
+                            raise BenchNotFound(str(each))
+                        found[each] = locked
+                    (source, _), (target, next_seq) = found[bench_id], found[into]
+                    if target.closed_at is not None:
+                        raise BenchClosed(str(into))
+                    pieces, last, refused = await filing.replayed(conn, source, target, next_seq,
+                                                                  By(owner.person_id), self._rules)
+                    if refused is not None:
+                        raise _FileRefused(refused)
+                    await rows.close_bench(conn, bench_id)
+                    chats = await filing.moved_chats(conn, source, target)
+        except _FileRefused as e:
+            logs.info(log, "workshop.filed", bench=bench_id, into=into, pieces=0, chats=0, outcome=e.reason)
+            return Filed(e.reason, 0, 0)
+        logs.info(log, "workshop.filed", bench=bench_id, into=into, pieces=pieces, chats=chats, outcome="filed")
+        if last > next_seq:
+            services.get(Live).publish(BenchChanged(Shown(owner.household_id, owner.person_id), into, last - 1, "person"))
+        return Filed("filed", pieces, chats)
+
+    async def list_bench(self, owner: Owner, bench_id: int, title: str) -> Bench:
+        if not title.strip() or len(title) > self._rules.title_max_chars or has_nul(title):
+            raise ValueError("a bench's title is 1 to title_max_chars characters, not only whitespace, with no NUL")
+        with _translated():
+            async with self._database.connection() as conn:
+                listed = await rows.list_bench(conn, owner, bench_id, title)
+        if listed is None:
+            raise BenchNotFound(str(bench_id))
+        logs.info(log, "workshop.listed", bench=bench_id)
+        return listed
 
     async def set_work(self, owner: Owner, bench_id: int, work: Sequence[str]) -> Bench:
         if any(not k.strip() or has_nul(k) for k in work):
