@@ -55,7 +55,7 @@ function seedsFor(n: number): Seed[] {
 function piece(id: number, s: Seed, order: number, ago: number): BenchPiece {
   const at = new Date(Date.now() - ago * 60_000).toISOString();
   return {
-    id, kind: s.kind, title: s.title, body: s.body, piece_version: 1, placement: { order, pin: null, box: null },
+    id, kind: s.kind, title: s.title, body: s.body, piece_version: 1, placement: { order },
     changed_by: id, changed_at: at, changed_author: id % 2 ? 'ashley' : 'person', changed_person_id: id % 2 ? null : 1,
     last_run: null, automation: null, video: null, reader: null, pointer: null, file: null, site: null, recipe: null, wake: null,
   } as BenchPiece;
@@ -85,9 +85,6 @@ function recentOf(last: number): LoggedCommand[] {
 
 export function benchOf(n: number): BenchDetail {
   const pieces = seedsFor(n).map((s, i) => piece(i + 1, s, i, (n - i) * 7));
-  // A pin, and a box (a resize pins too), where the 11 and 32 benches have the pieces for them.
-  if (n >= 8) pieces[7]!.placement = { ...pieces[7]!.placement, pin: { x: -820, y: 330 } };
-  if (n >= 10) pieces[9]!.placement = { ...pieces[9]!.placement, pin: { x: 700, y: -520 }, box: { w: 260, h: 150 } };
   return {
     bench: { id: 1, title: 'Balcony watering', opened_at: new Date(Date.now() - 86_400_000).toISOString(), closed_at: null, work: [],
       piece_count: pieces.length, last_changed_at: new Date().toISOString(), thread: 'bench-1', chat_count: 0 },
