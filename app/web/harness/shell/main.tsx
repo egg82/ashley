@@ -92,7 +92,8 @@ const SPEND = response([
   provider('anthropic', 'Anthropic', {
     'chat.reply': { month: priced(1204, 38.4, { input_tokens: 1_204_331, output_tokens: 288_410, cache_read_tokens: 9_845_120, cache_write_tokens: 4_671_824 }) },
     'vision.describe': { month: { ...NONE, calls: 4, metered_calls: 0, unpriced_calls: 4 } },
-  }),
+  }, { estimate: { budget_usd: 60, spent_usd: 38.4, remaining_usd: 21.6, unpriced_calls: 4 } }),
+  provider('openai', 'OpenAI', { 'chat.reply': { month: priced(212, 6.1) } }),
 ]);
 const PERSONA = { sections: [{ section: 'manner', label: 'How I answer', shipped: 'Short sentences, warm and plain.', override: null, persona_version: 1, history: [] }], orphaned: [], body_limit: 2000, note_limit: 300 };
 
@@ -130,6 +131,7 @@ function answer(path: string, method: string, search = ''): Response {
   if (path === '/api/connections') return json({ connections: CONNECTIONS, offered: KINDS, can_connect: true });
   if (path === '/api/accounts') return json({ accounts: [{ id: 1, system: 'discord', handle: 'samreed', unlinkable: true }], discord_linking: true });
   if (path === '/api/spend') return json(SPEND);
+  if (method === 'PUT' && path.startsWith('/api/spend/budgets/')) return json({ budgets: [{ provider: 'anthropic', monthly_usd: 60 }] });
   if (path === '/api/persona') return json(PERSONA);
   if (path === '/api/lexicon') return json({ words: [{ real: 'Miso', spoken: 'Mee-so' }], most: 50 });
   (window as unknown as { unanswered: string[] }).unanswered.push(path);

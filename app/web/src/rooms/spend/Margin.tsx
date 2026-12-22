@@ -1,6 +1,10 @@
 // A provider's margin: what it has left, as itself reports it or as unknown with the reason, and the household's monthly
-// budget as an estimate or "None set". Beside the table on a wide screen, under it on a phone.
+// budget as an estimate or "None set", with the field that sets it for a paid provider. Beside the table on a wide screen,
+// under it on a phone.
+import { useEffect, useState } from 'preact/hooks';
 import type { SpendBalance, SpendProvider } from '../../api/types';
+import { changed, draftOf, entryOf } from './budgetEntry';
+import { budgetSaid, budgetSaving, setBudget, type BudgetSaid } from './budgets';
 import { budgetOf, leftPct } from './ledger';
 import { ago, count, day, money } from './format';
 
@@ -57,6 +61,39 @@ function Budget({ p }: { p: SpendProvider }) {
   );
 }
 
+const SAID: Record<BudgetSaid, [string, 'ok' | 'bad']> = {
+  saved: ['Saved.', 'ok'],
+  cleared: ['Cleared. No budget now.', 'ok'],
+  not_paid: ["That provider doesn't cost money here, so it takes no budget.", 'bad'],
+  out_of_range: ['That figure is out of range, so nothing was saved.', 'bad'],
+  failed: ["That didn't go through. Nothing changed.", 'bad'],
+};
+
+function BudgetField({ p }: { p: SpendProvider }) {
+  const stored = draftOf(p);
+  const [text, setText] = useState(stored);
+  useEffect(() => setText(stored), [stored]);
+  const id = `sp-budget-${p.provider}`;
+  const entry = entryOf(text);
+  const said = budgetSaid.value?.provider === p.provider ? SAID[budgetSaid.value.said] : null;
+  return (
+    <form class="sp-budget" onSubmit={(e) => {
+      e.preventDefault();
+      if (changed(p, text)) void setBudget(p.provider, entry.kind === 'usd' ? entry.usd : null);
+    }}>
+      <label class="sp-budget-in">
+        <span class="meta">$</span>
+        <input id={id} class="sp-in" type="text" inputMode="decimal" autocomplete="off" placeholder="None"
+          aria-label={`Monthly budget for ${p.label}, in US dollars; empty for none`} aria-invalid={entry.kind === 'bad'}
+          value={text} onInput={(e) => setText(e.currentTarget.value)} />
+      </label>
+      <button class="btn sm" type="submit" disabled={!changed(p, text) || budgetSaving.value !== null}>Save</button>
+      {entry.kind === 'bad' && <span class="meta sp-budget-said">A figure above 0, or empty for none.</span>}
+      {said && entry.kind !== 'bad' && <span class={`sp-budget-said ${said[1]}`} role={said[1] === 'bad' ? 'alert' : 'status'}>{said[0]}</span>}
+    </form>
+  );
+}
+
 export function Margin({ p, now, zone }: { p: SpendProvider; now: Date; zone: string }) {
   return (
     <aside class="sp-margin" aria-label={`${p.label}: what is left`}>
@@ -68,6 +105,7 @@ export function Margin({ p, now, zone }: { p: SpendProvider; now: Date; zone: st
         <div class="sp-m-block">
           <span class="label">Monthly budget</span>
           <Budget p={p} />
+          {p.kind === 'paid' && <BudgetField p={p} />}
         </div>
       )}
     </aside>
