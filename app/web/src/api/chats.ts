@@ -1,7 +1,7 @@
 // The person's chats: the list, one chat and its conversations, a new chat, renaming and deleting one, and a message in one.
 // A chat's thread is `chat:<id>`; the live feed names it when it got a turn.
 import { answer, ApiError } from './client';
-import type { ChatConversations, ChatDropped, ChatFileRefused, CommandRefused, ChatList, ChatMessage, ChatReply, ChatSummary } from './types';
+import type { ChatConversations, ChatDropped, ChatFileRefused, ChatLink, ChatLinkRefused, CommandRefused, ChatList, ChatMessage, ChatReply, ChatSummary } from './types';
 
 function sendJson(method: string, path: string, body: unknown): Promise<Response> {
   return fetch(path, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -71,5 +71,20 @@ export async function dropFile(id: number, file: File): Promise<Dropped> {
   });
   if (response.status === 200) return { status: 200, dropped: (await response.json()) as ChatDropped };
   if (response.status === 409) return { status: 409, refused: (await response.json()) as CommandRefused };
+  return { status: response.status };
+}
+
+/** How a link ended: kept (200), refused by the bench (409) or for its address (422), or the status the server answered
+ * with. */
+export type Linked = { status: 200; dropped: ChatDropped } | { status: 409 | 422; refused: CommandRefused | ChatLinkRefused } | { status: number };
+
+/** Puts a website or video into chat `id`: kept on the chat's bench (made now when there was none) and drawn under a turn
+ * of its own. */
+export async function linkInChat(id: number, body: ChatLink): Promise<Linked> {
+  const response = await sendJson('POST', `/api/chats/${id}/links`, body);
+  if (response.status === 200) return { status: 200, dropped: (await response.json()) as ChatDropped };
+  if (response.status === 409 || response.status === 422) {
+    return { status: response.status, refused: (await response.json()) as CommandRefused | ChatLinkRefused };
+  }
   return { status: response.status };
 }

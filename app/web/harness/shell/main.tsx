@@ -2,8 +2,7 @@
 // harness's fixtures, so any path (`/`, `/board`, `/house`, `/you`, `/settings/household`, `/workshop`) can be opened and
 // looked at. Query: `att` needs (default), zero or unknown for the house glance; `away=1` has her working at a bench the
 // page is not on (the presence pill and the Follow and Stay bar). `/chat/5` is a chat with a document, a 3D model and a code piece
-// under its turns, three saves in the panel, one with a newer version; `/chat/6` is one with nothing yet; `/project/1` has a save of its own.
-// `refuse=<reason>` has a bench command refused for it (and a filing refused). Paths no route answers are logged to `window.unanswered`.
+// under its turns, three saves in the panel, one with a newer version; `/chat/6` is one with nothing yet; `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`.
 // Built by `node harness/shell/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
@@ -115,9 +114,7 @@ function answer(path: string, method: string, search = ''): Response {
   if (path === '/harness/model.glb') return new Response(bracketGlb(), { headers: { 'content-type': 'model/gltf-binary' } });
   if (path === '/api/benches/31') return json(CHAT_BENCH);
   if (path === '/api/benches/1') return json(q.get('shelf') === 'none' ? { ...PROJECT_BENCH, shelf: [] } : PROJECT_BENCH);
-  if (method === 'POST' && path.endsWith('/commands')) {
-    return q.get('refuse') ? json({ code: 'refused', reason: q.get('refuse'), seq: 20, detail: 'the bench refused that change' }, 409) : json({ seq: 20, piece_id: 42 });
-  }
+  if (method === 'POST' && path.endsWith('/commands')) return json({ seq: 20, piece_id: 42 });
   if (path === '/api/me') return json({ person: me });
   if (path === '/api/health') return json({ status: 'ok', version: 'harness' });
   if (path === '/api/benches') return json({ benches: BENCHES });
@@ -163,7 +160,6 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   await new Promise((r) => setTimeout(r, 100));
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.origin);
   if (url.pathname === '/api/benches/1/commands') renamed(init);
-  if (url.pathname.endsWith('/commands')) console.log('command', url.pathname + url.search, String(init?.body));
   return answer(url.pathname, init?.method ?? 'GET', url.search);
 };
 
