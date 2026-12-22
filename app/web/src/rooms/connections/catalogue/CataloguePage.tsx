@@ -4,6 +4,7 @@
 import { useLocation } from 'preact-iso';
 import { useEffect } from 'preact/hooks';
 import type { ModelCatalogueResponse } from '../../../api/types';
+import { HerMark } from '../../../shell/her/HerMark';
 import { cadence, connectedCount, orderProviders, when } from './format';
 import { ProviderFold } from './ProviderFold';
 import { loadCatalogue, overview } from './state';
@@ -78,7 +79,7 @@ export function CataloguePage() {
     <>
       <div class="set-head">
         <h1>Model catalogue</h1>
-        <span class="set-dock" data-dock />
+        <span class="set-dock"><HerMark size={30} /></span>
         <a class="btn sm ghost cn-back" href="/connections">Connections</a>
       </div>
       <div class="cn-body"><Body /></div>

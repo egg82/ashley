@@ -1,9 +1,9 @@
 // Usage, at bearing 125: what she has called and what it cost over today, this week and this month in the household's time
 // zone, how sure each figure is, what each provider says is left, and which model answers each task.
 import { useLocation } from 'preact-iso';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
 import type { SpendResponse } from '../../api/types';
-import { dockIn } from '../../shell/her/dock';
+import { HerMark } from '../../shell/her/HerMark';
 import { FlowSection } from './FlowSection';
 import { timeOf } from './format';
 import { Hero, WindowSwitch } from './Hero';
@@ -52,11 +52,6 @@ export function SpendRoom() {
     void loadSpend();
     return leaveRoom;
   }, []);
-  const here = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const room = here.current?.closest('.room');
-    if (room && !room.classList.contains('leaving')) dockIn(room, false);
-  }, []);
   const s = spend.value;
   const failed = spendState.value === 'failed';
   const choose = (w: Win) => {
@@ -64,10 +59,10 @@ export function SpendRoom() {
     route(w === 'month' ? '/usage' : `/usage?w=${w}`, true);
   };
   return (
-    <div class="set sp-room" ref={here}>
+    <div class="set sp-room">
       <div class="set-head">
         <h1>Usage</h1>
-        <span class="set-dock" data-dock />
+        <span class="set-dock"><HerMark size={30} /></span>
         {s && !unused(s) && <WindowSwitch win={win} onPick={choose} />}
         <button class="btn sm ghost sp-refresh" type="button" disabled={spendState.value === 'loading'} onClick={() => void loadSpend()}>
           Refresh

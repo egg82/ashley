@@ -3,9 +3,9 @@
 // `?link=<outcome>` and a service connected through its own consent screen to `?connect=<outcome>`, each read once and
 // dropped from the URL.
 import { useLocation } from 'preact-iso';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
 import { person } from '../../session/session';
-import { dockIn } from '../../shell/her/dock';
+import { HerMark } from '../../shell/her/HerMark';
 import { CATALOGUE_PATH, isCataloguePath } from '../../shell/rooms';
 import { loadAccounts, leaveRoom, loadState, outcomeOf, said } from './accounts';
 import { connectionsState, held, kinds, loadConnections } from './connections';
@@ -102,21 +102,15 @@ export function ConnectionsRoom() {
   const accountsState = loadState.value;
   const state = connectionsState.value;
   const { path } = useLocation();
-  const here = useRef<HTMLDivElement>(null);
   const failed = accountsState === 'unreachable' || accountsState === 'failed' || state === 'unreachable' || state === 'failed';
   const unreachable = accountsState === 'unreachable' || state === 'unreachable';
   const ready = !failed && state !== 'loading' && accountsState !== 'loading';
-  // The room was docked into before its accounts arrived; each change of state lays out a new dock for her.
-  useLayoutEffect(() => {
-    const room = here.current?.closest('.room');
-    if (room && !room.classList.contains('leaving')) dockIn(room, false);
-  }, [accountsState, state]);
-  if (isCataloguePath(path)) return <div class="set cn" ref={here}><CataloguePage /></div>;
+  if (isCataloguePath(path)) return <div class="set cn"><CataloguePage /></div>;
   return (
-    <div class={`set cn rr-room${removing.value !== null ? ' removing' : ''}`} ref={here}>
+    <div class={`set cn rr-room${removing.value !== null ? ' removing' : ''}`}>
       <div class="set-head">
         <h1>Connections</h1>
-        {!failed && <span class="set-dock" data-dock />}
+        {!failed && <span class="set-dock"><HerMark size={30} /></span>}
         {person.value?.admin && <a class="btn sm ghost cn-catalogue" href={CATALOGUE_PATH}>Model catalogue</a>}
         {ready && state === 'ready' && <button class="btn cn-add" type="button" onClick={openList}>Add a service</button>}
       </div>

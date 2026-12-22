@@ -1,6 +1,7 @@
 // The room when it has nothing true to show: the connections could not be read (no counts, since none are known), or none
 // are connected yet.
 import { herWord } from '../../../shell/her/state';
+import { HerMark } from '../../../shell/her/HerMark';
 import { accounts, loadAccounts } from '../accounts';
 import { addable } from '../choices';
 import { held, kinds, loadConnections } from '../connections';
@@ -15,7 +16,7 @@ export function retry(): void {
 export function Down({ unreachable }: { unreachable: boolean }) {
   return (
     <div class="rr-down" role="alert">
-      <span class="down-dock" data-dock />
+      <span class="down-dock"><HerMark size={44} /></span>
       <div class="rr-down-says">
         {unreachable && <span class="her-word unreachable">{herWord.value}</span>}
         <h2>{unreachable ? 'Can’t reach Ashley.' : 'The connections didn’t load.'}</h2>

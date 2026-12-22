@@ -1,9 +1,9 @@
 // The bench's bar: its title, the two of you (a closed bench's dock for her mark; an open one's is in the
 // voice bar), and its own actions: undo the last change (saying what and whose), add a piece, and the ⋯ menu (`BenchMenu.tsx`); a closed one reopens.
-import { useLayoutEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { BenchDetail, WorkshopKinds } from '../../../api/types';
 import { person } from '../../../session/session';
-import { redock } from '../../../shell/her/dock';
+import { HerMark } from '../../../shell/her/HerMark';
 import { day } from '../../memory/facts';
 import { apply, refresh } from '../model/bench';
 import { reopen } from '../model/benches';
@@ -50,14 +50,12 @@ export function BenchBar({ bench, rules, add }: Props) {
   const closed = b.closed_at !== null;
   const full = rules !== null && bench.pieces.length >= rules.max_pieces;
   const name = person.value?.name ?? '';
-  // The bar is laid out once the bench has been read, after the room was entered: her mark comes to its dock then.
-  useLayoutEffect(() => redock(false), []);
   return (
     <div class="bar">
       <h1>{b.title}</h1>
       <span class="people">
         <span class="who you" aria-label={name}>{name.slice(0, 1)}</span>
-        {closed && herAt.value === null && <span class="bar-dock" data-dock />}
+        {closed && herAt.value === null && <span class="bar-dock"><HerMark size={30} /></span>}
       </span>
       {closed && <span class="pill">closed {day(b.closed_at!)}</span>}
       <span class="ws-acts">
