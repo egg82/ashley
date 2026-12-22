@@ -13,7 +13,8 @@ from ..chats.chats import Chat, ChatNotFound, Chats, ChatsUnavailable
 from ..workshop.commands import Reason
 from ..workshop.model import Owner
 from ..workshop.workshop import BenchClosed, BenchNotFound, Workshop, WorkshopError
-from .chats import ONE, WRITE, ChatId, error, is_project, not_found, summary, title_of, unavailable
+from .chats import ONE, WRITE, ChatId, error, is_project, not_found, title_of, unavailable
+from .chat_rows import summary
 from .chats_models import ChatFile, ChatFileRefused, ChatProject, ChatSummary
 from .person import Person
 
@@ -57,7 +58,7 @@ async def file_chat(signed_in: Person, chat_id: ChatId, body: ChatFile) -> ChatS
             if filed.outcome != "filed":
                 return _refused(filed.outcome)
         logs.info(log, "chat.filed", chat=chat_id, bench=body.project)
-        return summary(await services.get(Chats).get(who.household_id, who.id, chat_id))
+        return await summary(await services.get(Chats).get(who.household_id, who.id, chat_id))
     except ChatNotFound:
         return not_found()
     except (BenchNotFound, BenchClosed):
@@ -89,7 +90,7 @@ async def make_project(signed_in: Person, chat_id: ChatId, body: ChatProject) ->
         else:
             await services.get(Workshop).list_bench(owner, chat.bench_id, title)
         logs.info(log, "chat.project", chat=chat_id)
-        return summary(await services.get(Chats).get(who.household_id, who.id, chat_id))
+        return await summary(await services.get(Chats).get(who.household_id, who.id, chat_id))
     except ChatNotFound:
         return not_found()
     except (ChatsUnavailable, WorkshopError):

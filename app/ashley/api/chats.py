@@ -21,6 +21,7 @@ from ..workshop.workshop import BenchNotFound, Workshop, WorkshopError, Workshop
 from .benches import RULES
 from .chat import answer, conversation_turns
 from .chat_pieces import Pieces
+from .chat_rows import summaries, summary
 from .bench_talk import pointing_note
 from .chat_models import ChatMessage
 from .chats_models import ChatConversations, ChatList, ChatNew, ChatPast, ChatRename, ChatSummary
@@ -59,11 +60,6 @@ def not_found() -> JSONResponse:
     return error(404, "not_found", "no such chat")
 
 
-def summary(chat: Chat) -> ChatSummary:
-    return ChatSummary(id=chat.id, title=chat.title, bench_id=chat.bench_id, created_at=chat.created_at,
-                       last_active_at=chat.last_active_at)
-
-
 def title_of(text: str | None) -> str | None:
     """The text trimmed and cut to the workshop's title length, None when nothing is left."""
     cut = (text or "").strip()[:RULES.title_max_chars].strip()
@@ -95,7 +91,7 @@ async def chats(signed_in: Person, limit: Annotated[int, Query(ge=1, le=50)] = 2
         page = await services.get(Chats).of_owner(who.household_id, who.id, limit, after, bench)
     except ChatsUnavailable:
         return unavailable()
-    return ChatList(chats=[summary(c) for c in page.items], next=_text(page.next))
+    return ChatList(chats=await summaries(who.household_id, who.id, page.items), next=_text(page.next))
 
 
 async def is_project(owner: Owner, bench_id: int) -> bool:
@@ -118,7 +114,7 @@ async def create_chat(signed_in: Person, body: ChatNew) -> ChatSummary | JSONRes
         return error(404, "not_found", "no such project")
     except (ChatsUnavailable, WorkshopError):
         return unavailable()
-    return summary(made)
+    return await summary(made)
 
 
 @router.get("/api/chats/{chat_id}", response_model=ChatSummary, responses={**SIGNED_IN, **ONE})
@@ -126,7 +122,7 @@ async def get_chat(signed_in: Person, chat_id: ChatId) -> ChatSummary | JSONResp
     """200 `ChatSummary`; 401 `unauthorized`; 404 `not_found`; 503 `unavailable`."""
     who = signed_in.person
     try:
-        return summary(await services.get(Chats).get(who.household_id, who.id, chat_id))
+        return await summary(await services.get(Chats).get(who.household_id, who.id, chat_id))
     except ChatNotFound:
         return not_found()
     except ChatsUnavailable:
@@ -142,7 +138,7 @@ async def rename_chat(signed_in: Person, chat_id: ChatId, body: ChatRename) -> C
     if title is None:
         return error(422, "refused", "a chat's title is not only whitespace")
     try:
-        return summary(await services.get(Chats).rename(who.household_id, who.id, chat_id, title))
+        return await summary(await services.get(Chats).rename(who.household_id, who.id, chat_id, title))
     except ChatNotFound:
         return not_found()
     except ChatsUnavailable:

@@ -17,6 +17,15 @@ class TurnReads(ABC):
         Reads only. Not abstract: an implementation that keeps no command log raises WorkshopUnavailable."""
         raise WorkshopUnavailable("this workshop keeps no command log")
 
+    async def pieces_of_turns(self, owner: Owner, turns: frozenset[tuple[int, int]]
+                              ) -> dict[tuple[int, int], tuple[tuple[int, bool], ...]]:
+        """For each (bench id, person turn id) of `turns` on `owner`'s benches, the pieces still on the bench's layout or
+        shelf that the turn's accepted commands touched, as `turn_pieces` counts a touch; with each, whether the command
+        was hers. A turn that touched none, or on another's bench, has no entry. One statement however many turns. Raises
+        WorkshopUnavailable. Reads only. Not abstract: an implementation that keeps no command log raises
+        WorkshopUnavailable."""
+        raise WorkshopUnavailable("this workshop keeps no command log")
+
     @abstractmethod
     async def turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
         """For each of `turns` (person turn ids, as `By.turn` holds them) that made accepted commands of hers on the

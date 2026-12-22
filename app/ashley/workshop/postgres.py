@@ -29,7 +29,7 @@ from .filing import Filed
 from .model import Bench, By, Match, Owner
 from .postgres_apply import decided
 from .postgres_turn import undo_all
-from .postgres_turn_pieces import changes_of_turn, pieces_by_turn, turns_of_pieces
+from .postgres_turn_pieces import changes_of_turn, pieces_by_turn, pieces_of_turns, turns_of_pieces
 from .postgres_screen import PostgresScreens
 from .proposals import pending
 from .saves import SavedPiece
@@ -255,6 +255,12 @@ class PostgresWorkshop(Workshop):
         with _translated():
             async with self._database.connection() as conn:
                 return await turns_of_pieces(conn, owner, pieces)
+
+    async def pieces_of_turns(self, owner: Owner, turns: frozenset[tuple[int, int]]
+                              ) -> dict[tuple[int, int], tuple[tuple[int, bool], ...]]:
+        with _translated():
+            async with self._database.connection() as conn:
+                return await pieces_of_turns(conn, owner, turns)
 
     async def turn_pieces(self, owner: Owner, bench_id: int, turns: frozenset[int]) -> dict[int, tuple[int, ...]]:
         with _translated():

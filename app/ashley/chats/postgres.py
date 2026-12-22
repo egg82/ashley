@@ -7,8 +7,8 @@ import psycopg
 
 from .. import logs
 from ..db.database import Database, DatabaseUnavailable
-from .chats import (Bench, Chat, ChatNotFound, Chats, ChatsUnavailable, Cursor, Members, Page, TurnChat, UnknownBench,
-                    UnknownConversation, UnknownOwner)
+from .chats import (Bench, Chat, ChatNotFound, Chats, ChatsUnavailable, Cursor, LastLine, Members, OnPage, Page,
+                    TurnChat, UnknownBench, UnknownConversation, UnknownOwner)
 
 log = logging.getLogger("ashley.chats")
 
@@ -59,6 +59,31 @@ _OF_CHAT = f"""
       AND (%(at)s::timestamptz IS NULL OR (c.last_activity_at, c.id) < (%(at)s::timestamptz, %(id)s::bigint))
     ORDER BY c.last_activity_at DESC, c.id DESC
     LIMIT %(fetch)s
+"""
+
+
+_ON_PAGE = f"""
+    WITH heard AS (
+        SELECT h.id AS chat, c.id AS conversation, c.last_activity_at, t.id, t.author, t.speaker_id, t.text, t.answers,
+               t.follows
+        FROM chats h
+        JOIN conversations c ON c.chat_id = h.id AND c.household_id = h.household_id
+        JOIN turns t ON t.conversation_id = c.id AND t.household_id = c.household_id
+        WHERE h.id = ANY(%(chats)s) AND h.household_id = %(household)s AND h.owner_id = %(owner)s
+          AND h.deleted_at IS NULL AND NOT c.eval AND {_TAKES_PART}
+          AND (t.visibility <> 'private' OR t.owner_id IS NULL OR t.owner_id = %(owner)s)),
+    kept AS (SELECT answers AS id FROM heard WHERE author = 'ashley' AND text = %(quiet)s AND answers IS NOT NULL),
+    shown AS (
+        SELECT * FROM heard WHERE NOT (author = 'ashley' AND text = %(quiet)s) AND id NOT IN (SELECT id FROM kept)),
+    placed AS (
+        SELECT shown.*, row_number() OVER (PARTITION BY chat ORDER BY last_activity_at DESC, conversation DESC,
+                                           id DESC) AS place FROM shown)
+    SELECT chat, id, author <> 'ashley',
+           id IN (SELECT answers FROM shown WHERE answers IS NOT NULL AND NOT follows),
+           CASE WHEN place = 1 THEN CASE WHEN author = 'ashley' THEN 'ashley'
+                WHEN author = 'person' AND speaker_id = %(owner)s THEN 'person' ELSE 'other' END END,
+           CASE WHEN place = 1 THEN left(text, %(chars)s) END
+    FROM placed WHERE place = 1 OR author <> 'ashley'
 """
 
 
@@ -235,6 +260,26 @@ class PostgresChats(Chats):
         except _DOWN as e:
             raise ChatsUnavailable("database unreachable") from e
         return {int(t): TurnChat(int(c), None if b is None else int(b), bool(a)) for t, c, b, a in rows}
+
+    async def on_page(self, household_id: int, owner_id: int, chat_ids: frozenset[int], quiet: str,
+                      chars: int) -> dict[int, OnPage]:
+        if not chat_ids:
+            return {}
+        params = {"chats": sorted(chat_ids), "household": household_id, "owner": owner_id, "quiet": quiet,
+                  "chars": chars}
+        try:
+            async with self._database.connection() as conn:
+                rows = await (await conn.execute(_ON_PAGE, params)).fetchall()
+        except _DOWN as e:
+            raise ChatsUnavailable("database unreachable") from e
+        last: dict[int, LastLine] = {}
+        asked: dict[int, list[tuple[int, bool]]] = {}
+        for chat, turn, theirs, answered, said_by, text in rows:
+            if said_by is not None:
+                last[int(chat)] = LastLine(said_by, str(text))
+            if theirs:
+                asked.setdefault(int(chat), []).append((int(turn), bool(answered)))
+        return {chat: OnPage(line, tuple(asked.get(chat, ()))) for chat, line in last.items()}
 
     async def _one(self, query: LiteralString, params: dict[str, object]) -> tuple[Any, ...] | None:
         try:
