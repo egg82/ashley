@@ -22,7 +22,8 @@ _RECENT_CANDIDATES = f"""
         SELECT {TURN_COLUMNS}, coalesce({MAY_HEAR}, false) AS may_hear FROM turns
         WHERE household_id = %(household)s AND id < %(before)s AND {_SPEAKERS})"""
 
-# Each kept turn with the thread it was said on, and that thread's bench title when it is `bench:<id>`; the thread is
+# Each kept turn with the thread it was said on, and that thread's bench or chat title when it is `bench:<id>` or
+# `chat:<id>` (a deleted chat's too: the turns still name it); the thread is
 # NULL when it is the replying conversation's own or not recorded.
 _KEPT = ", ".join(f"kept.{c.strip()}" for c in TURN_COLUMNS.split(","))
 
@@ -31,10 +32,12 @@ _RECENT = f"""{_RECENT_CANDIDATES},
     SELECT {_KEPT},
            CASE WHEN c.thread IS DISTINCT FROM (SELECT thread FROM conversations WHERE id = %(conversation)s)
                 THEN c.thread END,
-           b.title
+           coalesce(b.title, ch.title)
     FROM kept JOIN conversations c ON c.id = kept.conversation_id
     LEFT JOIN benches b ON b.household_id = c.household_id AND b.owner_id IS NOT NULL
                        AND b.id = CASE WHEN c.thread ~ '^bench:[0-9]+$' THEN substr(c.thread, 7)::bigint END
+    LEFT JOIN chats ch ON ch.household_id = c.household_id
+                      AND ch.id = CASE WHEN c.thread ~ '^chat:[0-9]+$' THEN substr(c.thread, 6)::bigint END
     ORDER BY kept.id DESC"""
 
 _RECENT_FILTERED = f"""{_RECENT_CANDIDATES}

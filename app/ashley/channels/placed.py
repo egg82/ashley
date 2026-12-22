@@ -12,11 +12,13 @@ _KINDS = (("person:", ":web", "web chat"), ("device:", "", "a device"), ("push:"
 
 
 def label(place: Place) -> str:
-    """`bench 4 "Shelf bracket"` for a bench's thread, else a plain name for the kind of thread. A title is quoted as
-    JSON, so a quote, a newline or a bracket in it cannot end the mark, and cut to its first `_TITLE_CHARS` characters."""
-    if place.thread.startswith("bench:"):
-        number = f"bench {place.thread.removeprefix('bench:')}"
-        return number if place.bench_title is None else f"{number} {_quoted(place.bench_title)}"
+    """`bench 4 "Shelf bracket"` for a bench's thread, `chat 2 "Roof"` for a chat's, else a plain name for the kind of
+    thread. A title is quoted as JSON, so a quote, a newline or a bracket in it cannot end the mark, and cut to its first
+    `_TITLE_CHARS` characters."""
+    for kind in ("bench", "chat"):
+        if place.thread.startswith(f"{kind}:"):
+            number = f"{kind} {place.thread.removeprefix(f'{kind}:')}"
+            return number if place.title is None else f"{number} {_quoted(place.title)}"
     for start, end, name in _KINDS:
         if place.thread.startswith(start) and place.thread.endswith(end):
             return name

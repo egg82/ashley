@@ -99,8 +99,8 @@ def test_k15_a_bench_talk_on_a_screen_benchs_thread_names_no_bench_title(db_url:
                 last = await conv.add_turn(now.id, NewTurn("person", "and now", w.alana.person_id, "shared"))
                 got = await conv.carried(Hearer(w.home, w.alana.person_id, owner_only=False), now.id, last.id, "and now", 10, 0)
                 assert {t.text for t in got.recent} >= {"words plan", "words screen"}
-                assert got.places[said["plan"]].bench_title == "Plan"
-                assert got.places[said["screen"]].bench_title is None
+                assert got.places[said["plan"]].title == "Plan"
+                assert got.places[said["screen"]].title is None
                 assert MARK not in repr(got.places)
 
     run(scenario())

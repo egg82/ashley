@@ -207,3 +207,21 @@ def test_a_recent_turn_says_where_it_was_said_unless_it_is_this_thread(db_url: s
             assert asked.id not in got.places and same.id not in got.places
 
     run(scenario())
+
+
+def test_a_turn_said_in_another_chat_is_placed_by_its_chat_and_title(db_url: str) -> None:
+    home = household(db_url)
+    alana = person(db_url, home)
+    roof = int(scalar(db_url, "INSERT INTO chats (household_id, owner_id, title) VALUES (%s, %s, 'Roof') RETURNING id",
+                      (home, alana)))
+
+    async def scenario() -> None:
+        async with service(db_url) as conv:
+            there = await conv.for_thread(home, f"chat:{roof}", "chat", [alana])
+            tiles = await conv.add_turn(there.id, NewTurn("ashley", "Slate or tile?", None, "shared"))
+            web = await conv.for_thread(home, f"person:{alana}:web", "chat", [alana])
+            said = await conv.add_turn(web.id, NewTurn("person", "yeah", alana, "shared"))
+            got = await conv.carried(Hearer(home, alana, owner_only=False), web.id, said.id, "yeah", 10, 0)
+            assert got.places == {tiles.id: Place(f"chat:{roof}", "Roof")}
+
+    run(scenario())

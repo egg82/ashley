@@ -6,7 +6,7 @@ from .. import logs, services
 from ..conversations.conversations import ConversationClosed, Conversations, ConversationsUnavailable
 from ..conversations.model import Conversation, NewTurn, Turn
 from ..people.model import Person
-from . import history
+from . import chat_turns, history
 from .model import Inbound
 
 
@@ -27,6 +27,7 @@ async def stored(inbound: Inbound, who: Person | None) -> tuple[Conversation, Tu
     except ConversationClosed:
         conversation = await carrying(inbound, participants)
         said = await conversations.add_turn(conversation.id, turn)
+    await chat_turns.attached(inbound, said.conversation_id or conversation.id)
     if inbound.attachment is not None:
         logs.info(log, "respond.attached", conversation=said.conversation_id, turn=said.id,
                   chars=len(inbound.attachment.text), tainted=inbound.taint == "pasted")

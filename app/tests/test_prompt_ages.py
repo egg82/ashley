@@ -80,6 +80,7 @@ def test_a_bench_title_cannot_end_its_mark_or_start_a_line() -> None:
 
 
 def test_every_kind_of_thread_has_a_plain_label() -> None:
-    assert [placed.label(Place(t, None)) for t in ("bench:3", "person:1:web", "device:7", "device:7:x", "push:1",
-                                                    "discord:9", "other")] == [
-        "bench 3", "web chat", "a device", "a device", "the phone", "Discord", "elsewhere"]
+    assert [placed.label(Place(t, None)) for t in ("bench:3", "chat:2", "person:1:web", "device:7", "device:7:x",
+                                                    "push:1", "discord:9", "other")] == [
+        "bench 3", "chat 2", "web chat", "a device", "a device", "the phone", "Discord", "elsewhere"]
+    assert placed.label(Place("chat:2", "Roof")) == 'chat 2 "Roof"'

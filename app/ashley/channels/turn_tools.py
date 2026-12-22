@@ -59,7 +59,9 @@ from ..tools.run_code import RunCodeTools
 from ..tools.standing_method import StandingMethodTools
 from ..tools.tools import Tools
 from ..tools.watches import WatchTools
+from ..workshop.model import Owner
 from . import said_links
+from .chat_bench import ChatBenchTools
 from .audience import owner_alone, use_of
 from .limits import load as load_limits, smallest_result_chars
 from .devices_tool import DeviceTools
@@ -101,7 +103,8 @@ def for_turn(inbound: Inbound, said: tuple[int, int] | None = None, arrival: Arr
     (`code`), recorded against that turn, whoever spoke, but on a bench with a known speaker running its code pieces
     instead (`bench_run`), recorded against the bench and the turn: code on a bench is a piece, never a loose run, and past
     `max_runs_per_turn` of them handed to a worker (`jobs`, `tools.bench_jobs`) where `hands_off`.
-    With `moved_to`, the bench's tools are that bench's, not the thread's, and
+    On a chat's thread (`chat_id`) with no bench, the bench tools of the chat's bench, made when she first adds a piece
+    (`chat_bench`). With `moved_to`, the bench's tools are that bench's, not the thread's, and
     with `arrival` fresh (the bench was opened in this turn) or `lead` (the message opened it) its instructions tell her
     to lead (`bench_lead`).
     `arrival` is told by `open_bench` and `move_page`. With `tools_only`, all of that narrowed to the tools it
@@ -247,6 +250,9 @@ def sources(inbound: Inbound, arrival: Arrival | None = None, conversation_id: i
     household, person = inbound.household_id, inbound.speaker_id
     bench = _bench_of(inbound)
     found: dict[str, Tools] = {} if bench is None else _bench(inbound, person, bench, arrival, conversation_id, results, turn)
+    if bench is None and inbound.chat_id is not None:
+        found["bench"] = ChatBenchTools(Owner(household, person), inbound.chat_id,
+                                        lambda b: _bench(inbound, person, b, arrival, conversation_id, results, turn))
     if inbound.opens_benches:
         found["open_bench"] = OpenBenchTools(household, person, arrival)
     if inbound.on_page:

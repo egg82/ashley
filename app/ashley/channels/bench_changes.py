@@ -11,6 +11,7 @@ from .. import logs, services
 from ..receipts import Receipt
 from ..workshop.model import Owner
 from ..workshop.workshop import Workshop, WorkshopError
+from . import chat_turns
 from .model import Inbound
 
 log = logging.getLogger("ashley.channels")
@@ -44,25 +45,48 @@ def load() -> Words:
 WORDS = load()
 
 
+@dataclass(frozen=True)
+class Changes:
+    """What her commands of one turn did to `bench`, titled `title`: pieces `added`, and `other` changes."""
+
+    bench: int
+    title: str
+    added: int
+    other: int
+
+
 async def made(inbound: Inbound, turn_id: int) -> tuple[Receipt, ...]:
-    """The one change her commands of turn `turn_id` made on the bench `inbound`'s page is on, naming that bench; none
-    off a bench, without a known speaker, for a turn whose commands changed nothing, or when the workshop cannot be read
-    (logged `bench.changes_unavailable` with the bench and the error's type). Logs `bench.changes` with the bench and
-    the counts."""
-    bench = inbound.bench_id if inbound.moved_to is None else inbound.moved_to
+    """The one change her commands of turn `turn_id` made on the bench the turn is on, naming that bench, as `counted`
+    finds it."""
+    return receipts(await counted(inbound, turn_id))
+
+
+async def counted(inbound: Inbound, turn_id: int) -> Changes | None:
+    """What her commands of turn `turn_id` did to the bench `inbound`'s page is on, or its chat's (`chat_turns.bench_of`);
+    None off a bench, without a known speaker, for a turn whose commands changed nothing, or when the workshop cannot be
+    read (logged `bench.changes_unavailable` with the bench and the error's type). Logs `bench.changes` with the bench
+    and the counts."""
+    bench = await chat_turns.bench_of(inbound)
     if bench is None or inbound.speaker_id is None:
-        return ()
+        return None
     try:
         got = await services.get(Workshop).turn_changes(Owner(inbound.household_id, inbound.speaker_id), bench, turn_id)
     except WorkshopError as e:
         logs.warning(log, "bench.changes_unavailable", bench=bench, error=type(e).__name__)
-        return ()
+        return None
     added = got.counts.get("add", 0)
     other = sum(got.counts.values()) - added
     if not added and not other:
-        return ()
+        return None
     logs.info(log, "bench.changes", bench=bench, turn=turn_id, added=added, other=other)
-    return (Receipt(headline(got.title, added, other), bench_id=bench),)
+    return Changes(bench, got.title, added, other)
+
+
+def receipts(changes: Changes | None) -> tuple[Receipt, ...]:
+    """The one change `changes` shows beside her reply, naming its bench; none for None."""
+    if changes is None:
+        return ()
+    return (Receipt(headline(changes.title, changes.added, changes.other), bench_id=changes.bench),)
 
 
 def headline(title: str, added: int, other: int, words: Words = WORDS) -> str:
