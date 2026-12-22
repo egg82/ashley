@@ -1,17 +1,22 @@
 """Chats over a real database, from the `Chats` contract: a chat is its owner's alone, and anyone else's, a deleted
 one and a missing one are the same ChatNotFound; the list is newest activity first, that activity read from its
 conversations, keyset-paged and filtered loose (in no project) or by bench; a rename is kept; a soft delete hides
-the chat and keeps its conversations naming it; a conversation's chat and a chat's bench are each set once."""
+the chat and keeps its conversations naming it; a conversation's chat and a chat's bench (`Workshop.join_chat`) are
+each set once."""
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import pytest
 from ashley import services
-from ashley.chats.chats import (Chat, ChatNotFound, Chats, ChatsUnavailable, UnknownBench, UnknownConversation,
+from ashley.chats.chats import (Chat, ChatNotFound, Chats, ChatsUnavailable, UnknownConversation,
                                 UnknownOwner)
 from ashley.chats.postgres import PostgresChats
 from ashley.db.pool import PoolDatabase
+from ashley.workshop import rules as workshop_rules
+from ashley.workshop.model import Owner
+from ashley.workshop.postgres import PostgresWorkshop
+from ashley.workshop.workshop import Workshop
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from contract.conversations_support import ascalar, household, person, run
 
@@ -22,6 +27,16 @@ async def chats_on(url: str) -> AsyncGenerator[Chats]:
     await database.open()
     try:
         yield PostgresChats(database)
+    finally:
+        await database.close()
+
+
+@asynccontextmanager
+async def workshop_on(url: str) -> AsyncGenerator[Workshop]:
+    database = PoolDatabase(url)
+    await database.open()
+    try:
+        yield PostgresWorkshop(database, workshop_rules.load())
     finally:
         await database.close()
 
@@ -69,7 +84,7 @@ def test_anyone_elses_chat_is_the_same_not_found_as_a_missing_one(db_url: str) -
     alana, sam, stranger = person(db_url, home), person(db_url, home), person(db_url, other)
 
     async def scenario() -> None:
-        async with chats_on(db_url) as chats:
+        async with chats_on(db_url) as chats, workshop_on(db_url) as workshop:
             mine = await chats.create(home, alana, "Mine")
             sams_talk = await conversation(db_url, home, sam)
             sams_bench = await bench(db_url, home, sam)
@@ -82,8 +97,7 @@ def test_anyone_elses_chat_is_the_same_not_found_as_a_missing_one(db_url: str) -
                     await chats.delete(household_id, owner, mine.id)
                 with pytest.raises(ChatNotFound):
                     await chats.attach(household_id, owner, mine.id, sams_talk)
-                with pytest.raises(ChatNotFound):
-                    await chats.set_bench(household_id, owner, mine.id, sams_bench)
+                assert not await workshop.join_chat(Owner(household_id, owner), mine.id, sams_bench)
             with pytest.raises(ChatNotFound):
                 await chats.get(home, alana, mine.id + 1000)
             assert await chats.get(home, alana, mine.id) == mine
@@ -141,13 +155,13 @@ def test_the_list_filters_loose_chats_or_one_benchs(db_url: str) -> None:
     alana = person(db_url, home)
 
     async def scenario() -> None:
-        async with chats_on(db_url) as chats:
+        async with chats_on(db_url) as chats, workshop_on(db_url) as workshop:
             loose = await chats.create(home, alana, "Loose")
             desk, lamp = await bench(db_url, home, alana), await bench(db_url, home, alana)
             on_desk = await chats.create(home, alana, "Desk")
             on_lamp = await chats.create(home, alana, "Lamp")
-            await chats.set_bench(home, alana, on_desk.id, desk)
-            await chats.set_bench(home, alana, on_lamp.id, lamp)
+            assert await workshop.join_chat(Owner(home, alana), on_desk.id, desk)
+            assert await workshop.join_chat(Owner(home, alana), on_lamp.id, lamp)
             assert ids((await chats.of_owner(home, alana, 10, bench="loose")).items) == [loose.id]
             assert ids((await chats.of_owner(home, alana, 10, bench=desk)).items) == [on_desk.id]
             assert ids((await chats.of_owner(home, alana, 10)).items) == [on_lamp.id, on_desk.id, loose.id]
@@ -160,15 +174,15 @@ def test_a_chat_on_an_unlisted_bench_is_loose_until_the_bench_is_listed(db_url: 
     alana = person(db_url, home)
 
     async def scenario() -> None:
-        async with chats_on(db_url) as chats:
+        async with chats_on(db_url) as chats, workshop_on(db_url) as workshop:
             bare = await chats.create(home, alana, "No bench")
             own = await chats.create(home, alana, "Own bench")
             filed = await chats.create(home, alana, "Project")
             last = await chats.create(home, alana, "No bench either")
             hidden = await bench(db_url, home, alana)
             await ascalar(db_url, "UPDATE benches SET listed = false WHERE id = %s RETURNING id", (hidden,))
-            await chats.set_bench(home, alana, own.id, hidden)
-            await chats.set_bench(home, alana, filed.id, await bench(db_url, home, alana))
+            assert await workshop.join_chat(Owner(home, alana), own.id, hidden)
+            assert await workshop.join_chat(Owner(home, alana), filed.id, await bench(db_url, home, alana))
             seen: list[int] = []
             page = await chats.of_owner(home, alana, 1, bench="loose")
             seen += ids(page.items)
@@ -204,7 +218,7 @@ def test_a_deleted_chat_is_gone_for_its_owner_and_its_conversations_still_name_i
     alana = person(db_url, home)
 
     async def scenario() -> None:
-        async with chats_on(db_url) as chats:
+        async with chats_on(db_url) as chats, workshop_on(db_url) as workshop:
             kept = await chats.create(home, alana, "Kept")
             gone = await chats.create(home, alana, "Gone")
             talk = await conversation(db_url, home, alana)
@@ -218,6 +232,7 @@ def test_a_deleted_chat_is_gone_for_its_owner_and_its_conversations_still_name_i
                 await chats.rename(home, alana, gone.id, "Back")
             with pytest.raises(ChatNotFound):
                 await chats.attach(home, alana, gone.id, await conversation(db_url, home, alana))
+            assert not await workshop.join_chat(Owner(home, alana), gone.id, await bench(db_url, home, alana))
             assert ids((await chats.of_owner(home, alana, 10)).items) == [kept.id]
             assert await ascalar(db_url, "SELECT chat_id FROM conversations WHERE id = %s", (talk,)) == gone.id
 
@@ -250,13 +265,13 @@ def test_a_chats_bench_is_set_once_and_only_to_its_owners_bench(db_url: str) -> 
     alana, sam = person(db_url, home), person(db_url, home)
 
     async def scenario() -> None:
-        async with chats_on(db_url) as chats:
+        async with chats_on(db_url) as chats, workshop_on(db_url) as workshop:
             made = await chats.create(home, alana, "Plans")
             desk, lamp = await bench(db_url, home, alana), await bench(db_url, home, alana)
-            with pytest.raises(UnknownBench):
-                await chats.set_bench(home, alana, made.id, await bench(db_url, home, sam))
-            assert await chats.set_bench(home, alana, made.id, desk) == desk
-            assert await chats.set_bench(home, alana, made.id, lamp) == desk
+            assert not await workshop.join_chat(Owner(home, alana), made.id, await bench(db_url, home, sam))
+            assert (await chats.get(home, alana, made.id)).bench_id is None
+            assert await workshop.join_chat(Owner(home, alana), made.id, desk)
+            assert not await workshop.join_chat(Owner(home, alana), made.id, lamp)
             assert (await chats.get(home, alana, made.id)).bench_id == desk
 
     run(scenario())

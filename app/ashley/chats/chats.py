@@ -171,12 +171,6 @@ class Chats(Service):
         and whether it was attached now."""
 
     @abstractmethod
-    async def set_bench(self, household_id: int, owner_id: int, chat_id: int, bench_id: int) -> int:
-        """Make `bench_id`, one of the owner's benches, the chat's bench. A chat's bench is set once: returns the bench
-        it has after the call, `bench_id` when set now or before, another id when it already had one (left as it was).
-        Raises ChatNotFound; UnknownBench. Logs `chat.benched` with both ids and whether it was set now."""
-
-    @abstractmethod
     async def turn_on_bench(self, household_id: int, owner_id: int, turn_id: int, bench_id: int) -> bool:
         """Whether `turn_id` is a turn `owner_id` said, in a conversation they took part in, of one of their chats (not
         deleted) whose bench is `bench_id`. Reads only."""
@@ -230,9 +224,6 @@ class NullChats(Chats):
         raise ChatsUnavailable("no chats are wired")
 
     async def attach(self, household_id: int, owner_id: int, chat_id: int, conversation_id: int) -> int:
-        raise ChatsUnavailable("no chats are wired")
-
-    async def set_bench(self, household_id: int, owner_id: int, chat_id: int, bench_id: int) -> int:
         raise ChatsUnavailable("no chats are wired")
 
     async def turn_on_bench(self, household_id: int, owner_id: int, turn_id: int, bench_id: int) -> bool:
