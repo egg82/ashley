@@ -194,6 +194,10 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
 - **A bench's talk is a conversation whose thread is the bench**, `bench:<id>`: a `brainstorm` conversation through the
   shared turn loop, as web chat is, owner the speaker and its only audience, held answers stored as her turn and
   announced as a `LiveTurn` for that thread. Any channel that can name the thread can carry it later.
+- **What was said on a project before chats is one chat of it**, titled as the project is and owned by its owner (migration
+  `project_talk`), so the project's page lists it and its results draw under the messages that made them. What no chat made
+  (a file added straight to the project, something she put there on her own) is under the page's Results, which lists the
+  newest version of everything on it.
 - **A bench shows its whole talk, not only the open conversation.** A conversation records the thread it started on
   (`conversations.thread`, written by `for_thread`), so `GET /api/benches/{id}/conversations` pages every conversation on `bench:<id>` through the same
   `history_page` her room's history uses, and the page shows them above the open one under the same dividers
