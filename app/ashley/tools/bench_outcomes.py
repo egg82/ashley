@@ -24,6 +24,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
+from ..runs.model import DESIGN
+
 OPEN = ("deadline", "stood")
 
 
@@ -215,14 +217,14 @@ def render(m: Measures) -> str:
         f"answers with no respond.done line (changes unmeasured): {m.unmeasured}"])
 
 
-async def _rows(url: str, conversation: int) -> tuple[list[Turn], list[Run], list[float]]:
+async def rows_of(url: str, conversation: int) -> tuple[list[Turn], list[Run], list[float]]:
     from psycopg import AsyncConnection
     async with await AsyncConnection.connect(url) as conn:
         cur = await conn.execute("SELECT id, author, extract(epoch FROM at), follows, answers FROM turns "
                                  "WHERE conversation_id = %s ORDER BY id", (conversation,))
         turns = [Turn(i, a, float(t), f, ans) for i, a, t, f, ans in await cur.fetchall()]
         cur = await conn.execute("SELECT extract(epoch FROM finished_at), exit_code, piece_id FROM code_runs "
-                                 "WHERE conversation_id = %s AND finished_at IS NOT NULL", (conversation,))
+                                 "WHERE conversation_id = %s AND finished_at IS NOT NULL AND purpose = %s", (conversation, DESIGN))
         runs = [Run(float(t), c, p) for t, c, p in await cur.fetchall()]
         cur = await conn.execute(
             "SELECT extract(epoch FROM c.at) FROM bench_commands c JOIN conversations v ON v.household_id = c.household_id "
@@ -239,7 +241,7 @@ def main() -> None:
     parser.add_argument("--conversation", type=int, required=True)
     parser.add_argument("logs", nargs="*")
     args = parser.parse_args()
-    turns, runs, undos = asyncio.run(_rows(args.database, args.conversation))
+    turns, runs, undos = asyncio.run(rows_of(args.database, args.conversation))
     lines = [line for path in args.logs for line in open(path).read().splitlines()]
     mine = [e for e in parse_logfmt(lines) if e.fields.get("conversation") in (None, str(args.conversation))]
     print(render(measure(turns, runs, mine, undos)))

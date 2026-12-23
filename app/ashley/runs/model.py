@@ -8,6 +8,10 @@ from typing import Literal
 
 Language = Literal["python", "build123d", "circuit"]
 
+DESIGN = "design"
+"""The purpose of a run that makes the piece: a person's Run, her `bench_run`, and any run of a chat turn. Any other
+purpose is a simulation's, the name of its profile, and such a run never stands for the piece's latest."""
+
 Outcome = Literal["ran", "timed_out", "out_of_memory", "failed", "unknown"]
 """`ran`: the script ran to its end and `exit_code` is its status (non-zero included). `timed_out`: it ran past its
 deadline and was stopped; what it printed until then is kept. `out_of_memory`: it was killed for memory. `failed`:
@@ -85,7 +89,7 @@ class NewRun:
     or none for a run a person started on a bench); the job's language, script, input and files; and `bench`, the bench
     command it was made by, if any. Raises ValueError when only some of the turn's ids are given, or neither a turn
     nor a bench. `inputs` are the binary files the job starts with (`Job.inputs`); they are not recorded, so the record
-    of a run that had some holds an index of them among its `files`."""
+    of a run that had some holds an index of them among its `files`. `purpose` is what the run is for."""
 
     household_id: int
     conversation_id: int | None
@@ -97,6 +101,7 @@ class NewRun:
     files: Mapping[str, str] = field(default_factory=dict[str, str])
     bench: BenchRun | None = None
     inputs: Mapping[str, InputFile] = field(default_factory=dict[str, InputFile])
+    purpose: str = DESIGN
 
     def __post_init__(self) -> None:
         given = (self.conversation_id is not None, self.turn_id is not None, self.call_id is not None)
@@ -110,7 +115,7 @@ class NewRun:
 class Run:
     """A stored run. `output` is None while it runs, and stays None for a run whose result was never recorded (its
     runner stopped mid-run; it is never run again). The turn's ids are None for a run a person started on a bench;
-    `bench` is the bench command it was made by, if any; `artifacts` are the files of the output it kept."""
+    `bench` is the bench command it was made by, if any; `artifacts` are the files of the output it kept; `purpose` is what it was for."""
 
     id: int
     household_id: int
@@ -126,3 +131,4 @@ class Run:
     output: Output | None
     bench: BenchRun | None = None
     artifacts: tuple[Artifact, ...] = ()
+    purpose: str = DESIGN
