@@ -8,8 +8,8 @@ are weaker across layers than along them, so the one isotropic material is solve
 safety factor is taken against the across-layer yield, less its stated tolerance: conservative for a load along any
 axis. A study that cannot be answered is reported with a `skip_reason` and no numbers; it is never a stress of zero.
 
-Studies are solved only in a simulation run, one with a `sim.json` in the working folder (`limits`): `{"profile": "fea",
-"max_nodes": <int>, "budget_s": <int>}`. In any other run each declared study is listed as `not_asked`."""
+Studies are solved only in a run whose `sim.json` asks for the profile `fea` (`ashley_cad.limits`). In any other run each
+declared study is listed as `not_asked`."""
 
 import json
 import math
@@ -25,7 +25,6 @@ import numpy as np
 import ashley_fem
 
 MATERIALS = Path(__file__).with_name("materials.json")
-SIM = Path("sim.json")
 PROFILE = "fea"
 MAX_NODES = 6000
 """The most mesh nodes a study may solve; `sim.json` and `study`'s `max_nodes` only lower it. Measured on bulky solids, the
@@ -77,24 +76,6 @@ def materials() -> dict[str, Any]:
     impact, water uptake and UV are lists of readings, one per source and condition, a `value` of None being one no
     source states (its `note` says so), never a zero."""
     return json.loads(MATERIALS.read_text(encoding="utf-8"))["materials"]
-
-
-def limits() -> Limits | None:
-    """What `sim.json` allows this run's studies, or None when there is none. Raises ValueError for one that cannot be read,
-    names another profile or gives a limit that is not a whole number from 1 to the image's ceiling."""
-    if not SIM.exists():
-        return None
-    try:
-        asked = json.loads(SIM.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as e:
-        raise ValueError(f"sim.json cannot be read: {e}") from e
-    if not isinstance(asked, dict) or asked.get("profile") != PROFILE:
-        raise ValueError(f"sim.json does not ask for the profile {PROFILE!r}, the one this image runs")
-    for key, most in (("max_nodes", MAX_NODES), ("budget_s", MAX_BUDGET_S)):
-        value = asked.get(key)
-        if type(value) is not int or not 1 <= value <= most:
-            raise ValueError(f"sim.json: {key} is a whole number from 1 to {most}, not {value!r}")
-    return Limits(asked["max_nodes"], asked["budget_s"])
 
 
 def _mesh(shape: Any, size: float | None, faces: dict[str, Any], max_nodes: int) -> dict[str, Any]:
@@ -297,14 +278,15 @@ def _skipped(study: Study, reason: str, detail: str) -> dict[str, Any]:
     return {"part": study.part, "material": study.material, "skip_reason": reason, "detail": detail}
 
 
-def run(studies: list[Study], shapes: dict[str, Any], out: Path,
-        allowed: Limits | None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def run(studies: list[Study], shapes: dict[str, Any], out: Path, allowed: Limits | None,
+        unasked: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """The report's `fea` section for the declared studies: one entry each in order, a skipped one carrying
     `skip_reason` and `detail`. Writes `stress_<part>.glb` into `out` for each study that was solved (a part studied twice
     keeps the last). Each solved study also gives a check `fea_safety_factor:<part>`: the low safety factor against its
-    `min_safety_factor`; the app judges it as any other. With nothing `allowed` every study is `not_asked`."""
+    `min_safety_factor`; the app judges it as any other. With nothing `allowed` every study is `not_asked`, `unasked`
+    saying why."""
     if allowed is None:
-        return {"studies": [_skipped(s, "not_asked", "this run asked for no simulation, so nothing was solved")
+        return {"studies": [_skipped(s, "not_asked", f"{unasked}, so nothing was solved")
                             for s in studies]}, []
     entries, checks = [], []
     deadline = time.monotonic() + allowed.budget_s
