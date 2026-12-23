@@ -15,8 +15,11 @@ from ashley.channels import checkpoint, turn_tools
 from ashley.channels.landing import Landing
 from ashley.channels.model import Inbound
 from ashley.channels.respond import LIMITS, respond
+from ashley.channels.find_tool import FindTools
 from ashley.channels.tool_loop import Progress
-from ashley.conversations.model import Match, Shown
+from ashley.conversations.model import Hearer, Match, Shown
+from ashley.find.find import Source
+from ashley.find.model import Found
 from ashley.inference.model import Message, SystemPrompt, ToolCall, ToolCalls, ToolResult, ToolResults
 from ashley.inference.reply import Reply
 from ashley.ledger import model as ledger
@@ -119,7 +122,24 @@ def test_each_record_of_a_turn_has_its_own_number(sources: AskedLedger) -> None:
     numbers = [r["n"] for r in (*first["records"], *second["records"])]
     assert numbers == [1, 2, 3, 4]
     assert [r["kind"] for r in first["records"]] == ["memory", "conversation"]
-    assert landing.kept(said(2, 3)) == (Shown("fact", "7"),)
+    assert landing.kept(said(2, 3)) == (Shown("turn", "3/30"), Shown("fact", "7"))
+
+
+class Everything(Source):
+    """One record of each kind a search can return that the tests above do not."""
+
+    kind = "workshop"
+
+    async def find(self, hearer: Hearer, query: str, limit: int) -> tuple[Found, ...]:
+        return (Found("workshop", "4", "Shed light", EPOCH, True),
+                Found("workshop", "4/9", "Wiring notes", EPOCH, True, "4"),
+                Found("print", "p1", "bracket.3mf", None, True),
+                Found("transaction", "t1", "Hardware shop", None, True))
+
+
+def test_a_bench_and_a_piece_are_cards_and_a_print_and_a_transaction_are_cited_without_one() -> None:
+    got = asyncio.run(FindTools(Hearer(10, ALANA.id, True), (Everything(),)).call(finds().calls[0]))
+    assert [c.shown for c in got.citable] == [Shown("bench", "4"), Shown("bench", "4/9"), None, None]
 
 
 def test_a_resumed_turn_still_checks_cites_against_what_its_earlier_calls_returned() -> None:

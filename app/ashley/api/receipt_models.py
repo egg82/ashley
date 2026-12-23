@@ -93,11 +93,13 @@ class BroughtUp(BaseModel):
     kind's own read names it by (for `printer`, `HousePrinter.printer_id` in `GET /api/house/printers`; for `person`, the
     signed-in person's own id; for `fact`, a `MemoryFact.id` in `GET /api/memory/facts`, a fact her reply cited from what
     `find` returned; for `web`, the page's own address, as a search of this turn returned it; for `errand`, `errand:<id>`
-    or `open_errand:<first check>`, the card `GET /api/work/errands/{kind}/{id}` reads, for the person it is for).
+    or `open_errand:<first check>`, the card `GET /api/work/errands/{kind}/{id}` reads, for the person it is for; for
+    `turn`, `<conversation id>/<turn id>`, a line of `GET /api/chat/conversations/{id}`; for `bench`, a bench's id, or
+    `<bench id>/<piece id>` for a piece on it, read by `GET /api/benches/{id}`).
     `title` is set for `web` alone: the title the search gave the page, absent when it gave none. It is text written by
     strangers, to be shown as text."""
 
-    kind: Literal["printer", "person", "fact", "web", "errand"]
+    kind: Literal["printer", "person", "fact", "web", "errand", "turn", "bench"]
     ref: str
     title: str | None = None
 
