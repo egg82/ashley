@@ -58,9 +58,9 @@ class Pages(Tools):
     async def call(self, call: ToolCall) -> ToolResult:
         if call.name == NAME:
             return await self._read(call)
-        result, urls = await self._web.numbered(call, self._numbered.next_number())
-        for url in urls:
-            self._numbered.record(url)
+        result, found = await self._web.numbered(call, self._numbered.next_number())
+        for url, title in found:
+            self._numbered.record(url, title)
         return result
 
     async def _read(self, call: ToolCall) -> ToolResult:

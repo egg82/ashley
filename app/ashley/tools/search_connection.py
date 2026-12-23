@@ -53,7 +53,7 @@ class ConnectedWebSearch(WebSearch):
         found = await self._address()
         return await WebSearchTools(self._http, self._config, found).catalogue() if found else Catalogue((), None)
 
-    async def numbered(self, call: ToolCall, first: int) -> tuple[ToolResult, list[str]]:
+    async def numbered(self, call: ToolCall, first: int) -> tuple[ToolResult, list[tuple[str, str]]]:
         found = await self._address()
         if not found:
             return searching.failed(call, "unavailable", time.monotonic(), "web search is not set up"), []

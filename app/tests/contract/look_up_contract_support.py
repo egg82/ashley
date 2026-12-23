@@ -32,7 +32,7 @@ def cfg(**changes: Any) -> LookUpConfig:
 
 
 def answer(text: str = "Open until nine.", found: bool = True, sources: list[str] | None = None) -> LookedUp:
-    return LookedUp(found=found, answer=text, sources=["example.org"] if sources is None else sources, references=[])
+    return LookedUp(found=found, answer=text, sources=["example.org"] if sources is None else sources, used=[], references=[])
 
 
 def ask(*names: str, first: str = "c") -> ToolCalls:

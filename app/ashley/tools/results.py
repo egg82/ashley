@@ -1,4 +1,4 @@
-"""The web search results one turn has numbered, each number's URL: the one store `search_web` records into and
+"""The web search results one turn has numbered, each number's URL and title: the one store `search_web` records into and
 `read_page` and the bench tools read from, so a page or a bench reference is always one a search returned this turn, or
 the address a site or video piece stores (`bench_page`), and never a URL she wrote. A turn makes one `Results` (`channels.landing.Landing`) and `bound`s it while a tool call runs,
 so the look-ups inside that call (`pages.Pages`) number into it, each continuing from the last; a call outside any turn
@@ -28,13 +28,15 @@ class ReadPage:
 class Results:
     def __init__(self) -> None:
         self._urls: dict[int, str] = {}
+        self._titles: dict[int, str] = {}
         self._pages: dict[int, ReadPage] = {}
         self._last = 0
 
-    def record(self, url: str) -> int:
-        """The next number, from 1, now meaning `url`."""
+    def record(self, url: str, title: str = "") -> int:
+        """The next number, from 1, now meaning `url`, which the search titled `title` (empty when it gave none)."""
         number = self.number()
         self._urls[number] = url
+        self._titles[number] = title
         return number
 
     def number(self) -> int:
@@ -57,6 +59,14 @@ class Results:
     def page(self, number: int) -> ReadPage | None:
         """The page read for result `number` this turn; None when it was not read."""
         return self._pages.get(number)
+
+    def read(self) -> tuple[int, ...]:
+        """The results whose pages were read this turn, in the order first read."""
+        return tuple(self._pages)
+
+    def title(self, number: int) -> str:
+        """What the search titled result `number`; empty when it gave no title or no result has that number."""
+        return self._titles.get(number, "")
 
     def url(self, number: int) -> str | None:
         """The URL result `number` was; None when no result has that number."""

@@ -190,7 +190,7 @@ def calls(*makers: Maker) -> Move:
 
 
 def finish(text: str = "Open until nine.") -> Move:
-    return lambda ctx: LookedUp(found=True, answer=text, sources=["example.org"], references=[])
+    return lambda ctx: LookedUp(found=True, answer=text, sources=["example.org"], used=[], references=[])
 
 
 def web(query: str = "first") -> Maker:
@@ -251,7 +251,7 @@ class Reader(Inference):
         if isinstance(last, ToolResults):
             self.results += last.results
         n = len(self.seen) - 1
-        got = self.plan[n](self.results) if n < len(self.plan) else LookedUp(found=False, answer="gave up", sources=[], references=[])
+        got = self.plan[n](self.results) if n < len(self.plan) else LookedUp(found=False, answer="gave up", sources=[], used=[], references=[])
         if isinstance(got, ToolCalls):
             self.asked += got.calls
             return got

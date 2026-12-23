@@ -21,7 +21,7 @@ from search_support import events
 CONFIG = look_up_config.load()
 WEB = ToolSpec("search_web", "the web", {"type": "object"})
 PLACES = ToolSpec("find_places", "places", {"type": "object"})
-FOUND = LookedUp(found=True, answer="Target closes at 10 pm.", sources=["target.com"], references=[])
+FOUND = LookedUp(found=True, answer="Target closes at 10 pm.", sources=["target.com"], used=[], references=[])
 
 
 @dataclass
@@ -121,7 +121,7 @@ def test_after_max_rounds_it_must_answer(model: FakeInference) -> None:
 
 def test_what_crosses_back_is_bounded(model: FakeInference) -> None:
     long = LookedUp(found=False, answer="a" * (CONFIG.answer_chars + 100),
-                    sources=["h" * 200, *(f"s{i}" for i in range(CONFIG.max_sources + 2))], references=[])
+                    sources=["h" * 200, *(f"s{i}" for i in range(CONFIG.max_sources + 2))], used=[], references=[])
     model.script = [long]
     got = body(ask(LookUpTools(lambda: Sources(), CONFIG), question="q"))
     assert got["found"] is False and got["answer"] == "a" * CONFIG.answer_chars
@@ -155,7 +155,7 @@ def test_the_log_carries_counts_never_the_question_answer_or_sources(model: Fake
                                                                     capsys: pytest.CaptureFixture[str]) -> None:
     logs.setup()
     capsys.readouterr()
-    planted = LookedUp(found=True, answer="PLANTED-ANSWER-zq", sources=["PLANTED-SOURCE-zq"], references=[])
+    planted = LookedUp(found=True, answer="PLANTED-ANSWER-zq", sources=["PLANTED-SOURCE-zq"], used=[], references=[])
     model.script = [searches("search_web", "find_places"), planted, InferenceUnavailable("down")]
     tools = LookUpTools(lambda: Sources(), CONFIG)
     ask(tools, question="PLANTED-QUESTION-zq")
@@ -186,7 +186,7 @@ def test_it_hands_back_the_results_it_names_by_number_with_their_site_and_never_
     store = Results()
     for url in ("https://en.wikipedia.org/wiki/Travelling_salesman_problem", "https://www.youtube.com/watch?v=SC5CX8drAtU"):
         store.record(url)
-    named = LookedUp(found=True, answer="a", sources=[], references=[
+    named = LookedUp(found=True, answer="a", sources=[], used=[], references=[
         Reference(result=2, what="a lecture " + "w" * 200), Reference(result=9, what="no such result"),
         Reference(result=1, what="the encyclopedia article")])
     model.script = [named]
@@ -202,7 +202,7 @@ def test_references_are_bounded_and_absent_when_none_is_named(model: FakeInferen
     for i in range(CONFIG.max_sources + 3):
         store.record(f"https://h{i}.example/")
     many = [Reference(result=i + 1, what="w") for i in range(CONFIG.max_sources + 3)]
-    model.script = [LookedUp(found=True, answer="a", sources=[], references=many), FOUND]
+    model.script = [LookedUp(found=True, answer="a", sources=[], used=[], references=many), FOUND]
     tools = LookUpTools(lambda: Sources(), CONFIG)
     with bound(store):
         assert len(body(ask(tools, question="q"))["references"]) == CONFIG.max_sources

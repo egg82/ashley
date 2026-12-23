@@ -48,7 +48,7 @@ class PrintablesSearchTools(Tools):
             found = await self._printables.search(query)
         except PrintablesFailed:
             return searching.failed(call, "unavailable", started, "Printables did not answer")
-        shown = [self._shown(self._numbered.record(m.url), m) for m in found]
+        shown = [self._shown(self._numbered.record(m.url, m.name), m) for m in found]
         return searching.ok(call, started, {"results": shown}, len(shown))
 
     def _shown(self, number: int, model: Model) -> dict[str, object]:
