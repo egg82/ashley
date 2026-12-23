@@ -70,8 +70,8 @@ async def untold(errands: Errands, hearer: int, limit: int = 50) -> list[int]:
     return [done_id(d) for d in await errands.untold(hearer, limit)]
 
 
-async def told(errands: Errands, *ids: int) -> None:
-    await errands.told(tuple(ids))
+async def told(w: "World", *ids: int) -> None:
+    await w.errands.told(tuple(ids), w.conv)
 
 
 # --- the world -----------------------------------------------------------------------------------------------------

@@ -247,7 +247,7 @@ def test_a_stale_held_answer_is_kept_for_the_asker_and_told_once(db_url: str) ->
         try:
             errands: Errands = PostgresErrands(database)
             (held,) = await errands.untold(who, 5)
-            await errands.told([held.id])
+            await errands.told([held.id], cid)
             assert await errands.untold(who, 5) == ()
         finally:
             await database.close()

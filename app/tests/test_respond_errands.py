@@ -34,6 +34,7 @@ class FakeErrands(NullErrands):
     owed: list[tuple[int, int, int, int, str]] = field(default_factory=list[tuple[int, int, int, int, str]])
     asked: list[tuple[int, int, bool]] = field(default_factory=list[tuple[int, int, bool]])
     told_ids: list[list[int]] = field(default_factory=list[list[int]])
+    told_in: list[int] = field(default_factory=list[int])
 
     async def owe(self, household_id: int, asker_id: int, conversation_id: int, turn_id: int, source: str) -> int:
         self.owed.append((household_id, asker_id, conversation_id, turn_id, source))
@@ -43,10 +44,11 @@ class FakeErrands(NullErrands):
         self.asked.append((hearer, limit, owner_only))
         return self.waiting
 
-    async def told(self, errand_ids: Collection[int]) -> None:
+    async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:
         if self.down:
             raise ErrandsUnavailable("down")
         self.told_ids.append(list(errand_ids))
+        self.told_in.append(conversation_id)
 
 
 @dataclass
@@ -151,6 +153,7 @@ def test_finished_errands_are_shown_to_a_known_speaker_and_marked_told_after_her
     assert errands.asked == [(ALANA.id, CONFIG.tell_max, False)]
     assert wired.contexts[0].while_away == ("(Sat 24 Oct 2026 09:00) Added milk to the shopping list.",)
     assert errands.told_ids == [[5]]
+    assert len(wired.conversations.convs) == 1 and errands.told_in == list(wired.conversations.convs)
     assert logged.events("respond.done")[0]["told"] == "5"
 
 

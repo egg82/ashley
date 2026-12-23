@@ -17,7 +17,16 @@ from ..people.model import Person as PersonRecord
 from ..people.people import People
 from ..senses.repeat import LOCAL_FORMAT
 from ..senses.wakes import Check, Wakes
-from .errand_card_models import ErrandAssumed, ErrandCard, ErrandCheck, ErrandForYou, ErrandQuestion, ErrandStep
+from .chat_standing import standing
+from .errand_card_models import (
+    ErrandAssumed,
+    ErrandCard,
+    ErrandCheck,
+    ErrandForYou,
+    ErrandQuestion,
+    ErrandStep,
+    ErrandToldIn,
+)
 from .history import heard_by
 from .receipt_models import wire_brought_up
 from .work_models import ActionUndone
@@ -28,6 +37,16 @@ async def _words(me: PersonRecord, made_in: tuple[int, int] | None) -> str | Non
         return None
     found = await services.get(Conversations).turns_by_id(me.household_id, (made_in[1],))
     return next((t.text for t in found if t.author != "ashley" and heard_by(t, me.id)), None)
+
+
+async def _told_in(me: PersonRecord, conversation_id: int | None) -> ErrandToldIn | None:
+    if conversation_id is None:
+        return None
+    found = await services.get(Conversations).get(conversation_id)
+    if found is None:
+        return None
+    chat_id, _ = await standing(me.household_id, me.id, found)
+    return ErrandToldIn(channel=found.channel, place=found.place, chat_id=chat_id)
 
 
 def _step(d: board.Did) -> ErrandStep:
@@ -105,4 +124,5 @@ async def one_shot(me: PersonRecord, errand_id: int) -> ErrandCard | None:
     steps = sorted(await board.did_for(me.household_id, me.id, "errand", {errand_id}), key=lambda d: (d.at, d.id))
     return ErrandCard(kind="errand", id=errand_id, asked_words=await _words(me, (found.conversation_id, found.turn_id)),
                       state=found.state, errand_checks=[], earlier_pruned=False, for_you=[], told_at=found.told_at,
+                      told_in=await _told_in(me, found.told_conversation_id),
                       errand_steps=[_step(d) for d in steps])

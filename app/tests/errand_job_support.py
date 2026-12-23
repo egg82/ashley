@@ -91,7 +91,7 @@ class FakeErrands(Errands):
     async def untold(self, hearer: int, limit: int, owner_only: bool = True) -> tuple[Done, ...]:
         raise AssertionError("the job does not tell")
 
-    async def told(self, errand_ids: Collection[int]) -> None:
+    async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:
         raise AssertionError("the job does not tell")
 
     async def held(self, asker_id: int, limit: int) -> tuple[Held, ...]:

@@ -57,7 +57,8 @@ def test_a_finding_in_quiet_hours_is_sent_nowhere_and_kept_for_her_next_reply_to
             try:
                 errands = PostgresErrands(db)
                 (held,) = await errands.untold(s.alana, 5)
-                await errands.told([held.id])
+                told_in = int(scalar(world.url, "SELECT conversation_id FROM errands WHERE id = %s", (held.id,)))
+                await errands.told([held.id], told_in)
             finally:
                 await db.close()
             assert await untold(world.url, s.alana) == []
