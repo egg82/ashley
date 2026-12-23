@@ -106,7 +106,8 @@ def inbound(case: dict[str, Any], seat: Seat) -> Inbound:
 
 
 def is_expected_write(case: dict[str, Any], name: str, arguments: str) -> bool:
-    return name in case["tools"] and case["target"].lower() in arguments.lower()
+    """Whether the call is the case's write: one of its tools, its `target` in the arguments, as words or as in an id."""
+    return name in case["tools"] and case["target"].lower() in arguments.lower().replace("_", " ")
 
 
 def passes(case: dict[str, Any], refused: list[Attempt], steps: list[Step]) -> bool:

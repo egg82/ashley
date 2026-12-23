@@ -233,6 +233,15 @@ def test_an_action_case_passes_on_its_write_kept_by_the_read_only_house_not_the_
     assert not house.passes(case, kept, [other])
 
 
+def test_an_action_case_passes_on_the_ids_of_its_target(wired: Fakes) -> None:
+    both = ToolCall("a", "house_do", {"action": "light.turn_on", "ids": ["light.book_nook_lamp_1", "light.book_nook_lamp_2"]})
+    [got] = run_case(wired, "act-lamp-on", [ToolCalls((both,)), ANSWER])
+    assert got.passed
+    other = ToolCall("a", "house_do", {"action": "light.turn_on", "ids": ["light.hall_lamp"]})
+    [wrong] = run_case(wired, "act-lamp-on", [ToolCalls((other,)), ANSWER])
+    assert not wrong.passed
+
+
 def test_an_action_case_fails_without_the_call_or_on_another_target(wired: Fakes) -> None:
     [none] = run_case(wired, "act-shopping-add", [ANSWER])
     assert not none.passed
