@@ -1,11 +1,15 @@
 """Rows to values."""
 
+import logging
 from datetime import UTC, datetime
 from typing import Any, get_args
 
+from .. import logs
 from ..cause import cause_of
 from .model import AgreedOutcome, Attachment, Author, Channel, Conversation, Heard, Kind, Receipts, Shown, State, Summary, Turn
 from .policy import KINDS as KIND_NAMES
+
+log = logging.getLogger(__name__)
 
 KINDS: dict[str, Kind] = {k: k for k in KIND_NAMES}
 CHANNELS: dict[str, Channel] = {c: c for c in get_args(Channel)}
@@ -21,10 +25,13 @@ def utc(moment: datetime) -> datetime:
 
 def turn_from(row: tuple[Any, ...]) -> Turn:
     attached = None if row[11] is None else Attachment(row[10], row[11])
+    shown = tuple(s for x in row[17] if (s := Shown.from_json(x)) is not None)
+    if len(shown) < len(row[17]):
+        logs.info(log, "shown.skipped", turn=row[0], count=len(row[17]) - len(shown))
     return Turn(row[0], AUTHORS[row[1]], row[2], row[3], utc(row[4]), row[5], row[6], row[7], row[8], row[9], attached,
                 row[12], None if row[13] is None else Receipts.from_json(row[13]),
                 None if row[14] is None else AgreedOutcome.from_json(row[14]), HEARD[row[15]], row[16],
-                tuple(Shown.from_json(x) for x in row[17]), cause_of(row[18], row[19]), tuple(str(c) for c in row[20]))
+                shown, cause_of(row[18], row[19]), tuple(str(c) for c in row[20]))
 
 
 def conversation_from(row: tuple[Any, ...], participants: frozenset[int], turns: tuple[Turn, ...],

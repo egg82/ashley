@@ -17,7 +17,8 @@ class Shown:
     """One thing brought up beside her words, set by code from a tool's result and never read from her text: its `kind`
     and `ref`, the id the kind's own read names it by (a printer's id as the printing manager gives it, a person's own id,
     a remembered fact's id, a web page's address as a search returned it, an errand as `errand:<id>` for one asked once
-    or `open_errand:<first check>` for one carried out over checks, the ids `GET /api/work/errands/{kind}/{id}` takes)."""
+    or `open_errand:<first check>` for one carried out over checks, the ids `GET /api/work/errands/{kind}/{id}` takes).
+    A new kind ships only once this reader is live on every pod, because an older pod reads what a newer one stores."""
 
     kind: ShownKind
     ref: str
@@ -30,10 +31,11 @@ class Shown:
         return {"kind": self.kind, "ref": self.ref, **named}
 
     @staticmethod
-    def from_json(raw: Mapping[str, Any]) -> "Shown":
-        """The inverse of `to_json`. Raises KeyError for a missing key or an unknown kind."""
-        title = raw.get("title")
-        return Shown(_KINDS[raw["kind"]], str(raw["ref"]), None if title is None else str(title))
+    def from_json(raw: Mapping[str, Any]) -> "Shown | None":
+        """The inverse of `to_json`; None for a kind this build does not know, which the caller leaves out and counts.
+        Raises KeyError for a missing key."""
+        kind, ref, title = _KINDS.get(raw["kind"]), str(raw["ref"]), raw.get("title")
+        return None if kind is None else Shown(kind, ref, None if title is None else str(title))
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,8 @@ class Citable:
 
     @staticmethod
     def from_json(raw: Mapping[str, Any]) -> "Citable":
-        """The inverse of `to_json`. Raises KeyError for a missing key or an unknown kind."""
+        """The inverse of `to_json`; a card of a kind this build does not know reads as none, the number kept. Raises
+        KeyError for a missing key."""
         shown = raw["shown"]
         return Citable(int(raw["number"]), None if shown is None else Shown.from_json(shown))
 
