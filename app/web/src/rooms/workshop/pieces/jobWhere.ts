@@ -15,3 +15,9 @@ export function whereOf(job: Handoff): { where: string | null; rule: string | nu
     time: job.estimate_minutes == null ? 'No estimate' : `About ${job.estimate_minutes} min, by her estimate`,
   };
 }
+
+/** Whether a job's card shows the session it runs in: a Claude Code job while it has one that goes on, and never where
+ *  the card is drawn to be photographed. */
+export function showsSession(job: { job: number | null; worker: string; state: string }, photographed: boolean): job is { job: number; worker: string; state: string } {
+  return !photographed && job.job !== null && job.worker === 'claude_code' && (job.state === 'running' || job.state === 'blocked');
+}

@@ -1,10 +1,11 @@
 // A bench job's card, written by the job runner: who works on it, what state it is in, when it began and must end, the
-// where it was handed off and why, the pieces it made, and a Cancel while it is still going. A body that is not a job's is shown as the text it is.
+// where it was handed off and why, the session a Claude Code job is running in, the pieces it made, and a Cancel while it is still going. A body that is not a job's is shown as the text it is.
 import { useContext, useState } from 'preact/hooks';
 import { cancelJob } from '../../../api/jobs';
 import { moment } from '../../memory/facts';
-import { whereOf, type Handoff } from './jobWhere';
-import { Plan } from './plan';
+import { showsSession, whereOf, type Handoff } from './jobWhere';
+import { Photographed, Plan } from './plan';
+import { JobSession } from './SessionView';
 import { Foot, Status, type Tone } from './Status';
 
 type Job = { job: number | null; worker: string; state: string; started: string | null; deadline: string | null; finished: string | null; outputs: number[]; files_refused: number; reason: string | null } & Handoff;
@@ -56,6 +57,7 @@ function Where({ job }: { job: Job }) {
 export function JobView({ bench, body, closed }: { bench: number; body: string; closed: boolean }) {
   const job = parsed(body);
   const [busy, setBusy] = useState(false);
+  const photographed = useContext(Photographed);
   if (!job) return <div class="pbody plain"><p>{body}</p></div>;
   const ended = ENDED.includes(job.state);
   const stop = () => {
@@ -70,11 +72,14 @@ export function JobView({ bench, body, closed }: { bench: number; body: string; 
   );
   const cancel = !ended && !closed && job.job !== null
     && <button class="btn sm" type="button" disabled={busy} onClick={stop}>{busy ? 'Cancelling…' : 'Cancel'}</button>;
+  const session = showsSession(job, photographed)
+    && <JobSession key={job.job} bench={bench} job={job.job} said={STATES[job.state]} />;
   const alone = !job.placed_by && !job.outputs.length && !job.files_refused;
   return (
     <div class="pbody pstack">
       {cancel && alone ? <Foot say={status}>{cancel}</Foot> : status}
       <Where job={job} />
+      {session}
       {job.outputs.length > 0 && <Made ids={job.outputs} />}
       {job.files_refused > 0 && <p class="meta">{job.files_refused} returned {job.files_refused === 1 ? 'file was' : 'files were'} not taken</p>}
       {cancel && !alone && <Foot>{cancel}</Foot>}
