@@ -208,6 +208,24 @@ def test_a_bench_whose_shadow_run_is_going_is_left_whole_and_the_erasure_is_not_
     assert (waiting["left"], finished["left"]) == ("1", "0")
 
 
+def test_a_shadow_run_that_starts_while_the_bench_is_waited_for_is_not_deleted(home: Home) -> None:
+    async def scenario() -> None:
+        lock = "SELECT id FROM benches WHERE owner_id = %s ORDER BY id FOR KEY SHARE"
+        async with opened(home.url) as database, holding(home.url, lock, (home.ben,)) as starting:
+            waiting = asyncio.create_task(erasure(database, KEEP_DAYS).erase(home.ben))
+            await blocked_backend(home.url)
+            await starting.execute("UPDATE automation_shadows s SET ended_at = NULL FROM benches b "
+                                   "WHERE b.id = s.bench_id AND b.owner_id = %s", (home.ben,))
+            await starting.commit()
+            with pytest.raises(psycopg.errors.ForeignKeyViolation):
+                await waiting
+    asyncio.run(asyncio.wait_for(scenario(), 25))
+    bench = shadow_ended(home, None)
+    assert all(on_bench(dump(home.url), bench).values())
+    again = erase(home)
+    assert again is not None and again.waiting == {"benches": 1}
+
+
 def test_a_write_under_way_on_a_bench_is_waited_for_and_goes_with_it(home: Home) -> None:
     async def scenario() -> Erased | None:
         lock = "SELECT id, household_id FROM benches WHERE owner_id = %s ORDER BY id FOR UPDATE"

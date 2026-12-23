@@ -75,7 +75,7 @@ NAMED: tuple[Step, ...] = (
     Step("benches", (("benches", "owner_id"), ("bench_commands", "person_id"), ("automation_shadows", "person_id")), (
         "UPDATE skill_versions SET bench_id = NULL WHERE bench_id = ANY(%(ids)s)",
         "DELETE FROM code_runs WHERE bench_id = ANY(%(ids)s)",
-        "DELETE FROM automation_shadows WHERE bench_id = ANY(%(ids)s)",
+        "DELETE FROM automation_shadows WHERE bench_id = ANY(%(ids)s) AND ended_at IS NOT NULL",
         "DELETE FROM bench_installs WHERE bench_id = ANY(%(ids)s)",
         "DELETE FROM bench_links WHERE bench_id = ANY(%(ids)s)",
         "DELETE FROM bench_pieces WHERE bench_id = ANY(%(ids)s)",
@@ -96,7 +96,9 @@ turns and a chat's thread by the chat; `turns` reads who took part. A run on a b
 whoever asked for it, so `turns` cuts it loose from the turn, whose deletion would take it.
 
 `benches` takes one bench a transaction, locked so that nothing is written on it meanwhile. It leaves one with a shadow run
-still going: the shadow job needs the bench to take the shadow out of the house. `connection_settings_log` has no key to
+still going: the shadow job needs the bench to take the shadow out of the house. One that starts while the lock is waited
+for is not seen by the `pick`; its row is not deleted, so its key refuses the bench's and the run fails, to be run again.
+`connection_settings_log` has no key to
 connections and holds the settings' values, so `connections` deletes it by hand."""
 
 NOT_BUILT: frozenset[Column] = frozenset({
