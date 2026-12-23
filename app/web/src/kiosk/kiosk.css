@@ -37,6 +37,7 @@
 .k-what { overflow-wrap: anywhere; }
 /* The list scrolls under its name and above the count, so neither is ever cut off. */
 .k-shared { display: flex; flex-direction: column; gap: 8px; }
+.k-glance .k-shared { margin-top: 12px; }
 .k-shared > .k-events { min-height: 0; overflow-y: auto; align-content: start; }
 .k-item { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .k-when { font-variant-numeric: tabular-nums; color: var(--text-2); }
