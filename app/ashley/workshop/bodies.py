@@ -4,7 +4,7 @@ the check."""
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
 
-from . import (automation_config, chart, checklist, embed, facts, job_body, reader, recipe, screen_controls, session_piece, stored_file,
+from . import (automation_config, camera_piece, chart, checklist, embed, facts, job_body, reader, recipe, screen_controls, session_piece, stored_file,
                wake_rule)
 from .reasons import Reason
 from .rules import BodyFormat
@@ -26,4 +26,5 @@ BODIES: Mapping[BodyFormat, tuple[Callable[[str], bool], Reason]] = MappingProxy
     "controls": (screen_controls.well_formed, "bad_controls"),
     "job": (job_body.well_formed, "bad_body"),
     "session": (session_piece.well_formed, "bad_session"),
+    "camera": (camera_piece.well_formed, "bad_camera"),
 })

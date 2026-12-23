@@ -2079,6 +2079,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chats/{chat_id}/cameras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Camera
+         * @description 200 `ChatDropped`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found` (no such chat, or no camera that may be
+         *     put on a project has those ids); 409 `CommandRefused`; 410 `closed`; 503 `unavailable`. A camera refused leaves no
+         *     turn and makes no bench.
+         */
+        post: operations["add_camera"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat/conversations": {
         parameters: {
             query?: never;
@@ -3274,6 +3296,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/benches/{bench_id}/pieces/{piece_id}/camera": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Piece Camera
+         * @description 200 `CameraShown`, whatever the camera's service answered; 401 `unauthorized`; 404 `not_found`; 503
+         *     `unavailable`.
+         */
+        get: operations["piece_camera"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benches/{bench_id}/pieces/{piece_id}/camera/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Piece Camera Offer
+         * @description 200 a stream of `FeedSignal`, open while the page holds it, at most `stream_s`, and ended with an `error` signal
+         *     when the camera may no longer be shown; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 503 `unavailable`.
+         */
+        post: operations["piece_camera_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benches/{bench_id}/pieces/{piece_id}/camera/candidate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Piece Camera Candidate
+         * @description 204, the candidate handed to the camera's service; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 503
+         *     `unavailable`.
+         */
+        post: operations["piece_camera_candidate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cameras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * House Cameras
+         * @description 200 `HouseCameras`, the cameras that may be put on a project (none with no camera source); 401 `unauthorized`; 503
+         *     `unavailable`.
+         */
+        get: operations["house_cameras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{token}": {
         parameters: {
             query?: never;
@@ -4155,6 +4261,59 @@ export interface components {
             title?: string | null;
         };
         /**
+         * CameraCandidate
+         * @description One of the page's ICE candidates for the feed `session_id`, as the browser's `RTCIceCandidateInit` names its fields.
+         */
+        CameraCandidate: {
+            /** Session Id */
+            session_id: string;
+            /** Candidate */
+            candidate: string;
+            /** Sdp Mid */
+            sdp_mid?: string | null;
+            /** Sdp M Line Index */
+            sdp_m_line_index?: number | null;
+            /** Username Fragment */
+            username_fragment?: string | null;
+        };
+        /**
+         * CameraOffer
+         * @description The page's WebRTC offer (SDP) for a camera piece's feed.
+         */
+        CameraOffer: {
+            /** Offer */
+            offer: string;
+        };
+        /**
+         * CameraShown
+         * @description A camera piece as it is now. `state`: `live` (open a feed with `ice_servers` and `data_channel`, as for a screen's
+         *     feed), `still` (`picture`, a `data:` URL, `taken` when its source states a time), `no_picture` (the camera gives none
+         *     now), `gone` (no camera that may be shown here has that id) or `unreachable` (its service did not answer). `title` is
+         *     the camera's, null when it could not be had. `again_ms`: how long the page waits before it asks again.
+         */
+        CameraShown: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "live" | "still" | "no_picture" | "gone" | "unreachable";
+            /** Title */
+            title?: string | null;
+            /**
+             * Ice Servers
+             * @default []
+             */
+            ice_servers: components["schemas"]["FeedIceServer"][];
+            /** Data Channel */
+            data_channel?: string | null;
+            /** Picture */
+            picture?: string | null;
+            /** Taken */
+            taken?: string | null;
+            /** Again Ms */
+            again_ms: number;
+        };
+        /**
          * CatalogueActionInfo
          * @description An action the service offers (`domain.name`). `looks_up_only`: the service itself says it only returns data and
          *     changes nothing.
@@ -4202,6 +4361,16 @@ export interface components {
             title?: string | null;
             /** Text */
             text: string;
+        };
+        /**
+         * ChatCamera
+         * @description A camera to put into a chat, as `HouseCamera` names it.
+         */
+        ChatCamera: {
+            /** Connection */
+            connection: number;
+            /** Camera */
+            camera: string;
         };
         /**
          * ChatConversation
@@ -4344,7 +4513,7 @@ export interface components {
              */
             code: "refused" | "in_project";
             /** Reason */
-            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked") | null;
+            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked") | null;
             /** Detail */
             detail: string;
         };
@@ -4739,7 +4908,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
             /** Seq */
             seq: number;
             /** Detail */
@@ -5649,6 +5818,28 @@ export interface components {
             name: string;
             /** Place */
             place: string | null;
+        };
+        /**
+         * HouseCamera
+         * @description A camera that may be put on a project: its `title`, and the `connection` and `camera` a camera piece names it by.
+         */
+        HouseCamera: {
+            /** Connection */
+            connection: number;
+            /** Camera */
+            camera: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * HouseCameras
+         * @description `unread` is true when a camera service could not be read, so its cameras are missing.
+         */
+        HouseCameras: {
+            /** Cameras */
+            cameras: components["schemas"]["HouseCamera"][];
+            /** Unread */
+            unread: boolean;
         };
         /**
          * HouseDevicePick
@@ -6661,7 +6852,7 @@ export interface components {
              */
             type: "add" | "remove" | "move" | "edit" | "run" | "propose" | "install" | "archive" | "restore" | "undo" | "rename" | "cue" | "point" | "surfaced" | "link" | "unlink" | "save" | "unsave" | "tick" | "add_item";
             /** Outcome */
-            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked");
+            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked");
             /** Piece Id */
             piece_id: number | null;
             /** By Turn */
@@ -7522,7 +7713,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "checklist" | "diagram" | "chart" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session";
+            format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "checklist" | "diagram" | "chart" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session" | "camera";
             /** Language */
             language: string | null;
         };
@@ -9256,7 +9447,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
         };
         /**
          * TurnRefused
@@ -9273,7 +9464,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
             /** Refused */
             refused: components["schemas"]["TurnRefusal"][];
             /** Detail */
@@ -16828,6 +17019,93 @@ export interface operations {
             };
         };
     };
+    add_camera: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatCamera"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatDropped"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no chat of yours has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refused`, with the reason (`full`); logged as the bench's next seq. The turn is kept. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandRefused"];
+                };
+            };
+            /** @description `closed`: the chat's bench is closed */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     history: {
         parameters: {
             query?: {
@@ -20197,6 +20475,245 @@ export interface operations {
                 };
             };
             /** @description `unavailable`: the jobs could not be read */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    piece_camera: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bench_id: number;
+                piece_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CameraShown"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no camera piece of this person's has that id, or (offer and candidate) its camera may not be shown or gives no live feed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the bench or the camera's service cannot be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    piece_camera_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bench_id: number;
+                piece_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CameraOffer"];
+            };
+        };
+        responses: {
+            /** @description A stream of `FeedSignal`, one per `data:` line */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["FeedSignal"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: the request came from another site or was not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no camera piece of this person's has that id, or (offer and candidate) its camera may not be shown or gives no live feed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the bench or the camera's service cannot be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    piece_camera_candidate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bench_id: number;
+                piece_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CameraCandidate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: the request came from another site or was not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no camera piece of this person's has that id, or (offer and candidate) its camera may not be shown or gives no live feed */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the bench or the camera's service cannot be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    house_cameras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseCameras"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the bench or the camera's service cannot be reached */
             503: {
                 headers: {
                     [name: string]: unknown;

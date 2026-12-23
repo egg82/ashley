@@ -8463,6 +8463,110 @@
         }
       }
     },
+    "/api/chats/{chat_id}/cameras": {
+      "post": {
+        "summary": "Add Camera",
+        "description": "200 `ChatDropped`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found` (no such chat, or no camera that may be\nput on a project has those ids); 409 `CommandRefused`; 410 `closed`; 503 `unavailable`. A camera refused leaves no\nturn and makes no bench.",
+        "operationId": "add_camera",
+        "parameters": [
+          {
+            "name": "chat_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Chat Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatCamera"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatDropped"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no chat of yours has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`refused`, with the reason (`full`); logged as the bench's next seq. The turn is kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRefused"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "`closed`: the chat's bench is closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema"
+          }
+        }
+      }
+    },
     "/api/chat/conversations": {
       "get": {
         "summary": "History",
@@ -12619,6 +12723,316 @@
         }
       }
     },
+    "/api/benches/{bench_id}/pieces/{piece_id}/camera": {
+      "get": {
+        "summary": "Piece Camera",
+        "description": "200 `CameraShown`, whatever the camera's service answered; 401 `unauthorized`; 404 `not_found`; 503\n`unavailable`.",
+        "operationId": "piece_camera",
+        "parameters": [
+          {
+            "name": "bench_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Bench Id"
+            }
+          },
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Piece Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CameraShown"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no camera piece of this person's has that id, or (offer and candidate) its camera may not be shown or gives no live feed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the bench or the camera's service cannot be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benches/{bench_id}/pieces/{piece_id}/camera/offer": {
+      "post": {
+        "summary": "Piece Camera Offer",
+        "description": "200 a stream of `FeedSignal`, open while the page holds it, at most `stream_s`, and ended with an `error` signal\nwhen the camera may no longer be shown; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 503 `unavailable`.",
+        "operationId": "piece_camera_offer",
+        "parameters": [
+          {
+            "name": "bench_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Bench Id"
+            }
+          },
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Piece Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CameraOffer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A stream of `FeedSignal`, one per `data:` line",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "$ref": "#/components/schemas/FeedSignal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no camera piece of this person's has that id, or (offer and candidate) its camera may not be shown or gives no live feed",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the bench or the camera's service cannot be reached",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the request came from another site or was not JSON",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benches/{bench_id}/pieces/{piece_id}/camera/candidate": {
+      "post": {
+        "summary": "Piece Camera Candidate",
+        "description": "204, the candidate handed to the camera's service; 401 `unauthorized`; 403 `forbidden`; 404 `not_found`; 503\n`unavailable`.",
+        "operationId": "piece_camera_candidate",
+        "parameters": [
+          {
+            "name": "bench_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Bench Id"
+            }
+          },
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Piece Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CameraCandidate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no camera piece of this person's has that id, or (offer and candidate) its camera may not be shown or gives no live feed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the bench or the camera's service cannot be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the request came from another site or was not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cameras": {
+      "get": {
+        "summary": "House Cameras",
+        "description": "200 `HouseCameras`, the cameras that may be put on a project (none with no camera source); 401 `unauthorized`; 503\n`unavailable`.",
+        "operationId": "house_cameras",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseCameras"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the bench or the camera's service cannot be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/files/{token}": {
       "get": {
         "summary": "Get File",
@@ -15200,6 +15614,162 @@
         "title": "BroughtUp",
         "description": "One thing her turn brought up beside her words, which a page draws as a card of that `kind`: `ref` is the id the\nkind's own read names it by (for `printer`, `HousePrinter.printer_id` in `GET /api/house/printers`; for `person`, the\nsigned-in person's own id; for `fact`, a `MemoryFact.id` in `GET /api/memory/facts`, a fact her reply cited from what\n`find` returned; for `web`, the page's own address, as a search of this turn returned it; for `errand`, `errand:<id>`\nor `open_errand:<first check>`, the card `GET /api/work/errands/{kind}/{id}` reads, for the person it is for; for\n`turn`, `<conversation id>/<turn id>`, a line of `GET /api/chat/conversations/{id}`; for `bench`, a bench's id, or\n`<bench id>/<piece id>` for a piece on it, read by `GET /api/benches/{id}`).\n`title` is set for `web` alone: the title the search gave the page, absent when it gave none. It is text written by\nstrangers, to be shown as text."
       },
+      "CameraCandidate": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Session Id"
+          },
+          "candidate": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Candidate"
+          },
+          "sdp_mid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sdp Mid"
+          },
+          "sdp_m_line_index": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1024.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sdp M Line Index"
+          },
+          "username_fragment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username Fragment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "candidate"
+        ],
+        "title": "CameraCandidate",
+        "description": "One of the page's ICE candidates for the feed `session_id`, as the browser's `RTCIceCandidateInit` names its fields."
+      },
+      "CameraOffer": {
+        "properties": {
+          "offer": {
+            "type": "string",
+            "maxLength": 65536,
+            "minLength": 1,
+            "title": "Offer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer"
+        ],
+        "title": "CameraOffer",
+        "description": "The page's WebRTC offer (SDP) for a camera piece's feed."
+      },
+      "CameraShown": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "live",
+              "still",
+              "no_picture",
+              "gone",
+              "unreachable"
+            ],
+            "title": "State"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "ice_servers": {
+            "items": {
+              "$ref": "#/components/schemas/FeedIceServer"
+            },
+            "type": "array",
+            "title": "Ice Servers",
+            "default": []
+          },
+          "data_channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Channel"
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture"
+          },
+          "taken": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken"
+          },
+          "again_ms": {
+            "type": "integer",
+            "title": "Again Ms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "again_ms"
+        ],
+        "title": "CameraShown",
+        "description": "A camera piece as it is now. `state`: `live` (open a feed with `ice_servers` and `data_channel`, as for a screen's\nfeed), `still` (`picture`, a `data:` URL, `taken` when its source states a time), `no_picture` (the camera gives none\nnow), `gone` (no camera that may be shown here has that id) or `unreachable` (its service did not answer). `title` is\nthe camera's, null when it could not be had. `again_ms`: how long the page waits before it asks again."
+      },
       "CatalogueActionInfo": {
         "properties": {
           "name": {
@@ -15309,6 +15879,28 @@
         ],
         "title": "ChatAttachment",
         "description": "A block of text a person pasted with a message: `text`, 1 to 20000 characters and not only whitespace, and a\n`title` of up to 120 characters when it has one. It is her to read in full, beside the message and never in place\nof it."
+      },
+      "ChatCamera": {
+        "properties": {
+          "connection": {
+            "type": "integer",
+            "title": "Connection"
+          },
+          "camera": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Camera"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "connection",
+          "camera"
+        ],
+        "title": "ChatCamera",
+        "description": "A camera to put into a chat, as `HouseCamera` names it."
       },
       "ChatConversation": {
         "properties": {
@@ -15663,6 +16255,7 @@
                   "bad_citation",
                   "bad_rows",
                   "bad_session",
+                  "bad_camera",
                   "bad_link",
                   "already_linked",
                   "not_linked",
@@ -16565,6 +17158,7 @@
               "bad_citation",
               "bad_rows",
               "bad_session",
+              "bad_camera",
               "bad_link",
               "already_linked",
               "not_linked",
@@ -18697,6 +19291,52 @@
         ],
         "title": "HouseAway",
         "description": "A person who is not home. `place` is the name of the household's own Home Assistant zone they are in, as the\nhousehold named it, null when they are in none of them (plain away); never coordinates."
+      },
+      "HouseCamera": {
+        "properties": {
+          "connection": {
+            "type": "integer",
+            "title": "Connection"
+          },
+          "camera": {
+            "type": "string",
+            "title": "Camera"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connection",
+          "camera",
+          "title"
+        ],
+        "title": "HouseCamera",
+        "description": "A camera that may be put on a project: its `title`, and the `connection` and `camera` a camera piece names it by."
+      },
+      "HouseCameras": {
+        "properties": {
+          "cameras": {
+            "items": {
+              "$ref": "#/components/schemas/HouseCamera"
+            },
+            "type": "array",
+            "title": "Cameras"
+          },
+          "unread": {
+            "type": "boolean",
+            "title": "Unread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cameras",
+          "unread"
+        ],
+        "title": "HouseCameras",
+        "description": "`unread` is true when a camera service could not be read, so its cameras are missing."
       },
       "HouseDevicePick": {
         "properties": {
@@ -21008,6 +21648,7 @@
                   "bad_citation",
                   "bad_rows",
                   "bad_session",
+                  "bad_camera",
                   "bad_link",
                   "already_linked",
                   "not_linked",
@@ -23276,7 +23917,8 @@
               "screen",
               "controls",
               "job",
-              "session"
+              "session",
+              "camera"
             ],
             "title": "Format"
           },
@@ -27244,6 +27886,7 @@
               "bad_citation",
               "bad_rows",
               "bad_session",
+              "bad_camera",
               "bad_link",
               "already_linked",
               "not_linked",
@@ -27312,6 +27955,7 @@
               "bad_citation",
               "bad_rows",
               "bad_session",
+              "bad_camera",
               "bad_link",
               "already_linked",
               "not_linked",

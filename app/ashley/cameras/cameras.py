@@ -8,7 +8,7 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
 from ..services import Service
-from .model import Candidate, DetectionRecorder, LiveConfig, LiveSignal, NotConnected, Recording, Roster, Still
+from .model import Camera, Candidate, DetectionRecorder, LiveConfig, LiveSignal, NotConnected, Recording, Roster, Still
 
 
 class Cameras(Service):
@@ -27,8 +27,14 @@ class Cameras(Service):
         duration_ms, never a name."""
 
     @abstractmethod
-    async def look(self, household_id: int, camera_id: str) -> Still:
-        """A still from the camera `camera_id`, asked of the connection that holds it. Raises NoSuchCamera, NoStill (it
+    async def held(self, household_id: int, camera_id: str, connection_id: int) -> Camera:
+        """The camera `camera_id` of the connection `connection_id`, while it is one she may look through. Raises
+        NoSuchCamera, NotConnected, CamerasUnavailable, CamerasFailed."""
+
+    @abstractmethod
+    async def look(self, household_id: int, camera_id: str, connection_id: int | None = None) -> Still:
+        """A still from the camera `camera_id`, asked of the connection that holds it (of `connection_id` alone when
+        given, as for `live_config`, `live` and `live_candidate`). Raises NoSuchCamera, NoStill (it
         gives none on demand), NotConnected, CamerasUnavailable, CamerasFailed. Logs `camera.look` with the source,
         outcome and duration_ms, never a name or a byte."""
 
@@ -57,20 +63,21 @@ class Cameras(Service):
         CamerasUnavailable, CamerasFailed (every source failed). Logs `camera.follow_failed` per failing source."""
 
     @abstractmethod
-    async def live_config(self, household_id: int, camera_id: str) -> LiveConfig:
+    async def live_config(self, household_id: int, camera_id: str, connection_id: int | None = None) -> LiveConfig:
         """What a browser needs to open a live feed of the camera `camera_id`, which must be one she may look through.
         Raises NoSuchCamera, NoLiveFeed, NotConnected, CamerasUnavailable, CamerasFailed."""
 
     @abstractmethod
-    def live(self, household_id: int, camera_id: str,
-             offer: str) -> AbstractAsyncContextManager[AsyncIterator[LiveSignal]]:
+    def live(self, household_id: int, camera_id: str, offer: str,
+             connection_id: int | None = None) -> AbstractAsyncContextManager[AsyncIterator[LiveSignal]]:
         """Pass a browser's `offer` (SDP) to the camera `camera_id` (one she may look through) and yield what the camera's
         service sends back until the feed is closed; the service keeps the feed only while this is open. Raises
         NoSuchCamera, NoLiveFeed, NotConnected, CamerasUnavailable, CamerasFailed on entering. Logs `camera.live` with the
         source, outcome and duration_ms, never a name, an offer or a candidate."""
 
     @abstractmethod
-    async def live_candidate(self, household_id: int, camera_id: str, session_id: str, candidate: Candidate) -> None:
+    async def live_candidate(self, household_id: int, camera_id: str, session_id: str, candidate: Candidate,
+                             connection_id: int | None = None) -> None:
         """Hand a browser's `candidate` for the feed `session_id` of the camera `camera_id` to its service. Raises as
         `live_config`."""
 
@@ -84,7 +91,10 @@ class NullCameras(Cameras):
     async def roster(self, household_id: int) -> Roster:
         raise NotConnected
 
-    async def look(self, household_id: int, camera_id: str) -> Still:
+    async def held(self, household_id: int, camera_id: str, connection_id: int) -> Camera:
+        raise NotConnected
+
+    async def look(self, household_id: int, camera_id: str, connection_id: int | None = None) -> Still:
         raise NotConnected
 
     async def turn(self, household_id: int, camera_id: str, right: int, up: int) -> None:
@@ -99,13 +109,15 @@ class NullCameras(Cameras):
     async def follow(self, household_id: int, record: DetectionRecorder) -> int:
         return 0
 
-    async def live_config(self, household_id: int, camera_id: str) -> LiveConfig:
+    async def live_config(self, household_id: int, camera_id: str, connection_id: int | None = None) -> LiveConfig:
         raise NotConnected
 
     @asynccontextmanager
-    async def live(self, household_id: int, camera_id: str, offer: str) -> AsyncGenerator[AsyncIterator[LiveSignal]]:
+    async def live(self, household_id: int, camera_id: str, offer: str,
+                   connection_id: int | None = None) -> AsyncGenerator[AsyncIterator[LiveSignal]]:
         raise NotConnected
         yield  # pragma: no cover
 
-    async def live_candidate(self, household_id: int, camera_id: str, session_id: str, candidate: Candidate) -> None:
+    async def live_candidate(self, household_id: int, camera_id: str, session_id: str, candidate: Candidate,
+                             connection_id: int | None = None) -> None:
         raise NotConnected

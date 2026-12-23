@@ -60,40 +60,44 @@ async def titled(household_id: int, camera_id: str) -> str:
     return found
 
 
-async def config(household_id: int, camera_id: str) -> dict[str, object]:
+async def config(household_id: int, camera_id: str, connection_id: int | None = None) -> dict[str, object]:
     """What a browser needs to open the feed: `ice_servers` (each `urls`, `username`, `credential`) and `data_channel`
     (the channel its offer must carry, or null). Raises FeedRefused."""
     try:
-        got = await services.get(Cameras).live_config(household_id, camera_id)
+        got = await services.get(Cameras).live_config(household_id, camera_id, connection_id)
     except _FAILURES as e:
         raise _refusal(e) from e
     return {"ice_servers": [{"urls": list(s.urls), "username": s.username, "credential": s.credential}
                             for s in got.ice_servers], "data_channel": got.data_channel}
 
 
-def relay(household_id: int, camera_id: str, offer: str) -> AbstractAsyncContextManager[AsyncIterator[dict[str, object]]]:
+def relay(household_id: int, camera_id: str, offer: str,
+          connection_id: int | None = None) -> AbstractAsyncContextManager[AsyncIterator[dict[str, object]]]:
     """Pass the browser's `offer` (SDP) to the camera and yield what comes back as dicts: `session` (`session_id`),
     `answer` (`answer`), `candidate` (`candidate`: `candidate`, `sdp_mid`, `sdp_m_line_index`, `username_fragment`) and
     `error` (`code`), for as long as the context is open: the service ends the feed when it closes. Raises FeedRefused
     on entering."""
-    return _relay(household_id, camera_id, offer)
+    return _relay(household_id, camera_id, offer, connection_id)
 
 
 @asynccontextmanager
-async def _relay(household_id: int, camera_id: str, offer: str) -> AsyncGenerator[AsyncIterator[dict[str, object]]]:
+async def _relay(household_id: int, camera_id: str, offer: str,
+                 connection_id: int | None) -> AsyncGenerator[AsyncIterator[dict[str, object]]]:
     try:
-        async with services.get(Cameras).live(household_id, camera_id, offer) as signals:
+        async with services.get(Cameras).live(household_id, camera_id, offer, connection_id) as signals:
             yield _wire(signals)
     except _FAILURES as e:
         raise _refusal(e) from e
 
 
 async def candidate(household_id: int, camera_id: str, session_id: str, line: str, sdp_mid: str | None,
-                    sdp_m_line_index: int | None, username_fragment: str | None) -> None:
+                    sdp_m_line_index: int | None, username_fragment: str | None,
+                    connection_id: int | None = None) -> None:
     """Hand the browser's candidate (as `relay` yields one) for the feed `session_id` on. Raises FeedRefused."""
     try:
         await services.get(Cameras).live_candidate(household_id, camera_id, session_id,
-                                                   Candidate(line, sdp_mid, sdp_m_line_index, username_fragment))
+                                                   Candidate(line, sdp_mid, sdp_m_line_index, username_fragment),
+                                                   connection_id)
     except _FAILURES as e:
         raise _refusal(e) from e
 

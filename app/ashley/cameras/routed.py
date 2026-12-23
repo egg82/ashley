@@ -54,14 +54,16 @@ class RoutedCameras(Cameras):
         return Roster(tuple(cameras), tuple(unread))
 
     async def _through[T](self, household_id: int, camera_id: str, event: str,
-                          ask: Callable[[CameraSource, Opened, Camera], Awaitable[T]]) -> tuple[str, T]:
-        """What `ask` gives of the first serving connection that lists `camera_id`, with its kind. Raises NotConnected,
+                          ask: Callable[[CameraSource, Opened, Camera], Awaitable[T]],
+                          connection_id: int | None = None) -> tuple[str, T]:
+        """What `ask` gives of the first serving connection (`connection_id` alone when given) that lists `camera_id`, with its
+        kind. Raises NotConnected,
         NoSuchCamera, or the last CamerasFailed when every holder failed."""
         serving = await self._serving(household_id)
         if not serving:
             raise NotConnected
         failed: CamerasFailed | None = None
-        for opened in serving:
+        for opened in (o for o in serving if connection_id in (None, o.connection.id)):
             kind = opened.connection.kind
             try:
                 held = next((c for c in await self._adapters[kind].cameras(opened) if c.id == camera_id), None)
@@ -75,9 +77,15 @@ class RoutedCameras(Cameras):
             raise failed
         raise NoSuchCamera
 
-    async def look(self, household_id: int, camera_id: str) -> Still:
+    async def held(self, household_id: int, camera_id: str, connection_id: int) -> Camera:
+        async def itself(adapter: CameraSource, opened: Opened, camera: Camera) -> Camera:
+            return camera
+
+        return (await self._through(household_id, camera_id, "read", itself, connection_id))[1]
+
+    async def look(self, household_id: int, camera_id: str, connection_id: int | None = None) -> Still:
         began = time.monotonic()
-        kind, got = await self._through(household_id, camera_id, "look", lambda a, o, c: a.still(o, c))
+        kind, got = await self._through(household_id, camera_id, "look", lambda a, o, c: a.still(o, c), connection_id)
         _looked(kind, got, began)
         if got is None:
             raise NoStill
@@ -128,19 +136,20 @@ class RoutedCameras(Cameras):
         except CamerasFailed as e:
             logs.warning(log, "camera.follow_failed", source=kind, household=household_id, reason=e.reason)
 
-    async def live_config(self, household_id: int, camera_id: str) -> LiveConfig:
-        _, got = await self._through(household_id, camera_id, "live", lambda a, o, c: a.live_config(o, c))
+    async def live_config(self, household_id: int, camera_id: str, connection_id: int | None = None) -> LiveConfig:
+        _, got = await self._through(household_id, camera_id, "live", lambda a, o, c: a.live_config(o, c), connection_id)
         return got
 
     @asynccontextmanager
-    async def live(self, household_id: int, camera_id: str, offer: str) -> AsyncGenerator[AsyncIterator[LiveSignal]]:
+    async def live(self, household_id: int, camera_id: str, offer: str,
+                   connection_id: int | None = None) -> AsyncGenerator[AsyncIterator[LiveSignal]]:
         began = time.monotonic()
 
         async def start(adapter: CameraSource, opened: Opened, camera: Camera) -> AbstractAsyncContextManager[
                 AsyncIterator[LiveSignal]]:
             return adapter.live(opened, camera, offer)
 
-        kind, feed = await self._through(household_id, camera_id, "live", start)
+        kind, feed = await self._through(household_id, camera_id, "live", start, connection_id)
         outcome = "ok"
         try:
             async with feed as signals:
@@ -151,9 +160,10 @@ class RoutedCameras(Cameras):
         finally:
             logs.info(log, "camera.live", source=kind, outcome=outcome, duration_ms=_ms(began))
 
-    async def live_candidate(self, household_id: int, camera_id: str, session_id: str, candidate: Candidate) -> None:
+    async def live_candidate(self, household_id: int, camera_id: str, session_id: str, candidate: Candidate,
+                             connection_id: int | None = None) -> None:
         await self._through(household_id, camera_id, "live",
-                            lambda a, o, c: a.live_candidate(o, c, session_id, candidate))
+                            lambda a, o, c: a.live_candidate(o, c, session_id, candidate), connection_id)
 
 
 def _ms(began: float) -> int:

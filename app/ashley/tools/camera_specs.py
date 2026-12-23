@@ -28,7 +28,9 @@ def specs(max_degrees: int) -> tuple[ToolSpec, ...]:
     look = {"type": "object", "required": ["camera"], "properties": {"camera": camera, "recording": {
         "type": "string", "description": "a recording of that camera, by the id camera_recordings gives; omit for now"}}}
     return (
-        ToolSpec(CAMERAS, "The cameras you may look through: each one's id, title and source.",
+        ToolSpec(CAMERAS, "The cameras you may look through: each one's id, title, source and connection. When the person "
+                 "asks for one on the project, bench_add kind camera with the body "
+                 '{"connection": <its connection>, "camera": "<its id>"}; their screen shows it.',
                  {"type": "object", "properties": {}}, reads=True, outside=True),
         ToolSpec(LOOK, "Look through a camera: one still from it as it is now, which comes back to you in this result.",
                  look, reads=True, outside=True),

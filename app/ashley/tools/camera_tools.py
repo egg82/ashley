@@ -67,7 +67,8 @@ class CameraTools(Tools):
             return bench_results.failed(call, started, "unavailable", _UNAVAILABLE)
         except NotConnected:
             return bench_results.failed(call, started, "not_connected", _NOT_CONNECTED)
-        body: dict[str, object] = {"cameras": [{"id": c.id, "title": c.title, "source": c.source, "turns": c.turns}
+        body: dict[str, object] = {"cameras": [{"id": c.id, "title": c.title, "source": c.source, "connection": c.connection_id,
+                                                "turns": c.turns}
                                                for c in found.cameras]}
         if found.unread:
             body["unread"] = list(found.unread)
