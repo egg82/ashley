@@ -63,13 +63,14 @@ class DetectionWake:
     gives it, the detector's own class (`kind`) and when it saw it (`at`), which with the household identify it. `known` is
     the ids of the camera's recordings when the event was heard, newest first, None when they could not be read: a
     recording not among them is the event's, and with none known she is told no picture is to be had. Fields only,
-    never a title."""
+    never a title. `print_name` is `Detection.print_name`."""
 
     household_id: int
     camera_id: str
     kind: str
     at: datetime
     known: tuple[str, ...] | None
+    print_name: str | None = None
 
 
 @dataclass(frozen=True)

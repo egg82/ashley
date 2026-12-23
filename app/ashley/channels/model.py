@@ -86,11 +86,11 @@ class DiscordServer:
     home_channel_id: int
 
 
-Taint = Literal["watch", "stranger", "inherited", "pasted"]
+Taint = Literal["watch", "stranger", "inherited", "pasted", "detection"]
 """What outside started a turn: the wake of a watch whose kind reads outside text (`watch`), or a Discord server message
 by an author who is not a member of that household (`stranger`), or the firing of a reminder or watch that a tainted turn
 made (`inherited`), or a person's message whose pasted or forwarded block is over the threshold (`pasted`,
-`channels.pasted`)."""
+`channels.pasted`), or a detector's wake that carries a print's name (`detection`)."""
 
 
 @dataclass(frozen=True)

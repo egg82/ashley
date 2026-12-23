@@ -1,11 +1,12 @@
 {
   "show_feed_on": ["ring"],
-  "speak_on": ["ring", "failed"],
+  "speak_on": ["ring", "failed", "completed"],
   "speak_in_quiet_on": ["ring"],
   "look_now_on": ["failed"],
+  "no_look_on": ["completed"],
   "look_wait_s": 60,
   "min_gap_s": 30,
   "keep_s": 86400,
   "tick_s": 60,
-  "failure_lookback_s": 1800
+  "print_lookback_s": 1800
 }

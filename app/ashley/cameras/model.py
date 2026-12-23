@@ -50,11 +50,13 @@ class Recording:
 class Detection:
     """What a camera's own detector reported: the camera (`camera_id`, as `Camera.id`), the detector's own class
     (`kind`, a field the source states, never read out of text) and when it saw it (`at`). A neutral record; a source
-    that tells more (a score, a zone, the still it judged) adds fields here."""
+    that tells more (a score, a zone, the still it judged) adds fields here. `print_name` is the print a printer's detector
+    reports on, as the source writes it: outside text, never parsed or logged."""
 
     camera_id: str
     kind: str
     at: datetime
+    print_name: str | None = None
 
 
 DetectionRecorder = Callable[[Detection], Awaitable[None]]
