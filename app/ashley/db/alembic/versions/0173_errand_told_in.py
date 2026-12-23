@@ -4,7 +4,7 @@ conversation has since been deleted."""
 from alembic import op
 
 revision: str = "0173"
-down_revision: str | None = "0167"
+down_revision: str | None = "0172"
 
 
 def upgrade() -> None:
