@@ -15,7 +15,7 @@ from ..live.live import load as live_config
 from ..workshop.print_piece import reference_of
 from ..workshop.workshop import BenchNotFound, Workshop, WorkshopError
 from .benches import BENCH_ERRORS, not_found, owner_of, unavailable
-from .house_printers import card
+from .house_models import HousePrinter
 from .models import ErrorResponse
 from .person import Person
 from .print_piece_models import PrintShown
@@ -48,4 +48,4 @@ async def piece_print(signed_in: Person, bench_id: int, piece_id: int, response:
     logs.info(log, "print.piece", person=owner.person_id, bench=bench_id, piece=piece_id, state=got.state)
     again = 0 if got.state in print_piece.SETTLED else int(CONFIG.piece_check_s * 1000)
     return PrintShown(state=got.state, print_name=got.print_name, printer_name=got.printer_name,
-                      printer=None if got.printer is None else card(got.printer), ended_at=got.ended_at, again_ms=again)
+                      printer=None if got.printer is None else HousePrinter.model_validate(got.printer), ended_at=got.ended_at, again_ms=again)

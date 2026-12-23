@@ -51,6 +51,13 @@ async def printers_now(household_id: int) -> tuple[Printer, ...] | None:
     return page.rows if page.total <= len(page.rows) else None
 
 
+def card_of(p: Printer) -> dict[str, object]:
+    """The printer as a person's cards show it, by the field names of `api.house_models.HousePrinter`."""
+    return {"printer_id": p.id, "name": p.name, "printer_model": p.model, "online": p.online, "state": p.state,
+            "print_name": p.job, "percent": p.percent, "minutes_left": p.minutes_left, "layer": p.layer,
+            "layers": p.layers, "problems": [f.text or f.code for f in p.faults]}
+
+
 @dataclass(frozen=True)
 class HouseLook:
     """`unreadable` is whether the house did not answer, None when the household has no house. `fixes` is what in it needs
