@@ -19,6 +19,10 @@ def test_the_mail_bridge_hash_covers_every_keeper_module_and_not_its_image_test(
 
 
 def test_a_changed_helper_changes_the_cad_hash(tmp_path: Path) -> None:
+    helpers = sorted(f.name for f in ci_image_hash.CAD_FILES[0].parent.glob("ashley_*.py"))
+    assert sorted(f.name for f in ci_image_hash.CAD_FILES if f.name.startswith("ashley_")) == helpers
+    containerfile = ci_image_hash.CAD_FILES[0].read_text()
+    assert all(name in containerfile for name in helpers), "a helper the image does not copy"
     copies = tuple(tmp_path / f.name for f in ci_image_hash.CAD_FILES)
     for src, dst in zip(ci_image_hash.CAD_FILES, copies):
         dst.write_bytes(src.read_bytes())
