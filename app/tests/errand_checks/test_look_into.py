@@ -85,12 +85,13 @@ def test_a_look_starts_at_once_and_its_last_words_alone_are_held_and_sent_nowher
     run(go())
 
 
+@pytest.mark.changes("look_into")
 def test_the_tool_starts_a_reads_only_look_due_now_and_refuses_past_the_most_at_once(world: World) -> None:
     async def go() -> None:
         async with stack(world) as s:
             for n in range(CONFIG.max_running):
                 got = await start(s, f"thing {n}")
-                assert not got.is_error and got.shown[0].kind == "errand"
+                assert not got.is_error and got.changed and got.shown[0].kind == "errand"
             assert (await start(s, "one more")).is_error
             due = await s.wakes.due(10)
             assert len(due) == CONFIG.max_running
