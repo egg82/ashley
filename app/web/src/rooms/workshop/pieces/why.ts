@@ -42,6 +42,7 @@ const WHY: Record<Why, string> = {
   bad_passage: 'Those words or lines are not in this piece. Nothing changed.',
   bad_rows: "Those choices aren't on the piece any more. Nothing changed.",
   bad_camera: 'Not saved. A camera is {"connection": number, "camera": "<its id>"}, one of your cameras.',
+  bad_capture: 'Not saved. A capture is {"file": <piece number>}, naming a file on this project.',
   bad_print: 'Not saved. A print is {"print": "<its queue id>", "queued_at": "<when>"}, as your print was queued.',
   bad_session: 'Not saved. A session is {"source": "herdr", "session": "<its id>"}, one of your Claude Code sessions.',
   bad_cue: 'That is not a place in the video. Nothing changed.',
