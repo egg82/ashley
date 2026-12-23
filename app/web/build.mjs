@@ -24,6 +24,7 @@ await build({
   assetNames: 'fonts/[name]-[hash]',
 });
 copyFileSync('src/index.html', join(outdir, 'index.html'));
+copyFileSync('src/frame/interactive-frame.html', join(outdir, 'interactive-frame.html'));
 copyFileSync('src/manifest.webmanifest', join(outdir, 'manifest.webmanifest'));
 copyFileSync('src/sw.js', join(outdir, 'sw.js'));
 copyFileSync('icons/favicon.svg', join(outdir, 'favicon.svg'));

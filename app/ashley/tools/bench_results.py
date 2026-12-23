@@ -69,6 +69,8 @@ HINTS: dict[Reason, str] = {
                  f'{chart.MAX_SERIES} series of {chart.MAX_POINTS} points. A time x is YYYY-MM-DD or YYYY-MM-DDTHH:MM, no '
                  'zone. y is a number, or null where it is missing (never 0 for missing), with at least one number. A '
                  f'line or bar series names each x once; a bar chart\'s x type is category, at most {chart.MAX_BAR_CATEGORIES} of them',
+    "bad_interactive": "an interactive piece's body is one HTML page with its style and script inline: something on it (an "
+                       "element or a script), and every <script> and <style> closed",
     "confirmed_measurement": "that edit changes the number or choice of a row whose source is not guessed and keeps where it "
                              "came from (a number's source and ref, a choice's source, turn and piece): a confirmed row "
                              "changes only when the person gives a new answer or a new source exists, and the row then says "

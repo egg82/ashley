@@ -25,7 +25,8 @@ def apply(pieces: tuple[Piece, ...], effect: Effect, seq: int) -> tuple[Piece, .
     if isinstance(effect, (Removed, Archived)):
         return withdrawn([p for p in pieces if p.id != effect.piece.id])
     if isinstance(effect, Edited):
-        return tuple(replace(p, text=effect.after, version=p.version + 1, changed_by=seq, outside=p.outside or effect.outside)
+        return tuple(replace(p, text=effect.after, version=p.version + 1, changed_by=seq,
+                             outside=not effect.vouched and (p.outside or effect.outside))
                      if p.id == effect.piece_id else p for p in pieces)
     if isinstance(effect, (Ticked, ItemAdded, ItemDropped)):
         return tuple(replace(p, text=Text(p.text.title, checklist.applied(p.text.body, effect)), version=p.version + 1,
@@ -125,6 +126,6 @@ def inverse(effect: Effect, pieces: tuple[Piece, ...], shelf: tuple[Piece, ...],
     if isinstance(effect, Installed):
         return Uninstalled(current.id, done_seq, effect.automation_id)
     if isinstance(effect, Edited):
-        return Edited(current.id, current.text, effect.before)
+        return Edited(current.id, current.text, effect.before, effect.vouched)
     last = len(pieces) - 1
     return Moved(current.id, current.place, replace(effect.before, order=min(effect.before.order, last)))

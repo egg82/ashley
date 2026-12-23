@@ -46,7 +46,7 @@ export const KINDS_BODY = { kinds: KINDS, link_kinds: LINK_KINDS, max_pieces: 40
 const piece = (id: number, kind: string, title: string, body: string, extra: object = {}) => ({
   id, kind, title, body, piece_version: 1, placement: { order: id }, changed_by: id, changed_at: at(20, '10:20'), changed_author: 'ashley',
   changed_person_id: null, last_run: null, simulations: [], automation: null, video: null, reader: null, pointer: null, line_pointer: null, region_pointer: null, part_pointer: null, file: null, site: null,
-  recipe: null, wake: null, version_number: 1, version_of: null, ...extra,
+  recipe: null, wake: null, outside: false, version_number: 1, version_of: null, ...extra,
 });
 
 // The bracket's two parts as its run reported them, in millimetres with Z up (`glb.ts` draws the same two boxes).

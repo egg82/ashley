@@ -15574,6 +15574,10 @@
             ],
             "title": "Changed Person Id"
           },
+          "outside": {
+            "type": "boolean",
+            "title": "Outside"
+          },
           "last_run": {
             "anyOf": [
               {
@@ -15716,6 +15720,7 @@
           "changed_at",
           "changed_author",
           "changed_person_id",
+          "outside",
           "last_run",
           "simulations",
           "automation",
@@ -15731,7 +15736,7 @@
           "wake"
         ],
         "title": "BenchPiece",
-        "description": "One piece of a bench, on its layout or its shelf. `id` is the `seq` of the command that added it. `piece_version` rises by one with every\nchange to its title or body; an edit names the version it was based on (`base_version`). `placement` is where it\nsits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command\nthat added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null\nfor hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest\nrun, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it,\nwhich `last_run` never is (empty for a piece never simulated). `automation` is an automation piece's installing into Home\nAssistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and\nfor a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for\na reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).\n`line_pointer` is the lines of a code piece she highlighted (null for none, any other kind, or once it has changed).\n`region_pointer` is the region of an image piece she outlined (null for none, any other kind, or once it has changed).\n`part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).\n`file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).\n`site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).\n`recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).\n`wake` is a wake rule piece's senders (null for any other kind). `version_number` is the piece's place in its chain of\nversions, 1 for a piece made from no other, and `version_of` the piece it was made from (null for the first): read\nfrom the bench's `version_of` links each time, so a version is never renumbered by a write; distinct from\n`piece_version`, which counts edits to this one piece."
+        "description": "One piece of a bench, on its layout or its shelf. `id` is the `seq` of the command that added it. `piece_version` rises by one with every\nchange to its title or body; an edit names the version it was based on (`base_version`). `placement` is where it\nsits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command\nthat added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null\nfor hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest\nrun, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it,\nwhich `last_run` never is (empty for a piece never simulated). `automation` is an automation piece's installing into Home\nAssistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and\nfor a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for\na reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).\n`line_pointer` is the lines of a code piece she highlighted (null for none, any other kind, or once it has changed).\n`region_pointer` is the region of an image piece she outlined (null for none, any other kind, or once it has changed).\n`part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).\n`file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).\n`site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).\n`recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).\n`wake` is a wake rule piece's senders (null for any other kind). `outside` is true when her words for this piece\ncame from a turn that had read outside words; the client starts no interactive piece so marked until asked. `version_number` is the piece's place in its chain of\nversions, 1 for a piece made from no other, and `version_of` the piece it was made from (null for the first): read\nfrom the bench's `version_of` links each time, so a version is never renumbered by a write; distinct from\n`piece_version`, which counts edits to this one piece."
       },
       "BenchRequest": {
         "properties": {
@@ -16912,6 +16917,7 @@
                   "bad_file",
                   "bad_facts",
                   "bad_chart",
+                  "bad_interactive",
                   "bad_controls",
                   "bad_recipe",
                   "already_shown",
@@ -18044,6 +18050,7 @@
               "bad_file",
               "bad_facts",
               "bad_chart",
+              "bad_interactive",
               "bad_controls",
               "bad_recipe",
               "already_shown",
@@ -22656,6 +22663,7 @@
                   "bad_file",
                   "bad_facts",
                   "bad_chart",
+                  "bad_interactive",
                   "bad_controls",
                   "bad_recipe",
                   "already_shown",
@@ -24933,6 +24941,7 @@
               "checklist",
               "diagram",
               "chart",
+              "interactive",
               "site",
               "video",
               "reader",
@@ -29179,6 +29188,7 @@
               "bad_file",
               "bad_facts",
               "bad_chart",
+              "bad_interactive",
               "bad_controls",
               "bad_recipe",
               "already_shown",
@@ -29250,6 +29260,7 @@
               "bad_file",
               "bad_facts",
               "bad_chart",
+              "bad_interactive",
               "bad_controls",
               "bad_recipe",
               "already_shown",
