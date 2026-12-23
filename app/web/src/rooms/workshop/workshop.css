@@ -8,7 +8,6 @@
 .wthread { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 14px 0; }
 .piece { border: 1px solid var(--line); border-radius: var(--r-3); background: var(--card); display: flex; flex-direction: column; min-width: 0; overflow: hidden; position: relative; transition: opacity var(--t-panel), border-color 300ms, box-shadow 300ms; }
 .piece header { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; cursor: grab; user-select: none; touch-action: none; white-space: nowrap; }
-.piece header > :last-child { margin-left: auto; }
 
 /* new here: the room's two views */
 .ws { position: absolute; inset: 0; }
