@@ -29,10 +29,10 @@ def dotted(path: Path) -> str:
 class Parsed(NamedTuple):
     source: str
     tree: ast.Module
-    comments: list[tuple[int, str]]  # (line, text) of every comment token
 
 
 def comments_of(source: str) -> list[tuple[int, str]]:
+    """(line, text) of every comment token. Tokenizing costs a fifth of what parsing does: ask only for a file that needs it."""
     return [
         (tok.start[0], tok.string)
         for tok in tokenize.generate_tokens(io.StringIO(source).readline)
@@ -45,7 +45,7 @@ def parse_tree(dirs: Sequence[Path] = SRC) -> dict[Path, Parsed]:
     out: dict[Path, Parsed] = {}
     for p in sorted(p for d in dirs for p in d.rglob("*.py")):
         source = p.read_text(encoding="utf-8")
-        out[p] = Parsed(source, ast.parse(source), comments_of(source))
+        out[p] = Parsed(source, ast.parse(source))
     return out
 
 
