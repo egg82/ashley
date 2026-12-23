@@ -12,7 +12,7 @@ from typing import LiteralString
 
 from .. import logs
 from ..db.database import Database
-from .erase_steps import Step, plan
+from .erase_steps import BATCH, Step, plan
 from .postgres import LOCK, translated
 from .postgres_removal_reads import LATE
 from .references import REFERENCES, Reference
@@ -29,15 +29,17 @@ be written. It asks what a restore asks (`LATE`), so whichever of the two takes 
 class Erasure:
     """`keep_days` is how long a removed person can be put back. Raises Uncovered when a reference has no step."""
 
-    def __init__(self, database: Database, keep_days: int, references: Sequence[Reference] = REFERENCES) -> None:
+    def __init__(self, database: Database, keep_days: int, references: Sequence[Reference] = REFERENCES,
+                 batch: int = BATCH) -> None:
         self._database = database
         self._keep_days = keep_days
         self._steps = plan(references)
+        self._batch = batch
 
     async def erase(self, person_id: int) -> dict[str, int] | None:
-        """Run every step for the person, each in a transaction of its own, and answer the rows each changed, not counting
+        """Run every step for the person, each in transactions of its own, and answer the rows each changed, not counting
         those a key cascades to. None when they are not due, having changed nothing. One that was interrupted is run again
-        from the first step. Raises PeopleUnavailable; the steps already committed stay so."""
+        from the first step. Raises PeopleUnavailable; what was already committed stays so."""
         started = time.monotonic()
         logs.info(log, "people.erase_started", person=person_id, steps=len(self._steps))
         changed: dict[str, int] = {}
@@ -58,13 +60,26 @@ class Erasure:
         return changed
 
     async def _run(self, step: Step, person_id: int) -> int | None:
+        """The rows the step changed; None when a transaction of it found them not due."""
+        total = 0
+        while (rows := await self._transaction(step, person_id)) is not None:
+            total += rows
+            if step.pick is None or rows == 0:
+                return total
+        return None
+
+    async def _transaction(self, step: Step, person_id: int) -> int | None:
+        params: dict[str, object] = {"person": person_id}
         with translated():
             async with self._database.connection() as conn:
                 await conn.execute(LOCK)
                 claimed = await conn.execute(_CLAIM, {"person": person_id, "keep": self._keep_days})
                 if claimed.rowcount != 1:
                     return None
-                return sum([(await conn.execute(statement, {"person": person_id})).rowcount
+                if step.pick is not None:
+                    picked = await conn.execute(step.pick, {**params, "batch": self._batch})
+                    params["ids"] = [row[0] for row in await picked.fetchall()]
+                return sum([(await conn.execute(statement, params)).rowcount
                             for statement in step.statements])
 
 
