@@ -27,7 +27,10 @@ function wav() {
 
 const rows = Array.from({ length: 80 }, (_, i) => `2026-05-${String((i % 28) + 1).padStart(2, '0')},Box ${(i % 2) + 1},${31 + (i * 7) % 30},"${i % 9 ? 'fine' : 'dry, watered'}"`);
 
+const log = Array.from({ length: 3000 }, (_, i) => `${String(i).padStart(4, '0')} soil read, pump off`).join('\n');
+
 export const FILES = {
+  'pump-log.txt': log,
   'shelf-wall.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520"><rect width="900" height="520" fill="#8fa3b0"/><rect y="450" width="900" height="70" fill="#574a40"/><rect x="620" y="60" width="200" height="260" fill="#dcebf5"/><path d="M720 60v260M620 190h200" stroke="#6b7d8a" stroke-width="8"/><rect x="90" y="150" width="420" height="22" fill="#b0773f"/><path d="M150 172v70h50zM410 172v70h50z" fill="#33414d"/><rect x="190" y="90" width="26" height="60" fill="#b2483c"/><rect x="222" y="80" width="30" height="70" fill="#3e6f8e"/></svg>',
   'balcony-notes.md': '# Balcony watering\n\nThe sensor reads every **10 minutes** and says `dry` when it crosses the line.\n\n- pump bracket printed in PETG\n- 4 mm tubing, 2 m\n\n| box | sun | holds |\n|---|---|--:|\n| 1 | morning | 9 L |\n| 2 | all day | 6 L |\n\n<img src=x onerror="document.title=\'injected\'">\n',
   'moisture.py': '# Soil moisture: "dry" over MQTT\nimport time\n\nDRY = 2600\n\ndef read(adc):\n    """The middle of five readings."""\n    got = sorted(adc.read(0) for _ in range(5))\n    return got[2]\n\nwhile True:\n    if read(adc) > DRY:\n        mqtt.publish("balcony/soil", "dry")\n    time.sleep(600)\n',

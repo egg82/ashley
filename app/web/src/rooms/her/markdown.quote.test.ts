@@ -31,3 +31,11 @@ test('> inside a fenced block stays literal', () => {
 test('a > mid-sentence is not a quote', () => {
   assert.deepEqual(parse('a > b\nif x >= 3'), [p([...t('a > b'), { kind: 'br' }, ...t('if x >= 3')])]);
 });
+
+test('quotes nest only so deep, so a long run of markers cannot overflow the stack', () => {
+  let blocks = parse(`${'>'.repeat(50000)} a`);
+  let depth = 0;
+  while (blocks[0]?.kind === 'quote') { blocks = blocks[0].blocks; depth += 1; }
+  assert.equal(depth, 8);
+  assert.equal(blocks[0]?.kind, 'p');
+});

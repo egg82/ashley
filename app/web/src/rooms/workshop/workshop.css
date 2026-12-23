@@ -93,6 +93,11 @@
 /* new here: a site or video piece, framed */
 .frame-box { display: block; width: 100%; border: 0; background: var(--ink-0); }
 .frame-box.site { height: 360px; }
+.frame-box.pdf { height: 480px; }
+.chat-large-body .frame-box.pdf { height: calc(100vh - 220px); min-height: 480px; }
+.pfile { min-width: 0; }
+.pfile .md-table td { white-space: nowrap; }
+.pfile .pbody.md .md-scroll:first-child, .pfile-cut { margin: 0; }
 .frame-box.player, .frame-box.file { aspect-ratio: 16 / 9; height: auto; }
 .site-card-title { overflow-wrap: anywhere; }
 /* A recipe piece's card (RecipeView.tsx). */
