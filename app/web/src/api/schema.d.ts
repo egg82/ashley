@@ -4182,6 +4182,7 @@ export interface components {
          *     for a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for
          *     a reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).
          *     `line_pointer` is the lines of a code piece she highlighted (null for none, any other kind, or once it has changed).
+         *     `region_pointer` is the region of an image piece she outlined (null for none, any other kind, or once it has changed).
          *     `part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).
          *     `file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).
          *     `site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).
@@ -4227,6 +4228,7 @@ export interface components {
             reader: components["schemas"]["PieceReader"] | null;
             pointer: components["schemas"]["PiecePointer"] | null;
             line_pointer: components["schemas"]["PieceLinesPointer"] | null;
+            region_pointer: components["schemas"]["PieceRegionPointer"] | null;
             part_pointer: components["schemas"]["PiecePartPointer"] | null;
             file: components["schemas"]["PieceFile"] | null;
             site: components["schemas"]["PieceSite"] | null;
@@ -4903,7 +4905,7 @@ export interface components {
         };
         /**
          * ClearHighlightRequest
-         * @description Take the highlight off piece `piece_id`, a reader or code piece, as it is at `base_version` (a `Point` at nothing;
+         * @description Take the highlight off piece `piece_id`, a reader, code or image piece, as it is at `base_version` (a `Point` at nothing;
          *     on a model piece it takes the part pointer away). Refused `not_reader` for any other piece and `stale_base` when it has changed since.
          */
         ClearHighlightRequest: {
@@ -7910,6 +7912,24 @@ export interface components {
             piece_id: number;
             /** Starts */
             starts: number[];
+        };
+        /**
+         * PieceRegionPointer
+         * @description The region of an image piece she outlined: a rectangle in fractions of the upright picture's width and height,
+         *     from (`x`, `y`) at its top left, `w` wide and `h` tall, inside the picture. `seq` is the command that put it up. Null
+         *     when there is none, or the piece has changed since.
+         */
+        PieceRegionPointer: {
+            /** Seq */
+            seq: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** W */
+            w: number;
+            /** H */
+            h: number;
         };
         /**
          * PieceRun

@@ -9,6 +9,8 @@ from typing import Any
 
 import pytest
 from ashley import services
+from ashley.files.memory import MemoryStore
+from ashley.files.store import ObjectStore
 from ashley.api.chats_models import ChatSummary
 from ashley.inference.inference import Inference
 from ashley.inference.model import ToolCall, ToolCalls
@@ -19,16 +21,19 @@ from ashley.conversations.inflight import InFlight
 from ashley.runs.model import BenchRun, Output, Run
 from ashley.runs.runs import NullRuns, Runs
 from ashley.settings import Settings
+from ashley.workshop import rules as workshop_rules
+from ashley.workshop.bench_file import add_file
 from ashley.workshop.codec import decode_command, decode_effect, encode_command, encode_effect
 from ashley.workshop.commands import Add, Edit, Point, Pointed
 from ashley.workshop.decide import Accepted, Refused, replay
-from ashley.workshop.model import HER, By, Text
+from ashley.workshop.model import HER, By, Owner, Text
 from ashley.workshop import reader
 from ashley.workshop.reader import Passage
 from ashley.workshop.rules import MODEL_LANGUAGE, Kind, Rules
 from ashley.workshop.workshop import Workshop
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from fastapi.testclient import TestClient
+from look_pictures_support import noise
 from respond_support import ALANA, Fakes, asked_last, wired as wired
 from test_workshop_routes import PUBLIC, As, seeded
 
@@ -150,6 +155,45 @@ def test_a_chat_pointing_at_a_piece_not_on_its_bench_is_dropped_and_part_alone_i
         status, asked = _say(alana, wired, chat.id, extra)
         assert status == 200 and "pointing" not in asked, extra
     assert alana.post(f"/api/chats/{chat.id}/messages", json={"text": "x", "pointing": piece, "part": ""}).status_code == 422
+
+
+def test_her_point_at_a_region_takes_a_look_first_and_is_the_pieces_region_pointer(signed_in: As,
+                                                                                    wired: Fakes) -> None:
+    alana = signed_in(ALANA)
+    chat, bench, model = _chat_with_a_model(alana, wired)
+    services.register(ObjectStore, MemoryStore())
+    owner = Owner(ALANA.household_id, ALANA.id)
+    assert alana.portal is not None
+    alana.portal.call(add_file, owner, bench, HER, noise((64, 48)), "plan.png", "image/png", workshop_rules.load())
+    image = model + 1
+    area = {"x": 0.5, "y": 0.25, "w": 0.25, "h": 0.5}
+    point = ("bench_point", {"piece_id": image, "quote": "", "region": area})
+
+    def shown() -> dict[str, Any]:
+        return alana.get(f"/api/benches/{bench}").json()["pieces"][1]
+
+    def turn(*calls: tuple[str, dict[str, Any]]) -> None:
+        wired.inference.script = [_calls(*calls), Reply(spoken="ok", text="ok")]
+        assert alana.post(f"/api/chats/{chat.id}/messages", json={"text": "where?"}).status_code == 200
+
+    turn(point)
+    assert shown()["region_pointer"] is None
+    turn(("bench_look", {"piece_id": image}))
+    turn(("bench_point", {"piece_id": image, "quote": "", "region": {**area, "w": 0.01}}),
+         ("bench_point", {"piece_id": model, "quote": "", "region": area}))
+    assert shown()["region_pointer"] is None
+    turn(point)
+    pointer = shown()["region_pointer"]
+    assert {k: pointer[k] for k in area} == area
+    cleared = {"type": "clear_point", "piece_id": image, "base_version": shown()["piece_version"]}
+    assert alana.post(f"/api/benches/{bench}/commands", json=cleared).status_code == 200
+    assert shown()["region_pointer"] is None
+    turn(point)
+    assert shown()["region_pointer"] is not None
+    edit = {"type": "edit", "piece_id": image, "base_version": shown()["piece_version"], "title": "New", "body": shown()["body"]}
+    assert alana.post(f"/api/benches/{bench}/commands", json=edit).status_code == 200
+    assert shown()["piece_version"] == 2 and shown()["region_pointer"] is None
+    services.unregister(ObjectStore)
 
 
 def test_her_point_at_a_reported_part_is_the_pieces_part_pointer_until_it_changes(signed_in: As, wired: Fakes) -> None:
