@@ -38,6 +38,7 @@ const KINDS = [
   { name: 'video', family: 'stored', label: 'Video', max_chars: 2000, format: 'video', language: null },
   { name: 'image', family: 'large', label: 'Image', max_chars: 2000, format: 'image', language: null },
   { name: 'capture', family: 'stored', label: 'Capture', max_chars: 20000, format: 'capture', language: null },
+  { name: 'interactive', family: 'stored', label: 'Interactive', max_chars: 50000, format: 'interactive', language: null },
   { name: 'checklist', family: 'stored', label: 'Checklist', max_chars: 20000, format: 'checklist', language: null },
 ];
 const LINK_KINDS = [{ name: 'part_of', label: 'Part of' }, { name: 'depends_on', label: 'Depends on' }, { name: 'version_of', label: 'Version of' }];
@@ -107,11 +108,31 @@ function pictured(params: URLSearchParams) {
 /** Piece 50, a capture, when `?capture=` names one (`captures.py`). */
 const captured = (name: string | null) => (name === null ? [] : [piece(50, 'capture', 'Trace from the bench', JSON.stringify({ file: 51 }))]);
 
+const PAGES: Record<string, [string, string]> = {
+  calc: ['Gap under the shelf', `<style>label { display: block; margin: 0 0 6px; } input { width: 100%; } output { display: block; font-size: 28px; margin: 12px 0; } svg { width: 100%; height: 150px; }</style>
+<label for="gap">Gap between brackets: <b id="mm">600 mm</b></label><input id="gap" type="range" min="200" max="1200" step="50" value="600">
+<output id="drop"></output><svg viewBox="0 0 300 100" preserveAspectRatio="none"><path id="sag" fill="none" stroke="var(--accent)" stroke-width="4"/></svg><p style="color: var(--muted)">A longer gap drops more, fast.</p>
+<script>const draw = () => { const g = +gap.value, d = 0.72 * (g / 600) ** 3; mm.textContent = g + ' mm'; drop.textContent = d.toFixed(2) + ' mm drop'; sag.setAttribute('d', 'M10 20 Q150 ' + Math.min(180, 20 + d * 40) + ' 290 20'); }; gap.oninput = draw; draw();</script>`],
+  anim: ['A swinging weight', `<canvas id="c" style="width: 100%; height: 280px"></canvas><button id="p" style="font: inherit; padding: 6px 14px">Pause</button>
+<script>const x = c.getContext('2d'); let t = 0, on = true; p.onclick = () => { on = !on; p.textContent = on ? 'Pause' : 'Run'; };
+const ink = getComputedStyle(document.documentElement).getPropertyValue('--accent');
+(function step() { c.width = c.clientWidth; c.height = c.clientHeight; if (on) t += 0.03; const a = Math.sin(t) * 0.7, px = c.width / 2 + Math.sin(a) * 200, py = 20 + Math.cos(a) * 200;
+x.strokeStyle = x.fillStyle = ink; x.lineWidth = 3; x.beginPath(); x.moveTo(c.width / 2, 20); x.lineTo(px, py); x.stroke(); x.beginPath(); x.arc(px, py, 18, 0, 7); x.fill(); requestAnimationFrame(step); })();</script>`],
+  broken: ['Bracket spacing', '<p>Pick a spacing.</p><input type="range"><script>const = 3</script>'],
+};
+
+/** Pieces 45 to 47 when `?page=` names them (`calc`, `anim`, `broken`, comma separated); `?marked=1` as written from outside words. */
+export function paged(params: URLSearchParams) {
+  return (params.get('page') ?? '').split(',').filter((n) => PAGES[n]).map((n, i) => (
+    piece(45 + i, 'interactive', PAGES[n]![0], PAGES[n]![1], { outside: params.has('marked') })));
+}
+
 const SIM = simulated(new URLSearchParams(location.search).get('sim'));
 
 const PIECES = [
   ...captured(new URLSearchParams(location.search).get('capture')),
   ...pictured(new URLSearchParams(location.search)),
+  ...paged(new URLSearchParams(location.search)),
   piece(48, 'checklist', 'Shelf shopping and steps', listed(new URLSearchParams(location.search).get('list'))),
   piece(41, 'document', 'Load notes',
     '## What a shelf this size carries\n\nWith an **8 mm plate** the bracket holds about 45 kg before it drops more than 1 mm.\n\n- Curved rib: 14 mm more clearance\n- Two anchors per bracket, into the stud\n- Keep the plate flat; the rib is the part that bends'),
@@ -126,7 +147,7 @@ const PIECES = [
 const save = (id: number, bench_id: number, piece_id: number, newest_id: number, day: number) => (
   { id, bench_id, piece_id, newest_id, saved_at: at(day, '11:00'), chat_id: bench_id === 31 ? 5 : null });
 /** What is saved: the load notes and the bracket (whose newest version is the thicker plate) of the chat's bench, and a cut list and a finishing schedule of project 1. */
-const SAVES = [save(9, 31, 42, 44, 20), save(8, 31, 41, 41, 19), save(7, 1, 11, 11, 15), save(6, 1, 14, 14, 14)];
+const SAVES = [...(new URLSearchParams(location.search).has('page') ? [save(10, 31, 45, 45, 20)] : []), save(9, 31, 42, 44, 20), save(8, 31, 41, 41, 19), save(7, 1, 11, 11, 15), save(6, 1, 14, 14, 14)];
 
 /** Her adds under the two turns that made results; the older one has since been undone. */
 const added = (seq: number, by_turn: number, piece_id: number, undone_by: number | null = null) => (
@@ -157,7 +178,7 @@ const OLDER = {
 const NEWER = {
   id: 53, state: 'open', started_at: at(20, '10:10'), last_activity_at: at(20, '10:25'), turns: [
     turn(503, 'person', 'Draw the bracket with a curved rib, and check the drop at 45 kg.', at(20, '10:10')),
-    turn(504, 'ashley', 'The curved rib gives you 14 mm more clearance. With the thicker plate, the estimated drop is now **0.72 mm** at 45 kg.', at(20, '10:16'), [42, 43, ...PIECES.filter((p) => p.id === 49 || p.id === 50).map((p) => p.id)]),
+    turn(504, 'ashley', 'The curved rib gives you 14 mm more clearance. With the thicker plate, the estimated drop is now **0.72 mm** at 45 kg.', at(20, '10:16'), [42, 43, ...PIECES.filter((p) => [45, 46, 47, 49, 50].includes(p.id)).map((p) => p.id)]),
     turn(505, 'person', 'Good. I made the plate thicker, and I will print it tonight.', at(20, '10:25'), [44]),
     turn(506, 'ashley', 'That should hold. Tell me how the print comes out.', at(20, '10:26')),
   ] };
