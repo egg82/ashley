@@ -2,7 +2,7 @@
 app/requirements-dev.txt and app/ci/Containerfile, concatenated in that order (the build job reproduces it with
 `cat ... | sha256sum`). The browser image's and the media image's: the same over deploy/look/Containerfile and
 deploy/media/Containerfile alone. The CAD image's: the same over deploy/cad/Containerfile,
-deploy/cad/ashley_cad.py, ashley_print.py, ashley_fea.py, ashley_fem.py then materials.json, since the helper is baked into the image. The circuit
+deploy/cad/ashley_cad.py, ashley_print.py, ashley_fea.py, ashley_fem.py, ashley_motion.py then materials.json, since the helper is baked into the image. The circuit
 image's: the same over deploy/circuit/Containerfile then ashley_circuit.py. The python run image's: the same over
 deploy/python-run/Containerfile alone. The mail bridge image's: the same over
 deploy/mail-bridge/Containerfile, `bridge.proto` and the keeper's `keeper*.py` in name order, all of which are baked in.
@@ -23,7 +23,7 @@ FILES = ("requirements.txt", "requirements-dev.txt", "ci/Containerfile")
 LOOK_FILE = APP.parent / "deploy" / "look" / "Containerfile"
 MEDIA_FILE = APP.parent / "deploy" / "media" / "Containerfile"
 PYTHON_RUN_FILE = APP.parent / "deploy" / "python-run" / "Containerfile"
-CAD_FILES = tuple(APP.parent / "deploy" / "cad" / f for f in ("Containerfile", "ashley_cad.py", "ashley_print.py", "ashley_fea.py", "ashley_fem.py", "materials.json"))
+CAD_FILES = tuple(APP.parent / "deploy" / "cad" / f for f in ("Containerfile", "ashley_cad.py", "ashley_print.py", "ashley_fea.py", "ashley_fem.py", "ashley_motion.py", "materials.json"))
 CIRCUIT_FILES = tuple(APP.parent / "deploy" / "circuit" / f for f in ("Containerfile", "ashley_circuit.py"))
 BRIDGE_DIR = APP.parent / "deploy" / "mail-bridge"
 
