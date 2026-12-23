@@ -49,6 +49,7 @@ function checked(check: ErrandCheck, source: ErrandSource, now: Date, brought: B
     step(`c${check.id}`, 'seen', 'Checked', <>
       <span class="meta">{moment(check.at, now)}{check.judged_quiet ? ' · kept quiet' : ''}</span>
       {check.notes && <p class="e-notes">{check.notes}</p>}
+      {check.finding && <p class="e-notes">{check.finding}{check.told ? '' : ' (not told yet)'}</p>}
       {check.brought_up.length > 0 && <div class="e-brought">{check.brought_up.map((b) => <div key={`${b.kind}:${b.ref}`}>{brought(b)}</div>)}</div>}
     </>),
     ...stepsDone(check.errand_steps, source),

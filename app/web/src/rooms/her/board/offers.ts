@@ -39,6 +39,7 @@ export function offers(item: WorkItem, open: number | null): Offer[] {
     return [{ kind: 'pause', watch: item.id }, { kind: 'cancel', watch: item.id }];
   }
   if (item.kind === 'watch' && item.state === 'on_hold') return [{ kind: 'resume', watch: item.id }, { kind: 'cancel', watch: item.id }];
+  if (item.kind === 'open_errand' && item.state === 'done') return [];
   if (item.kind === 'open_errand') return [{ kind: 'cancel_reminder', reminder: item.id, fired: false }];
   if (item.kind === 'reminder' || item.kind === 'standing_errand') {
     const cancel: Offer = { kind: 'cancel_reminder', reminder: item.id, fired: item.state !== 'running' };
