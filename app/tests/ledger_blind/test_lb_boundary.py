@@ -47,8 +47,10 @@ def test_the_detector_sees_a_sure_import_where_there_is_one(package_tree: dict[P
 
 
 def test_only_the_composition_root_imports_anything_of_sure(package_tree: dict[Path, Parsed]) -> None:
-    offenders = [str(p) for p, _, tree in sources(package_tree)
-                 if p.parts[0] != "sure" and p not in COMPOSITION and reaches_sure(imported(p, tree))]
+    # From outside the package, importing it always writes "sure", so a file without the word needs no walk.
+    offenders = [str(p) for p, text, tree in sources(package_tree)
+                 if p.parts[0] != "sure" and p not in COMPOSITION and "sure" in text
+                 and reaches_sure(imported(p, tree))]
     assert offenders == []
 
 
