@@ -1,10 +1,6 @@
 """Removal in Postgres: `people.removed_at`, and the rows that would go on working for the person. Every write takes the
 lock the admin writes take (`postgres.LOCK`) before it reads who the caller is, so it sees what the last writer
-committed.
-
-An `outbox` row names a thread, not a person, so theirs are told by each form a thread of one person's has: their web
-chat, their phone, a speaker heard as them, a chat or bench they own, and a Discord DM, whose thread names only its
-channel and is known by its turns being theirs alone (`turns.owner_id`, which a shared channel's never have)."""
+committed."""
 
 import logging
 from collections.abc import Awaitable, Callable
@@ -16,6 +12,7 @@ from .. import logs
 from ..db.database import Database
 from .postgres import LOCK, translated
 from .postgres_removal_reads import LATE, PostgresRemovalReads
+from .postgres_theirs import MESSAGES, WORK
 from .removal import Removal, Removed, RemoveRefused, RestoreOutcome
 
 log = logging.getLogger("ashley.people")
@@ -34,16 +31,8 @@ _ENDS: dict[str, LiteralString] = {
     "sessions": "DELETE FROM sessions WHERE account_id IN (SELECT id FROM accounts WHERE person_id = %(person)s)",
     "subscriptions": "DELETE FROM push_subscriptions WHERE person_id = %(person)s",
     "proposals": "DELETE FROM proposals WHERE made_by = %(person)s",
-    "turns": "DELETE FROM turn_work WHERE said_id IN "
-             "(SELECT id FROM turns WHERE speaker_id = %(person)s OR owner_id = %(person)s)",
-    "messages": """
-DELETE FROM outbox o WHERE o.household_id = %(household)s AND (
-    o.thread IN ('person:' || %(person)s::bigint || ':web', 'push:' || %(person)s::bigint)
-    OR starts_with(o.thread, 'device:speaker:' || %(person)s::bigint || ':')
-    OR EXISTS (SELECT 1 FROM chats c WHERE c.owner_id = %(person)s AND o.thread = 'chat:' || c.id)
-    OR EXISTS (SELECT 1 FROM benches b WHERE b.owner_id = %(person)s AND o.thread = 'bench:' || b.id)
-    OR (starts_with(o.thread, 'discord:') AND EXISTS (
-        SELECT 1 FROM turns t WHERE t.conversation_id = o.conversation_id AND t.owner_id = %(person)s)))""",
+    "turns": WORK,
+    "messages": MESSAGES,
 }
 """What the removal deletes, by the name its count is logged under."""
 
