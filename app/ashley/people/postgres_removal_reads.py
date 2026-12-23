@@ -13,7 +13,11 @@ LATE: LiteralString = f"(erasing_at IS NOT NULL OR {UNTIL} <= clock_timestamp())
 """Whether that has passed, or their erasure has begun. By the clock and not `now()`, which is when the transaction began:
 one that waited for `postgres.LOCK` would judge by the time before it waited."""
 
-_FOOTPRINT: LiteralString = """
+OWN_WAKE: LiteralString = "person_id = %(person)s AND (made_by IS NULL OR made_by = %(person)s)"
+"""A wake for the person that nobody else set: the erasure deletes these, and a footprint counts the reminders of them.
+One another person set is listed to its maker, so it stays."""
+
+_FOOTPRINT: LiteralString = f"""
 SELECT
     (SELECT count(*) FROM chats WHERE owner_id = p.id AND deleted_at IS NULL),
     (SELECT count(*) FROM benches WHERE owner_id = p.id AND listed),
@@ -21,7 +25,7 @@ SELECT
         AND (owner_id = p.id AND visibility IN ('private', 'discreet')
              OR about_id = p.id AND (owner_id IS NULL OR owner_id = p.id))),
     (SELECT count(*) FROM connections WHERE person_id = p.id),
-    (SELECT count(*) FROM wakes WHERE person_id = p.id AND kind = 'reminder' AND settled_at IS NULL),
+    (SELECT count(*) FROM wakes WHERE {OWN_WAKE} AND kind = 'reminder' AND settled_at IS NULL),
     (SELECT count(*) FROM watches WHERE person_id = p.id AND state <> 'ended'),
     ARRAY(SELECT i.automation_id
           FROM (SELECT DISTINCT ON (bench_id, piece_id) bench_id, piece_id, seq, automation_id FROM bench_installs
