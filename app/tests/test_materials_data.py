@@ -10,7 +10,7 @@ PROPERTIES = ("heat_deflection_c", "creep", "impact_charpy_kj_m2", "water_uptake
 
 
 def faults(rows: dict[str, Any]) -> list[str]:
-    found = []
+    found: list[str] = []
     for name, row in rows.items():
         for prop in PROPERTIES:
             readings = row.get(prop)
