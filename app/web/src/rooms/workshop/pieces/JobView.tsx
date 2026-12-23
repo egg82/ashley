@@ -1,12 +1,13 @@
 // A bench job's card, written by the job runner: who works on it, what state it is in, when it began and must end, the
-// pieces it made, and a Cancel while it is still going. A body that is not a job's is shown as the text it is.
+// where it was handed off and why, the pieces it made, and a Cancel while it is still going. A body that is not a job's is shown as the text it is.
 import { useContext, useState } from 'preact/hooks';
 import { cancelJob } from '../../../api/jobs';
 import { moment } from '../../memory/facts';
+import { whereOf, type Handoff } from './jobWhere';
 import { Plan } from './plan';
 import { Foot, Status, type Tone } from './Status';
 
-type Job = { job: number | null; worker: string; state: string; started: string | null; deadline: string | null; finished: string | null; outputs: number[]; files_refused: number; reason: string | null };
+type Job = { job: number | null; worker: string; state: string; started: string | null; deadline: string | null; finished: string | null; outputs: number[]; files_refused: number; reason: string | null } & Handoff;
 
 const STATES: Record<string, string> = { due: 'Waiting to start', waiting: 'Waiting for your machine', starting: 'Starting', running: 'Working', blocked: 'Waiting for you', done: 'Done', failed: 'Failed', timed_out: 'Ran out of time', cancelled: 'Cancelled' };
 const WORKERS: Record<string, string> = { agent: 'Ashley’s worker', claude_code: 'Your Claude Code' };
@@ -40,6 +41,18 @@ function Made({ ids }: { ids: number[] }) {
   );
 }
 
+function Where({ job }: { job: Job }) {
+  const got = whereOf(job);
+  if (!got) return null;
+  return (
+    <dl class="job-where">
+      {got.where && <><dt class="meta">Where</dt><dd>{got.where}</dd></>}
+      {(got.rule || got.why) && <><dt class="meta">Why</dt><dd>{got.why && <span>{got.why}</span>}{got.rule && <span class="meta">{got.rule}</span>}</dd></>}
+      <dt class="meta">Time</dt><dd>{got.time}</dd>
+    </dl>
+  );
+}
+
 export function JobView({ bench, body, closed }: { bench: number; body: string; closed: boolean }) {
   const job = parsed(body);
   const [busy, setBusy] = useState(false);
@@ -57,10 +70,11 @@ export function JobView({ bench, body, closed }: { bench: number; body: string; 
   );
   const cancel = !ended && !closed && job.job !== null
     && <button class="btn sm" type="button" disabled={busy} onClick={stop}>{busy ? 'Cancelling…' : 'Cancel'}</button>;
-  const alone = !job.outputs.length && !job.files_refused;
+  const alone = !job.placed_by && !job.outputs.length && !job.files_refused;
   return (
     <div class="pbody pstack">
       {cancel && alone ? <Foot say={status}>{cancel}</Foot> : status}
+      <Where job={job} />
       {job.outputs.length > 0 && <Made ids={job.outputs} />}
       {job.files_refused > 0 && <p class="meta">{job.files_refused} returned {job.files_refused === 1 ? 'file was' : 'files were'} not taken</p>}
       {cancel && !alone && <Foot>{cancel}</Foot>}
