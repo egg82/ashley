@@ -21,6 +21,7 @@ def test_every_collected_file_is_in_exactly_one_shard(pytestconfig: pytest.Confi
     assert Path(__file__).relative_to(ci_shards.APP).as_posix() in collected
     dealt = ci_shards.deal(ci_shards.test_files(), SHARDS)
     assert all(dealt) and faults(dealt, collected) == []
+    assert all(shard == sorted(shard) for shard in dealt)
 
 
 @pytest.mark.parametrize("dealt", [[["a"], []], [["a", "b"], ["b"]], [["a"], ["b", "c"]]], ids=["dropped", "twice", "extra"])

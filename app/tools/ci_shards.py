@@ -49,13 +49,15 @@ def test_files(root: Path = APP, patterns: tuple[str, ...] = PATTERNS) -> list[s
 
 
 def deal(files: list[str], shards: int) -> list[list[str]]:
+    """Each shard's files in name order: pytest loses a directory's conftest fixtures when that directory's files are
+    named apart from each other."""
     dealt: list[list[str]] = [[] for _ in range(shards)]
     load = [0.0] * shards
     for name in sorted(files, key=lambda f: (-SECONDS.get(f, OTHER_S), f)):
         lightest = load.index(min(load))
         dealt[lightest].append(name)
         load[lightest] += SECONDS.get(name, OTHER_S)
-    return dealt
+    return [sorted(names) for names in dealt]
 
 
 if __name__ == "__main__":
