@@ -17,7 +17,8 @@ class WakeSender(BaseModel):
 
 class PieceWake(BaseModel):
     """A wake rule piece's `senders`: the automations installed in Home Assistant, as their latest install left them,
-    whose wake action names the rule's event. Empty when none does, or the piece holds no rule yet."""
+    whose wake action names the rule's event. Only those whose piece is
+    still on an open bench are known, so the house may hold another. Empty when none does, or the piece holds no rule yet."""
 
     senders: list[WakeSender]
 
