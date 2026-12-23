@@ -85,7 +85,7 @@ def test_told_stops_an_errand_coming_back(db_url: str) -> None:
     async def body(w: World) -> None:
         a = await w.finished("first")
         b = await w.finished("second")
-        await told(w.errands, a)
+        await told(w, a)
         assert await untold(w.errands, w.asker) == [b]
         assert row(w.url, a)["told_at"] is not None
         assert row(w.url, b)["told_at"] is None
@@ -96,9 +96,9 @@ def test_told_stops_an_errand_coming_back(db_url: str) -> None:
 def test_told_marks_every_id_it_is_given_and_no_other(db_url: str) -> None:
     async def body(w: World) -> None:
         ids = [await w.finished(f"errand {i}", "private" if i % 2 else "shared") for i in range(4)]
-        await told(w.errands, ids[0], ids[1], ids[2])
+        await told(w, ids[0], ids[1], ids[2])
         assert await untold(w.errands, w.asker) == [ids[3]]
-        await told(w.errands, ids[3])
+        await told(w, ids[3])
         assert await untold(w.errands, w.asker) == []
 
     scenario(db_url, body)
@@ -107,7 +107,7 @@ def test_told_marks_every_id_it_is_given_and_no_other(db_url: str) -> None:
 def test_told_with_nothing_changes_nothing(db_url: str) -> None:
     async def body(w: World) -> None:
         eid = await w.finished("did it")
-        await told(w.errands)
+        await told(w)
         assert await untold(w.errands, w.asker) == [eid]
 
     scenario(db_url, body)
@@ -117,9 +117,11 @@ def test_told_leaves_the_outcome_as_it_was(db_url: str) -> None:
     async def body(w: World) -> None:
         eid = await w.finished("did it")
         before = row(w.url, eid)
-        await told(w.errands, eid)
+        await told(w, eid)
         after = row(w.url, eid)
-        assert {k: v for k, v in after.items() if k != "told_at"} == {k: v for k, v in before.items() if k != "told_at"}
+        told_columns = {"told_at", "told_conversation_id"}
+        assert {k: v for k, v in after.items() if k not in told_columns} == {
+            k: v for k, v in before.items() if k not in told_columns}
 
     scenario(db_url, body)
 
@@ -137,9 +139,9 @@ def test_a_reply_others_may_hear_withholds_private_results_and_keeps_shared_ones
 def test_told_again_keeps_the_first_time_it_was_told(db_url: str) -> None:
     async def body(w: World) -> None:
         eid = await w.finished("did it")
-        await told(w.errands, eid)
+        await told(w, eid)
         age_told(w.url, eid, 5_000)
-        await told(w.errands, eid)
+        await told(w, eid)
         assert seconds_since(w.url, eid, "told_at") > 4_000
 
     scenario(db_url, body)

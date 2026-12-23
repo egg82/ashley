@@ -5,6 +5,7 @@ filtered by who may hear."""
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
+import psycopg
 import pytest
 from ashley.db.pool import PoolDatabase
 from ashley.errands.errands import Errands, ErrandsUnavailable, NullErrands
@@ -29,6 +30,36 @@ def turn(url: str, home: int, who: int, visibility: str = "shared") -> tuple[int
     made = int(scalar(url, "INSERT INTO turns (conversation_id, household_id, author, speaker_id, text, visibility) "
                            "VALUES (%s, %s, 'person', %s, 'x', %s) RETURNING id", (conversation, home, who, visibility)))
     return conversation, made
+
+
+def test_told_keeps_where_beside_when_and_deleting_that_conversation_keeps_when(db_url: str) -> None:
+    home = household(db_url)
+    who = person(db_url, home)
+    conversation, made = turn(db_url, home, who)
+    bare = "INSERT INTO conversations (household_id, kind) VALUES (%s, 'chat') RETURNING id"
+    first, second = (int(scalar(db_url, bare, (home,))) for _ in range(2))
+
+    def told_in(errand: int) -> tuple[bool, object]:
+        with psycopg.connect(db_url) as conn:
+            row = conn.execute("SELECT told_at IS NOT NULL, told_conversation_id FROM errands WHERE id = %s",
+                               (errand,)).fetchone()
+            assert row is not None
+            return bool(row[0]), row[1]
+
+    async def go() -> None:
+        async with store(db_url) as errands:
+            eid = await errands.owe(home, who, conversation, made, "house")
+            got = await errands.claim(["house"], 60)
+            assert got is not None
+            await errands.finish(got.id, got.attempt, "did it")
+            await errands.told([eid], first)
+            await errands.told([eid], second)
+            assert told_in(eid) == (True, first)
+            card = await errands.card(who, eid)
+            assert card is not None and card.told_conversation_id == first
+            scalar(db_url, "DELETE FROM conversations WHERE id = %s RETURNING id", (first,))
+            assert told_in(eid) == (True, None)
+    run(go())
 
 
 def test_owe_is_once_per_turn_and_claim_takes_it_once(db_url: str) -> None:
@@ -69,7 +100,7 @@ def test_finish_then_untold_respects_visibility_and_told_hides_it(db_url: str) -
             assert [d.result for d in await errands.untold(who, 5)] == ["did shared", "did private"]
             assert [d.result for d in await errands.untold(who, 5, owner_only=False)] == ["did shared"]
             assert await errands.untold(who + 1000, 5) == ()
-            await errands.told(ids)
+            await errands.told(ids, conversation)
             assert await errands.untold(who, 5) == ()
     run(go())
 

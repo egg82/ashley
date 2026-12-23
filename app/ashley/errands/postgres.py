@@ -73,7 +73,7 @@ ORDER BY at DESC, e.id DESC LIMIT %s"""
 
 
 _CARD = f"""
-SELECT id, state, conversation_id, turn_id, created_at, told_at
+SELECT id, state, conversation_id, turn_id, created_at, told_at, told_conversation_id
 FROM (SELECT *, asker_id AS owner_id FROM errands) e
 WHERE id = %(id)s AND asker_id = %(speaker)s AND source <> 'outbox' AND {MAY_HEAR}"""
 
@@ -128,10 +128,10 @@ class PostgresErrands(Errands):
         rows = await self._run(_UNTOLD, {"speaker": hearer, "owner_only": owner_only, "limit": limit})
         return tuple(Done(int(r[0]), int(r[1]), str(r[2]), str(r[3]), _visibility(r[4]), r[5]) for r in rows)
 
-    async def told(self, errand_ids: Collection[int]) -> None:
+    async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:
         if errand_ids:
-            await self._run("UPDATE errands SET told_at = now() WHERE id = ANY(%s) AND told_at IS NULL",
-                            (list(errand_ids),))
+            await self._run("UPDATE errands SET told_at = now(), told_conversation_id = %s "
+                            "WHERE id = ANY(%s) AND told_at IS NULL", (conversation_id, list(errand_ids)))
 
     async def held(self, asker_id: int, limit: int) -> tuple[Held, ...]:
         rows = await self._run(_HELD, (asker_id, limit))
@@ -142,7 +142,7 @@ class PostgresErrands(Errands):
         if not rows:
             return None
         r = rows[0]
-        return Card(int(r[0]), _state(r[1]), int(r[2]), int(r[3]), r[4], r[5])
+        return Card(int(r[0]), _state(r[1]), int(r[2]), int(r[3]), r[4], r[5], None if r[6] is None else int(r[6]))
 
     async def _run(self, query: LiteralString, params: tuple[Any, ...] | dict[str, Any]) -> list[tuple[Any, ...]]:
         try:

@@ -82,11 +82,11 @@ def lines(done: tuple[Done, ...], household: Household) -> tuple[str, ...]:
 
 
 async def told(done: Collection[Done], conversation_id: int) -> None:
-    """`done` marked told. A store that cannot record it is logged `respond.told_unrecorded` and costs only saying it
+    """`done` marked told in `conversation_id`. A store that cannot record it is logged `respond.told_unrecorded` and costs only saying it
     again."""
     if not done:
         return
     try:
-        await services.get(Errands).told([d.id for d in done])
+        await services.get(Errands).told([d.id for d in done], conversation_id)
     except ErrandsUnavailable:
         logs.warning(log, "respond.told_unrecorded", conversation=conversation_id)
