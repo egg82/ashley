@@ -11,7 +11,7 @@ const NO_METHOD = '';
 
 export function said(outcome: Written): string {
   return outcome === 'refused'
-    ? "That can't be set: a standing errand repeats, and its kind of work needs a method written."
+    ? "A standing errand needs a repeat, and a kind of work that has a method written."
     : outcome === 'unreachable' ? "Can't reach her right now. Try again." : "Couldn't save that. Try again.";
 }
 

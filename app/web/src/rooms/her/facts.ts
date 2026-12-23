@@ -23,6 +23,6 @@ export function keyOf(fact: Pick<WireFact, 'piece_id' | 'name'>): string {
 export function whyNotSet(status: number | undefined): string {
   if (status === 404) return "That isn't there any more.";
   if (status === 409) return 'The piece changed just then. Tap again.';
-  if (status === 410) return 'This is closed. Nothing changed.';
-  return "That didn't go through. Nothing changed. Try again.";
+  if (status === 410) return "This is closed, so it can't be changed.";
+  return "Couldn't change that. Try again.";
 }

@@ -38,8 +38,8 @@ function whyNot(error: unknown): string {
   if (!(error instanceof ApiError)) return "Can't reach Ashley, so nothing was remembered. Try again.";
   if (error.status === 401) void reloadSession();
   if (error.status === 503) return "Can't reach Ashley, so nothing was remembered. Try again.";
-  if (error.status === 422) return "She couldn't make anything of that line. Nothing changed.";
-  return error.status === 404 ? 'That line is gone, so nothing was remembered.' : "Couldn't remember that. Nothing changed. Try again.";
+  if (error.status === 422) return "She couldn't make anything of that line, so nothing was remembered.";
+  return error.status === 404 ? 'That line is gone, so nothing was remembered.' : "Couldn't remember that. Try again.";
 }
 
 function saidOf(got: RememberResponse): string {
