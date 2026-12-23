@@ -97,6 +97,7 @@ HINTS: dict[Reason, str] = {
     "not_linked": "there is no such link to take away; bench_read lists each piece's links",
     "already_saved": "that piece is already saved; nothing changed",
     "not_saved": "that piece is not saved, so there is nothing to unsave",
+    "bad_camera": 'a camera piece\'s body is {"connection": <n>, "camera": "<id>"}, both as cameras gives them',
     "bad_session": 'a session piece\'s body is {"source": "herdr", "session": "<id>"} and, for a person with more '
                    'than one machine, "machine": "<its name>", as claude_sessions lists them',
 }

@@ -7,7 +7,7 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
                  "not_installable", "incomplete", "no_proposal", "needs_person", "bad_wake", "not_video", "bad_cue",
                  "bad_reader", "not_reader", "not_model", "bad_passage", "bad_file", "bad_facts", "bad_chart", "bad_controls",
                  "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body", "bad_citation", "bad_rows",
-                 "bad_session", "bad_link", "already_linked", "not_linked", "held", "already_saved", "not_saved",
+                 "bad_session", "bad_camera", "bad_link", "already_linked", "not_linked", "held", "already_saved", "not_saved",
                  "not_checklist", "bad_checklist", "no_such_item", "already_ticked"]
 """Why a command was refused:
 - `unknown_kind`: an Add of a kind `kinds.json` does not have.
@@ -44,6 +44,8 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
 - `bad_site`: an Add or Edit of a site piece whose body is not empty and not one https URL, or is a YouTube or Vimeo
   page, which is a video piece (`workshop.embed`).
 - `bad_video`: an Add or Edit of a video piece whose body is not empty and not a video body (`workshop.embed`).
+- `bad_camera`: an Add or Edit of a camera piece whose body is not empty and not a camera reference
+  (`workshop.camera_piece`).
 - `bad_session`: an Add or Edit of a session piece whose body is not empty and not a session reference
   (`workshop.session_piece`).
 - `not_installable`: a Propose or Install of a piece whose kind's format is not `automation`.
@@ -88,6 +90,6 @@ REASONS: tuple[Reason, ...] = ("unknown_kind", "bad_title", "too_long", "full", 
                                "bad_site", "bad_video", "not_installable", "incomplete", "no_proposal", "needs_person",
                                "bad_wake", "not_video", "bad_cue", "bad_reader", "not_reader", "not_model", "bad_passage", "bad_file", "bad_facts",
                                "bad_chart", "bad_controls", "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body",
-                               "bad_citation", "bad_rows", "bad_session", "bad_link", "already_linked", "not_linked", "held",
+                               "bad_citation", "bad_rows", "bad_session", "bad_camera", "bad_link", "already_linked", "not_linked", "held",
                                "already_saved", "not_saved", "not_checklist", "bad_checklist", "no_such_item",
                                "already_ticked")
