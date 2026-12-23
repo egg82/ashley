@@ -2,11 +2,12 @@
 `POST /api/connections`, `PUT`/`PATCH`/`DELETE /api/connections/{id}`, their status and error codes, the label rule,
 and the routes keyed by kind being gone."""
 
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 from connections_by_id_blind_support import ORIGIN, URL, Checks, People, age, as_, one, rows, snapshot
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
@@ -254,17 +255,17 @@ def test_the_kind_keyed_routes_are_gone(client: TestClient, checks: Checks, db_u
     gone = client.delete("/api/connections/multi", headers=ORIGIN)
     assert put.status_code in (404, 405, 422) and gone.status_code in (404, 405, 422)
     assert snapshot(db_url) == before and checks.given == [] and first["id"]
-    assert "/api/connections/{kind}" not in _paths(client)
+    assert "/api/connections/{kind}" not in _paths()
 
 
-def _paths(client: TestClient) -> dict[str, dict[str, object]]:
-    app = client.app
-    assert isinstance(app, FastAPI)
-    return app.openapi()["paths"]
+def _paths() -> dict[str, dict[str, object]]:
+    """The app's paths from the committed `openapi.json`, which `test_contract.py` holds to the app: building the schema
+    here takes the test over its time ceiling."""
+    return json.loads((Path(__file__).parents[2] / "openapi.json").read_text())["paths"]
 
 
-def test_the_id_routes_are_in_the_schema(client: TestClient) -> None:
-    paths = _paths(client)
+def test_the_id_routes_are_in_the_schema() -> None:
+    paths = _paths()
     assert {"post"} <= set(paths["/api/connections"]) and "get" in paths["/api/connections"]
     by_id = next(v for k, v in paths.items() if k.startswith("/api/connections/{") and k != "/api/connections/{kind}")
     assert {"put", "patch", "delete"} <= set(by_id)

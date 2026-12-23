@@ -2,6 +2,9 @@
 to fold, and fed to her in full with the message; held to its own size limit; refused on the kiosk, which has no
 paste; and never logged."""
 
+import json
+from pathlib import Path
+
 import pytest
 from ashley.api.chat_models import ATTACHMENT_MAX_CHARS
 from ashley.api.models import ChatConversation, ChatReply
@@ -68,8 +71,6 @@ def test_nothing_of_an_attachment_is_logged(client: TestClient, wired: Fakes, ca
 
 
 def test_the_schema_of_the_request_is_in_the_contract() -> None:
-    from ashley.main import create_app
-    from ashley.settings import Settings
-    spec = create_app(Settings(database_url="", build_version="t", public_url="https://ashley.test")).openapi()
+    spec = json.loads((Path(__file__).parents[1] / "openapi.json").read_text())  # `test_contract.py` holds it to the app
     assert "attachment" in spec["components"]["schemas"]["ChatMessage"]["properties"]
     assert "attachment" not in spec["components"]["schemas"]["KioskMessage"]["properties"]
