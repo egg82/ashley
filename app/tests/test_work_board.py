@@ -22,7 +22,7 @@ from ashley.main import create_app
 from ashley.people import admin
 from ashley.senses.outside_record import DoneAction
 from ashley.senses.postgres_outside_record import PostgresOutsideRecord
-from ashley.senses.proposal_payloads import HeldCall, HeldCalls, HouseChange, Payload, ReminderSchedule, encode
+from ashley.senses.proposal_payloads import HeldCall, HeldCalls, HouseChange, Payload, ReminderChange, ReminderSchedule, encode
 from ashley.senses.postgres_proposals import PostgresProposals
 from ashley.senses.proposals import Proposals
 from ashley.senses.wakes import Reminder
@@ -105,8 +105,14 @@ def test_a_pending_proposal_waits_on_the_person_titled_from_its_payload(world: W
     by = {i.id: i for i in listed(client) if i.kind == "proposal"}
     assert {i.id: (i.title, i.lane, i.state, i.can_tap, i.conversation_id) for i in by.values()} == {
         held: ("note the coffee as groceries; tag the rent", "waiting", "waiting_on_you", True, 3),
-        ferns: ("Water the ferns", "waiting", "waiting_on_you", False, 4),
-        house: ("remove the automation Porch", "waiting", "waiting_on_you", False, 3)}
+        ferns: (by[ferns].title, "waiting", "waiting_on_you", True, 4),
+        house: ("remove the automation Porch", "waiting", "waiting_on_you", True, 3)}
+    assert by[ferns].title.startswith("Water the ferns (")
+
+
+def test_a_change_to_a_reminder_that_is_gone_is_not_a_tap(world: World, client: TestClient) -> None:
+    gone = propose(world, world.alana, ReminderChange(reminder(world, world.alana).reminder, 999_999))
+    assert [(i.id, i.can_tap) for i in listed(client)] == [(gone, False)]
 
 
 def test_only_a_proposal_stored_as_unasked_is_would_like_and_unknown_or_asked_waits(

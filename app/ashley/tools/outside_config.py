@@ -6,7 +6,7 @@ latest messages (`words_turns`) and how many characters of each (`words_chars`) 
 the record of what ran without asking may name (`summary_arguments`: ones that hold an action or a folder, never text),
 and the text she and the person read: the headline of a change whose tool has no label (`unlabelled`), the words that head a change that ran and one that waits where receipts are small text
 (`done_label`, `held_label`), the line that
-carries receipts into her history (`history_*`), what a tap on Agree stores as the person's turn (`agreed_turn`), and
+carries receipts into her history (`history_*`), what a tap on Agree stores as the person's turn (`agreed_turn`, `declined_turn`), and
 the words her history gives each agreed call's outcome (`agreed_ran`, `agreed_failed`, `not_run`) in the line for an
 agreeing turn (`history_agreed`, `history_agreed_interrupted`), and the words for the choice rows shown beside her reply
 on a bench (`history_facts`), and the person's no to what was held (`decline_description`, and `declined`, what she reads
@@ -26,7 +26,7 @@ _SECONDS = ("proposal_ttl_s", "actions_keep_s", "writes_keep_s", "quiet_keep_s")
 _TEXTS = ("held", "needs_private", "too_long", "too_many", "agreeing_tainted", "nothing_to_carry_out", "not_run",
           "unavailable",
           "carry_out_description", "unlabelled", "done_label", "held_label", "history_line", "history_done", "history_held", "unknown_recipient",
-          "no_words", "not_junk", "why_held", "why_ran", "agreed_turn", "agreed_ran", "agreed_failed", "history_agreed",
+          "no_words", "not_junk", "why_held", "why_ran", "agreed_turn", "declined_turn", "agreed_declined", "history_declined", "agreed_ran", "agreed_failed", "history_agreed",
           "history_agreed_interrupted", "history_facts", "decline_description", "declined")
 
 
@@ -62,6 +62,9 @@ class OutsideConfig:
     why_held: str
     why_ran: str
     agreed_turn: str
+    declined_turn: str
+    agreed_declined: str
+    history_declined: str
     agreed_ran: str
     agreed_failed: str
     history_agreed: str

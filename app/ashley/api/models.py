@@ -265,8 +265,8 @@ class ChatReply(BaseModel):
 
 
 class AgreeRequest(BaseModel):
-    """The tap on a held receipt's Agree button: `proposal_id`, the `agree` of the turn whose receipts hold it, or the one
-    a push notification carried."""
+    """The tap on a proposal's Agree or Not now button: `proposal_id`, the `agree` of the turn whose receipts hold it, the `id`
+    of a `proposal` on the board or an errand's card, or the one a push notification carried."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -274,8 +274,8 @@ class AgreeRequest(BaseModel):
 
 
 class AgreeReply(BaseModel):
-    """What agreeing did: `agreed`, what became of each held call, also kept on the agreeing turn in `conversation_id`,
-    one of the chat's when the calls were held in a chat of theirs, else of the person's own thread
+    """What answering did: `agreed`, what became of each thing proposed, also kept on the person's turn in `conversation_id`,
+    one of the chat's when it was proposed in a chat of theirs, else of the person's own thread
     (`ChatConversationTurn.agreed`). No turn of hers is stored."""
 
     conversation_id: int
