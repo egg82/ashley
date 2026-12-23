@@ -115,3 +115,32 @@ def test_the_migration_keeps_the_connections_it_finds(empty_database: str) -> No
     put(url, cid)
     command.downgrade(alembic_config(url), before)
     assert int(scalar(url, "SELECT count(*) FROM connections WHERE id = %s", (cid,))) == 1
+
+
+OLD_UPSERT = ("INSERT INTO connection_resources (household_id, connection_id, ref, kind, name, shared) "
+              "SELECT household_id, id, %s, 'mailbox', %s, false FROM connections WHERE id = %s "
+              "ON CONFLICT (connection_id, ref) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind")
+
+
+def rows(url: str, cid: int) -> list[tuple[object, ...]]:
+    with psycopg.connect(url) as conn:
+        return conn.execute("SELECT ref, kind, name, shared FROM connection_resources WHERE connection_id = %s "
+                            "ORDER BY ref", (cid,)).fetchall()
+
+
+def test_the_key_by_kind_keeps_every_mailbox_and_the_older_code_still_upserts(empty_database: str) -> None:
+    url = empty_database
+    this, before = revision_named("resource_kind_key")
+    command.upgrade(alembic_config(url), before)
+    cid = connection(url)
+    put(url, cid, "kept@x.test", name="Kept", shared=False)
+    put(url, cid, "shared@x.test", name="Shared", shared=True)
+    held = [("kept@x.test", "mailbox", "Kept", False), ("shared@x.test", "mailbox", "Shared", True)]
+    command.upgrade(alembic_config(url), this)
+    assert rows(url, cid) == held
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute(OLD_UPSERT, ("shared@x.test", "Renamed", cid))
+    assert rows(url, cid) == [held[0], ("shared@x.test", "mailbox", "Renamed", True)], "the older pods' upsert"
+    put(url, cid, "team@x.test", "calendar", "Team")
+    command.downgrade(alembic_config(url), before)
+    assert rows(url, cid) == [held[0], ("shared@x.test", "mailbox", "Renamed", True)]

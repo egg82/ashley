@@ -15,25 +15,30 @@ _RESOURCE = "r.ref, r.kind, r.name, r.shared"
 _CONNECTION = ", ".join("c." + name for name in queries.COLUMNS.split(", "))
 OF_HOUSEHOLD = (f"SELECT r.connection_id, {_RESOURCE} FROM connection_resources r JOIN connections c "
                 f"ON c.id = r.connection_id WHERE c.household_id = %(household)s AND "
-                f"(c.person_id IS NULL OR c.person_id = %(person)s) AND {_STANDS} ORDER BY r.connection_id, r.ref")
-STORED = "SELECT ref, kind, name, shared FROM connection_resources WHERE connection_id = %(id)s ORDER BY ref"
+                f"(c.person_id IS NULL OR c.person_id = %(person)s) AND {_STANDS} ORDER BY r.connection_id, r.kind DESC, r.ref")
+STORED = ("SELECT ref, kind, name, shared FROM connection_resources WHERE connection_id = %(id)s AND kind = %(kind)s "
+          "ORDER BY ref")
 OWNER = "SELECT person_id FROM connections WHERE id = %(id)s AND household_id = %(household)s FOR UPDATE"
 UPSERT = ("INSERT INTO connection_resources (household_id, connection_id, ref, kind, name, shared) "
           "VALUES (%(household)s, %(id)s, %(ref)s, %(kind)s, %(name)s, %(shared)s) "
-          "ON CONFLICT (connection_id, ref) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind")
-DROP = "DELETE FROM connection_resources WHERE connection_id = %(id)s AND NOT (ref = ANY(%(refs)s::text[]))"
+          "ON CONFLICT (connection_id, kind, ref) DO UPDATE SET name = EXCLUDED.name")
+DROP = ("DELETE FROM connection_resources WHERE connection_id = %(id)s AND kind = %(kind)s "
+        "AND NOT (ref = ANY(%(refs)s::text[]))")
 TARGET = (f"SELECT c.person_id, {_RESOURCE} FROM connections c JOIN connection_resources r ON r.connection_id = c.id "
           "WHERE c.id = %(id)s AND c.household_id = %(household)s AND (c.person_id IS NULL OR c.person_id = %(person)s) "
-          f"AND {_STANDS} AND r.ref = %(ref)s FOR UPDATE OF c, r")
-SHARE = ("UPDATE connection_resources SET shared = %(shared)s WHERE connection_id = %(id)s AND ref = %(ref)s "
-         "RETURNING ref, kind, name, shared")
+          f"AND {_STANDS} AND r.kind = %(kind)s AND r.ref = %(ref)s FOR UPDATE OF c, r")
+SHARE = ("UPDATE connection_resources SET shared = %(shared)s WHERE connection_id = %(id)s AND kind = %(kind)s "
+         "AND ref = %(ref)s RETURNING ref, kind, name, shared")
 USABLE = (f"SELECT {_CONNECTION}, {_RESOURCE}, EXISTS (SELECT 1 FROM people WHERE id = %(speaker)s::bigint "
           "AND household_id = %(household)s AND removed_at IS NULL) FROM connection_resources r JOIN connections c ON c.id = r.connection_id "
           f"WHERE c.household_id = %(household)s AND r.kind = %(kind)s AND {_STANDS} ORDER BY c.kind, c.label, c.id, r.ref")
 
 
+_KINDS: dict[str, ResourceKind] = {"mailbox": "mailbox", "calendar": "calendar"}
+
+
 def _resource(row: tuple[object, ...]) -> Resource:
-    return Resource(str(row[0]), "mailbox", str(row[2]), bool(row[3]))
+    return Resource(str(row[0]), _KINDS[str(row[1])], str(row[2]), bool(row[3]))
 
 
 class PostgresConnectionResources(ConnectionResources):
@@ -50,23 +55,27 @@ class PostgresConnectionResources(ConnectionResources):
             found.setdefault(row[0], []).append(_resource(row[1:]))
         return {k: tuple(v) for k, v in found.items()}
 
-    async def listed(self, connection_id: int, household_id: int, found: Sequence[Listed]) -> tuple[Resource, ...]:
-        args = {"id": connection_id, "household": household_id}
+    async def listed(self, connection_id: int, household_id: int, found: Sequence[Listed],
+                     kind: ResourceKind = "mailbox") -> tuple[Resource, ...]:
+        if any(one.kind != kind for one in found):
+            raise ValueError(f"listed as {kind}, found another kind")
+        args = {"id": connection_id, "household": household_id, "kind": kind}
         with translated():
             async with self._database.connection() as conn:
                 owner = await (await conn.execute(OWNER, args)).fetchone()
                 if owner is None:
                     return ()
                 for one in found:
-                    await conn.execute(UPSERT, {**args, "ref": one.ref, "kind": one.kind, "name": one.name,
+                    await conn.execute(UPSERT, {**args, "ref": one.ref, "name": one.name,
                                                 "shared": owner[0] is None})
                 await conn.execute(DROP, {**args, "refs": [one.ref for one in found]})
                 rows = await (await conn.execute(STORED, args)).fetchall()
         return tuple(_resource(r) for r in rows)
 
     async def share(self, connection_id: int, household_id: int, person_id: int, ref: str,
-                    shared: bool) -> Resource | None:
-        args = {"id": connection_id, "household": household_id, "person": person_id, "ref": ref, "shared": shared}
+                    shared: bool, kind: ResourceKind = "mailbox") -> Resource | None:
+        args = {"id": connection_id, "household": household_id, "person": person_id, "ref": ref, "shared": shared,
+                "kind": kind}
         with translated():
             async with self._database.connection() as conn:
                 target = await (await conn.execute(TARGET, args)).fetchone()

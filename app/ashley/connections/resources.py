@@ -63,16 +63,19 @@ class ConnectionResources(Service):
         connection with none is absent. Raises ConnectionsUnavailable."""
 
     @abstractmethod
-    async def listed(self, connection_id: int, household_id: int, found: Sequence[Listed]) -> tuple[Resource, ...]:
-        """Make the connection's stored resources what its service names now: a new one is shared when the connection
+    async def listed(self, connection_id: int, household_id: int, found: Sequence[Listed],
+                     kind: ResourceKind = "mailbox") -> tuple[Resource, ...]:
+        """Make the connection's stored resources of `kind` what its service names now, those of other kinds left as
+        they are: a new one is shared when the connection
         is the household's and kept when it is a person's, one already stored keeps its flag and takes the new name,
         one not named is dropped. The caller read `found` from the service successfully. Empty, and nothing written,
-        for a connection not of that household. Raises ConnectionsUnavailable."""
+        for a connection not of that household. Raises ValueError when one of `found` is of another kind, and
+        ConnectionsUnavailable."""
 
     @abstractmethod
     async def share(self, connection_id: int, household_id: int, person_id: int, ref: str,
-                    shared: bool) -> Resource | None:
-        """Share the resource `ref` of a connection visible to `person_id` with the household, or keep it. Visible to a
+                    shared: bool, kind: ResourceKind = "mailbox") -> Resource | None:
+        """Share the resource of `kind` named `ref`, and no other of that `ref`, of a connection visible to `person_id` with the household, or keep it. Visible to a
         person means theirs (only the owner shares) or the household's. None when there is no such connection or
         resource. Raises HeldByHousehold for keeping a household connection's. Logs `connections.resource_shared`.
         Raises ConnectionsUnavailable."""
@@ -89,11 +92,12 @@ class NullConnectionResources(ConnectionResources):
     async def of_household(self, household_id: int, person_id: int | None = None) -> Mapping[int, tuple[Resource, ...]]:
         raise ConnectionsUnavailable("connections are not wired")
 
-    async def listed(self, connection_id: int, household_id: int, found: Sequence[Listed]) -> tuple[Resource, ...]:
+    async def listed(self, connection_id: int, household_id: int, found: Sequence[Listed],
+                     kind: ResourceKind = "mailbox") -> tuple[Resource, ...]:
         raise ConnectionsUnavailable("connections are not wired")
 
     async def share(self, connection_id: int, household_id: int, person_id: int, ref: str,
-                    shared: bool) -> Resource | None:
+                    shared: bool, kind: ResourceKind = "mailbox") -> Resource | None:
         raise ConnectionsUnavailable("connections are not wired")
 
     async def usable(self, use: Use, changing: bool, kind: ResourceKind = "mailbox") -> tuple[Usable, ...]:

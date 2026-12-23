@@ -4762,8 +4762,9 @@ export interface components {
         };
         /**
          * ConnectionResource
-         * @description What a connection reaches, as its service names it: `ref` is the service's own id (a mailbox's address) and
-         *     addresses it, `kind` what it is (`mailbox`), `name` what to show. `shared` says the household may use it; false,
+         * @description What a connection reaches, as its service names it: `ref` is the service's own id (a mailbox's address,
+         *     a calendar's id), which addresses it together with `kind`, what it is: a mailbox and a calendar may have the same
+         *     `ref`. `name` what to show. `shared` says the household may use it; false,
          *     only the connection's owner may.
          */
         ConnectionResource: {
@@ -4771,9 +4772,9 @@ export interface components {
             ref: string;
             /**
              * Kind
-             * @constant
+             * @enum {string}
              */
-            kind: "mailbox";
+            kind: "mailbox" | "calendar";
             /** Name */
             name: string;
             /** Shared */
@@ -8063,11 +8064,18 @@ export interface components {
         /**
          * ResourceShare
          * @description `PATCH /api/connections/{id}/resources/{ref}`: `shared` true shares the resource with the household, false keeps
-         *     it for the connection's owner.
+         *     it for the connection's owner. `kind` is the resource's, `mailbox` unless given; only the resource of that kind
+         *     changes.
          */
         ResourceShare: {
             /** Shared */
             shared: boolean;
+            /**
+             * Kind
+             * @default mailbox
+             * @enum {string}
+             */
+            kind: "mailbox" | "calendar";
         };
         /**
          * RestorePieceRequest

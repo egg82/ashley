@@ -8,7 +8,7 @@ import { ApiError } from '../../api/client';
 import {
   addConnection, disconnectConnection, getConnections, moveConnection, relabelConnection, replaceConnection, shareResource,
 } from '../../api/connections';
-import type { ConnectionKindInfo, ConnectionRefused, HouseholdConnection } from '../../api/types';
+import type { ConnectionKindInfo, ConnectionRefused, ConnectionResource, HouseholdConnection } from '../../api/types';
 import { movedRefusal } from './moved';
 
 /** A kind's `name`, as the server registers it. */
@@ -140,11 +140,11 @@ export async function move(c: HouseholdConnection, holder: Holder): Promise<bool
 }
 
 /** Shares or keeps one resource of `c`, and says which. */
-export async function share(c: HouseholdConnection, ref: string, shared: boolean): Promise<void> {
+export async function share(c: HouseholdConnection, { ref, kind }: Pick<ConnectionResource, 'ref' | 'kind'>, shared: boolean): Promise<void> {
   connectionsSaid.value = null;
   try {
-    const changed = await shareResource(c.id, ref, shared);
-    keep({ ...c, resources: c.resources.map((r) => (r.ref === ref ? changed : r)) });
+    const changed = await shareResource(c.id, kind, ref, shared);
+    keep({ ...c, resources: c.resources.map((r) => (r.kind === kind && r.ref === ref ? changed : r)) });
     connectionsSaid.value = { kind: c.kind, said: shared ? 'shared' : 'kept' };
   } catch {
     connectionsSaid.value = { kind: c.kind, said: 'failed' };

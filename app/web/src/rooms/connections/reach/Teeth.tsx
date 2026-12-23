@@ -7,7 +7,7 @@ export function Teeth({ c }: { c: HouseholdConnection }) {
   if (teeth.length < 2) return null;
   return (
     <div class="rr-teeth">
-      <span class="rr-bitting" aria-hidden="true">{teeth.map((t) => <i key={t.ref} class={t.shared ? 'shared' : 'kept'} />)}</span>
+      <span class="rr-bitting" aria-hidden="true">{teeth.map((t) => <i key={`${t.kind} ${t.ref}`} class={t.shared ? 'shared' : 'kept'} />)}</span>
       <span class="meta">{teethSummary(c)}</span>
     </div>
   );

@@ -109,7 +109,7 @@ async def share(signed_in: Person, connection_id: int, ref: NoNul, body: Resourc
     person = signed_in.person
     try:
         found = await services.get(ConnectionResources).share(connection_id, person.household_id, person.id, ref,
-                                                              body.shared)
+                                                              body.shared, body.kind)
     except HeldByHousehold:
         return _error(409, "held_by_household", "the household already holds this connection, so all of it is shared")
     except ConnectionsUnavailable:

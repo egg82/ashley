@@ -11,7 +11,7 @@ function Switch({ c, r }: { c: HouseholdConnection; r: ConnectionResource }) {
   return (
     <label class="rr-switch" for={id}>
       <input id={id} type="checkbox" role="switch" checked={whoOf(r.shared) === 'household'} disabled={!c.can_change}
-        onChange={(e) => { const to = sharedFor(r.shared, e.currentTarget.checked ? 'household' : 'me'); if (to !== null) void share(c, r.ref, to); }} />
+        onChange={(e) => { const to = sharedFor(r.shared, e.currentTarget.checked ? 'household' : 'me'); if (to !== null) void share(c, r, to); }} />
       <span class="meta">{r.shared ? 'Shared with household' : `Kept to ${holderOf(c)}`}</span>
     </label>
   );
@@ -22,7 +22,7 @@ export function Resources({ c }: { c: HouseholdConnection }) {
   return (
     <ul class="rr-boxes">
       {c.resources.map((r) => (
-        <li key={r.ref}>
+        <li key={`${r.kind} ${r.ref}`}>
           <span class="rr-box-name">{r.name}</span>
           {c.personal ? <Switch c={c} r={r} /> : null}
         </li>

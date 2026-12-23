@@ -42,7 +42,7 @@ function Teeth({ n }: { n: MapNode }) {
     <>
       {n.teeth.map((t, i) => {
         const a = (-90 + (360 * i) / n.teeth.length) * (Math.PI / 180);
-        return <circle key={t.ref} class={`rm-tooth${t.shared ? ' shared' : ''}`} r="3.6" cx={Math.cos(a) * (NODE_R + 9)} cy={Math.sin(a) * (NODE_R + 9)} />;
+        return <circle key={`${t.kind} ${t.ref}`} class={`rm-tooth${t.shared ? ' shared' : ''}`} r="3.6" cx={Math.cos(a) * (NODE_R + 9)} cy={Math.sin(a) * (NODE_R + 9)} />;
       })}
     </>
   );
