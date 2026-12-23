@@ -1,14 +1,15 @@
-// A session piece followed while it is on screen: its body names one of the person's Claude Code sessions, and the
-// page asks the server for that session's screen, again after the wait each answer gives, and not at all while the page
-// is hidden. The last screen stays shown when the bridge stops answering or the session ends.
+// One of the person's Claude Code sessions followed while it is shown, named by a session piece's body or by a bench
+// job: the page asks the server for its screen, again after the wait each answer gives, and not at all while the page is
+// hidden (nor, for a card that watches for it, while the card is off screen). The last screen stays shown when the
+// bridge stops answering or the session ends.
 import type { SessionRef, SessionScreen } from '../../../api/sessions';
 
 export type ScreenState = SessionScreen['state'];
 export type ScreenStatus = NonNullable<SessionScreen['status']>;
 
-/** What the piece shows: the state of the last answer, the session's status and screen from the last `live` one
- *  (empty before any), and whether that screen left older lines out. */
-export type Shown = { state: ScreenState; status: ScreenStatus | null; text: string; truncated: boolean };
+/** What the card shows: the state of the last answer (`none`: there is no session to show), the session's status and
+ *  screen from the last `live` one (empty before any), and whether that screen left older lines out. */
+export type Shown = { state: ScreenState | 'none'; status: ScreenStatus | null; text: string; truncated: boolean };
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** How long to wait after a request that failed in the page (offline, signed out) before asking again. */
@@ -29,15 +30,15 @@ export function sessionOf(body: string): SessionRef | null {
   }
 }
 
-export type Follow = {
-  read: (session: SessionRef, seen: string | null, signal: AbortSignal) => Promise<SessionScreen>;
+export type Follow<R = SessionRef> = {
+  read: (session: R, seen: string | null, signal: AbortSignal) => Promise<SessionScreen | null>;
   wait: (ms: number, signal: AbortSignal) => Promise<void>;
   visible: () => boolean;
   shown: (signal: AbortSignal) => Promise<void>;
 };
 
-/** Ask for `session`'s screen until `signal` aborts, calling `show` after each answer. */
-export async function follow(session: SessionRef, show: (s: Shown) => void, deps: Follow, signal: AbortSignal): Promise<void> {
+/** Ask for `session`'s screen until `signal` aborts or a read answers null, calling `show` after each answer. */
+export async function follow<R = SessionRef>(session: R, show: (s: Shown) => void, deps: Follow<R>, signal: AbortSignal): Promise<void> {
   let seen: string | null = null;
   let last: Shown = { state: 'live', status: null, text: '', truncated: false };
   while (!signal.aborted) {
@@ -48,6 +49,10 @@ export async function follow(session: SessionRef, show: (s: Shown) => void, deps
     let again = FAILED_MS;
     try {
       const got = await deps.read(session, seen, signal);
+      if (got === null) {
+        show({ ...last, state: 'none' });
+        return;
+      }
       again = got.again_ms;
       if (got.state === 'live') {
         seen = got.digest ?? null;
@@ -66,19 +71,32 @@ export async function follow(session: SessionRef, show: (s: Shown) => void, deps
   }
 }
 
-/** `follow`'s needs in a browser: fetch, a timer, and the page's visibility. */
-export function browserFollow(read: Follow['read']): Follow {
+/** `follow`'s needs in a browser: fetch, a timer, and the page's visibility. With `card`, the card's element must be
+ *  on screen too, watched until `card.signal` aborts. */
+export function browserFollow<R = SessionRef>(read: Follow<R>['read'], card?: { el: Element; signal: AbortSignal }): Follow<R> {
+  let inView = !card;
+  const moved = new Set<() => void>();
+  if (card) {
+    const watch = new IntersectionObserver((entries) => {
+      inView = entries[entries.length - 1]!.isIntersecting;
+      moved.forEach((check) => check());
+    });
+    watch.observe(card.el);
+    card.signal.addEventListener('abort', () => watch.disconnect(), { once: true });
+  }
+  const visible = () => inView && document.visibilityState === 'visible';
   return {
     read,
     wait: (ms, signal) => new Promise((done) => {
       const timer = setTimeout(done, ms);
       signal.addEventListener('abort', () => { clearTimeout(timer); done(); }, { once: true });
     }),
-    visible: () => document.visibilityState === 'visible',
+    visible,
     shown: (signal) => new Promise((done) => {
-      const back = () => { if (document.visibilityState === 'visible') finish(); };
-      const finish = () => { document.removeEventListener('visibilitychange', back); done(); };
+      const back = () => { if (visible()) finish(); };
+      const finish = () => { document.removeEventListener('visibilitychange', back); moved.delete(back); done(); };
       document.addEventListener('visibilitychange', back);
+      moved.add(back);
       signal.addEventListener('abort', finish, { once: true });
     }),
   };

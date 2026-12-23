@@ -5,3 +5,6 @@ import { createContext } from 'preact';
 export type Found = { title: string; go?: () => void };
 
 export const Plan = createContext<{ find: (id: number) => Found | undefined } | null>(null);
+
+/** True where the pieces are drawn to be photographed, where nothing of a job's session is read or shown. */
+export const Photographed = createContext(false);

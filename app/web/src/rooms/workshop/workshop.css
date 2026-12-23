@@ -87,10 +87,11 @@
 .pbody.diagram .diagram-source { margin: 0; overflow-x: auto; color: var(--text-2); }
 .piece[data-family="stored"] .pbody:has(> .meta:only-child) { display: grid; place-items: center; }
 
-/* new here: a session piece, a Claude Code session's screen as it runs */
+/* new here: a Claude Code session's screen as it runs, as a session piece and on a job's card */
 .session-screen { margin: 0; max-height: 320px; overflow: auto; padding: 12px 14px; border-top: 1px solid var(--line);
   background: var(--ink-0); color: var(--text-2); font: 13px/1.45 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.pbody.session:not([data-state="live"]) .session-screen { opacity: 0.6; }
+.session:not([data-state="live"]) .session-screen { opacity: 0.6; }
+.job-session .session-screen { border: 1px solid var(--line); border-radius: var(--r-1); }
 /* new here: a site or video piece, framed */
 .frame-box { display: block; width: 100%; border: 0; background: var(--ink-0); }
 .frame-box.site { height: 360px; }

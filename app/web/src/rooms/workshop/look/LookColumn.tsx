@@ -3,7 +3,7 @@
 import type { BenchPiece, LookPage } from '../../../api/types';
 import { PieceFrame, VersionChip } from '../../chat/PieceFrame';
 import { ordered } from '../model/layout';
-import { Plan } from '../pieces/plan';
+import { Photographed, Plan } from '../pieces/plan';
 import { PieceBody } from '../pieces/renderers';
 
 export function LookColumn({ view, rules }: LookPage) {
@@ -22,18 +22,20 @@ export function LookColumn({ view, rules }: LookPage) {
         <h1>{view.bench.title}</h1>
         <span class="meta">{shown.length === 1 ? '1 piece' : `${shown.length} pieces`}</span>
       </header>
-      <Plan.Provider value={plan}>
-        <div class="chat-results">
-          {shown.map((p) => {
-            const kind = rules.kinds.find((k) => k.name === p.kind);
-            return (
-              <PieceFrame key={p.id} piece={p} kind={kind} chips={chip(p)}>
-                <PieceBody bench={view.bench.id} piece={p} kind={kind} closed />
-              </PieceFrame>
-            );
-          })}
-        </div>
-      </Plan.Provider>
+      <Photographed.Provider value={true}>
+        <Plan.Provider value={plan}>
+          <div class="chat-results">
+            {shown.map((p) => {
+              const kind = rules.kinds.find((k) => k.name === p.kind);
+              return (
+                <PieceFrame key={p.id} piece={p} kind={kind} chips={chip(p)}>
+                  <PieceBody bench={view.bench.id} piece={p} kind={kind} closed />
+                </PieceFrame>
+              );
+            })}
+          </div>
+        </Plan.Provider>
+      </Photographed.Provider>
     </div>
   );
 }
