@@ -8,7 +8,10 @@ from .postgres import translated
 from .removal_reads import Footprint, Gone, RemovalReads
 
 UNTIL: LiteralString = "removed_at + make_interval(days => %(keep)s)"
-"""When a removed person can no longer be put back; the read and the restore both count from this."""
+"""When a removed person can no longer be put back; the reads, the restore and the erasure all count from this."""
+LATE: LiteralString = f"(erasing_at IS NOT NULL OR {UNTIL} <= clock_timestamp())"
+"""Whether that has passed, or their erasure has begun. By the clock and not `now()`, which is when the transaction began:
+one that waited for `postgres.LOCK` would judge by the time before it waited."""
 
 _FOOTPRINT: LiteralString = """
 SELECT
@@ -34,8 +37,8 @@ SELECT
 FROM people p WHERE p.id = %(person)s AND p.household_id = %(household)s AND p.removed_at IS NULL"""
 
 _REMOVED: LiteralString = f"""
-SELECT p.id, p.name, p.removed_at, b.id, b.name, p.{UNTIL}, p.{UNTIL} <= now()
-FROM people p LEFT JOIN people b ON b.id = p.removed_by
+SELECT p.id, p.name, p.removed_at, b.id, b.name, p.{UNTIL}, p.late
+FROM (SELECT *, {LATE} AS late FROM people) p LEFT JOIN people b ON b.id = p.removed_by
 WHERE p.household_id = %(household)s AND p.removed_at IS NOT NULL AND p.erased_at IS NULL
 ORDER BY p.removed_at DESC, p.id"""
 

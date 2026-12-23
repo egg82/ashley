@@ -32,7 +32,7 @@ class Footprint:
 @dataclass(frozen=True)
 class Gone:
     """A removed person not yet erased. `by` and `by_name` are who removed them, None when the row does not say. They can
-    be put back until `until`; `expired` is whether that has passed, by the database's clock."""
+    be put back until `until`; `expired` is whether that has passed, by the database's clock, or their erasure has begun."""
 
     id: int
     name: str

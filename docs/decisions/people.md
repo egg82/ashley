@@ -158,6 +158,8 @@ panel promises no erasure.
 - **An admin cannot remove themselves**, so there is always an admin and always a person. Both writes take the
   `people:admin` lock and check inside it that the caller is still here and, where the app decides who is an admin, still
   one: two admins removing each other at once leave one.
+- **Once erasing them has begun nobody puts them back** (`people.erasing_at`), and a restore reads the clock after it holds
+  that lock, so one that waited past the deadline behind an erasure is refused.
 - **The removal's transaction ends what is running.** It deletes their sessions, push subscriptions, waiting proposals, the
   `turn_work` of their turns and the `outbox` rows on threads of theirs alone, and cancels their unfinished bench jobs. A
   reply waiting for a shared channel or device stays, whoever asked.
