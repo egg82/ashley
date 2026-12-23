@@ -38,12 +38,12 @@ BAD_BODIES = [
     json.dumps([{**ENTRY, "label": "   "}]), json.dumps([{**ENTRY, "id": "Bad_Id"}]), json.dumps([{**ENTRY, "id": "d" * 41}])]
 
 
-def test_k06_the_screen_rules_hold_five_screen_kinds_and_the_bench_rules_none_of_them() -> None:
+def test_k06_the_screen_rules_hold_six_screen_kinds_and_the_bench_rules_none_of_them() -> None:
     screen, bench = load_screen(), workshop_rules.load()
     assert {k: (v.family, v.label, v.max_chars, v.format, v.outside) for k, v in screen.kinds.items()} == {
         "clock": ("screen", "Clock", 1, "screen", False), "home": ("screen", "Who's home", 1, "screen", False),
         "conversation": ("screen", "Conversation", 1, "screen", False),
-        "agenda": ("screen", "Agenda", 1, "screen", False),
+        "agenda": ("screen", "Agenda", 1, "screen", False), "weather": ("screen", "Weather", 1, "screen", False),
         "controls": ("screen", "Controls", 4000, "controls", False)}
     assert not {k for k, v in bench.kinds.items() if v.family == "screen"} and "note" in bench.kinds
     assert (screen.max_pieces, screen.title_max_chars, screen.recent_commands, screen.undo_window) == (8, 120, 12, 50)

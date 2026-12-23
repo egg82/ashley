@@ -40,8 +40,8 @@ def added(kind: str, body: str = "") -> Add:
 
 
 def test_the_bench_rules_leave_the_screen_kinds_out_and_the_screen_rules_keep_only_them() -> None:
-    assert not {"clock", "home", "conversation", "controls", "agenda"} & set(BENCH.kinds)
-    assert set(SCREEN.kinds) == {"clock", "home", "conversation", "controls", "agenda"}
+    assert not {"clock", "home", "conversation", "controls", "agenda", "weather"} & set(BENCH.kinds)
+    assert set(SCREEN.kinds) == {"clock", "home", "conversation", "controls", "agenda", "weather"}
     assert SCREEN.required == {"conversation"} and SCREEN.one_each and not BENCH.one_each and not BENCH.required
     assert all(k.family == "screen" for k in SCREEN.kinds.values())
 
