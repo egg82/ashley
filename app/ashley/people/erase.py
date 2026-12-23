@@ -1,9 +1,5 @@
 """Erases what was a removed person's alone once they can no longer be put back (`decisions.md`, "Erasing a person is a
-plan built from the list").
-
-**Not wired: nothing starts it, and it cannot be built.** `Erasure` raises `Uncovered` over the real list until
-`erase_steps.NOT_BUILT` is empty, and no module may import this one before then (`tests/test_people_erase_plan.py`). It
-does not set `people.erased_at` yet either."""
+plan built from the list"). `erase_job` is what runs it, and **nothing starts that yet**."""
 
 import logging
 import time
@@ -13,9 +9,9 @@ from typing import LiteralString
 
 from .. import logs
 from ..db.database import Database
-from .erase_steps import BATCH, Step, plan
+from .erase_steps import BATCH, END, Step, plan
 from .postgres import LOCK, translated
-from .postgres_removal_reads import LATE
+from .postgres_removal_reads import LATE, UNTIL
 from .references import REFERENCES, Reference
 
 log = logging.getLogger("ashley.people")
@@ -25,6 +21,20 @@ _CLAIM: LiteralString = (
     f"WHERE id = %(person)s AND removed_at IS NOT NULL AND erased_at IS NULL AND {LATE} RETURNING id")
 """Begins every transaction that erases, behind `LOCK`: no row means they are not due, or were put back, and nothing may
 be written. It asks what a restore asks (`LATE`), so whichever of the two takes the lock first shuts the other out."""
+
+
+_DUE: LiteralString = (
+    f"SELECT id, extract(epoch FROM clock_timestamp() - coalesce(erasing_at, {UNTIL})) FROM people "
+    f"WHERE removed_at IS NOT NULL AND erased_at IS NULL AND {LATE} ORDER BY removed_at, id")
+
+
+@dataclass(frozen=True)
+class Due:
+    """Someone to erase. `unfinished_s` is how long their erasure has been going, from when it began, or from when they
+    could first be erased if it never has."""
+
+    person_id: int
+    unfinished_s: float
 
 
 @dataclass(frozen=True)
@@ -51,20 +61,32 @@ class Erasure:
         self._steps = plan(references)
         self._batch = batch
 
-    async def erase(self, person_id: int) -> Erased | None:
+    async def due(self) -> tuple[Due, ...]:
+        """Everyone to be erased and not yet, the longest removed first. Raises PeopleUnavailable."""
+        with translated():
+            async with self._database.connection() as conn:
+                found = await conn.execute(_DUE, {"keep": self._keep_days})
+                return tuple(Due(int(row[0]), float(row[1])) for row in await found.fetchall())
+
+    async def erase(self, person_id: int, overdue_s: float | None = None) -> Erased | None:
         """Run every step for the person, each in transactions of its own. None when they are not due, having changed
-        nothing. One that was interrupted, or is not `finished`, is run again from the first step. Raises PeopleUnavailable,
-        or the database's own error when a row written meanwhile refuses a step; what was already committed stays so."""
+        nothing. A `finished` one has set `people.erased_at`. One that was interrupted, or is not `finished`, is run again
+        from the first step. `overdue_s` is how long it has been unfinished, given when that is too long: a run that ends
+        unfinished is then logged at warning too. Raises PeopleUnavailable, or the database's own error when a row written
+        meanwhile refuses a step; what was already committed stays so."""
         started = time.monotonic()
         logs.info(log, "people.erase_started", person=person_id, steps=len(self._steps))
         changed: dict[str, int] = {}
         waiting: dict[str, int] = {}
         for step in self._steps:
+            if step is END and waiting:
+                break
             try:
                 ran = await self._run(step, person_id)
             except Exception:
                 logs.error(log, "people.erase_failed", exc=True, person=person_id, step=step.name, done=len(changed),
                            duration_ms=_since(started))
+                _overdue(person_id, overdue_s, step.name, changed, None)
                 raise
             if ran is None:
                 logs.info(log, "people.erase_not_due", person=person_id, step=step.name, done=len(changed),
@@ -75,6 +97,8 @@ class Erasure:
                 waiting[step.name] = left
         logs.info(log, "people.erase_waiting" if waiting else "people.erase_finished", person=person_id,
                   steps=len(changed), rows=sum(changed.values()), left=sum(waiting.values()), duration_ms=_since(started))
+        if waiting:
+            _overdue(person_id, overdue_s, ",".join(waiting), changed, sum(waiting.values()))
         return Erased(changed, waiting)
 
     async def _run(self, step: Step, person_id: int) -> tuple[int, int] | None:
@@ -104,6 +128,15 @@ class Erasure:
                     return rows, 0
                 counted = await (await conn.execute(step.left, params)).fetchone()
                 return rows, 0 if counted is None else int(counted[0])
+
+
+def _overdue(person_id: int, overdue_s: float | None, step: str, changed: dict[str, int], left: int | None) -> None:
+    """`left` is None when the run failed at `step`, and nothing was counted."""
+    if overdue_s is None:
+        return
+    counted = {} if left is None else {"left": left}
+    logs.warning(log, "people.erase_overdue", person=person_id, step=step, done=len(changed), rows=sum(changed.values()),
+                 unfinished_s=int(overdue_s), **counted)
 
 
 def _since(started: float) -> int:

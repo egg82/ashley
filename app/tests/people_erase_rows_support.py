@@ -32,10 +32,15 @@ def dump(url: str) -> Tables:
 @dataclass
 class Marks:
     """What erasing one person does: `gone`, the rows it takes, as (table, row), parents first; `emptied`, those that stay
-    with some columns made null, as (table, row, columns)."""
+    with some columns made null, as (table, row, columns); `ends`, the person's own row in `people`, which the end of the
+    erasure changes (`ERASED_ROW`)."""
 
     gone: list[tuple[str, Row]] = field(default_factory=list[tuple[str, Row]])
     emptied: list[tuple[str, Row, tuple[str, ...]]] = field(default_factory=list[tuple[str, Row, tuple[str, ...]]])
+    ends: list[Row] = field(default_factory=list[Row])
+
+    def __add__(self, other: "Marks") -> "Marks":
+        return Marks(self.gone + other.gone, self.emptied + other.emptied, self.ends + other.ends)
 
 
 @dataclass
@@ -61,6 +66,13 @@ class Seeds:
         return row
 
 
+ERASED_ROW: Row = {"admin": False, "quiet_from": None, "quiet_to": None, "quiet_timezone": None}
+"""What the end of an erasure leaves of the person's own row, but for the two marks of the erasure itself."""
+_PUT_BACK = ("UPDATE people SET (erasing_at, erased_at, admin, quiet_from, quiet_to, quiet_timezone) = (SELECT NULL::timestamptz, "
+             "NULL::timestamptz, r.admin, r.quiet_from, r.quiet_to, r.quiet_timezone FROM jsonb_populate_record(NULL::people, %s) r) "
+             "WHERE id = %s")
+
+
 def after(before: Tables, marks: Marks) -> Tables:
     """Every table as erasing the person must leave it. Each marked row must have been there."""
     left = {table: list(rows) for table, rows in before.items()}
@@ -69,13 +81,17 @@ def after(before: Tables, marks: Marks) -> Tables:
     for table, row, columns in marks.emptied:
         left[table].remove(text(row))
         left[table].append(text({**row, **dict.fromkeys(columns)}))
+    for row in marks.ends:
+        left["people"].remove(text(row))
+        left["people"].append(text({**row, **ERASED_ROW}))
     return {table: sorted(rows) for table, rows in left.items()}
 
 
-def put_back(url: str, person: int, marks: Marks) -> None:
+def put_back(url: str, marks: Marks) -> None:
     """Undo an erasure, so the next can start from the same rows."""
     with psycopg.connect(url) as conn:
-        conn.execute("UPDATE people SET erasing_at = NULL WHERE id = %s", (person,))
+        for row in marks.ends:
+            conn.execute(_PUT_BACK, (text(row), row["id"]))
         for table, row in marks.gone:
             stored = sql.SQL(", ").join(sql.Identifier(r[0]) for r in conn.execute(STORED, (table,)).fetchall())
             conn.execute(sql.SQL("INSERT INTO {t} ({c}) OVERRIDING SYSTEM VALUE SELECT {c} FROM "
