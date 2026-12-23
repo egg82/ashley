@@ -26,7 +26,7 @@ const dir = mkdtempSync(join(tmpdir(), 'parts-'));
 const outfile = join(dir, 'parts.mjs');
 await build({
   stdin: {
-    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Agenda.tsx'; export * from './Weather.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Web.tsx'; export * from './Cited.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx'; export * from '../../rooms/her/Brought.tsx';",
+    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Agenda.tsx'; export * from './Weather.tsx'; export * from './Done.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Web.tsx'; export * from './Cited.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx'; export * from '../../rooms/her/Brought.tsx';",
     resolveDir: import.meta.dirname,
     loader: 'ts',
   },
@@ -79,6 +79,23 @@ test('a kiosk layout may place the weather, which draws nothing until a source i
   const picked = { weather: signal({ connected: true, reading: null }) };
   assert.match(textOf(parts.Weather({ source: picked })), /Weather/);
   assert.equal(parts.Weather({ source: { weather: signal({ connected: false, reading: null }) } }), null);
+});
+
+test('the household board is a part with no control on it: rows with how an Undo stands, and quiet, unreadable and unread apart', () => {
+  assert.ok(KINDS.includes('board'));
+  const drawn = (value: unknown) => {
+    const tree = parts.Done({ source: { done: signal(value) } }) as Node;
+    const rows = find(tree, (n) => typeof n.type === 'function' && n.type.name === 'Rows')[0]!;
+    return (rows!.type as (p: unknown) => Node)(rows!.props);
+  };
+  const tree = drawn([{ id: 2, summary: 'Porch light off', at: '2026-01-02T08:00:00Z', undone_how: 'undone' }]);
+  assert.match(textOf(tree), /Porch light off/);
+  assert.match(String(find(tree, (n) => n.type === 'li')[0]!.props!.class), /undone/);
+  assert.equal(find(tree, (n) => n.type === 'button' || n.type === 'a').length, 0);
+  assert.equal(find(tree, (n) => typeof n.type === 'function')[0]!.props!.word, 'Undone');
+  assert.match(textOf(drawn([])), /Nothing done lately/);
+  assert.match(textOf(drawn(null)), /can’t be read/);
+  assert.match(textOf(drawn(undefined)), /Reading/);
 });
 
 test('drawPart draws the conversation for a kind with no part', () => {
