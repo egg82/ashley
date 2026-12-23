@@ -108,7 +108,9 @@ async def reacted(unseen: Unseen) -> None:
 class Finished:
     """One finished bench run as its report judged it: None counts when it left no report it could read. A circuit run's
     readout counts as one check per verdict it can fail (`circuit_report.VERDICTS`), those in `not_done` failed, and no
-    overlaps."""
+    overlaps.
+    `reference_forms` is the form each `reference` part of a model's report names (None for a part naming none), in
+    report order; None when the run left no model report."""
 
     seq: int
     piece_id: int
@@ -121,6 +123,7 @@ class Finished:
     failed: int | None
     overlaps: int | None
     turn_id: int | None
+    reference_forms: tuple[str | None, ...] | None = None
 
 
 @dataclass
@@ -169,4 +172,5 @@ def _finished(run: Run, output: Output) -> Finished:
                     ended.timestamp(), output.outcome, output.exit_code,
                     None if report is None else len(report.checks),
                     None if report is None else sum(c.verdict == "fail" for c in report.checks),
-                    None if report is None else len(report.overlaps), run.turn_id)
+                    None if report is None else len(report.overlaps), run.turn_id,
+                    None if report is None else tuple(p.form for p in report.parts if p.role == "reference"))
