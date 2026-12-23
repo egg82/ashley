@@ -23,5 +23,6 @@
   "home": {"family": "screen", "label": "Who's home", "max_chars": 1, "format": "screen"},
   "conversation": {"family": "screen", "label": "Conversation", "max_chars": 1, "format": "screen"},
   "job": {"family": "stored", "label": "Job", "max_chars": 4000, "format": "job", "by_code": true},
+  "agenda": {"family": "screen", "label": "Agenda", "max_chars": 1, "format": "screen"},
   "controls": {"family": "screen", "label": "Controls", "max_chars": 4000, "format": "controls"}
 }

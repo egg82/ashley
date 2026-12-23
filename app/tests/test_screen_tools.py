@@ -97,7 +97,7 @@ def test_she_moves_resizes_removes_adds_and_undoes_and_the_log_says_who(db_url: 
         read = json.loads((await tools.call(call("screen_read"))).content)
         assert [(p["kind"], p["size"], p["last_changed_by"]) for p in read["pieces"]] == [
             ("conversation", "large", "ashley"), ("home", "small", "ashley"), ("controls", "medium", "ashley")]
-        assert read["kinds_addable"] == ["clock"] and read["undo_next"] == 6
+        assert read["kinds_addable"] == ["clock", "agenda"] and read["undo_next"] == 6
         assert (await tools.call(call("screen_add", kind="clock", size="small"))).is_error is False
         again = await tools.call(call("screen_add", kind="clock", size="small"))
         assert again.is_error and again.content.startswith("already_shown")
@@ -105,6 +105,19 @@ def test_she_moves_resizes_removes_adds_and_undoes_and_the_log_says_who(db_url: 
         back = json.loads((await tools.call(call("screen_read"))).content)
         assert [p["kind"] for p in back["pieces"]] == ["conversation", "home", "controls"]
         assert len(live.published) == 4
+
+    scenario_of(db_url, body)
+
+
+def test_she_puts_the_agenda_on_a_screen(db_url: str) -> None:
+    home, (tablet,) = with_screens(db_url, "other")
+
+    async def body(_: object) -> None:
+        tools = ScreenTools(home, None, tablet)
+        added = await tools.call(call("screen_add", kind="agenda", size="medium"))
+        assert not added.is_error, added.content
+        read = json.loads((await tools.call(call("screen_read"))).content)
+        assert [p["kind"] for p in read["pieces"]][-1] == "agenda"
 
     scenario_of(db_url, body)
 
