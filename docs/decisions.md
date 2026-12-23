@@ -98,6 +98,7 @@ mention of `decisions.md`: the title is an entry below, or a `###` heading or bo
 - [The workshop: benches of pieces, changed only by Commands](decisions/workshop.md): a bench is where she and a person make something together, and only Commands change it.
 - [She reacts to a person's bench change](decisions/workshop.md): when a person's commands on a bench stop for a pause, she gets one turn there and may say something or stay silent.
 - [Her bench's text is checked for what editing left stale](decisions/workshop.md): her notes rot as she edits them; the guidance says to state a thing once, and a check flags passages for her to verify.
+- [A chart is numbers she writes, drawn by the client](decisions/workshop.md): a chart's body is axes and series as JSON, checked by code, and a missing value stays a gap.
 
 ## Bench files
 
