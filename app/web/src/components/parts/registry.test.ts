@@ -35,7 +35,7 @@ const dir = mkdtempSync(join(tmpdir(), 'parts-'));
 const outfile = join(dir, 'parts.mjs');
 await build({
   stdin: {
-    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Agenda.tsx'; export * from './Weather.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Web.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx'; export * from '../../rooms/her/Brought.tsx';",
+    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Agenda.tsx'; export * from './Weather.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Web.tsx'; export * from './Cited.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx'; export * from '../../rooms/her/Brought.tsx';",
     resolveDir: import.meta.dirname,
     loader: 'ts',
   },
@@ -361,4 +361,19 @@ test('a cited web page shows its title and address as text, links only https wit
     assert.equal(parts.Web({ url: ref }), null);
   }
   assert.equal(parts.chipOf('web', sources, 'https://example.org/lecture/tsp'), 'Web · example.org');
+});
+
+test('a cited card\'s gone and unread lines differ, and neither shows the record', () => {
+  const place = { to: 'bench', bench: 4, piece: 9 };
+  const card = (read: unknown) => textOf(parts.CitedView({ read, place, opened: false, onFollow: () => {}, retry: () => {} }));
+  assert.match(card('gone'), /piece .*is gone/);
+  assert.match(card('failed'), /couldn't read that .*piece/);
+  assert.doesNotMatch(card('failed'), /gone/);
+  assert.match(card({ what: 'A piece on a bench', words: 'Wiring notes', from: 'Shed light', day: 'Dec 1' }), /Wiring notes.*Shed light.*Dec 1.*Open.*piece/);
+});
+
+test('a screen with no source for them draws no cited turn or bench', () => {
+  assert.equal(parts.drawPart('turn', {}, '3/30'), null);
+  assert.equal(parts.drawPart('bench', {}, '4'), null);
+  assert.equal(parts.chipOf('bench', {}, '4/9'), 'A piece on a bench');
 });

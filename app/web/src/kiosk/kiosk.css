@@ -146,3 +146,5 @@
 .k-fact-text { color: var(--text); overflow-wrap: anywhere; }
 .k-web-at { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .k-web-at a { color: var(--blue-hi); }
+.k-cited-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.k-cited > button { justify-self: start; }
