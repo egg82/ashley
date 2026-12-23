@@ -1,5 +1,6 @@
 // The Devices room with no server behind it: `fetch` answers the device routes from made-up devices, and an add, a
-// revoke, a satellite save or a controls switch changes what the next read says. Query: `as` admin (default) or member.
+// revoke, a satellite save, a controls switch or an unpin changes what the next read says. Query: `as` admin (default) or member;
+// `pins` none or unreadable, else two pieces are pinned.
 // Built by `node harness/devices/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import type { ListedDevice } from '../../src/api/types';
@@ -32,6 +33,10 @@ let devices: ListedDevice[] = [
 ];
 let sat = { host: 'satellite-kitchen', room_speaker: 'media_player.kitchen' as string | null };
 let next = 7;
+let pins = q.get('pins') === 'none' ? [] : [
+  { piece_id: 1, label: 'Clock', pinned_here: true },
+  { piece_id: 4, label: 'Conversation', pinned_here: false },
+];
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const later = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -49,6 +54,11 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   if (path === '/api/connections') return json({ connections: [{ id: 1, kind: 'home_assistant' }] });
   if (path.startsWith('/api/connections/1/catalogue'))
     return json({ entities: [{ entity_id: 'media_player.kitchen', name: 'Kitchen speaker', domain: 'media_player', device_class: null }, { entity_id: 'media_player.garage', name: 'Garage speaker', domain: 'media_player', device_class: null }] });
+  const pin = /^\/api\/devices\/\d+\/pins(?:\/(\d+))?$/.exec(path);
+  if (pin && q.get('pins') !== 'unreadable') {
+    if (method === 'DELETE') pins = pins.filter((p) => p.piece_id !== Number(pin[1]));
+    return json({ pins });
+  }
   const one = /^\/api\/devices\/(\d+)(\/satellite|\/takes-controls)?$/.exec(path);
   if (one) {
     const id = Number(one[1]);
