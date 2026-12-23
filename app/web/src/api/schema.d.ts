@@ -1750,11 +1750,32 @@ export interface paths {
         put?: never;
         /**
          * Agree To
-         * @description 200 `AgreeReply`, the held calls carried out and what became of each; 401 `unauthorized`; 403 `forbidden`;
-         *     409 `gone` (carried out already, replaced by a later hold, or never held), `expired` or `not_yours` (held for
+         * @description 200 `AgreeReply`, the proposal carried out exactly as stored and what became of it; 401 `unauthorized`; 403 `forbidden`;
+         *     409 `gone` (answered already, replaced by a later one, or never made), `expired` or `not_yours` (made to
          *     another person); 503 `unavailable`. No model is asked.
          */
         post: operations["agree_to"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline
+         * @description 200 `AgreeReply`, the proposal dropped so it never runs or comes up again, each part of it `declined`; refused as
+         *     `POST /api/chat/agree` is. No model is asked.
+         */
+        post: operations["decline"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3726,8 +3747,8 @@ export interface components {
         };
         /**
          * AgreeReply
-         * @description What agreeing did: `agreed`, what became of each held call, also kept on the agreeing turn in `conversation_id`,
-         *     one of the chat's when the calls were held in a chat of theirs, else of the person's own thread
+         * @description What answering did: `agreed`, what became of each thing proposed, also kept on the person's turn in `conversation_id`,
+         *     one of the chat's when it was proposed in a chat of theirs, else of the person's own thread
          *     (`ChatConversationTurn.agreed`). No turn of hers is stored.
          */
         AgreeReply: {
@@ -3737,8 +3758,8 @@ export interface components {
         };
         /**
          * AgreeRequest
-         * @description The tap on a held receipt's Agree button: `proposal_id`, the `agree` of the turn whose receipts hold it, or the one
-         *     a push notification carried.
+         * @description The tap on a proposal's Agree or Not now button: `proposal_id`, the `agree` of the turn whose receipts hold it, the `id`
+         *     of a `proposal` on the board or an errand's card, or the one a push notification carried.
          */
         AgreeRequest: {
             /** Proposal Id */
@@ -9265,7 +9286,7 @@ export interface components {
         };
         /**
          * WireAgreed
-         * @description What became of a held proposal the person agreed to, shown beside their agreeing turn and never as her words:
+         * @description What became of a proposal the person answered by a tap, shown beside their answering turn and never as her words:
          *     `carried`, each held call in the order it was held, or `interrupted` true with none when the run stopped partway, so any of
          *     them may or may not have taken effect.
          */
@@ -9277,8 +9298,9 @@ export interface components {
         };
         /**
          * WireAgreedCall
-         * @description One held call the person agreed to: `summary`, code's own words for it as the person was shown it, and whether it
-         *     `ran`, `failed` or was `not_run` (not offered where it was agreed). Never what the call returned.
+         * @description One thing the person answered by a tap, a held call or any other proposal: `summary`, code's own words for it as the
+         *     person was shown it, and whether it `ran`, `failed`, was `not_run` (not offered where it was agreed) or was `declined`
+         *     (they tapped Not now; it never runs). Never what a call returned.
          */
         WireAgreedCall: {
             /** Summary */
@@ -9287,7 +9309,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ran" | "failed" | "not_run";
+            status: "ran" | "failed" | "not_run" | "declined";
         };
         /**
          * WireFact
@@ -9369,8 +9391,8 @@ export interface components {
          *     an errand's next check due or a one-shot's asking, or finishing when `done`, a watch's last wake (else when it was
          *     armed), a proposal's making, a `kept_quiet`'s newest entry. `until_local` is when an `open_errand` ends, as the household's wall clock
          *     (`YYYY-MM-DDTHH:MM`), null for any other kind, a `standing_errand` included. `conversation_id` is the conversation a
-         *     proposal was made in, null for any other kind. `can_tap` is whether Agree is a tap (`POST /api/chat/agree`, a
-         *     proposal of held calls); a proposal without it is agreed by answering her in that conversation. `cause` is what started
+         *     proposal was made in, null for any other kind. `can_tap` is whether Agree and Not now are taps (`POST /api/chat/agree`,
+         *     `POST /api/chat/decline`); a proposal without it is answered by replying to her in that conversation. `cause` is what started
          *     the turn an `action` was made in and `undo` how it is taken back (None when it cannot be, and then no Undo is
          *     offered), both null for any other kind. `can_undo` is whether Undo is offered (`POST /api/work/actions/{id}/undo`):
          *     an `action` with an `undo` that was not taken. `undone` is that it was taken and how it stands, null for any other
@@ -15304,7 +15326,76 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `gone`, `expired` or `not_yours`: the proposal cannot be agreed to; nothing was done */
+            /** @description `gone`, `expired` or `not_yours`: the proposal cannot be answered; nothing was done */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description FastAPI's own validation error for a body outside `AgreeRequest`, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: a system her reply needs could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreeReply"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `gone`, `expired` or `not_yours`: the proposal cannot be answered; nothing was done */
             409: {
                 headers: {
                     [name: string]: unknown;
