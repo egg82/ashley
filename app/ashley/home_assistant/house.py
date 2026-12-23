@@ -81,6 +81,27 @@ class Snapshot:
 
 
 @dataclass(frozen=True)
+class Axis:
+    """One way a device moves: `step`, the number entity holding how many degrees a press goes, and the button entities
+    that press it toward the device's own right or up (`plus`) and left or down (`minus`)."""
+
+    step: str
+    plus: str
+    minus: str
+
+
+@dataclass(frozen=True)
+class PanTilt:
+    """A device whose entities pan, tilt or both: its registry id, its `name`, and each `Axis` it has (None for the one
+    it lacks)."""
+
+    device: str
+    name: str
+    pan: Axis | None
+    tilt: Axis | None
+
+
+@dataclass(frozen=True)
 class Event:
     """One thing a camera's own detector captured, as the house lists it: its `id` and its `title`, the label exactly as
     the house writes it. Never logged."""
@@ -207,6 +228,11 @@ class House(ABC):
         """The event entities that carry the detections of `cameras` (entity ids): each one's entity id to its camera's,
         found by the device they share. Raises HouseUnavailable."""
         raise HouseUnavailable("no detectors")
+
+    async def pan_tilts(self) -> tuple[PanTilt, ...]:
+        """The devices that pan or tilt, found by their entities' translation keys, never by a name. Raises
+        HouseUnavailable."""
+        return ()
 
     @abstractmethod
     async def events(self, camera: str) -> tuple[Event, ...]:

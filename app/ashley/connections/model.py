@@ -96,11 +96,21 @@ class CatalogueAction:
 
 
 @dataclass(frozen=True)
+class CatalogueTurner:
+    """A device of the service that pans or tilts, as a camera's setting picks it: its id and `name` to show."""
+
+    device: str
+    name: str
+
+
+@dataclass(frozen=True)
 class Catalogued:
-    """Everything a service has now that a setting may pick: its entities and its actions."""
+    """Everything a service has now that a setting may pick: its entities, its actions and the devices that turn a
+    camera."""
 
     entities: tuple[CatalogueEntity, ...]
     actions: tuple[CatalogueAction, ...]
+    turners: tuple[CatalogueTurner, ...] = ()
 
 
 @dataclass(frozen=True)

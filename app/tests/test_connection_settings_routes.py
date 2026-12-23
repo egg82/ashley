@@ -44,7 +44,8 @@ def test_a_connection_never_set_answers_the_kind_s_schema_and_revision_zero(clie
     assert (body["connection_id"], body["kind"], body["revision"], body["values"]) == (cid, "home_assistant", 0, [])
     assert body["updated_at"] is None and body["updated_by"] is None
     assert [s["key"] for s in body["settings"]] == ["household_reads", "service_reads", "reads", "consequential_entities",
-                                                    "glance_calendars", "discreet_calendars", "look_cameras", "ports_off"]
+                                                    "glance_calendars", "discreet_calendars", "look_cameras", "camera_turns",
+                                                    "camera_invert_pan", "camera_invert_tilt", "ports_off"]
     first = body["settings"][0]
     assert first["field"] == {"type": "entity_per_action", "for_actions": ["todo.get_items"], "domains": ["todo"]}
     assert first["decides"] == "taint" and {s["decides"] for s in body["settings"]} == {"taint", "tier", "read", "ports", "plain"}

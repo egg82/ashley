@@ -28,7 +28,7 @@ SUMMARY: Mapping[str, str] = {
     "stock": "the filament spools in stock",
     "calendar": "the household's calendars",
     "todo": "the household's to-do lists",
-    "camera": "look through the cameras and list their recordings",
+    "camera": "look through the cameras, turn one that pans or tilts, and list their recordings",
     "money": "accounts, transactions, categories and net worth",
     "print_queue": "put a print in the queue",
     "print_upload": "add a bench's STL or 3MF to the print library",
