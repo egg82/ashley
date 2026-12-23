@@ -1,5 +1,5 @@
 /** The kinds a kiosk's layout may place; a layout naming any other is refused (`kiosk/layout.ts`). */
-export const LAYOUT_KINDS = ['clock', 'home', 'conversation', 'controls', 'attention', 'printer', 'agenda', 'weather', 'board'] as const;
+export const LAYOUT_KINDS = ['clock', 'home', 'conversation', 'controls', 'attention', 'printer', 'agenda', 'weather', 'board', 'todo'] as const;
 export type LayoutKind = (typeof LAYOUT_KINDS)[number];
 /** The kinds only a signed-in person's screens draw: they read what the kiosk's cookie cannot. */
 export const PERSON_KINDS = ['person', 'fact', 'find', 'errand', 'turn', 'bench'] as const;
