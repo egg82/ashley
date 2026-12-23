@@ -3,10 +3,10 @@
 import type { BenchPiece, LookPage } from '../../../api/types';
 import { PieceFrame, VersionChip } from '../../chat/PieceFrame';
 import { ordered } from '../model/layout';
-import { Photographed, Plan } from '../pieces/plan';
+import { Captured, Photographed, Plan } from '../pieces/plan';
 import { PieceBody } from '../pieces/renderers';
 
-export function LookColumn({ view, rules }: Pick<LookPage, 'view' | 'rules'>) {
+export function LookColumn({ view, rules, captures }: LookPage) {
   const held = new Map([...view.shelf, ...view.pieces].map((p) => [p.id, p]));
   const superseded = new Set(view.pieces.map((p) => p.version_of));
   const shown = ordered(view.pieces).filter((p) => !superseded.has(p.id));
@@ -22,7 +22,7 @@ export function LookColumn({ view, rules }: Pick<LookPage, 'view' | 'rules'>) {
         <h1>{view.bench.title}</h1>
         <span class="meta">{shown.length === 1 ? '1 piece' : `${shown.length} pieces`}</span>
       </header>
-      <Photographed.Provider value={true}>
+      <Photographed.Provider value={true}><Captured.Provider value={captures}>
         <Plan.Provider value={plan}>
           <div class="chat-results">
             {shown.map((p) => {
@@ -35,7 +35,7 @@ export function LookColumn({ view, rules }: Pick<LookPage, 'view' | 'rules'>) {
             })}
           </div>
         </Plan.Provider>
-      </Photographed.Provider>
+      </Captured.Provider></Photographed.Provider>
     </div>
   );
 }
