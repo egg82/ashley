@@ -31,6 +31,7 @@ const WHY: Record<Why, string> = {
   bad_body: "Not saved. A job's card can't be edited. To stop the job, use its Cancel button.",
   bad_wake: "Not saved. A wake rule is one JSON object of event, brief and tools.",
   bad_facts: 'Not saved. Facts are {"items": [{name, value, unit, source}]}: a unit of mm, deg, count, g, ml or min, a source of measured, datasheet, accepted, bound (with a tolerance) or guessed; a choice is {kind: "choice", name, label, value, source} with a source of stated, seen, datasheet, accepted or guessed.',
+  bad_interactive: 'Not saved. An interactive page is HTML with something on it, and every <script> and <style> closed.',
   bad_chart: 'Not saved. A chart is {type, x: {type, label, unit}, y: {label, unit}, series: [{name, points: [[x, y]]}]}: line, bar or scatter, a y of null where a value is missing.',
   bad_citation: 'Not saved. A choice taken from a photo or a page must name that piece.',
   confirmed_measurement: 'Not saved. A confirmed number changes only with a new source or note saying where it came from.',

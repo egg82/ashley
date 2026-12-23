@@ -108,7 +108,7 @@ def _piece(piece: Piece, view: BenchView, last: Run | None, installs: Mapping[in
                       piece_version=piece.version, version_number=version.number, version_of=version.of,
                       placement=_placement(piece.place),
                       changed_by=piece.changed_by, changed_at=change.at, changed_author=change.by.author,
-                      changed_person_id=change.by.person_id, last_run=None if last is None else piece_run_of(last, link_key),
+                      changed_person_id=change.by.person_id, outside=piece.outside, last_run=None if last is None else piece_run_of(last, link_key),
                       simulations=[simulation_of(s, link_key) for s in sims],
                       automation=automation, video=_video(piece, kind), reader=_reader(piece, kind),
                       pointer=_pointer(piece, view), line_pointer=_line_pointer(piece, view),

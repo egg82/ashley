@@ -12,16 +12,29 @@ from .server_paths import is_server_path
 
 BUILD = Path(__file__).resolve().parents[2] / "build"
 
+FRAME = "interactive-frame.html"
+"""The one document an interactive piece's page runs in. It holds no data and needs no session: the client hands it the
+page by postMessage."""
+FRAME_HEADERS = {
+    "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: "
+                               "blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'; "
+                               "frame-ancestors 'self'; sandbox allow-scripts",
+    "Referrer-Policy": "no-referrer",
+}
+
 
 class ClientFiles(StaticFiles):
     """Files from the build; a server path (`ashley.web.server_paths`) is 404, and any other path that is not a file
-    gets `index.html`, so the client's own router handles it."""
+    gets `index.html`, so the client's own router handles it. `FRAME` is served under `FRAME_HEADERS`."""
 
     async def get_response(self, path: str, scope: Scope) -> Response:
         if is_server_path("/" + path):
             raise HTTPException(status_code=404)
         try:
-            return await super().get_response(path, scope)
+            found = await super().get_response(path, scope)
+            if path == FRAME:
+                found.headers.update(FRAME_HEADERS)
+            return found
         except HTTPException as e:
             if e.status_code != 404:
                 raise

@@ -127,7 +127,8 @@ def encode_effect(effect: Effect) -> Json:
         return {"type": "removed", "piece": _piece(effect.piece)}
     if isinstance(effect, Edited):
         return {"type": "edited", "piece_id": effect.piece_id, "before": _text(effect.before),
-                "after": _text(effect.after), **({"outside": True} if effect.outside else {})}
+                "after": _text(effect.after), **({"outside": True} if effect.outside else {}),
+                **({"vouched": True} if effect.vouched else {})}
     if isinstance(effect, Archived):
         return {"type": "archived", "piece": _piece(effect.piece)}
     if isinstance(effect, Restored):
@@ -179,7 +180,8 @@ def decode_effect(raw: Json) -> Effect:
     if kind == "removed":
         return Removed(_piece_of(raw["piece"]))
     if kind == "edited":
-        return Edited(int(raw["piece_id"]), _text_of(raw["before"]), _text_of(raw["after"]), raw.get("outside") is True)
+        return Edited(int(raw["piece_id"]), _text_of(raw["before"]), _text_of(raw["after"]), raw.get("outside") is True,
+                      raw.get("vouched") is True)
     if kind == "archived":
         return Archived(_piece_of(raw["piece"]))
     if kind == "restored":

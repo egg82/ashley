@@ -25,6 +25,7 @@ const PATHS: Record<string, string> = {
   audio: 'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4',
   job: 'M9 4h6v3H9zM9 5H5v16h14V5h-4M9 14l2 2 4-4',
   chart: 'M4 4v16h16M8 16v-4M12 16V8M16 16v-6',
+  interactive: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
   capture: 'M3 17h4V7h4v10h2V7h1v10h7',
   checklist: 'M3 6l2 2 3-4M3 16l2 2 3-4M12 7h9M12 17h9',
 };

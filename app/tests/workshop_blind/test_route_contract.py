@@ -199,6 +199,7 @@ REFUSALS = [("unknown_kind", add_body(kind="hologram")), ("bad_title", add_body(
             ("changed_since", {"type": "undo", "seq": 1}), ("bad_wake", add_body(kind="wake", text="not a rule")),
             ("bad_facts", add_body(kind="facts", text="not facts")),
             ("bad_chart", add_body(kind="chart", text="not a chart")),
+            ("bad_interactive", add_body(kind="interactive", text="<style>p{}</style>")),
             ("bad_body", add_body(kind="job")),
             ("not_checklist", {"type": "tick", "piece_id": 1, "item_id": 1, "done": True}),
             ("bad_checklist", add_body(kind="checklist", text="not a list")), ("bad_session", add_body(kind="session", text="not a session")),

@@ -143,7 +143,8 @@ class BenchPiece(BaseModel):
     `file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).
     `site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).
     `recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).
-    `wake` is a wake rule piece's senders (null for any other kind). `version_number` is the piece's place in its chain of
+    `wake` is a wake rule piece's senders (null for any other kind). `outside` is true when her words for this piece
+    came from a turn that had read outside words; the client starts no interactive piece so marked until asked. `version_number` is the piece's place in its chain of
     versions, 1 for a piece made from no other, and `version_of` the piece it was made from (null for the first): read
     from the bench's `version_of` links each time, so a version is never renumbered by a write; distinct from
     `piece_version`, which counts edits to this one piece."""
@@ -160,6 +161,7 @@ class BenchPiece(BaseModel):
     changed_at: datetime
     changed_author: Literal["person", "ashley"]
     changed_person_id: int | None
+    outside: bool
     last_run: PieceRun | None
     simulations: list[PieceSimulation]
     automation: PieceAutomation | None

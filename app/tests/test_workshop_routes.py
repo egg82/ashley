@@ -112,7 +112,7 @@ def test_each_kind_says_how_its_body_is_written(wired: Fakes) -> None:
     assert {k.name: (k.format, k.language) for k in got.kinds} == {
         "document": ("markdown", None), "note": ("plain", None), "code": ("code", "text"),
         "model": ("code", "build123d"), "circuit": ("code", "circuit"),
-        "automation": ("automation", None), "wake": ("wake", None), "diagram": ("diagram", None), "chart": ("chart", None), "facts": ("facts", None),
+        "automation": ("automation", None), "wake": ("wake", None), "diagram": ("diagram", None), "chart": ("chart", None), "interactive": ("interactive", None), "facts": ("facts", None),
         "checklist": ("checklist", None), "site": ("site", None),
         "video": ("video", None), "reader": ("reader", None), "recipe": ("recipe", None), "image": ("image", None), "file": ("file", None),
         "clip": ("clip", None), "audio": ("audio", None), "job": ("job", None), "session": ("session", None),

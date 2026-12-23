@@ -2,7 +2,8 @@
 only `bench_read_piece`, `bench_look`, `bench_add`, `bench_add_file`, `bench_edit`, `bench_run` and `bench_simulate`, and holds each to
 the pieces the job was given or made. It reads and looks at the pieces it was named and the ones it made; it edits and runs only the ones it
 made, so jobs running side by side never change the same piece, and it has no read of the whole bench, no remove,
-move, archive or propose, and no house, mail or Claude Code tools. A piece it adds is recorded on the job as it is made,
+move, archive or propose, and no house, mail or Claude Code tools. It adds no interactive piece: a job's pieces carry no
+`outside` mark, which is what keeps a page written from outside words from starting by itself. A piece it adds is recorded on the job as it is made,
 so a retaken attempt knows it."""
 
 import json
@@ -14,6 +15,7 @@ from .. import logs, services
 from ..errands.bench_jobs import BenchJobs, Job, JobsUnavailable
 from ..inference.model import Tier, ToolCall, ToolResult
 from ..senses.held_bench import OnBench
+from ..workshop import rules as workshop_rules
 from . import bench_results
 from .action_judge import Vetting
 from .bench_look import LOOK
@@ -27,6 +29,7 @@ OFFERED = (READ, LOOK, ADD, ADD_FILE, EDIT, RUN, SIMULATE)
 _READS = (READ, LOOK)
 _ADDS = (ADD, ADD_FILE)
 _OWN = (EDIT, RUN, SIMULATE)
+RULES = workshop_rules.load()
 
 
 class JobScope(Tools):
@@ -52,10 +55,17 @@ class JobScope(Tools):
         if call.name in _OWN and piece not in self._made:
             return bench_results.failed(call, started, "not_yours", "you change and run only the pieces you made",
                                         job=self._job.id)
+        if call.name == ADD and self._runs_script(call.arguments.get("kind")):
+            return bench_results.failed(call, started, "not_for_a_job", "a job cannot make an interactive piece: nothing "
+                                        "would mark it if it was written from outside words", job=self._job.id)
         got = await self._inner.call(call)
         if call.name in _ADDS and not got.is_error:
             await self._record(got)
         return got
+
+    def _runs_script(self, kind: object) -> bool:
+        found = RULES.kinds.get(kind) if isinstance(kind, str) else None
+        return found is not None and found.format == "interactive"
 
     def _not_held(self) -> str:
         held = ", ".join(map(str, sorted(self._named | self._made)))

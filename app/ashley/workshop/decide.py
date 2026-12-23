@@ -130,7 +130,8 @@ def decide(state: BenchState, command: Command, rules: Rules) -> Decision:
     automation piece's body that is not empty is refused `bad_automation` (after `too_long`) unless it is an
     automation config (`automation_config.well_formed`), a wake rule's `bad_wake` unless it is a rule
     (`wake_rule.well_formed`), a facts piece's `bad_facts` unless it is a list of facts
-    (`facts.well_formed`), a chart's `bad_chart` unless it is a chart (`chart.well_formed`), a site's `bad_site` unless one https URL that is not a video page, a video's
+    (`facts.well_formed`), a chart's `bad_chart` unless it is a chart (`chart.well_formed`), an interactive piece's `bad_interactive` unless a page
+    (`interactive.well_formed`), a site's `bad_site` unless one https URL that is not a video page, a video's
     `bad_video` unless a video body
     (`embed`), a session's `bad_session` unless a session reference (`session_piece`),
     a capture's `bad_capture` unless a capture (`capture`) naming a file piece on the layout or the shelf. Her Add or Edit of a facts piece is refused `bad_citation` when a choice row it adds or changes
@@ -286,7 +287,11 @@ def _edit(state: BenchState, piece: Piece, command: Edit, rules: Rules) -> Effec
         return "confirmed_measurement"
     if refused is None:
         refused = _citation(state, piece.text.body, text.body, command.by, kind, rules)
-    return refused if refused is not None else Edited(piece.id, piece.text, text, command.by.outside)
+    if refused is not None:
+        return refused
+    vouched = (kind.format == "interactive" and piece.outside and command.by.person_id is not None
+               and text.body != piece.text.body)
+    return Edited(piece.id, piece.text, text, command.by.outside, vouched)
 
 
 def _run(piece: Piece, command: Run, rules: Rules) -> Effect | Reason:

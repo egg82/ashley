@@ -1,7 +1,8 @@
 """A change made as a new version: the new text added as a piece of the old one's kind and linked `version_of` it, so
 the old piece never changes and the chain's numbers follow on read (`versions`). Two ordinary commands, Add then
-Link, logged and undone like any; a Link refused takes its Add back, so the bench is left as it was."""
+Link, logged and undone like any; an interactive piece's mark goes with a body left unchanged; a Link refused takes its Add back, so the bench is left as it was."""
 
+from dataclasses import replace
 from typing import Literal
 
 from .. import services
@@ -25,6 +26,9 @@ async def add_version(owner: Owner, bench_id: int, piece_id: int, by: By, text: 
         return "not_on_layout"
     if needs_bytes(rules, old.kind):
         return "needs_bytes"
+    kind = rules.kinds.get(old.kind)
+    if kind is not None and kind.format == "interactive" and text.body == old.text.body:
+        by = replace(by, outside=by.outside or old.outside)
     added = await shop.apply(owner, bench_id, Add(by, old.kind, text, old.place.size))
     if added.outcome != "accepted" or added.piece_id is None:
         return added

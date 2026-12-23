@@ -50,7 +50,7 @@ MODEL_LANGUAGE = "build123d"
 """The language of a model piece: build123d code whose run draws a model."""
 
 Family = Literal["stored", "live", "large", "screen"]
-BodyFormat = Literal["markdown", "plain", "code", "automation", "wake", "facts", "checklist", "diagram", "chart", "site", "video", "reader", "recipe", "image", "file", "clip", "audio", "screen", "controls", "job", "session", "camera", "print", "capture"]
+BodyFormat = Literal["markdown", "plain", "code", "automation", "wake", "facts", "checklist", "diagram", "chart", "interactive", "site", "video", "reader", "recipe", "image", "file", "clip", "audio", "screen", "controls", "job", "session", "camera", "print", "capture"]
 
 
 @dataclass(frozen=True)

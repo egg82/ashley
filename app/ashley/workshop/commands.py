@@ -269,12 +269,13 @@ class Removed:
 @dataclass(frozen=True)
 class Edited:
     """Piece `piece_id`'s text went from `before` to `after`; `outside` when the edit was made in a turn that had read
-    outside words."""
+    outside words; `vouched` when a person's change of an interactive body took its mark off, which its undo puts back."""
 
     piece_id: int
     before: Text
     after: Text
     outside: bool = False
+    vouched: bool = False
 
 
 @dataclass(frozen=True)
