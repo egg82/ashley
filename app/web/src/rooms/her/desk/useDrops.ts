@@ -1,9 +1,11 @@
-// The Pocket's drop and paste handling: classifies what arrived (`drops.ts`) and sends it where it goes.
+// The drop and paste handling of a page with files to take: classifies what arrived (`drops.ts`) and sends it where it
+// goes. Beside a message box files wait in its tray (`tray.ts`) until Send hands them over (`useHandOver`).
 import { useState } from 'preact/hooks';
 import { useLocation } from 'preact-iso';
 import { chatPath } from '../../chat/chats';
-import { dropInNewChat } from '../../chat/drop';
+import { dropInChat, dropInNewChat } from '../../chat/drop';
 import { pastedOn } from '../attached';
+import { addedTo } from '../tray';
 import { classifyDrop, textOf } from './drops';
 
 type Send = (text: string, pasted: string | null) => Promise<string | null>;
@@ -11,13 +13,24 @@ type Send = (text: string, pasted: string | null) => Promise<string | null>;
 const carriesFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false;
 const carriesText = (e: DragEvent) => e.dataTransfer?.types.some((t) => t === 'text/plain' || t === 'text/uri-list') ?? false;
 
-/** Handlers for a page's root, and `files` to call with chosen files, for `thread` and its `send`; with no `send` the page
- * takes only files. `take` takes dropped files in place of the new chat they would start, which is in `project` when one
- * is given. A drop or paste an inner root took is left to it. */
+/** Sends `thread`'s tray from its message box: into the chat whose thread it is, else into one new chat, then opened. */
+export function useHandOver(thread: string): (files: readonly File[]) => Promise<void> {
+  const { route } = useLocation();
+  return async (files) => {
+    if (thread.startsWith('chat:')) return dropInChat(files);
+    const chat = await dropInNewChat(thread, files);
+    if (chat !== null) route(chatPath(chat));
+  };
+}
+
+/** Handlers for a page's root, and `files` to call with chosen files, for `thread` and its `send`: they join the thread's
+ * tray. With no `send` the page takes only files, and they go at once: to `take`, else to one new chat, which is in
+ * `project` when one is given. A drop or paste an inner root took is left to it. */
 export function useDrops(thread: string, send: Send | null, take?: (files: readonly File[]) => Promise<void>, project: number | null = null) {
   const { route } = useLocation();
   const [over, setOver] = useState(0);
   const files = async (got: readonly File[]) => {
+    if (send !== null) return addedTo(thread, got);
     if (take) return take(got);
     const chat = await dropInNewChat(thread, got, project);
     if (chat !== null) route(chatPath(chat));

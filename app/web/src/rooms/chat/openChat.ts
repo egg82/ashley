@@ -46,7 +46,7 @@ let id = 0;
 let reads = 0;
 let cursor: string | null = null;
 let localKey = 0;
-let waiting: { chat: number; text: string } | null = null;
+let waiting: { chat: number; text: string; pasted: string | null } | null = null;
 let unsubscribe: (() => void)[] = [];
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -247,8 +247,8 @@ export function isShown(chatId: number): boolean {
 }
 
 /** Leaves `text` to be sent in chat `chatId` once its page has been read. */
-export function sayOnEntering(chatId: number, text: string): void {
-  waiting = { chat: chatId, text };
+export function sayOnEntering(chatId: number, text: string, pasted: string | null = null): void {
+  waiting = { chat: chatId, text, pasted };
 }
 
 /** The page is shown for chat `chatId`: read it, then read it back whenever its thread gets a turn, until it is left. */
@@ -283,9 +283,9 @@ export function enterChat(chatId: number): void {
     if (id !== chatId) return;
     timer = setTimeout(() => fallback(chatId), FALLBACK_MS);
     if (waiting?.chat !== chatId) return;
-    const { text } = waiting;
+    const { text, pasted } = waiting;
     waiting = null;
-    void send(text);
+    void send(text, pasted);
   });
 }
 

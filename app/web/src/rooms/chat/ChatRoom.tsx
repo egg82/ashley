@@ -11,7 +11,7 @@ import { useDrops } from '../her/desk/useDrops';
 import { Thread } from '../her/Thread';
 import { when } from '../her/where';
 import { ChatHead } from './ChatHead';
-import { dropInChat, leftChat } from './drop';
+import { leftChat } from './drop';
 import { closeLarge, jumpTo, Large } from './Large';
 import {
   enterChat, hasMore, leaveChat, loadChat, loadState, piecesById, readFurtherBack, readingMore, refresh, send, sending, summary, talking, talks, thinking,
@@ -90,7 +90,7 @@ export function ChatRoom() {
     if (state === 'ready' && at) show(at);
   }, [url, state]);
   const composer = { thread: `chat:${id ?? 0}`, disabled: sending.value || state !== 'ready', send, talking };
-  const drops = useDrops(composer.thread, send, dropInChat);
+  const drops = useDrops(composer.thread, send);
   return (
     <Plan.Provider value={plan}>
       <div class={drops.over ? 'chat-room dropping' : 'chat-room'} {...drops.handlers}>

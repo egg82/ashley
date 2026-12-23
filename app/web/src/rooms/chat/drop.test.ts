@@ -15,9 +15,9 @@ Object.assign(globalThis, {
 const stubs: Record<string, string> = {
   './openChat': `export const summary = { value: globalThis.chat };
     export const refresh = async () => { globalThis.refreshes += 1; };
-    export const send = async (text) => { globalThis.sent.push(text); return null; };
+    export const send = async (text, pasted) => { globalThis.sent.push(text); if (pasted !== null) globalThis.pasted.push(pasted); return null; };
     export const isShown = (chat) => globalThis.shown === chat;
-    export const sayOnEntering = (chat, text) => { globalThis.entering.push([chat, text]); };`,
+    export const sayOnEntering = (chat, text, pasted) => { globalThis.entering.push([chat, text]); if (pasted !== null) globalThis.pasted.push(pasted); };`,
   './chats': `export const loadChats = async () => {};
     export const makeChat = async () => { globalThis.made += 1; return globalThis.newChat; };`,
   '../project/projects': `export const makeChatIn = async (id) => { globalThis.madeIn.push(id); return globalThis.newChat; };
@@ -30,7 +30,7 @@ const stubs: Record<string, string> = {
     };`,
 };
 const built = await build({
-  stdin: { contents: "export * from './drop.ts'; export { typedOn, unsentOn } from '../her/unsent.ts';", resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts' },
+  stdin: { contents: "export * from './drop.ts'; export { typedOn, unsentOn } from '../her/unsent.ts'; export { addedTo, takenOut, trayOn } from '../her/tray.ts'; export { attachedOn, pastedOn, unattachedOn } from '../her/attached.ts';", resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts' },
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
   plugins: [{ name: 'stubs', setup(b) {
     b.onResolve({ filter: /.*/ }, (args) => (args.path in stubs ? { path: args.path, namespace: 'stub' } : undefined));
@@ -39,9 +39,9 @@ const built = await build({
 });
 const g = globalThis as unknown as { chat: { id: number; bench_id: number | null }; sent: string[]; uploads: unknown[]; answers: unknown[]; refreshes: number;
   made: number; madeIn: number[]; reread: number[]; newChat: number | null; entering: unknown[]; deleted: number[]; deleteFails: boolean;
-  shown: number; sentTo: unknown[]; sendFails: boolean };
+  shown: number; sentTo: unknown[]; sendFails: boolean; pasted: string[] };
 g.chat = { id: 5, bench_id: 9 };
-const { dropInChat, dropInNewChat, dropped, typedOn, unsentOn } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./drop') & typeof import('../her/unsent');
+const { addedTo, attachedOn, dropInChat, dropInNewChat, dropped, pastedOn, takenOut, trayOn, typedOn, unattachedOn, unsentOn } = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./drop') & typeof import('../her/unsent') & typeof import('../her/tray') & typeof import('../her/attached');
 const cat = new File(['x'], 'cat.jpg', { type: 'image/jpeg' });
 
 const kept = { status: 200, dropped: { seq: 1, piece_id: 3, bench_id: 9, turn_id: 70 } };
@@ -62,6 +62,11 @@ beforeEach(() => {
   g.entering = [];
   g.deleted = [];
   g.deleteFails = false;
+  g.pasted = [];
+  for (const thread of ['person:1:web', 'chat:5', 'chat:7']) {
+    for (const h of trayOn(thread)) takenOut(thread, h.file);
+    unattachedOn(thread);
+  }
   typedOn('person:1:web', '');
   dropped.value = { from: '', working: false, left: null, said: null };
 });
@@ -189,6 +194,44 @@ test('a wholly refused project drop takes its chat back and reads the project ag
   assert.equal(dropped.value.from, 'project:9');
   assert.match(dropped.value.said ?? '', /cat\.jpg: .*No chat was started/);
 });
+
+const held = (thread: string) => trayOn(thread).map((h) => [h.file.name, h.why === null ? null : h.why.split('.')[0]]);
+
+test('a kept file leaves the chat tray and a refused one stays with why', async () => {
+  addedTo('chat:5', [cat, dog]);
+  g.answers = [{ status: 415 }, kept];
+  await dropInChat([cat, dog]);
+  assert.deepEqual(held('chat:5'), [['cat.jpg', 'Not added']]);
+});
+
+test('a wholly refused new chat leaves the files in the tray they were in', async () => {
+  addedTo('person:1:web', [cat]);
+  g.answers = [{ status: 413 }];
+  await dropInNewChat('person:1:web', [cat]);
+  assert.equal(held('person:1:web').length, 1);
+  assert.notEqual(held('person:1:web')[0]![1], null);
+});
+
+test('a partly refused new chat takes its refused files to that chat', async () => {
+  addedTo('person:1:web', [cat, dog]);
+  g.answers = [{ status: 415 }, kept];
+  await dropInNewChat('person:1:web', [cat, dog]);
+  assert.deepEqual([held('person:1:web'), held('chat:7')], [[], [['cat.jpg', 'Not added']]]);
+});
+
+for (const [where, thread, go] of [
+  ['a chat', 'chat:5', () => dropInChat([cat])],
+  ['a new chat', 'person:1:web', () => dropInNewChat('person:1:web', [cat])],
+] as const) {
+  test(`the paste held beside files goes with the words to ${where}, and stays when nothing is kept`, async () => {
+    pastedOn(thread, 'a long paste');
+    g.answers = [{ status: 413 }, kept];
+    await go();
+    assert.deepEqual([g.pasted, attachedOn(thread)], [[], 'a long paste']);
+    await go();
+    assert.deepEqual([g.pasted, attachedOn(thread)], [['a long paste'], null]);
+  });
+}
 
 for (const [where, again, thread] of [
   ['the same chat', () => dropInChat([dog]), 'chat:5'],

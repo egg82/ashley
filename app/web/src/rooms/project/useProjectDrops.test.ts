@@ -15,9 +15,11 @@ const stubs: Record<string, string> = {
   'preact-iso': `export const useLocation = () => ({ route: (to) => globalThis.routed.push(to) });`,
   '../../chat/chats': `export const chatPath = (id) => '/chat/' + id;`,
   '../../chat/drop': `export const dropped = { get value() { return globalThis.note; } };
+    export const dropInChat = async () => {};
     export const dropInNewChat = async (thread, files, project) => { globalThis.dropped.push([thread, files.length, project]); return 7; };`,
   '../attached': `export const pastedOn = () => {};`,
   '../attached.ts': `export const isLongPaste = () => false;`,
+  '../tray': `export const addedTo = () => {}; export const trayOn = () => [];`,
 };
 const built = await build({
   stdin: {

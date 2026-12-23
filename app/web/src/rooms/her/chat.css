@@ -139,6 +139,16 @@
 .paste-chip-x { flex: none; width: 26px; height: 26px; border: 0; border-radius: 8px; background: none; color: var(--text-2); font-size: 16px; line-height: 1; cursor: pointer; }
 .paste-chip-x:hover { color: var(--text); background: var(--ink-1); }
 .paste-chip-x:focus-visible, .paste summary:focus-visible, .paste-pre:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
+.tray { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.tray-chip { margin: 0; align-self: center; min-width: 0; }
+.tray-chip .paste-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 24ch; }
+.tray-chip.refused { flex-wrap: wrap; border-style: dashed; }
+.tray-thumb { flex: none; width: 44px; height: 44px; margin-left: -6px; border-radius: 7px; object-fit: cover; }
+.tray-why { color: var(--text); overflow-wrap: anywhere; min-width: 0; flex: 1 1 20ch; }
+.paste-chip-x:disabled { opacity: .4; cursor: default; }
+@media (max-width: 740px) {
+  .tray .paste-chip-x { width: 44px; height: 44px; }
+}
 .paste { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 13px; color: var(--text-2); }
 .paste > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font: 13px/1.6 var(--f-mono); }
 .paste > summary::-webkit-details-marker { display: none; }
