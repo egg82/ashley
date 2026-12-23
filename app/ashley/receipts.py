@@ -2,7 +2,7 @@
 neither imports the other."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, get_args
 
 AgreedStatus = Literal["ran", "failed", "not_run"]
@@ -21,14 +21,19 @@ class Shown:
 
     kind: ShownKind
     ref: str
+    title: str | None = field(default=None, compare=False)
+    """A web page's title as the search returned it, None for every other kind: outside text, only ever shown as text.
+    Not part of which thing this is, so one address is brought up once."""
 
     def to_json(self) -> dict[str, str]:
-        return {"kind": self.kind, "ref": self.ref}
+        named = {} if self.title is None else {"title": self.title}
+        return {"kind": self.kind, "ref": self.ref, **named}
 
     @staticmethod
     def from_json(raw: Mapping[str, Any]) -> "Shown":
         """The inverse of `to_json`. Raises KeyError for a missing key or an unknown kind."""
-        return Shown(_KINDS[raw["kind"]], str(raw["ref"]))
+        title = raw.get("title")
+        return Shown(_KINDS[raw["kind"]], str(raw["ref"]), None if title is None else str(title))
 
 
 @dataclass(frozen=True)

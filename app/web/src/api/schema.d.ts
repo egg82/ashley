@@ -3922,6 +3922,8 @@ export interface components {
          *     signed-in person's own id; for `fact`, a `MemoryFact.id` in `GET /api/memory/facts`, a fact her reply cited from what
          *     `find` returned; for `web`, the page's own address, as a search of this turn returned it; for `errand`, `errand:<id>`
          *     or `open_errand:<first check>`, the card `GET /api/work/errands/{kind}/{id}` reads, for the person it is for).
+         *     `title` is set for `web` alone: the title the search gave the page, absent when it gave none. It is text written by
+         *     strangers, to be shown as text.
          */
         BroughtUp: {
             /**
@@ -3931,6 +3933,8 @@ export interface components {
             kind: "printer" | "person" | "fact" | "web" | "errand";
             /** Ref */
             ref: string;
+            /** Title */
+            title?: string | null;
         };
         /**
          * CatalogueActionInfo

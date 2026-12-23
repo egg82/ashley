@@ -178,7 +178,7 @@ def test_a_look_up_makes_its_own_pages_and_offers_read_page_only_inside(capsys: 
     model = FakeInference()
     model.script = [ToolCalls((ToolCall("s1", "search_web", {"query": "first"}),)),
                     ToolCalls((ToolCall("r1", "read_page", {"result": 4}),)),
-                    LookedUp(found=True, answer="a", sources=["almanac.com"], references=[])]
+                    LookedUp(found=True, answer="a", sources=["almanac.com"], used=[], references=[])]
     services.register(Inference, model)
     try:
         tools = LookUpTools(sources, CONFIG)

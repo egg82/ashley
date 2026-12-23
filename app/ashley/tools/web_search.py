@@ -45,7 +45,7 @@ class WebSearch(Protocol):
 
     async def catalogue(self) -> Catalogue: ...
 
-    async def numbered(self, call: ToolCall, first: int) -> tuple[ToolResult, list[str]]: ...
+    async def numbered(self, call: ToolCall, first: int) -> tuple[ToolResult, list[tuple[str, str]]]: ...
 
 
 class WebSearchTools(Tools):
@@ -62,9 +62,9 @@ class WebSearchTools(Tools):
         """The results numbered from 1."""
         return (await self.numbered(call, 1))[0]
 
-    async def numbered(self, call: ToolCall, first: int) -> tuple[ToolResult, list[str]]:
-        """The result `call` asks for, its results numbered from `first`, and the URL of each result shown, in
-        order (none when it fails)."""
+    async def numbered(self, call: ToolCall, first: int) -> tuple[ToolResult, list[tuple[str, str]]]:
+        """The result `call` asks for, its results numbered from `first`, and the URL and title of each result
+        shown, in order (none when it fails)."""
         started = time.monotonic()
         if call.name != NAME:
             return searching.unknown(call, started), []
@@ -82,7 +82,7 @@ class WebSearchTools(Tools):
         answers = [a for a in map(_answer, body.answers) if a]
         if answers:
             found["answers"] = answers
-        return searching.ok(call, started, found, len(shown)), [r.url for r in shown]
+        return searching.ok(call, started, found, len(shown)), [(r.url, r.title) for r in shown]
 
     def _result(self, number: int, result: _Result) -> dict[str, object]:
         out: dict[str, object] = {

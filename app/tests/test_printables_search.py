@@ -54,6 +54,7 @@ def test_a_number_means_the_models_page_and_the_text_shows_no_link_and_no_file_i
     shown, _ = search(numbered, query="pencil cup")
     assert numbered.url(1) == "https://www.printables.com/model/100001-desk-pencil-cup"
     assert numbered.url(5) == "https://www.printables.com/model/100005-pencil-cupstand-3-and-4-slots"
+    assert numbered.title(1) == "DESK PENCIL CUP"
     text = json.dumps(shown)
     assert "http" not in text and "200001" not in text and "printables.com" not in text
 

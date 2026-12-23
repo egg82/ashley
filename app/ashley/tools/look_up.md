@@ -24,6 +24,8 @@ Reply in the fields asked for:
 - `found`: true when the results answer the question. When they don't, `found` is false and `answer` says what was
   found instead, or that nothing was.
 - `sources`: the sites or place names the answer came from.
+- `used`: the result numbers the answer came from, whether you read the page or its snippet was enough. Empty
+  when nothing answered.
 - `references`: only when the question asks for a page or video to show, the results that are themselves one specific
   page or video of that, by result number with a few words on what each is, the best one or two. A search page, a
   results list or a result that merely mentions the topic is not one. Otherwise empty, and when no result is the

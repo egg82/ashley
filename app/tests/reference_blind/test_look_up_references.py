@@ -36,7 +36,7 @@ def refs(*numbers: int) -> list[Reference]:
 
 
 def done(*numbers: int) -> LookedUp:
-    return LookedUp(found=True, answer="It is the one you wanted.", sources=["example.org"], references=refs(*numbers))
+    return LookedUp(found=True, answer="It is the one you wanted.", sources=["example.org"], used=[], references=refs(*numbers))
 
 
 def run(found: tuple[str, ...], *numbers: int) -> dict[str, Any]:
