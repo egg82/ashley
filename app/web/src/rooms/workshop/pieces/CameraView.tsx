@@ -1,5 +1,6 @@
 // A household camera on a project (`model/camera.ts`): its live feed where it gives one (`camera/connect.ts`), else a still
-// that is asked for again. Read only while the card is on screen and the page visible: leaving either closes the feed.
+// that is asked for again. Read only while the card is on screen, the page visible and the card not under its own large
+// view: leaving any of these closes the feed.
 // A look draws no camera.
 import type { RefObject } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
@@ -7,7 +8,7 @@ import { pieceCamera, pieceFeed, type CameraShown } from '../../../api/cameras';
 import type { BenchPiece } from '../../../api/types';
 import { connect } from '../../../camera/connect';
 import { watchCamera } from '../model/camera';
-import { Photographed } from './plan';
+import { Covered, Photographed } from './plan';
 
 const SAID: Partial<Record<CameraShown['state'], string>> = {
   gone: "This camera isn't there.",
@@ -37,7 +38,9 @@ function useOnScreen(box: RefObject<HTMLElement>): boolean {
 function Camera({ bench, piece }: { bench: number; piece: BenchPiece }) {
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const on = useOnScreen(box);
+  const onScreen = useOnScreen(box);
+  const on = !useContext(Covered) && onScreen;
+  const feeding = useRef(false);
   const [shown, setShown] = useState<CameraShown | null>(null);
   const [playing, setPlaying] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -53,16 +56,18 @@ function Camera({ bench, piece }: { bench: number; piece: BenchPiece }) {
         failed.current = false;
         setAttempt((a) => a + 1);
       }
-    }, wait, stop.signal);
+    }, wait, stop.signal, () => feeding.current);
     return () => stop.abort();
   }, [on, piece.id, piece.body]);
   const live = on && shown?.state === 'live';
   useEffect(() => {
     setPlaying(false);
+    feeding.current = false;
     if (!live || !video.current) return;
     const { ice_servers, data_channel = null } = latest.current!;
     return connect(pieceFeed(bench, piece.id), '', { ice_servers, data_channel }, video.current, () => {
       failed.current = true;
+      feeding.current = false;
       setPlaying(false);
     }).close;
   }, [live, attempt, piece.body]);
@@ -73,7 +78,7 @@ function Camera({ bench, piece }: { bench: number; piece: BenchPiece }) {
       {!shown && <div class="cam-piece"><p class="cam-piece-note">Connecting to the camera…</p></div>}
       {state === 'live' && (
         <div class="cam-piece">
-          <video ref={video} muted playsInline autoPlay aria-label={`Live camera: ${shown!.title}`} onPlaying={() => setPlaying(true)} />
+          <video ref={video} muted playsInline autoPlay aria-label={`Live camera: ${shown!.title}`} onPlaying={() => { feeding.current = true; setPlaying(true); }} />
           {!playing && <p class="cam-piece-note">Connecting to the camera…</p>}
         </div>
       )}
