@@ -15,7 +15,8 @@ from typing import Any
 PROFILE = "tolerance"
 MAX_CORNERS = 256
 """The most corners `sim.json` may ask for. Measured under the sandbox's 1 GiB and one CPU, on a workstation: a corner
-took 4 ms for a sleeve on a shaft and 0.4 s for a joined and bored 78 kB STL, so the budget binds first on a real model."""
+took 4 ms for a sleeve on a shaft, 0.5 s for a joined and bored 78 kB STL and 1.2 s for a 174 kB one, so on a real model
+the budget binds first."""
 MAX_LISTED = 4
 """The most corners any one list names, beside how many there are: the app drops a report over its file limit."""
 DIGITS = 9
