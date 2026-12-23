@@ -4,6 +4,7 @@
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PieceKind } from '../../api/types';
+import { ChartThumb } from '../workshop/pieces/ChartView';
 import { drawDiagram } from '../workshop/pieces/DiagramView';
 import { KindIcon } from '../workshop/pieces/KindIcon';
 import { VIEWS } from '../workshop/solid/views';
@@ -91,6 +92,7 @@ function Diagram({ body, kind }: { body: string; kind: PieceKind | undefined }) 
 export function SavedThumb({ thumb, kind }: { thumb: Thumb; kind: PieceKind | undefined }) {
   if (thumb.is === 'model') return <Model key={thumb.runId} url={thumb.url} kind={kind} />;
   if (thumb.is === 'diagram') return <Diagram body={thumb.body} kind={kind} />;
+  if (thumb.is === 'chart') return <span class="saved-thumb"><ChartThumb body={thumb.body} /></span>;
   if (thumb.is === 'image') return <span class="saved-thumb image"><img src={thumb.url} alt="" loading="lazy" decoding="async" /></span>;
   return <span class="saved-thumb"><Glyph kind={kind} /></span>;
 }
