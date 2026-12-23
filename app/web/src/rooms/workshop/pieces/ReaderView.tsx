@@ -9,6 +9,7 @@ import { cueBenchPlayer } from '../../../session/live';
 import { reduced } from '../../../shell/motion';
 import { apply } from '../model/bench';
 import { cut } from '../model/passage';
+import { Foot } from './Status';
 import { usePlayhead } from '../model/playhead';
 import { lineAt } from '../model/transcript';
 
@@ -92,16 +93,15 @@ export function ReaderView({ bench, piece, closed }: { bench: number; piece: Ben
             onPlay={recording ? () => playFrom(bench, recording, recording.starts[i] ?? 0) : null} />
         ))}
       </div>
-      <div class="frame-foot">
-        <span class="meta frame-host">{url ? url.hostname : page.url ? 'address not shown' : 'no web page'}{page.title && ` · ${page.title}`}</span>
+      <Foot say={<span class="meta">{url ? url.hostname : page.url ? 'address not shown' : 'no web page'}{page.title && ` · ${page.title}`}</span>}>
         {point && !closed && (
           <button class="btn sm ghost" type="button"
             onClick={() => void apply({ type: 'clear_point', piece_id: piece.id, base_version: piece.piece_version })}>
             Clear highlight
           </button>
         )}
-        {url && <a class="btn sm ghost" href={url.href} target="_blank" rel="noopener noreferrer">Open the original</a>}
-      </div>
+        {url && <a class="btn sm" href={url.href} target="_blank" rel="noopener noreferrer">Open the original</a>}
+      </Foot>
     </div>
   );
 }

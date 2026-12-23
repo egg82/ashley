@@ -2,15 +2,17 @@
 // scrolled to its newest line unless the person has scrolled up to read.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { sessionScreen } from '../../../api/sessions';
+import { Status, type Tone } from './Status';
 import { browserFollow, follow, sessionOf, type ScreenState, type ScreenStatus, type Shown } from '../model/session';
 
 const STATUS: Record<ScreenStatus, string> = { idle: 'Idle', working: 'Working', blocked: 'Waiting for you', done: 'Done', unknown: 'Running' };
-const NOT_LIVE: Record<Exclude<ScreenState, 'live'>, string> = {
-  gone: 'This session has ended.',
-  not_connected: 'Connect your Claude Code bridge in Connections to see this session.',
-  unknown_machine: 'This session is on a machine that is not connected under that name now. Check it in Connections.',
-  unreachable: "Can't reach your machine right now. Trying again.",
-  refused: 'Your bridge turned this connection away. Check it in Connections.',
+const TONES: Record<ScreenStatus, Tone> = { idle: 'off', working: 'on', blocked: 'wait', done: 'ok', unknown: 'on' };
+const NOT_LIVE: Record<Exclude<ScreenState, 'live'>, { tone: Tone; word: string; then?: string }> = {
+  gone: { tone: 'off', word: 'This session has ended' },
+  not_connected: { tone: 'wait', word: 'Not connected', then: 'Connect your Claude Code bridge in Connections to see it.' },
+  unknown_machine: { tone: 'wait', word: 'Machine not connected', then: 'Nothing is connected under its name now. Check it in Connections.' },
+  unreachable: { tone: 'bad', word: "Can't reach your machine right now", then: 'Trying again.' },
+  refused: { tone: 'wait', word: 'Turned away', then: 'Your bridge refused the connection. Check it in Connections.' },
 };
 const FOLLOW = browserFollow(sessionScreen);
 
@@ -40,13 +42,13 @@ export function SessionView({ body }: { body: string }) {
   }, [body]);
   if (!session) return <div class="pbody plain"><p>{body}</p></div>;
   if (!shown) return <div class="pbody session"><span class="meta">Reading the session…</span></div>;
-  const live = shown.state === 'live';
+  const away = shown.state === 'live' ? null : NOT_LIVE[shown.state];
   return (
-    <div class="pbody session" data-state={shown.state}>
-      <p class="rline">
-        {live && shown.status && <span class={`rstate${shown.status === 'done' ? ' ok' : ''}`}>{STATUS[shown.status]}</span>}
-        {shown.state === 'live' ? <span class="meta"> · Claude Code{shown.truncated ? ' · latest lines' : ''}</span> : <span class="meta">{NOT_LIVE[shown.state]}</span>}
-      </p>
+    <div class="pbody bleed session" data-state={shown.state}>
+      <div class="ppad">
+        {away ? <Status tone={away.tone} word={away.word}>{away.then}</Status>
+          : <Status tone={TONES[shown.status ?? 'unknown']} word={STATUS[shown.status ?? 'unknown']}>Claude Code{shown.truncated ? ' · latest lines' : ''}</Status>}
+      </div>
       {shown.text && <Screen text={shown.text} />}
     </div>
   );

@@ -3,6 +3,7 @@
 // page linked. A body the server could not read is shown as the text it is.
 import type { BenchPiece } from '../../../api/types';
 import { recipeCard } from './recipeCard';
+import { Foot } from './Status';
 
 export function RecipeView({ piece }: { piece: BenchPiece }) {
   if (!piece.recipe) return <div class="pbody plain"><p>{piece.body}</p></div>;
@@ -30,10 +31,9 @@ export function RecipeView({ piece }: { piece: BenchPiece }) {
         </>
       )}
       {card.source && (
-        <div class="frame-foot">
-          <span class="meta frame-host">{card.source.hostname}</span>
-          <a class="btn sm ghost" href={card.source.href} target="_blank" rel="noopener noreferrer">Open the page</a>
-        </div>
+        <Foot say={<span class="meta">{card.source.hostname}</span>}>
+          <a class="btn sm" href={card.source.href} target="_blank" rel="noopener noreferrer">Open the page</a>
+        </Foot>
       )}
     </div>
   );

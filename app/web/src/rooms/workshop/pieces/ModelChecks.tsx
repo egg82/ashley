@@ -27,7 +27,7 @@ export function ModelChecks({ report }: { report: RunReport | null }) {
     <div class="mchecks">
       {fails.length > 0 && <ul>{fails.map((c) => <Row key={c.name} check={c} />)}</ul>}
       {folded.length > 0 ? (
-        <details class="mchecks-fold">
+        <details class="pfold">
           <summary class="meta">{sum}</summary>
           <ul>{folded.map((c) => <Row key={c.name} check={c} />)}</ul>
         </details>

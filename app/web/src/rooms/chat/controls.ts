@@ -53,12 +53,13 @@ export function installControls(piece: BenchPiece, kind: PieceKind | undefined, 
 }
 
 const ENDED: Record<RunOutput['run_outcome'], string> = {
-  ran: 'ran', timed_out: 'timed out', out_of_memory: 'out of memory', failed: 'failed', unknown: 'output lost',
+  ran: 'Ran', timed_out: 'Ran out of time', out_of_memory: 'Ran out of memory', failed: "Didn't run", unknown: 'Output lost',
 };
 
 /** How a run ended, and whether that was good: null when the output was lost, so it is neither. */
 export function ended(out: RunOutput): { text: string; ok: boolean | null } {
-  if (out.run_outcome === 'ran') return { text: `exit ${out.exit_code ?? '—'}`, ok: out.exit_code === 0 };
+  if (out.run_outcome === 'ran' && out.exit_code === null) return { text: 'Ended with no exit code', ok: false };
+  if (out.run_outcome === 'ran') return { text: out.exit_code === 0 ? 'Ran' : `Ended with an error (exit ${out.exit_code})`, ok: out.exit_code === 0 };
   return { text: ENDED[out.run_outcome], ok: out.run_outcome === 'unknown' ? null : false };
 }
 

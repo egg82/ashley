@@ -1,30 +1,37 @@
 // An image or file piece: the bytes are kept by the server and reached through a short-lived link (`piece.file.url`,
-// read again before it ends, `model/bench.ts`). An image shows in place and opens full size in a tab; any file, an image
-// too, is saved from its link under its own name.
+// read again before it ends, `model/bench.ts`). An image shows edge to edge and opens full size in a tab; any file, an
+// image too, is saved from its link under its own name.
 import type { BenchPiece } from '../../../api/types';
 import { bytesText, typeText } from '../model/size';
+import { Foot, Status } from './Status';
+
+type Kept = NonNullable<BenchPiece['file']>;
+
+/** A kept file's name, size and type, with its Download. */
+export function FileFoot({ file }: { file: Kept }) {
+  return (
+    <Foot say={<><b class="pfile-name">{file.name}</b><span class="meta">{bytesText(file.size_bytes)} · {typeText(file.media_type)}</span></>}>
+      {file.url && <a class="btn sm" href={file.url} download={file.name}>Download</a>}
+    </Foot>
+  );
+}
+
+/** A kept file whose bytes no link reaches now. */
+export function FileAway({ file }: { file: Kept }) {
+  return <div class="pbody pstack"><Status tone="wait" word="Can't be reached right now" /><FileFoot file={file} /></div>;
+}
 
 export function FileView({ piece }: { piece: BenchPiece }) {
   const file = piece.file;
   if (!file) return <div class="pbody"><span class="unk">not a file this page can show</span></div>;
-  const facts = `${bytesText(file.size_bytes)} · ${typeText(file.media_type)}`;
-  if (!file.url) {
-    return <div class="pbody pfile"><span class="pfile-name">{file.name}</span><span class="meta">{facts} · can't be reached right now</span></div>;
-  }
+  if (!file.url) return <FileAway file={file} />;
+  if (!file.image) return <div class="pbody"><FileFoot file={file} /></div>;
   return (
-    <div class={`pbody pfile${file.image ? ' pimage' : ''}`}>
-      {file.image && (
-        <a class="pimage-link" href={file.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${file.name} full size`}>
-          <img src={file.url} alt={file.name} loading="lazy" decoding="async" />
-        </a>
-      )}
-      <div class="pfile-row">
-        <span class="pfile-text">
-          <span class="pfile-name">{file.name}</span>
-          <span class="meta">{facts}</span>
-        </span>
-        <a class="btn sm" href={file.url} download={file.name}>Download</a>
-      </div>
+    <div class="pbody bleed">
+      <a class="pimage-link" href={file.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${file.name} full size`}>
+        <img src={file.url} alt={file.name} loading="lazy" decoding="async" />
+      </a>
+      <div class="ppad"><FileFoot file={file} /></div>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import type { BenchPiece } from '../../../api/types';
 import { onBenchCue } from '../../../session/live';
 import { drivable, driveFile, messageFor, type Cue, type Provider } from './player';
 import { showsCard } from './siteCard';
+import { Foot, Status } from './Status';
 
 /** The URL as an https URL, or null: the server checks a body, but a page does not trust what it frames. */
 function httpsUrl(text: string): URL | null {
@@ -22,10 +23,9 @@ function httpsUrl(text: string): URL | null {
 
 function OpenLink({ url }: { url: URL }) {
   return (
-    <div class="frame-foot">
-      <span class="meta frame-host">{url.hostname}</span>
-      <a class="btn sm ghost" href={url.href} target="_blank" rel="noopener noreferrer">Open in a new tab</a>
-    </div>
+    <Foot say={<span class="meta">{url.hostname}</span>}>
+      <a class="btn sm" href={url.href} target="_blank" rel="noopener noreferrer">Open in a new tab</a>
+    </Foot>
   );
 }
 
@@ -36,11 +36,10 @@ const PLAYER_SANDBOX = 'allow-scripts allow-same-origin allow-presentation';
 
 function SiteCard({ url, title }: { url: URL; title: string }) {
   return (
-    <div class="site-card">
+    <div class="pbody pstack">
       {title && <strong class="site-card-title">{title}</strong>}
-      <span class="site-card-host">{url.hostname}</span>
-      <span class="meta">This site does not allow being shown here.</span>
-      <a class="btn sm" href={url.href} target="_blank" rel="noopener noreferrer">Open in a new tab</a>
+      <Status tone="off" word="This site can only be read on its own page" />
+      <OpenLink url={url} />
     </div>
   );
 }
@@ -49,12 +48,12 @@ export function SiteView({ piece }: { piece: BenchPiece }) {
   const body = piece.body;
   const url = httpsUrl(body);
   if (!url) return <div class="pbody"><span class="unk">not an https address, so not shown: “{body}”</span></div>;
-  if (showsCard(piece.site)) return <div class="pbody frame"><SiteCard url={url} title={piece.site?.title ?? ''} /></div>;
+  if (showsCard(piece.site)) return <SiteCard url={url} title={piece.site?.title ?? ''} />;
   return (
-    <div class="pbody frame">
+    <div class="pbody bleed">
       <iframe class="frame-box site" src={url.href} title={url.hostname} sandbox={SITE_SANDBOX}
         referrerpolicy="no-referrer" loading="lazy" />
-      <OpenLink url={url} />
+      <div class="ppad"><OpenLink url={url} /></div>
     </div>
   );
 }
@@ -92,7 +91,7 @@ export function VideoView({ bench, piece }: { bench: number; piece: BenchPiece }
   const cues = useCues(bench, piece.id, provider, embed?.origin ?? '');
   if (!video || !url || !embed) return <div class="pbody"><span class="unk">not a video this page can show</span></div>;
   return (
-    <div class="pbody frame">
+    <div class="pbody bleed">
       {video.provider === 'file' ? (
         <video class="frame-box file" controls preload="metadata" playsInline title={piece.title} ref={cues.file}
           src={video.start ? `${embed.href}#t=${video.start}` : embed.href} />
@@ -101,7 +100,7 @@ export function VideoView({ bench, piece }: { bench: number; piece: BenchPiece }
           onLoad={cues.loaded} sandbox={PLAYER_SANDBOX} referrerpolicy="strict-origin-when-cross-origin"
           allow="fullscreen; picture-in-picture" allowFullScreen loading="lazy" />
       )}
-      <OpenLink url={url} />
+      <div class="ppad"><OpenLink url={url} /></div>
     </div>
   );
 }

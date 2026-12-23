@@ -39,7 +39,7 @@ export function WakeView({ piece }: { piece: BenchPiece }) {
         {tools.length ? <ul>{tools.map((t) => <li key={t}><b>{t}</b></li>)}</ul> : <p class="meta">No tools</p>}
       </div>
       {typeof rule.event === 'string' && piece.wake && <Senders senders={piece.wake.senders} />}
-      <details class="auto-json"><summary class="meta">JSON</summary><pre><code>{JSON.stringify(rule, null, 2)}</code></pre></details>
+      <details class="pfold"><summary class="meta">JSON</summary><pre><code>{JSON.stringify(rule, null, 2)}</code></pre></details>
     </div>
   );
 }
