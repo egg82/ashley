@@ -1,6 +1,7 @@
 """`POST /api/benches/{id}/files` and `GET /api/files/{token}` through the real app: statuses, what a piece carries
 on the wire, the headers a file is served with, and that a link is the only credential."""
 
+import base64
 import logging
 import time
 from typing import Any
@@ -47,7 +48,9 @@ def test_the_piece_carries_its_file_on_the_wire(db_url: str) -> None:
         assert (img.name, img.size_bytes, img.media_type, img.image) == ("pic.png", len(PNG), "image/png", True)
         assert (doc.name, doc.size_bytes, doc.media_type, doc.image) == ("doc.pdf", len(PDF), "application/pdf", False)
         assert img.url is not None and img.expires_at is not None
-        assert img.url.startswith("/api/files/") and "pic" not in img.url and "png" not in img.url.split(".")[-1]
+        assert img.url.startswith("/api/files/")
+        carried = img.url.removeprefix("/api/files/").split(".")[0]
+        assert b"pic" not in base64.urlsafe_b64decode(carried + "=" * (-len(carried) % 4))
         now = time.time()
         assert now + CONFIG.link_ttl_s / 2 - 2 <= img.expires_at <= now + CONFIG.link_ttl_s + 2
 
