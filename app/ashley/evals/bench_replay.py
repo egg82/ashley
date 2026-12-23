@@ -39,7 +39,7 @@ from ..tools.bench_replay_world import Finished
 from . import bench_replay_rows as rows
 from . import bench_replay_seed as seed
 from .bench_replay_grader import Verdict
-from .bench_replay_measures import AskMeasures, Record, bodies_at, form_before_model, items, kinds, measure
+from .bench_replay_measures import AskMeasures, Record, bodies_at, form_before_model, form_declared, items, kinds, measure
 from .bench_replay_snapshot import Command, Said, Snapshot
 
 log = logging.getLogger("ashley.evals")
@@ -61,6 +61,7 @@ class Result:
     mode: str
     asks: list[AskMeasures]
     form_before_model: bool | None
+    form_declared: bool | None
     outcomes: dict[str, Any]
     seconds: float
     failed: dict[int, str] = field(default_factory=dict[int, str])
@@ -108,7 +109,7 @@ async def replay(snapshot: Snapshot, files: dict[str, bytes], database_url: str,
     record = await _graded(record, grader)
     asks = measure(record, options.scope_kinds)
     result = Result("records" if options.records else "replay", asks, form_before_model(record),
-                    _outcomes(record, events if options.records else lines.lines), round(time.monotonic() - started, 1),
+                    form_declared(record), _outcomes(record, events if options.records else lines.lines), round(time.monotonic() - started, 1),
                     failed, bench.diverged, *await _cost(), [_run(f) for f in recording.finished],
                     {a.turn_id: a.turn_id for a in asks} if options.records else bench.asked)
     logs.info(log, "eval.bench_replay", mode=result.mode, asks=len(asks), failed=len(failed),

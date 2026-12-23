@@ -336,7 +336,8 @@ finds the speaker and the conversation, stores both turns, builds the prompt, an
   captured from production into a directory outside the repository, asked again ask by ask through her turn loop on a
   bench rebuilt from its command log in a throwaway database, and scored per ask from records (time to a clean run,
   runs, changes outside the ask's pieces, measurement rows rewritten with no new source, the last run's overlaps and
-  failed checks, looks at a photo); what only her words carry (asking to look, asking what the real thing looks like,
+  failed checks, looks at a photo, rows surfaced by kind, and per conversation whether the form came before the model
+  and her first model run declared it, each unknown where the records cannot tell); what only her words carry (asking to look, asking what the real thing looks like,
   claiming a fix, asking for a row again) comes from a grader call's structured fields (task `eval_judge`), reported
   apart. The production conversation is scored the same way, its runs executed again since a bench keeps only its
   latest runs. Rejected: a model-piece screenshot in the replay, since the look pod draws the app's page and no app
