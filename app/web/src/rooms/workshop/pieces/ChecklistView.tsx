@@ -52,7 +52,7 @@ function Row({ item, done, mark, closed, press }: RowProps) {
       <label>
         <input type="checkbox" checked={done} disabled={closed} onChange={(e) => { onward(e.currentTarget); press(e.currentTarget.checked); }} />
         <span class="ck-text">{item.text}</span>
-        {item.quantity && <span class="ck-qty">{item.quantity}</span>}
+        {item.how_much && <span class="ck-qty">{item.how_much}</span>}
       </label>
       {mark?.phase === 'refused' && (
         <p class="ck-refused" role="alert">

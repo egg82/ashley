@@ -6,8 +6,8 @@ const item = (id: number, done = false, group?: string) => ({ id, text: `item ${
 
 test('a body is items, none when empty, and null when it is not a checklist', () => {
   assert.deepEqual(itemsOf(''), []);
-  assert.deepEqual(itemsOf('{"items":[{"id":1,"text":"milk","done":false,"quantity":"2"}]}'),
-    [{ id: 1, text: 'milk', done: false, group: undefined, quantity: '2' }]);
+  assert.deepEqual(itemsOf('{"items":[{"id":1,"text":"milk","done":false,"how_much":"2"}]}'),
+    [{ id: 1, text: 'milk', done: false, group: undefined, how_much: '2' }]);
   for (const bad of ['milk', '[]', '{"items":1}', '{"items":[{"id":1,"text":"milk"}]}']) assert.equal(itemsOf(bad), null, bad);
 });
 

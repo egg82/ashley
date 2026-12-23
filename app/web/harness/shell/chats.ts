@@ -63,9 +63,9 @@ const OUTPUT = {
 function listed(as: string | null): string {
   const long = 'Brackets, the heavy steel ones with the curved rib, two of them plus a spare in case the first print of the plate warps';
   const items = [
-    { id: 1, group: 'From the shop', text: as === 'long' ? long : 'Steel brackets', quantity: as === 'long' ? '2, and a spare if they are in stock' : '2', done: true },
-    { id: 2, group: 'From the shop', text: as === 'long' ? 'wall_anchor_sleeve_'.repeat(5) : 'Wall anchors', quantity: '8', done: false },
-    { id: 3, group: 'From the shop', text: 'Hardwax oil', quantity: '750 ml', done: false },
+    { id: 1, group: 'From the shop', text: as === 'long' ? long : 'Steel brackets', how_much: as === 'long' ? '2, and a spare if they are in stock' : '2', done: true },
+    { id: 2, group: 'From the shop', text: as === 'long' ? 'wall_anchor_sleeve_'.repeat(5) : 'Wall anchors', how_much: '8', done: false },
+    { id: 3, group: 'From the shop', text: 'Hardwax oil', how_much: '750 ml', done: false },
     { id: 4, group: 'Before drilling', text: 'Find the studs', done: true },
     { id: 5, group: 'Before drilling', text: 'Check for pipes and wires behind the wall', done: false },
     { id: 6, text: 'Borrow the long level from Alana', done: false },
