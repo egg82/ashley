@@ -1,5 +1,5 @@
 """A turn asks for the reply fields its medium and escalation can use (`ashley.channels.reply_fields`): a spoken turn
-is not offered `choices` or `aloud`, a turn that does not escalate is not offered `escalate`, on every wire; a reply
+is not offered `choices`, `aloud` or `unmeasured`, a turn that does not escalate is not offered `escalate`, on every wire; a reply
 that sets a field its turn was not offered reads as that field's default."""
 
 import asyncio
@@ -48,8 +48,8 @@ def asked(inference: FakeInference, medium: Medium, escalation: Escalation | Non
 
 
 @pytest.mark.parametrize(("medium", "escalation", "left_out"), [
-    pytest.param("spoken", None, {"choices", "aloud", "escalate"}),
-    pytest.param("spoken", ESCALATION, {"choices", "aloud"}),
+    pytest.param("spoken", None, {"choices", "aloud", "unmeasured", "escalate"}),
+    pytest.param("spoken", ESCALATION, {"choices", "aloud", "unmeasured"}),
     pytest.param("text", None, {"escalate"}),
     pytest.param("text", ESCALATION, set[str]()),
 ])
@@ -65,9 +65,10 @@ def test_each_wire_offers_the_fields_the_turn_can_use(inference: FakeInference, 
 def test_a_field_the_turn_was_not_offered_reads_as_its_default(inference: FakeInference) -> None:
     output = asked(inference, "spoken", None)
     got = output.model_validate_json(
-        '{"spoken": "Yes.", "text": "Yes.", "choices": ["yes", "no"], "aloud": true, "escalate": "Hold on."}')
+        '{"spoken": "Yes.", "text": "Yes.", "choices": ["yes", "no"], "aloud": true, "escalate": "Hold on.", '
+        '"unmeasured": ["5 m"]}')
     assert isinstance(got, Reply)
-    assert (got.choices, got.aloud, got.escalate, got.spoken) == ((), False, None, "Yes.")
+    assert (got.choices, got.aloud, got.escalate, got.unmeasured, got.spoken) == ((), False, None, (), "Yes.")
 
 
 def test_a_field_the_turn_was_offered_is_read_back(inference: FakeInference) -> None:

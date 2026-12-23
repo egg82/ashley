@@ -273,14 +273,15 @@ def test_the_kiosks_conversation_carries_no_card_of_a_persons(client: TestClient
 
     async def seeded() -> None:
         held = await wired.conversations.for_thread(HOME.id, "device:7", "chat", ())
-        await wired.conversations.add_turn(held.id, NewTurn("ashley", "Here.", None, "shared", shown=cards))
+        await wired.conversations.add_turn(held.id, NewTurn("ashley", "Here.", None, "shared", shown=cards,
+                                                                unmeasured=("500 feet",)))
 
     asyncio.run(seeded())
     read = ChatConversation.model_validate(client.get("/api/kiosk/conversation").json())
     [turn] = read.turns
     assert [(c.kind, c.ref, c.title) for c in turn.brought_up] == [("web", "https://example.org/a", "A page"),
                                                                   ("printer", "01P", None)]
-    assert turn.searched == []
+    assert turn.searched == [] and turn.unmeasured_figures == []
 
 
 def test_the_glance_says_nobody_home_as_an_empty_list(client: TestClient, wired: Fakes) -> None:

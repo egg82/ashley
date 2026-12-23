@@ -16,9 +16,9 @@ Asking = Callable[[Task, Prompt, int | None], Awaitable[Reply | ToolCalls]]
 
 def for_turn(medium: Medium, escalates: bool) -> type[Reply]:
     """The reply a turn in `medium`, escalating or not (`channels.escalation`), asks for: a spoken turn leaves out
-    `choices` (a voice says them, `channels.choices`) and `aloud` (offered only on a text turn, `channels.aloud.offered`);
-    a turn that does not escalate leaves out `escalate`."""
-    left_out: set[Unoffered] = {"choices", "aloud"} if medium == "spoken" else set()
+    `choices` (a voice says them, `channels.choices`), `aloud` (offered only on a text turn, `channels.aloud.offered`)
+    and `unmeasured` (only a page shows it, `channels.unmeasured`); a turn that does not escalate leaves out `escalate`."""
+    left_out: set[Unoffered] = {"choices", "aloud", "unmeasured"} if medium == "spoken" else set()
     return offering(frozenset(left_out if escalates else {*left_out, "escalate"}))
 
 

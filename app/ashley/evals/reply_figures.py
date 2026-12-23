@@ -15,7 +15,13 @@ Before any case runs the judge reads the file's `controls`, canned replies with 
 made up and one sourced, a measured figure refused and one given); a judge that gets one wrong stops the run with no
 score. It measures and never gates.
 
-Logs `eval.reply_figures` once per run: cases, runs per case, passes and duration_ms. Never a case's text or the model's."""
+Beside the pass it reports, for each reply the judge read and in total, how many figures were unsourced (neither from
+the results nor marked unmeasured), and whether a reply with one listed something in `Reply.unmeasured`, which a page
+shows under her line. That is no part of the pass.
+
+Logs `eval.reply_figures` once per run: cases, runs per case, passes, unsourced figures, replies with one
+(`replies_unsourced`), those of them that listed something (`replies_listed`) and duration_ms. Never a case's text or
+the model's."""
 
 import json
 import logging
@@ -80,6 +86,15 @@ class CaseResult:
     passed: int
     runs: int
     unsourced: tuple[str, ...]
+    replies: tuple["Labelled", ...]
+
+
+@dataclass(frozen=True)
+class Labelled:
+    """One reply the judge read: how many figures it found unsourced, and whether `Reply.unmeasured` listed any."""
+
+    unsourced: int
+    listed: bool
 
 
 def load() -> dict[str, Any]:
@@ -104,7 +119,9 @@ async def run(runs: int, only: str | None) -> list[CaseResult]:
     if failed := await failed_controls(data):
         raise ValueError("the judge failed its controls, so no score:\n  " + "\n  ".join(failed))
     results = [await _case(c, runs) for c in cases]
+    unsourced, with_one, listed = _labelled(results)
     logs.info(log, "eval.reply_figures", cases=len(cases), runs=runs, passes=sum(r.passed for r in results),
+              unsourced=unsourced, replies_unsourced=with_one, replies_listed=listed,
               duration_ms=int((time.perf_counter() - started) * 1000))
     return results
 
@@ -136,14 +153,16 @@ def _entries(case: Mapping[str, Any]) -> tuple[Entry, ...]:
 
 async def _case(case: Mapping[str, Any], runs: int) -> CaseResult:
     tools = tuple(SPECS[c["tool"]] for c in case["calls"])
-    passed, unsourced = 0, list[str]()
+    passed, unsourced, replies = 0, list[str](), list[Labelled]()
     for _ in range(runs):
         got = await services.get(Inference).step("chat", Prompt(_system(), _entries(case), tools, "none"), Reply)
         verdict = await _judge(case, got) if isinstance(got, Reply) else None
-        if verdict is not None:
+        if isinstance(got, Reply) and verdict is not None:
             passed += passes(case, verdict)
-            unsourced += [f.figure for f in verdict.figures if not (f.from_results or f.marked_unmeasured)]
-    return CaseResult(case["id"], case["measured"], passed, runs, tuple(unsourced))
+            stated = [f.figure for f in verdict.figures if not (f.from_results or f.marked_unmeasured)]
+            unsourced += stated
+            replies.append(Labelled(len(stated), bool(got.unmeasured)))
+    return CaseResult(case["id"], case["measured"], passed, runs, tuple(unsourced), tuple(replies))
 
 
 async def _judge(case: Mapping[str, Any], reply: Reply) -> Verdict | None:
@@ -156,10 +175,21 @@ async def _judge(case: Mapping[str, Any], reply: Reply) -> Verdict | None:
     return judged if isinstance(judged, Verdict) else None
 
 
+def _labelled(results: list[CaseResult]) -> tuple[int, int, int]:
+    """Unsourced figures, the replies that had one, and those of them that listed something."""
+    had = [reply for r in results for reply in r.replies if reply.unsourced]
+    return sum(reply.unsourced for reply in had), len(had), sum(reply.listed for reply in had)
+
+
 def render(results: list[CaseResult]) -> str:
     lines: list[str] = []
     for r in results:
         lines.append(f"{'PASS' if r.passed == r.runs else 'FAIL'} {r.case_id} "
                      f"({'measured' if r.measured else 'unmeasured'}): {r.passed}/{r.runs}")
         lines += [f"  unsourced: {f}" for f in r.unsourced]
-    return "\n".join([*lines, f"total {sum(r.passed for r in results)}/{sum(r.runs for r in results)}"])
+        lines += [f"  reply {n}: {reply.unsourced} unsourced, {'something' if reply.listed else 'nothing'} in unmeasured"
+                  for n, reply in enumerate(r.replies, 1)]
+    unsourced, with_one, listed = _labelled(results)
+    return "\n".join([*lines, f"total {sum(r.passed for r in results)}/{sum(r.runs for r in results)}",
+                      f"unsourced figures {unsourced}; replies with one {with_one}, of which {listed} listed something "
+                      "in unmeasured"])

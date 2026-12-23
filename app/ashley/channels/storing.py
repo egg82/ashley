@@ -7,7 +7,7 @@ from .. import logs
 from ..conversations.model import NewTurn, Receipts, Shown
 from ..inference.reply import Reply
 from ..people.model import Person
-from . import aloud, choices, history, to_phone, unprompted
+from . import aloud, choices, history, to_phone, unmeasured, unprompted
 from .model import Inbound, Outbound
 from .outbox import Pushed
 from .push.later import PREFIX as PUSH_PREFIX, thread
@@ -29,7 +29,8 @@ def stored(reply: Reply, inbound: Inbound, speaker: Person | None, phone: int | 
     in the copy when she chose to send one, else on their own (`receipt_push`), as a held change does from a channel
     that offers no Agree. The turn carries `spoken` when the
     message offered her to answer aloud and she did (`aloud.spoken`), `shown`, what her calls brought up beside her
-    words, and the answers she offered to her own question (`choices.kept`), both of which only a page draws."""
+    words, the answers she offered to her own question (`choices.kept`) and the figures nothing measured
+    (`unmeasured.kept`), all of which only a page draws."""
     heard = reply
     reply = unprompted.as_said(reply, inbound)
     copy = to_phone.copy(reply, phone, inbound.household_id, conversation_id, receipts)
@@ -39,15 +40,16 @@ def stored(reply: Reply, inbound: Inbound, speaker: Person | None, phone: int | 
               *held(heard, inbound, said_id, conversation_id))
     voice = aloud.spoken(reply, inbound, conversation_id)
     offered = choices.kept(reply, inbound)
+    figures = unmeasured.kept(reply, inbound)
     if inbound.unprompted:
         logs.info(log, "wake.outcome", conversation=conversation_id,
                   outcome="phone" if copy is not None else "thread" if reply is heard else "silent")
     if copy is not None:
         said = NewTurn("ashley", reply.text, None, *history.heard(inbound, speaker, to_phone=True), answers=said_id,
-                       spoken=voice, receipts=receipts, shown=shown, choices=offered)
+                       spoken=voice, receipts=receipts, shown=shown, choices=offered, unmeasured=figures)
         return said, (*queued, copy)
     return NewTurn("ashley", delivered(reply, inbound.medium), None, *history.heard(inbound, speaker),
-                   answers=said_id, spoken=voice, receipts=receipts, shown=shown, choices=offered), queued
+                   answers=said_id, spoken=voice, receipts=receipts, shown=shown, choices=offered, unmeasured=figures), queued
 
 
 def receipt_push(receipts: Receipts | None, inbound: Inbound, phone: int | None,

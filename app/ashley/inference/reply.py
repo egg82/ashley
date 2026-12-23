@@ -14,7 +14,7 @@ Says = Literal["reply", "offer", "none"]
 not said at all (`none`). Code honours `offer` and `none` only where the turn offers them
 (`ashley.channels.unprompted.says`)."""
 
-Unoffered = Literal["choices", "aloud", "escalate"]
+Unoffered = Literal["choices", "aloud", "escalate", "unmeasured"]
 """A `Reply` field a turn may leave out of what it asks for, when nothing on that turn could honour it
 (`ashley.channels.reply_fields`)."""
 
@@ -112,6 +112,13 @@ class Reply(BaseModel):
                                      "to them now, or when `# Now` says you may stay silent; then nothing you write is "
                                      "sent. offer only when `# Now` says you may offer: `spoken` and `text` are then one "
                                      "short question asking whether they want you to do it. reply on every other turn.")
+    # Last in the schema: its description was measured there.
+    unmeasured: tuple[Cleaned, ...] = Field(
+        default=(), description="Each figure your reply gives (a size, distance, weight, duration, temperature or "
+                                "amount) that no tool result in this turn and nobody in the conversation gave you, and "
+                                "that is not arithmetic on ones they gave: a usual value, a rule of thumb, or one you "
+                                "suggest or estimate yourself. As you write it, with its unit. Empty when there is "
+                                "none.")
 
 
 def _leaving_out(fields: frozenset[Unoffered]) -> Callable[[dict[str, Any]], None]:

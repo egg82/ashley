@@ -217,5 +217,5 @@ async def conversation_turns(household_id: int, found: Conversation, held: Waiti
                                  receipts=wire_receipts(t.receipts),
                                  agreed=None if t.agreed is None else wire_agreed(t.agreed), piece_ids=under.get(t.id, []),
                                  brought_up=wire_brought_up(t.shown), searched=wire_searched(t.shown),
-                                 answer_choices=list(t.choices))
+                                 answer_choices=list(t.choices), unmeasured_figures=list(t.unmeasured))
             for t in unprompted.shown(found.turns)]
