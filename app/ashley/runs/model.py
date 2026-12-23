@@ -12,6 +12,10 @@ DESIGN = "design"
 """The purpose of a run that makes the piece: a person's Run, her `bench_run`, and any run of a chat turn. Any other
 purpose is a simulation's, the name of its profile, and such a run never stands for the piece's latest."""
 
+SIM_FILE = "sim.json"
+"""The file that asks a model run's helper to solve its studies, given to a simulation's run alone. It is never among the
+files a bench's run leaves."""
+
 Outcome = Literal["ran", "timed_out", "out_of_memory", "failed", "unknown"]
 """`ran`: the script ran to its end and `exit_code` is its status (non-zero included). `timed_out`: it ran past its
 deadline and was stopped; what it printed until then is kept. `out_of_memory`: it was killed for memory. `failed`:

@@ -1,0 +1,8 @@
+{
+  "fea": {
+    "language": "build123d",
+    "max_nodes": 6000,
+    "budget_s": 40,
+    "roles": ["structural", "flexure", "moving"]
+  }
+}

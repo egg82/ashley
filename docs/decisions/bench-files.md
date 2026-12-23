@@ -485,8 +485,21 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   a piece's latest run, the files its next run starts with and the prune are keyed on it, so a simulation never stands for
   the design run; `Runs.sims_on_bench` reads the simulations. A pod from before the purpose takes a newer simulation for
   the design run and prunes the design run for it, so nothing may make a simulation until every pod on both sites reads
-  the purpose: `bench_simulate` lands in a later rollout than this. Not built: `bench_simulate`, `sims.json`,
-  and the view as a bench piece; until then the pinned image solves a study in the design run's own quota.
+  the purpose: `bench_simulate` lands in a later rollout than this.
+  - **`bench_simulate` runs a model piece for a profile** (`ashley.tools.bench_simulate`, offered beside `bench_run`,
+    under the same per-turn cap and tier). Profiles are data (`app/ashley/workshop/sims.json`): the script's language,
+    the node ceiling and seconds its `sim.json` gives the helper, and the part roles it is meant for, checked at load
+    against `print.json` and `runs.json`. The helper solves only with `sim.json`, which a simulation's run alone is
+    given and no bench run's files keep (`ashley.runs.once.run_once`); without it a study is listed as `not_asked`, and
+    the design run's readout says so in one line. The roles are the latest design run's: the run is refused as a
+    mismatch only when every part's role is known and none is the profile's, and `despite_mismatch` goes ahead; with no
+    design run of the version it is refused saying so. She gets each study's numbers or its skip reason
+    (`ashley.workshop.fea_report`, a section with both being none at all), the checks the app judged and the version run.
+  - **Either rollout order is harmless.** An image that does not know `sim.json` leaves it an unread file and solves in
+    both runs. An image that does, under an app with no `bench_simulate`, lists studies as `not_asked`, so no study is
+    solved until the app has it; nothing else changes. Rejected: an argument of `bench_run`, which would make a
+    simulation the piece's latest run; a flag in the script, which would solve on every design run again.
+  Not built: the card's simulations and the view as a bench piece.
   Her method for asking for and reading one is the `engineering` seed skill, which the `3d` skill points to.
   Rejected: CalculiX, which Debian 13 no longer packages (`calculix-ccx` has no candidate; only its test files are
   there), leaving a source build in a slim image. Rejected: a solver of our own, when scikit-fem is maintained and
