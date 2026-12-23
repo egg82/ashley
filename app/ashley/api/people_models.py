@@ -86,10 +86,11 @@ class RemovalPreview(BaseModel):
     connection of theirs, one they shared with the household included; one they gave the household stays.
     `own_reminders`: reminders for them still to fire; those they set for someone else still fire and are not
     counted. `own_watches`: their watches that have not ended. `automations`: those they installed from a project
-    that Home Assistant still has, switched on or off; they keep running. `proton_mailbox`: whether Proton Bridge
-    holds an account of theirs, which it goes on syncing until the account is signed out. `keep_days`: for how many
-    days after removal they can be put back. Nothing is erased yet when that period ends: the erasure is not built,
-    so a panel does not say anything has been erased."""
+    that Home Assistant still has, switched on or off; they keep running. It is null when they installed some and Home
+    Assistant could not be asked which it still has; an empty list says there are none. `proton_mailbox`: whether
+    Proton Bridge holds an account of theirs, which it goes on syncing until the account is signed out. `keep_days`:
+    for how many days after removal they can be put back. Nothing is erased yet when that period ends: the erasure is
+    not built, so a panel does not say anything has been erased."""
 
     private_chats: int
     projects: int
@@ -97,7 +98,7 @@ class RemovalPreview(BaseModel):
     own_connections: int
     own_reminders: int
     own_watches: int
-    automations: list[InstalledAutomation]
+    automations: list[InstalledAutomation] | None
     proton_mailbox: bool
     keep_days: int
 

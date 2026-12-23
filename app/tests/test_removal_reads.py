@@ -191,13 +191,12 @@ def test_one_the_house_still_has_after_an_undo_is_named(
     assert preview(client, home.ben)["automations"] == [{"automation_id": kept, "name": "Porch light"}]
 
 
-def test_a_house_that_cannot_be_asked_fails_the_read_only_when_there_is_something_to_ask(
+def test_a_house_that_cannot_be_asked_leaves_only_the_automations_unsaid(
         home: Deployment, client: TestClient, house: FakeHouse) -> None:
     house.down_after = 0
     assert preview(client, home.ben) == NOTHING
     installed(home, bench(home, home.ben), 1, home.ben)
-    got = client.get(f"/api/people/{home.ben}/removal")
-    assert (got.status_code, got.json()["code"]) == (503, "unavailable")
+    assert preview(client, home.ben) == NOTHING | {"projects": 1, "automations": None}
 
 
 @pytest.mark.parametrize("path", ["/api/people/{ben}/removal", "/api/people/removed"])
