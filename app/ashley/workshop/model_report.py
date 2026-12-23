@@ -143,7 +143,7 @@ def report_of(output: Output, inputs: Mapping[str, str]) -> ModelReport | None:
         raw = object_of(json.loads(text))
     except ValueError:
         return None
-    return None if raw is None else _report(raw, _confirmed(inputs))
+    return None if raw is None else _report(raw, confirmed_names(inputs))
 
 
 def open_guesses(output: Output, inputs: Mapping[str, str]) -> frozenset[str]:
@@ -155,7 +155,7 @@ def open_guesses(output: Output, inputs: Mapping[str, str]) -> frozenset[str]:
     return frozenset(rested & guessed)
 
 
-def _confirmed(inputs: Mapping[str, str]) -> frozenset[str]:
+def confirmed_names(inputs: Mapping[str, str]) -> frozenset[str]:
     """The names of the run's facts that are confirmed."""
     return frozenset(m.name for m in items_of(inputs.get(FACTS, "")) or () if confirmed(m))
 

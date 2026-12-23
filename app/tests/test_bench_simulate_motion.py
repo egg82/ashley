@@ -161,7 +161,8 @@ def image_number(module: str, name: str) -> int:
 def test_no_profile_asks_more_than_the_image_takes() -> None:
     budget = image_number("ashley_fea", "MAX_BUDGET_S")
     ceilings = {"fea": {"max_nodes": image_number("ashley_fea", "MAX_NODES"), "budget_s": budget},
-                "motion": {"max_steps": image_number("ashley_motion", "MAX_STEPS"), "budget_s": budget}}
+                "motion": {"max_steps": image_number("ashley_motion", "MAX_STEPS"), "budget_s": budget},
+                "tolerance": {"max_corners": image_number("ashley_tolerance", "MAX_CORNERS"), "budget_s": budget}}
     assert set(sims.SIMS) == set(ceilings)
     for name, sim in sims.SIMS.items():
         asked = asdict(sim.limits)

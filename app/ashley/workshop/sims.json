@@ -10,5 +10,11 @@
     "max_steps": 1440,
     "budget_s": 40,
     "roles": ["moving", "enclosure", "fit"]
+  },
+  "tolerance": {
+    "language": "build123d",
+    "max_corners": 32,
+    "budget_s": 40,
+    "roles": ["fit", "enclosure", "moving", "structural", "flexure", "test"]
   }
 }
