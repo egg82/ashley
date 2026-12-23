@@ -131,6 +131,7 @@ export type LiveCue = components['schemas']['LiveCue'];
 export type KioskDevice = components['schemas']['KioskDevice'];
 export type Transcript = components['schemas']['Transcript'];
 export type SpokenLimits = components['schemas']['SpokenLimits'];
+export type KioskEvent = components['schemas']['KioskEvent'];
 export type KioskGlance = components['schemas']['KioskGlance'];
 export type KioskControl = components['schemas']['KioskControl'];
 export type HouseGlance = components['schemas']['HouseGlance'];

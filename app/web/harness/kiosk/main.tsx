@@ -1,6 +1,6 @@
 // The kiosk with no server behind it, for looking at its parts: `fetch` answers the device routes from the fixtures
 // below and the live feed is a stub that never speaks. Query: `laid=1` answers a layout she arranged (clock, home,
-// controls, conversation), else the fixed page; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read. Built by
+// controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read. Built by
 // `node harness/kiosk/build.mjs <outdir>`, never into the app's bundle. It imports only what main's kiosk has, so the same
 // file renders an older checkout for comparison.
 import { render } from 'preact';
@@ -11,6 +11,7 @@ import '../../src/rooms/her/chat.css';
 import '../../src/kiosk/kiosk.css';
 import '../../src/speech/announce.css';
 import '../../src/camera/camera.css';
+import { CALENDARS } from '../calendar';
 import { kioskCard } from '../../src/camera/card';
 
 const q = new URLSearchParams(location.search);
@@ -38,6 +39,12 @@ const LAYOUT = { laid_out: true, seq: 4, placed: [
   { id: 3, kind: 'controls', order: 2, size: 'medium' }, { id: 4, kind: 'conversation', order: 3, size: 'full' },
 ] };
 
+const WITH_AGENDA = { ...LAYOUT, placed: [
+  { id: 1, kind: 'clock', order: 0, size: 'small' }, { id: 5, kind: 'agenda', order: 1, size: 'medium' },
+  { id: 2, kind: 'home', order: 2, size: 'small' }, { id: 3, kind: 'controls', order: 3, size: 'full' },
+  { id: 4, kind: 'conversation', order: 4, size: 'full' },
+] };
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 let fedAt = 0;
@@ -48,9 +55,12 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
     return json({ feed: left > 0 ? { camera_title: 'Front door', remaining_s: left, handback_s: 6, data_channel: null, ice_servers: [] } : null });
   }
   if (path === '/api/kiosk/device') return json(DEVICE);
-  if (path === '/api/kiosk/glance') return json(GLANCE);
+  if (path === '/api/kiosk/glance') {
+    const cal = CALENDARS[q.get('cal') ?? ''];
+    return json({ ...GLANCE, ...(cal && { calendar: cal.events, not_connected: cal.connected ? ['reminders'] : ['calendar', 'reminders'] }) });
+  }
   if (path === '/api/kiosk/conversation') return json(CONVERSATION);
-  if (path === '/api/kiosk/layout') return json(q.get('laid') ? LAYOUT : { laid_out: false, seq: 0, placed: [] });
+  if (path === '/api/kiosk/layout') return json(q.get('laid') ? (q.get('cal') ? WITH_AGENDA : LAYOUT) : { laid_out: false, seq: 0, placed: [] });
   if (path === '/api/kiosk/controls') return json({ controls: CONTROLS });
   if (path.startsWith('/api/kiosk/controls/') && init?.method === 'POST') return json({ done: !path.endsWith('all-off') });
   if (path === '/api/spoken/limits') return json({ max_ms: 30000 });

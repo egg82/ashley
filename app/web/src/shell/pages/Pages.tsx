@@ -4,7 +4,6 @@ import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { Controls } from '../../components/parts/Controls';
 import { drawPart } from '../../components/parts/registry';
-import { Today } from '../../rooms/her/desk/Today';
 import { watchHouse } from '../../session/house';
 import { PERSON_SOURCES as SOURCES } from '../../session/parts';
 import { housePrinters } from '../../session/printers';
@@ -51,7 +50,7 @@ export function HousePage() {
       </header>
       <div class="house-pair">
         {drawPart('home', SOURCES)}
-        <Today />
+        {SOURCES.agenda.agenda.value?.connected !== false && drawPart('agenda', SOURCES)}
       </div>
       <div class="house-card house-attn">{drawPart('attention', SOURCES)}</div>
       <Controls source={SOURCES.controls} />

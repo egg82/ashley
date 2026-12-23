@@ -26,7 +26,7 @@ const dir = mkdtempSync(join(tmpdir(), 'parts-'));
 const outfile = join(dir, 'parts.mjs');
 await build({
   stdin: {
-    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Web.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx';",
+    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Agenda.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Web.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx';",
     resolveDir: import.meta.dirname,
     loader: 'ts',
   },
@@ -63,6 +63,15 @@ test('every kind has a part, and the kiosk layout accepts all but the person\'s'
   assert.ok(!KINDS.includes('person'));
   assert.deepEqual(Object.keys(parts.PARTS).sort(), [...PART_KINDS].sort());
   for (const kind of PART_KINDS) assert.equal(typeof parts.PARTS[kind].draw, 'function', kind);
+});
+
+test('a kiosk layout may place the agenda, which is drawn from its source', () => {
+  assert.ok(KINDS.includes('agenda'));
+  const agenda = { agenda: signal({ connected: true, events: [{ title: 'Bins out', day: 'today', time: null }] }) };
+  const tree = parts.Agenda({ source: agenda }) as Node;
+  const list = find(tree, (n) => n.type === parts.AgendaList)[0]!;
+  assert.match(textOf(parts.AgendaList(list.props)), /Bins out.*Today · All day/);
+  assert.notEqual(parts.drawPart('agenda', { agenda, conversation: () => 'talk' }), 'talk');
 });
 
 test('drawPart draws the conversation for a kind with no part', () => {
