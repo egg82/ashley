@@ -13,6 +13,7 @@ from ..db.database import Database, DatabaseUnavailable
 from ..db.removed import not_removed
 from .deposit_rule import from_json as rule_from_json
 from .deposit_rule import landed_from_json
+from .asked import from_json as from_asked
 from .assumed import checked as assumed_checked
 from .assumed import from_json as from_assumed
 from .assumed import to_json as assumed_json
@@ -32,7 +33,7 @@ _REMINDER: LiteralString = (
     "route, tools, taint, made_conversation_id, made_turn_id, route_device_id, ends_at, plan, method, first_check, assumed FROM wakes ")
 _CHECKS: LiteralString = (
     "SELECT id, household_id, person_id, made_by, brief, due_at, repeat, route, tools, taint, made_conversation_id, "
-    "made_turn_id, route_device_id, ends_at, plan, outcome, delivery, assumed, assumed_confirmed_at FROM wakes WHERE household_id = %s AND "
+    "made_turn_id, route_device_id, ends_at, plan, outcome, delivery, assumed, assumed_confirmed_at, asked FROM wakes WHERE household_id = %s AND "
     "kind = 'reminder' AND person_id = %s AND first_check = %s AND ends_at IS NOT NULL ORDER BY id")
 _LISTED: LiteralString = (
     "kind = 'reminder' AND dismissed_at IS NULL AND (settled_at IS NULL OR delivery IN ('sending', 'undelivered') "
@@ -288,7 +289,7 @@ class PostgresWakes(Wakes):
         rows = await self._all(_CHECKS, (household_id, person_id, first_check))
         return tuple(Check(int(r[0]), _reminder(*r[1:7], route=r[7], tools=r[8], taint=r[9], made_conversation=r[10],
                                               made_turn=r[11], device_id=r[12], ends_at=r[13], plan=r[14], assumed=r[17]),
-                           None if r[15] is None else _outcome(r[15]), r[16] == "delivered", r[18]) for r in rows)
+                           None if r[15] is None else _outcome(r[15]), r[16] == "delivered", r[18], from_asked(r[19])) for r in rows)
 
     async def confirm_assumed(self, household_id: int, person_id: int, first_check: int) -> bool:
         return await self._count(

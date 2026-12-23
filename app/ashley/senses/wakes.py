@@ -15,6 +15,7 @@ from typing import Literal, get_args
 
 from ..services import Service
 from .deposit_rule import DepositRule, Landed
+from .asked import Asked
 from .assumed import Assumed
 from .repeat import Repeat
 from .wake_records import Delivery, DetectionWake, Received, SaidBefore, Wake, WatchWake
@@ -113,13 +114,15 @@ class Scheduled:
 class Check:
     """One occurrence of an open-ended errand, by wake id: its `reminder` (the check's `due_at`, the `plan` it carries from
     the check before, the `brief` and `ends_at`), `outcome` once it has fired (None while it has not), and whether its
-    words were `delivered`. `assumed_confirmed_at` is when its person confirmed `reminder.assumed`, None until then."""
+    words were `delivered`. `assumed_confirmed_at` is when its person confirmed `reminder.assumed`, None until then.
+    `asked` is what its turn asked the person's OK for and their answer, None when it asked for nothing."""
 
     id: int
     reminder: Reminder
     outcome: Outcome | None
     delivered: bool
     assumed_confirmed_at: datetime | None = None
+    asked: Asked | None = None
 
 
 @dataclass(frozen=True)

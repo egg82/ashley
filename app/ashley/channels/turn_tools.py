@@ -33,10 +33,12 @@ from ..tools.bench_tools import BenchTools
 from ..tools.composite import CompositeTools
 from ..tools.discord_home_tools import HomeTools
 from ..tools.discord_read import DiscordReadTools
+from ..tools.errand_house import ErrandHouseTools
 from ..tools.errand_step import ErrandStepTools
 from ..tools.everyday import HouseholdTools
+from ..tools.excluding import is_excluded
 from ..tools.look_into import LookIntoTools
-from ..tools.house_change import HouseChangeTools
+from ..tools.house_change import CHANGE, HouseChangeTools
 from ..tools.mail import MailTools
 from ..tools.money import MoneyTools
 from ..tools.money_config import load as money_config
@@ -116,7 +118,8 @@ def for_turn(inbound: Inbound, said: tuple[int, int] | None = None, arrival: Arr
     names; with `reads_only`, to those that change nothing, where the reply reaches the speaker alone and else to none.
     From a server channel (`discord_channel`) with a known speaker, reading that channel's recent messages (`discord_read`). With a known speaker, `send_readers` (`readers`) too, whose readers read with the turn's other tools, so narrowed. `results` is the turn's numbered search results (`tools.results`), which her bench tools name a site or video
     by; the conversation she is in (`said`) is what they check a URL the person gave against. With `errand` and a known
-    speaker, `check_again` (`errand`) beside all of that, not narrowed; with `method` and a known speaker, the
+    speaker, `check_again` (`errand`) beside all of that, not narrowed, and `house_change`, which there only proposes a
+    config (`tools.errand_house`), when the check's tools do not name it and it may ask the person; with `method` and a known speaker, the
     standing errand's method (`method`) likewise. A turn nobody spoke that begins with her look at a recording (`Inbound.seen`) is offered the camera tools. On a turn tending her home channel (`Inbound.tends_home`), the tools
     that change that channel (`home`), and on no other turn."""
     everyday = HouseholdTools(inbound.household_id)
@@ -136,6 +139,8 @@ def for_turn(inbound: Inbound, said: tuple[int, int] | None = None, arrival: Arr
     beside: dict[str, Tools] = {}
     if inbound.errand is not None:
         beside[ERRAND] = ErrandStepTools(inbound.household_id, inbound.errand)
+        if not _names_change(inbound) and not inbound.tells_next and owner_alone(inbound):
+            beside["house_change"] = added["house_change"]
     if inbound.method is not None:
         beside[METHOD] = StandingMethodTools(inbound.household_id, inbound.method)
     return CompositeTools({"turn": turn, **beside}) if beside else turn
@@ -147,6 +152,20 @@ def narrowed(inbound: Inbound, offered: Tools) -> Tools:
     if inbound.reads_only:
         offered = Reading(offered) if owner_alone(inbound) else Only(offered, ())
     return offered if inbound.tools_only is None else Only(offered, inbound.tools_only)
+
+
+def _names_change(inbound: Inbound) -> bool:
+    """Whether the turn's own tools include `house_change`."""
+    return inbound.tools_only is not None and is_excluded(CHANGE, inbound.tools_only)
+
+
+def _house_change(inbound: Inbound, person: int, turn: tuple[int, int] | None) -> Tools:
+    """Changing the house's configuration; on a check of an errand, only as a check may (`tools.errand_house`)."""
+    source = HouseChangeTools(inbound.household_id, person, private=owner_alone(inbound), turn=turn,
+                              unasked=standing.nobody_asked(inbound))
+    if inbound.errand is None:
+        return source
+    return ErrandHouseTools(source, inbound.household_id, person, inbound.errand, named=_names_change(inbound))
 
 
 def hands_off(inbound: Inbound) -> bool:
@@ -303,6 +322,5 @@ def sources(inbound: Inbound, arrival: Arrival | None = None, conversation_id: i
     found["devices"] = DeviceTools(household)
     found["find"] = FindTools(Hearer(household, person, owner_alone(inbound)))
     found.update(_screen(inbound))
-    found["house_change"] = HouseChangeTools(household, person, private=owner_alone(inbound), turn=turn,
-                                          unasked=standing.nobody_asked(inbound))
+    found["house_change"] = _house_change(inbound, person, turn)
     return found

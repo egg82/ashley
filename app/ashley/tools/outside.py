@@ -350,14 +350,14 @@ class Outside(Tools):
 
     async def _decline(self, call: ToolCall) -> ToolResult:
         """The person's no: the held proposal taken as `carry_out` takes it, so nothing of it can run, and nothing run."""
-        taken = await self._taken(call)
+        taken = await self._taken(call, declined=True)
         if isinstance(taken, ToolResult):
             return taken
         logs.info(log, "outside.declined", conversation=self._conversation(), turn=self._turn_id(), proposal=taken.id,
                   calls=len(taken.payload.calls))
         return ToolResult(call.id, self._config.declined)
 
-    async def _taken(self, call: ToolCall) -> Proposal[HeldCalls] | ToolResult:
+    async def _taken(self, call: ToolCall, *, declined: bool = False) -> Proposal[HeldCalls] | ToolResult:
         """The pending held proposal, consumed by this untainted turn that may agree; else the result saying why not."""
         turn = self._turn
         if turn is None or (self._standing is None and self._heard is None):
@@ -368,7 +368,7 @@ class Outside(Tools):
         if who is None:
             return ToolResult(call.id, f"no tool named {call.name}", True)
         try:
-            return await services.get(Proposals).take(who, turn[0], OUTSIDE, turn[1], self._config.proposal_ttl_s)
+            return await services.get(Proposals).take(who, turn[0], OUTSIDE, turn[1], self._config.proposal_ttl_s, declined=declined)
         except ProposalRefused:
             return ToolResult(call.id, self._config.nothing_to_carry_out, True)
         except ProposalsUnavailable:

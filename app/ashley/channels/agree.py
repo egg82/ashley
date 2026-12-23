@@ -207,7 +207,8 @@ async def _taken(saved: Checkpoint, found: Proposal[Payload]) -> Proposal[Payloa
     if saved.inbound.speaker_id is None:
         raise ValueError("nobody answers")
     return await services.get(Proposals).take_by_id(_named(saved.inbound), _topic(found.payload), saved.inbound.speaker_id,
-                                                    saved.said_id, board.ttl_s(found.payload))
+                                                    saved.said_id, board.ttl_s(found.payload),
+                                                    declined=saved.inbound.decline is not None)
 
 
 def _topic(payload: Payload) -> Topic[Payload]:

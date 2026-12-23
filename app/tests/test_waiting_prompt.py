@@ -47,7 +47,7 @@ class Listed(Proposals):
         raise AssertionError("not used")
 
     async def take[P: Payload](self, made_by: int, conversation_id: int, topic: Topic[P], turn_id: int,
-                               ttl_s: float) -> Proposal[P]:
+                               ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         raise AssertionError("not used")
 
     async def resurface(self, proposal: Proposal[Payload], conversation_id: int, turn_id: int) -> bool:
@@ -60,7 +60,7 @@ class Listed(Proposals):
         raise AssertionError("not used")
 
     async def take_by_id[P: Payload](self, proposal_id: int, topic: Topic[P], made_by: int, turn_id: int,
-                                     ttl_s: float) -> Proposal[P]:
+                                     ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         raise AssertionError("not used")
 
 

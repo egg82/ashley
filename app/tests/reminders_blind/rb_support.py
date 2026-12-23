@@ -179,10 +179,10 @@ class KillableWakes(Wakes):
         return await self.inner.reminders(household_id, person_id)
 
     async def first_checks(self, household_id: int, wake_ids: tuple[int, ...]) -> dict[int, int]:
-        return {}
+        return await self.inner.first_checks(household_id, wake_ids)
 
     async def errand_checks(self, household_id: int, person_id: int, first_check: int) -> tuple[Check, ...]:
-        return ()
+        return await self.inner.errand_checks(household_id, person_id, first_check)
 
     async def confirm_assumed(self, household_id: int, person_id: int, first_check: int) -> bool:
         return False
