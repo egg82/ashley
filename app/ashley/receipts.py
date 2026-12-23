@@ -1,14 +1,15 @@
 """What code shows beside a turn, as a value: the shape `tools` builds and `conversations` stores. A leaf module so
 neither imports the other."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal, get_args
 
 AgreedStatus = Literal["ran", "failed", "not_run", "declined"]
 _STATUSES: dict[str, AgreedStatus] = {s: s for s in get_args(AgreedStatus)}
-ShownKind = Literal["printer", "person", "fact", "web", "errand", "turn", "bench"]
-"""The kinds of thing a turn of hers can bring up beside her words, each a card the client draws (its parts registry)."""
+ShownKind = Literal["printer", "person", "fact", "web", "errand", "turn", "bench", "searched"]
+"""The kinds of thing kept beside a turn of hers, each a card the client draws (its parts registry) but `searched`, one
+entry of a search's trail (`searched`, `trail`)."""
 _KINDS: dict[str, ShownKind] = {k: k for k in get_args(ShownKind)}
 
 
@@ -19,7 +20,7 @@ class Shown:
     a remembered fact's id, a web page's address as a search returned it, an errand as `errand:<id>` for one asked once
     or `open_errand:<first check>` for one carried out over checks, the ids `GET /api/work/errands/{kind}/{id}` takes,
     a turn of a past conversation as `<conversation id>/<turn id>`, a bench as its id and a piece on one as
-    `<bench id>/<piece id>`).
+    `<bench id>/<piece id>`; an entry of a search's trail as `<source>/<count>` or `<source>/missed`).
     A new kind ships only once this reader is live on every pod, because an older pod reads what a newer one stores."""
 
     kind: ShownKind
@@ -38,6 +39,44 @@ class Shown:
         Raises KeyError for a missing key."""
         kind, ref, title = _KINDS.get(raw["kind"]), str(raw["ref"]), raw.get("title")
         return None if kind is None else Shown(kind, ref, None if title is None else str(title))
+
+
+_MISSED = "missed"
+
+
+def searched(counts: Mapping[str, int], unreachable: Iterable[str]) -> tuple[Shown, ...]:
+    """One search's trail: how many records each source that answered gave, and each that could not be reached. A source
+    that was not asked is in neither, so has no entry."""
+    found = (Shown("searched", f"{source}/{count}") for source, count in counts.items())
+    return (*found, *(Shown("searched", f"{source}/{_MISSED}") for source in unreachable))
+
+
+@dataclass(frozen=True)
+class Searched:
+    """What a turn's searches made of one source: `found`, the most records any one of them got from it (never a sum,
+    since two searches can return the same records), and `missed`, that at least one could not reach it. `found` is None
+    when no search that reached it got anything and one did not reach it, so it never reads as holding nothing."""
+
+    source: str
+    found: int | None
+    missed: bool
+
+
+def trail(shown: Iterable[Shown]) -> tuple[Searched, ...]:
+    """The `searched` entries of `shown`, one `Searched` per source in the order first seen."""
+    counts: dict[str, list[int]] = {}
+    missed: set[str] = set()
+    for entry in shown:
+        if entry.kind != "searched":
+            continue
+        source, _, got = entry.ref.partition("/")
+        found = counts.setdefault(source, [])
+        if got == _MISSED:
+            missed.add(source)
+        else:
+            found.append(int(got))
+    best = {source: max(found, default=0) for source, found in counts.items()}
+    return tuple(Searched(s, None if s in missed and not n else n, s in missed) for s, n in best.items())
 
 
 @dataclass(frozen=True)

@@ -247,5 +247,10 @@ A signed-in person reaches the facts that concern them through `/api/memory/fact
   asker's own, so likewise only for a named speaker reading alone. A person's own session reads alone. A source that does not serve the
   hearer, or that the household has not connected, is not listed at all.
 - **`confirmed` comes from the record's own fields**, never from its words. None of today's sources holds a guess.
+- **Her turn keeps where `find` looked, set by code**: per source asked, a count, or that it could not be reached
+  (`receipts.searched`). No query, title or ref. Over several searches a source's count is the most any one gave, since
+  two can return the same records, and one that failed once is said to have. It is stored in `turns.shown`, so it is
+  read by whoever reads the turn and needs no column: a turn others can read is never one `owner_alone` searched
+  private sources for.
 - Rejected: one search index over everything, which would copy each system's records and its access rule into a
   second place to drift.

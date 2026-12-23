@@ -63,6 +63,9 @@ def sources(wired: Fakes, monkeypatch: pytest.MonkeyPatch) -> Generator[AskedLed
     services.unregister(Ledger)
 
 
+TRAIL = tuple(Shown("searched", ref) for ref in ("memory/1", "conversation/1", "transaction/0", "workshop/missed"))
+
+
 def alone() -> Inbound:
     return replace(inbound("where is the key", thread=f"person:{ALANA.id}:web", shared=False, speaker_id=ALANA.id,
                            kind="chat"), audience="owner")
@@ -94,19 +97,19 @@ def test_a_reply_not_reaching_the_speaker_alone_never_asks_the_ledger_or_their_c
 def test_records_her_reply_cites_are_kept_on_her_turn_as_their_cards(wired: Fakes, sources: AskedLedger) -> None:
     wired.inference.script = [finds(), said(1)]
     asyncio.run(respond(alone()))
-    assert hers(wired) == (Shown("fact", "7"),)
+    assert hers(wired) == (*TRAIL, Shown("fact", "7"))
 
 
 def test_a_cite_of_a_number_no_call_returned_is_dropped(wired: Fakes, sources: AskedLedger) -> None:
     wired.inference.script = [finds(), said(9, 1, 1)]
     asyncio.run(respond(alone()))
-    assert hers(wired) == (Shown("fact", "7"),)
+    assert hers(wired) == (*TRAIL, Shown("fact", "7"))
 
 
 def test_a_returned_record_she_does_not_cite_is_not_kept(wired: Fakes, sources: AskedLedger) -> None:
     wired.inference.script = [finds(), said()]
     asyncio.run(respond(alone()))
-    assert hers(wired) == ()
+    assert hers(wired) == TRAIL
 
 
 def test_a_turn_with_no_find_call_keeps_no_cites(wired: Fakes, sources: AskedLedger) -> None:
@@ -122,7 +125,7 @@ def test_each_record_of_a_turn_has_its_own_number(sources: AskedLedger) -> None:
     numbers = [r["n"] for r in (*first["records"], *second["records"])]
     assert numbers == [1, 2, 3, 4]
     assert [r["kind"] for r in first["records"]] == ["memory", "conversation"]
-    assert landing.kept(said(2, 3)) == (Shown("turn", "3/30"), Shown("fact", "7"))
+    assert landing.kept(said(2, 3)) == (*TRAIL, Shown("turn", "3/30"), Shown("fact", "7"))
 
 
 class Everything(Source):

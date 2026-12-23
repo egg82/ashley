@@ -1,11 +1,12 @@
 """What code shows beside a turn, on the wire (`conversations.model.Receipts`, `conversations.model.AgreedOutcome`): one
 schema each for every route that carries it."""
 
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel
 
-from ..conversations.model import AgreedCall, AgreedOutcome, Fact, Receipt, Receipts, Shown
+from ..conversations.model import AgreedCall, AgreedOutcome, Fact, Receipt, Receipts, Shown, trail
+from ..find.model import Kind
 
 
 class WireReceipt(BaseModel):
@@ -105,4 +106,24 @@ class BroughtUp(BaseModel):
 
 
 def wire_brought_up(shown: tuple[Shown, ...]) -> list[BroughtUp]:
-    return [BroughtUp(kind=s.kind, ref=s.ref, title=s.title) for s in shown]
+    """Every card of `shown`; a search's trail is not one (`wire_searched`)."""
+    return [BroughtUp(kind=s.kind, ref=s.ref, title=s.title) for s in shown if s.kind != "searched"]
+
+
+class SearchedSource(BaseModel):
+    """What her searches on a turn made of one source (`find`). `found_count` is the most records any one of them got
+    from it, never a sum; null when it could not be reached and no search got a record from it, which is not the same as
+    0, found nothing. `missed` is true when at least one search could not reach it. No query, title or id."""
+
+    find_source: Kind
+    found_count: int | None
+    missed: bool
+
+
+_SOURCES: dict[str, Kind] = {k: k for k in get_args(Kind)}
+
+
+def wire_searched(shown: tuple[Shown, ...]) -> list[SearchedSource]:
+    """The trail of `shown`, a source this build does not know left out."""
+    return [SearchedSource(find_source=_SOURCES[s.source], found_count=s.found, missed=s.missed)
+            for s in trail(shown) if s.source in _SOURCES]

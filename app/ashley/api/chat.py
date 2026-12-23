@@ -30,7 +30,7 @@ from .chat_pieces import Pieces, Touched
 from .chat_runs import under_answers
 from .chat_standing import OwnConversation, standing
 from .chat_models import ChatAttachment, ChatMessage, ChatRequest
-from .receipt_models import wire_agreed, wire_brought_up, wire_receipts
+from .receipt_models import wire_agreed, wire_brought_up, wire_receipts, wire_searched
 from .models import AgreeReply, AgreeRequest, ChatConversation, ChatConversationTurn, ChatReply, ErrorResponse
 from .person import Person
 
@@ -216,5 +216,6 @@ async def conversation_turns(household_id: int, found: Conversation, held: Waiti
                                  no_label=None if on is None else on.no_label, voiced=t.spoken is not None,
                                  receipts=wire_receipts(t.receipts),
                                  agreed=None if t.agreed is None else wire_agreed(t.agreed), piece_ids=under.get(t.id, []),
-                                 brought_up=wire_brought_up(t.shown), answer_choices=list(t.choices))
+                                 brought_up=wire_brought_up(t.shown), searched=wire_searched(t.shown),
+                                 answer_choices=list(t.choices))
             for t in unprompted.shown(found.turns)]

@@ -15061,6 +15061,14 @@
             "title": "Brought Up",
             "default": []
           },
+          "searched": {
+            "items": {
+              "$ref": "#/components/schemas/SearchedSource"
+            },
+            "type": "array",
+            "title": "Searched",
+            "default": []
+          },
           "answer_choices": {
             "items": {
               "type": "string"
@@ -15086,7 +15094,7 @@
           "voiced"
         ],
         "title": "ChatConversationTurn",
-        "description": "A turn of a conversation a web thread carries. `runs` are the scripts she ran to answer, in the order they ran,\non her turn that is the final answer to the person's message that asked for them (not on a held line before it);\nempty on every other turn. `looks` are the pictures of a bench she was given, placed the same way. `working` is\ntrue on the person's turn still owed its answer while her work on it is in flight (a runner has it, or a resumed\none will), so a page shows her still on it rather than the message missed; false on every other turn. `agree` is\nthe id of the held proposal (`POST /api/chat/agree`) on her turn whose receipts hold it, while the person\nreading can still agree to it; null on every other turn, and on a read of neither the person's own thread nor\ntheir chat. `voiced` is true on her turn that has a voice stored (`Turn.spoken`). `receipts` is what code\nstored beside her words on that turn, whether or not `agree` is still offered. `agreed` is what became of the held\ncalls a person's agreeing turn carried out, shown beside that turn; null on every other turn. `piece_ids` is, on a bench's\ntalk, the sorted ids of the pieces her commands touched in answering the person's message, on her turn that is the\nfinal answer to it (as `runs` are); empty on every other turn and on every other conversation. `brought_up` is\nwhat her tools brought up on her turn, each once, in the order brought up (code sets it from what a tool read or\nput up, never from her words); empty on every other turn. `answer_choices` are the answers her turn offered to its own\nquestion, in her order, which a page draws as buttons while it is the conversation's latest turn, a tap sending the\nlabel as the person's message; empty on every other turn."
+        "description": "A turn of a conversation a web thread carries. `runs` are the scripts she ran to answer, in the order they ran,\non her turn that is the final answer to the person's message that asked for them (not on a held line before it);\nempty on every other turn. `looks` are the pictures of a bench she was given, placed the same way. `working` is\ntrue on the person's turn still owed its answer while her work on it is in flight (a runner has it, or a resumed\none will), so a page shows her still on it rather than the message missed; false on every other turn. `agree` is\nthe id of the held proposal (`POST /api/chat/agree`) on her turn whose receipts hold it, while the person\nreading can still agree to it; null on every other turn, and on a read of neither the person's own thread nor\ntheir chat. `voiced` is true on her turn that has a voice stored (`Turn.spoken`). `receipts` is what code\nstored beside her words on that turn, whether or not `agree` is still offered. `agreed` is what became of the held\ncalls a person's agreeing turn carried out, shown beside that turn; null on every other turn. `piece_ids` is, on a bench's\ntalk, the sorted ids of the pieces her commands touched in answering the person's message, on her turn that is the\nfinal answer to it (as `runs` are); empty on every other turn and on every other conversation. `brought_up` is\nwhat her tools brought up on her turn, each once, in the order brought up (code sets it from what a tool read or\nput up, never from her words); empty on every other turn. `searched` is where her searches on that turn looked, one\nentry per source asked; empty on a turn that searched nothing and on every other turn. `answer_choices` are the answers her turn offered to its own\nquestion, in her order, which a page draws as buttons while it is the conversation's latest turn, a tap sending the\nlabel as the person's message; empty on every other turn."
       },
       "ChatConversations": {
         "properties": {
@@ -25106,6 +25114,44 @@
         ],
         "title": "ScreenVisibility",
         "description": "What a page reports about itself: `screen` is the token it made at load and opened its feed under, `visible`\nwhether it is in the foreground now (the Page Visibility API's `visible`). Sent on every change and on a heartbeat."
+      },
+      "SearchedSource": {
+        "properties": {
+          "find_source": {
+            "type": "string",
+            "enum": [
+              "memory",
+              "conversation",
+              "print",
+              "transaction",
+              "workshop"
+            ],
+            "title": "Find Source"
+          },
+          "found_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found Count"
+          },
+          "missed": {
+            "type": "boolean",
+            "title": "Missed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "find_source",
+          "found_count",
+          "missed"
+        ],
+        "title": "SearchedSource",
+        "description": "What her searches on a turn made of one source (`find`). `found_count` is the most records any one of them got\nfrom it, never a sum; null when it could not be reached and no search got a record from it, which is not the same as\n0, found nothing. `missed` is true when at least one search could not reach it. No query, title or id."
       },
       "SessionScreen": {
         "properties": {
