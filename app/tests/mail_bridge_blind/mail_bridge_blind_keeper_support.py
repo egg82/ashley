@@ -277,7 +277,11 @@ class Keeper:
         return int(path.read_text()) if path.exists() and path.read_text() else None
 
     def bridge_up(self, limit: float = 10.0) -> bool:
-        return wait_for(lambda: (self.dir / "up").exists(), limit)
+        """Whether Bridge came up within `limit`; when not, what the keeper said is printed, for the failed test's report."""
+        up = wait_for(lambda: (self.dir / "up").exists(), limit)
+        if not up:
+            print(f"keeper exit={self.proc.poll()}\n{self.output()}")
+        return up
 
     def bridge_alive(self) -> bool:
         pid = self.bridge_pid()
