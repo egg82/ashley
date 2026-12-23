@@ -75,6 +75,14 @@ async def simulate(owner: Owner, bench: int, call: ToolCall, started: float, *, 
                             run=done.run_id, outcome_of_run=output.outcome)
 
 
+def _ended(design: Run) -> str:
+    if design.output is None:
+        return "it has not finished"
+    if design.output.outcome != "ran":
+        return design.output.outcome
+    return f"exit code {design.output.exit_code}"
+
+
 def _unfit(design: Run | None, version: int, profile: str, sim: Sim, despite_mismatch: bool) -> tuple[str, str] | None:
     """Why `profile` is not run on a piece whose latest design run is `design`, as an outcome and a reason, or None. A
     mismatch needs every part's role known and none of them the profile's."""
@@ -85,7 +93,10 @@ def _unfit(design: Run | None, version: int, profile: str, sim: Sim, despite_mis
     if design.language != sim.language:
         return "not_a_model", f"{profile} runs a {sim.language} piece and this one last ran as {design.language}; nothing ran"
     report = None if design.output is None else report_of(design.output, design.files)
-    roles = {part.role for part in report.parts} if report else set[str]()
+    if report is None:
+        return "no_design_run", (f"the design run of version {version} left no report ({_ended(design)}), so what its parts "
+                                 "are for is not known: fix the script and bench_run it first; nothing ran")
+    roles = {part.role for part in report.parts}
     if despite_mismatch or not roles or UNKNOWN_ROLE in roles or roles & set(sim.roles):
         return None
     return "mismatch", (f"{profile} is for parts whose role is {', '.join(sim.roles)} and every part of this piece is "

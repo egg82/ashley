@@ -168,6 +168,20 @@ def test_without_a_design_run_of_this_version_it_says_what_is_missing(db_url: st
     run(scenario())
 
 
+@pytest.mark.parametrize("ended, said", [
+    (replace(OK, exit_code=1), "exit code 1"), (replace(OK, outcome="timed_out", exit_code=None), "timed_out")])
+def test_a_design_run_that_left_no_report_is_named_and_nothing_runs(db_url: str, ended: Output, said: str) -> None:
+    async def scenario() -> None:
+        async with bench(db_url, ended) as b:
+            await b.designed()
+            for anyway in (False, True):
+                error, content = await b.simulate(despite_mismatch=anyway)
+                assert error and content.startswith("no_design_run:") and said in content
+            assert len(b.box.jobs) == 1
+
+    run(scenario())
+
+
 def test_a_piece_that_last_ran_in_another_language_is_not_simulated(db_url: str) -> None:
     async def scenario() -> None:
         async with bench(db_url, reported("structural")) as b:
