@@ -1,0 +1,60 @@
+"""`RemovalReads` in Postgres. A count is of what the erasure after the keep period takes of theirs and is still in use:
+`decisions.md`, "Removing a person shuts them out at once and ends what is running"."""
+
+from typing import LiteralString
+
+from ..db.database import Database
+from .postgres import translated
+from .removal_reads import Footprint, Gone, RemovalReads
+
+UNTIL: LiteralString = "removed_at + make_interval(days => %(keep)s)"
+"""When a removed person can no longer be put back; the read and the restore both count from this."""
+
+_FOOTPRINT: LiteralString = """
+SELECT
+    (SELECT count(*) FROM chats WHERE owner_id = p.id AND deleted_at IS NULL),
+    (SELECT count(*) FROM benches WHERE owner_id = p.id AND listed),
+    (SELECT count(*) FROM facts WHERE household_id = p.household_id AND valid_to IS NULL
+        AND (owner_id = p.id AND visibility IN ('private', 'discreet')
+             OR about_id = p.id AND (owner_id IS NULL OR owner_id = p.id))),
+    (SELECT count(*) FROM connections WHERE person_id = p.id),
+    (SELECT count(*) FROM wakes WHERE person_id = p.id AND kind = 'reminder' AND settled_at IS NULL),
+    (SELECT count(*) FROM watches WHERE person_id = p.id AND state <> 'ended'),
+    ARRAY(SELECT i.automation_id
+          FROM (SELECT DISTINCT ON (bench_id, piece_id) bench_id, piece_id, seq, automation_id FROM bench_installs
+                WHERE household_id = p.household_id AND action = 'install' AND NOT shadow AND touched
+                    AND ending IS DISTINCT FROM 'refused'
+                ORDER BY bench_id, piece_id, seq DESC) i
+          JOIN bench_commands c ON c.bench_id = i.bench_id AND c.seq = i.seq
+          JOIN benches b ON b.id = i.bench_id
+          WHERE coalesce(c.person_id, b.owner_id) = p.id
+          ORDER BY i.automation_id),
+    EXISTS (SELECT 1 FROM proton_bridge_accounts a JOIN connections c ON c.id = a.connection_id
+            WHERE c.person_id = p.id AND a.state <> 'signed_out')
+FROM people p WHERE p.id = %(person)s AND p.household_id = %(household)s AND p.removed_at IS NULL"""
+
+_REMOVED: LiteralString = f"""
+SELECT p.id, p.name, p.removed_at, b.id, b.name, p.{UNTIL}, p.{UNTIL} <= now()
+FROM people p LEFT JOIN people b ON b.id = p.removed_by
+WHERE p.household_id = %(household)s AND p.removed_at IS NOT NULL AND p.erased_at IS NULL
+ORDER BY p.removed_at DESC, p.id"""
+
+
+class PostgresRemovalReads(RemovalReads):
+    def __init__(self, database: Database, keep_days: int) -> None:
+        self._database = database
+        self._keep_days = keep_days
+
+    async def footprint(self, household_id: int, person_id: int) -> Footprint | None:
+        with translated():
+            async with self._database.connection() as conn:
+                row = await (await conn.execute(_FOOTPRINT, {"household": household_id, "person": person_id})).fetchone()
+        if row is None:
+            return None
+        return Footprint(row[0], row[1], row[2], row[3], row[4], row[5], tuple(row[6]), row[7], self._keep_days)
+
+    async def removed(self, household_id: int) -> tuple[Gone, ...]:
+        with translated():
+            async with self._database.connection() as conn:
+                cur = await conn.execute(_REMOVED, {"household": household_id, "keep": self._keep_days})
+                return tuple(Gone(*row) for row in await cur.fetchall())

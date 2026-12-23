@@ -5924,6 +5924,135 @@
         }
       }
     },
+    "/api/people/removed": {
+      "get": {
+        "summary": "List Removed",
+        "description": "200 `RemovedPeopleResponse`; 401 `unauthorized`; 403 `admin_only`; 503 `unavailable`.",
+        "operationId": "list_removed",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovedPeopleResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`admin_only`: only an admin may change that; `forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/people/{person_id}/removal": {
+      "get": {
+        "summary": "Preview Removal",
+        "description": "What `DELETE /api/people/{person_id}` would touch: 200 `RemovalPreview`; 401 `unauthorized`; 403 `admin_only`;\n404 `not_found`, also for someone removed already; 503 `unavailable`, never a preview with a part missing, and no\nbar to removing them. It answers for the caller too, whom the DELETE refuses.",
+        "operationId": "preview_removal",
+        "parameters": [
+          {
+            "name": "person_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Person Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovalPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database could not be reached, or they installed automations and Home Assistant could not be asked which it still has",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`admin_only`: only an admin may change that; `forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no person of the signed-in person's household has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a body or id outside the request's schema gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/people/{person_id}/admin": {
       "put": {
         "summary": "Put Admin",
@@ -18717,6 +18846,25 @@
         "title": "InstallState",
         "description": "What the latest install of the piece, or undo of one, did to the house. `seq` is its command; `action`\n`install` or `uninstall`; `automation_id` the id it is installed under in Home Assistant, the same for every\ninstall of the piece; for an install, `enabled` as chosen (null for an uninstall) and `turn_off` the automation\nit turned off (an uninstall's, the one it turned back on). `install_ending` is null while it runs, and for good\nwhen its runner stopped part way (it is never carried out again; check the house); `done`; `refused` (Home\nAssistant refused the config, `install_note` its reason; nothing was written) or `failed` (`install_note` says\nfrom which step, and whether anything may have changed)."
       },
+      "InstalledAutomation": {
+        "properties": {
+          "automation_id": {
+            "type": "string",
+            "title": "Automation Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "automation_id",
+          "name"
+        ],
+        "title": "InstalledAutomation",
+        "description": "An automation in the household's Home Assistant: its id there, and the name Home Assistant shows it by."
+      },
       "JobCancelled": {
         "properties": {
           "job": {
@@ -23394,6 +23542,63 @@
         "title": "RemindersResponse",
         "description": "The signed-in person's reminders, for them or set by them, soonest first."
       },
+      "RemovalPreview": {
+        "properties": {
+          "private_chats": {
+            "type": "integer",
+            "title": "Private Chats"
+          },
+          "projects": {
+            "type": "integer",
+            "title": "Projects"
+          },
+          "own_facts": {
+            "type": "integer",
+            "title": "Own Facts"
+          },
+          "own_connections": {
+            "type": "integer",
+            "title": "Own Connections"
+          },
+          "own_reminders": {
+            "type": "integer",
+            "title": "Own Reminders"
+          },
+          "own_watches": {
+            "type": "integer",
+            "title": "Own Watches"
+          },
+          "automations": {
+            "items": {
+              "$ref": "#/components/schemas/InstalledAutomation"
+            },
+            "type": "array",
+            "title": "Automations"
+          },
+          "proton_mailbox": {
+            "type": "boolean",
+            "title": "Proton Mailbox"
+          },
+          "keep_days": {
+            "type": "integer",
+            "title": "Keep Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "private_chats",
+          "projects",
+          "own_facts",
+          "own_connections",
+          "own_reminders",
+          "own_watches",
+          "automations",
+          "proton_mailbox",
+          "keep_days"
+        ],
+        "title": "RemovalPreview",
+        "description": "What removing one person would touch. The `private_` and `own_` counts are of what is theirs alone, kept and\nout of everyone's reach while they are removed, and erased `keep_days` after; nothing of what a count is of is\nserved. `private_chats`: their chats, not counting deleted ones. `projects`: their projects, open and closed; a\nchat's own pieces are not one. `own_facts`: what she holds now as their private or discreet memory, and every\nfact about them that no one else owns; older versions of a fact go with it uncounted. `own_connections`: every\nconnection of theirs, one they shared with the household included; one they gave the household stays.\n`own_reminders`: reminders for them still to fire; those they set for someone else still fire and are not\ncounted. `own_watches`: their watches that have not ended. `automations`: those they installed from a project\nthat Home Assistant still has, switched on or off; they keep running. `proton_mailbox`: whether Proton Bridge\nholds an account of theirs, which it goes on syncing until the account is signed out. `keep_days`: for how many\ndays after removal they can be put back. Nothing is erased yet when that period ends: the erasure is not built,\nso a panel does not say anything has been erased."
+      },
       "RemovePieceRequest": {
         "properties": {
           "type": {
@@ -23414,6 +23619,89 @@
         ],
         "title": "RemovePieceRequest",
         "description": "Take piece `piece_id` off the bench."
+      },
+      "RemovedPeopleResponse": {
+        "properties": {
+          "removed_people": {
+            "items": {
+              "$ref": "#/components/schemas/RemovedPerson"
+            },
+            "type": "array",
+            "title": "Removed People"
+          }
+        },
+        "type": "object",
+        "required": [
+          "removed_people"
+        ],
+        "title": "RemovedPeopleResponse",
+        "description": "The signed-in admin's household's removed people, the latest removed first; someone erased is not listed."
+      },
+      "RemovedPerson": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "removed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Removed At"
+          },
+          "removed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Remover"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "restorable_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Restorable Until"
+          },
+          "expired": {
+            "type": "boolean",
+            "title": "Expired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "removed_at",
+          "removed_by",
+          "restorable_until",
+          "expired"
+        ],
+        "title": "RemovedPerson",
+        "description": "A removed person who is not erased. `removed_by` is null when no remover was recorded. `restorable_until` is\nwhen `POST /api/people/{id}/restore` stops working for them, and `expired` whether that has passed."
+      },
+      "Remover": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Remover",
+        "description": "The admin who removed someone, who may since have been removed too."
       },
       "RenameBenchRequest": {
         "properties": {

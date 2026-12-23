@@ -169,6 +169,11 @@ database's clock. No panel offers either yet, and nothing is erased when the per
 - **Everything else is as it was, so putting them back restores it**, being an admin included. It does not bring back what the
   removal ended: they sign in again, turn notifications on again, ask again for what was unanswered or proposed, and hand
   out cancelled jobs again. A Claude Code session of a cancelled job stays open on their machine until they are back.
+- **An admin is told what it touches, in counts** (`GET /api/people/{id}/removal`): their chats not deleted, projects,
+  current private facts and facts about them no one else owns, connections, reminders still to fire and watches not
+  ended, never a title or a text. An automation they installed is the house's, so it is named, by Home Assistant's name
+  for it; when the house cannot be asked, the read fails rather than leave one out. `GET /api/people/removed` lists who
+  is removed and until when.
 - Rejected: deleting the row. The keys to it refuse that, and cascading them would delete the other half of shared
   conversations.
 - Rejected: only unmapping their account. It ends sign-in and nothing else.

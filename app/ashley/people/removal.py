@@ -11,8 +11,8 @@ from abc import abstractmethod
 from dataclasses import dataclass
 from typing import Literal
 
-from ..services import Service
 from .people import PeopleUnavailable
+from .removal_reads import NullRemovalReads, RemovalReads
 
 RemoveRefused = Literal["yourself", "not_admin", "not_found"]
 """`yourself`: nobody removes themselves; `not_admin`: the caller is removed or not an admin now; `not_found`: no person
@@ -30,7 +30,7 @@ class Removed:
     jobs: tuple[int, ...]
 
 
-class Removal(Service):
+class Removal(RemovalReads):
     @classmethod
     def null(cls) -> "Removal":
         return NullRemoval()
@@ -46,7 +46,7 @@ class Removal(Service):
         Raises PeopleUnavailable."""
 
 
-class NullRemoval(Removal):
+class NullRemoval(NullRemovalReads, Removal):
     """What an unwired process sees: every call raises PeopleUnavailable."""
 
     async def remove(self, household_id: int, person_id: int, by: int) -> Removed | RemoveRefused:
