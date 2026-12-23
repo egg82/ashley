@@ -1,6 +1,6 @@
 // What the Find part lists and where following a record goes: pure, so the grouping and each kind's destination are
 // checked without a screen.
-import type { BenchSummary, FindResults, FoundRecord } from '../../api/types';
+import type { BenchSummary, FindResults, FoundRecord, PastTurn } from '../../api/types';
 import { locale } from '../../household/format.ts';
 import type { Destination } from './sources.ts';
 
@@ -47,7 +47,7 @@ const id = (text: string | undefined): number | null => (text !== undefined && /
 
 /** Where the record lives: a bench or piece in its bench, a fact in the person's card, a turn in its conversation. A
  * print and a ledger transaction have no screen of their own, so they open nowhere. */
-export function destinationOf(record: FoundRecord): Destination {
+export function destinationOf(record: Pick<FoundRecord, 'kind' | 'ref' | 'within'>): Destination {
   switch (record.kind) {
     case 'workshop': {
       const [bench, piece] = record.ref.split('/');
@@ -67,6 +67,9 @@ export function destinationOf(record: FoundRecord): Destination {
       return { to: 'nowhere', why: 'There is no money screen yet, so this is all of it.' };
   }
 }
+
+/** Who said a line of a past conversation. */
+export const saidBy = (turn: Pick<PastTurn, 'author' | 'speaker'>): string => (turn.author === 'ashley' ? 'Ashley' : turn.speaker ?? 'Someone');
 
 /** The day something was said, learned or dated, in the household's locale, with the year only when it is not this one;
  * null when its source keeps no time. `dated` is a day alone (a transaction's). */
