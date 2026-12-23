@@ -144,13 +144,13 @@ show(*row, ("m", Pos(0, 90, 0) * Box(2, 2, 2)))
 
 class Budget(unittest.TestCase):
     SLOW = """
-import ashley_cad
-later, clock, real = [0.0], ashley_cad.time.monotonic, ashley_cad.{name}
+import ashley_motion
+later, clock, real = [0.0], ashley_motion.time.monotonic, ashley_motion.{name}
 def slow(*args):
     later[0] += 100.0
     return real(*args)
-ashley_cad.time.monotonic = lambda: clock() + later[0]
-ashley_cad.{name} = slow
+ashley_motion.time.monotonic = lambda: clock() + later[0]
+ashley_motion.{name} = slow
 """
 
     def test_a_sweep_that_runs_out_reports_no_part_of_itself(self) -> None:
@@ -231,7 +231,7 @@ class Refused(unittest.TestCase):
             refused.append((json.dumps({k: v for k, v in ASKED.items() if k != key}), says))
         script = f"""
 from pathlib import Path
-import ashley_cad
+import ashley_cad, ashley_motion
 for sim, says in {refused!r}:
     Path("sim.json").write_text(sim)
     try:
@@ -241,7 +241,7 @@ for sim, says in {refused!r}:
     else:
         raise AssertionError(f"taken: {{sim}}")
 Path("sim.json").write_text({SIM!r})
-assert ashley_cad.limits() == ashley_cad.MotionLimits(1440, 40)
+assert ashley_cad.limits() == ashley_motion.MotionLimits(1440, 40)
 """
         done, _ = run(script)
         self.assertEqual(done.returncode, 0, done.stderr)
