@@ -3,7 +3,7 @@
 // looked at. Query: `att` needs (default), zero or unknown for the house glance; `away=1` has her working at a bench the
 // page is not on (the presence pill and the Follow and Stay bar). `/chat/5` is a chat with a document, a 3D model and a code piece
 // under its turns, three saves in the panel, one with a newer version (`long=1` gives it a long title); `/chat/6` is one with nothing yet; `/chat?all=…` lists them
-// all (`everyChat`). Chat 5 has a checklist: `?list=open|done|long` sets what is ticked, `?tickfail=1` refuses a tick and `?shut=1` closes its bench; `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`.
+// all (`everyChat`). Chat 5 has a checklist: `?list=open|done|long` sets what is ticked, `?tickfail=1` refuses a tick and `?shut=1` closes its bench; `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`. `/?signin=failed|unmapped|removed` is the sign-in page of a sign-in that came back refused.
 // Built by `node harness/shell/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
@@ -19,6 +19,7 @@ import '../../src/shell/setup/setup.css';
 import '../../src/rooms/rooms.css';
 import '../../src/rooms/her/chat.css';
 import '../../src/kiosk/kiosk.css';
+import '../../src/signin/signin.css';
 import '../../src/rooms/her/desk.css';
 import '../../src/rooms/her/home/home.css';
 import '../../src/rooms/her/board/boardPage.css';
@@ -172,7 +173,7 @@ function answer(path: string, method: string, search = '', init?: RequestInit): 
     changeList(JSON.parse(String(init?.body)) as Parameters<typeof changeList>[0]);
   }
   if (method === 'POST' && path.endsWith('/commands')) return json({ seq: 20, piece_id: 42 });
-  if (path === '/api/me') return json({ person: me });
+  if (path === '/api/me') return q.has('signin') ? json({ code: 'unauthorized', detail: '' }, 401) : json({ person: me });
   if (path === '/api/health') return json({ status: 'ok', version: 'harness' });
   if (path === '/api/benches') return json({ benches: BENCHES });
   if (path === '/api/benches/closed') return json({ benches: [] });
