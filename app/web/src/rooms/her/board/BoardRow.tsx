@@ -8,7 +8,7 @@ import { ApiError, cancelReminder } from '../../../api/client';
 import { drawPart } from '../../../components/parts/registry';
 import { readGlance } from '../../../session/house';
 import { TapButtons } from '../../../components/parts/TapButtons';
-import { answers, answerTap, type Tap } from '../../../session/answers';
+import { answers, answerTap, placed, type Tap } from '../../../session/answers';
 import { PERSON_SOURCES } from '../../../session/parts';
 import { load as reloadSession } from '../../../session/session';
 import { moment } from '../../memory/facts';
@@ -84,8 +84,7 @@ function Action({ offer, act, onOpen }: { offer: Exclude<Offer, { kind: 'answer'
 /** Agree and No thanks on a proposal's row; the list is read again once the tap is taken or refused. */
 function Answering({ item, proposal }: { item: WorkItem; proposal: number }) {
   const press = async (tap: Tap) => {
-    const at = listed.value.findIndex((i) => i.kind === item.kind && i.id === item.id);
-    await answerTap(proposal, tap, { row: { item, at } });
+    await answerTap(proposal, tap, { row: placed(item, listed.value) });
     await loadWork();
   };
   return <TapButtons working={answers.value.get(proposal)?.working ?? null} answer={(tap) => void press(tap)} />;

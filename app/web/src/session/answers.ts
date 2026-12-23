@@ -12,7 +12,7 @@ import { load as reloadSession } from './session';
 
 export type Tap = 'agree' | 'decline';
 
-/** Where a tap was made, so that what it came to can still be drawn there: a board row and its place in the list, or a
+/** Where a tap was made, so that what it came to can still be drawn there: a board row and its place among the rows shown, or a
  * line of an errand's card. */
 export type Tapped = { row?: { item: WorkItem; at: number }; errand?: { ref: string; summary: string } };
 
@@ -23,6 +23,11 @@ export const answers = signal<ReadonlyMap<number, Answer>>(new Map());
 
 function keep(proposal: number, answer: Answer): void {
   answers.value = new Map(answers.value).set(proposal, answer);
+}
+
+/** `item`'s row and where it shows now, to be passed to `answerTap`; `listed` is the server's list. */
+export function placed(item: WorkItem, listed: readonly WorkItem[]): { item: WorkItem; at: number } {
+  return { item, at: withAnswered(listed).findIndex((i) => i.kind === item.kind && i.id === item.id) };
 }
 
 /** Agrees to or declines `proposal` once; true when it was taken. */
@@ -52,9 +57,9 @@ export function answered(item: WorkItem): boolean {
 /** `items` with each answered row the server no longer lists back in its place. */
 export function withAnswered(items: readonly WorkItem[]): WorkItem[] {
   const shown = [...items];
-  for (const [id, { row, settled }] of answers.value) {
-    if (row && settled && !items.some((i) => i.kind === 'proposal' && i.id === id)) shown.splice(row.at, 0, row.item);
-  }
+  const gone = [...answers.value].flatMap(([id, { row, settled }]) => (
+    row && settled && !items.some((i) => i.kind === 'proposal' && i.id === id) ? [row] : []));
+  for (const row of gone.sort((a, b) => a.at - b.at)) shown.splice(row.at, 0, row.item);
   return shown;
 }
 

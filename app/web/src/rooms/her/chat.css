@@ -169,6 +169,7 @@
 .agree-btn:disabled { opacity: 0.6; cursor: default; }
 .tap { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
 .tap > button { white-space: nowrap; }
+.tap > button.btn.sm.ghost { height: auto; }
 @media (max-width: 600px) {
   .tap > button { min-height: 44px; }
 }
