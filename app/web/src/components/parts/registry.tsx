@@ -35,7 +35,7 @@ export interface PartSources {
 }
 
 interface PartType {
-  draw(sources: PartSources, ref?: string): ComponentChildren;
+  draw(sources: PartSources, ref?: string, title?: string | null): ComponentChildren;
   /** The words of the chip a brought-up part folds to; a part that is never brought up has none. */
   chip?(sources: PartSources, ref: string): string;
 }
@@ -66,12 +66,12 @@ export const PARTS: Record<PartKind, PartType> = {
   find: { draw: (s) => (s.find ? <Find source={s.find} card={(ref) => drawPart('person', s, ref)} /> : null) },
   errand: {
     draw: (s, ref) => (s.errand && refOf(ref) ? <Errand source={s.errand} errandRef={ref!} brought={(b) => (
-      <details class="e-cited"><summary class="brought-chip">{chipOf(b.kind, s, b.ref)}</summary>{drawPart(b.kind, s, b.ref)}</details>
+      <details class="e-cited"><summary class="brought-chip">{chipOf(b.kind, s, b.ref)}</summary>{drawPart(b.kind, s, b.ref, b.title)}</details>
     )} /> : null),
     chip: () => 'Errand',
   },
   web: {
-    draw: (_s, ref) => <Web url={ref} />,
+    draw: (_s, ref, title) => <Web url={ref} title={title} />,
     chip: (_s, ref) => `Web · ${webOf(ref)?.site ?? 'page'}`,
   },
   conversation: { draw: (s) => s.conversation() },
@@ -82,8 +82,8 @@ function typeOf(kind: string): PartType {
 }
 
 /** The part of `kind`, showing `ref` when it names one; a kind with no part draws the conversation. */
-export function drawPart(kind: string, sources: PartSources, ref?: string): ComponentChildren {
-  return typeOf(kind).draw(sources, ref);
+export function drawPart(kind: string, sources: PartSources, ref?: string, title?: string | null): ComponentChildren {
+  return typeOf(kind).draw(sources, ref, title);
 }
 
 /** The chip a brought-up part of `kind` folds to; its kind alone when the part names no chip. */
