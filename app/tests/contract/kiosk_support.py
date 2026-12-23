@@ -22,6 +22,7 @@ from ashley.live.live import Live
 from ashley.main import create_app
 from ashley.people.model import Account, Household
 from ashley.people.people import People, PeopleUnavailable
+from ashley.senses.outside_record import OutsideRecord
 from ashley.senses.presence import Place, Presence
 from ashley.settings import Settings
 from ashley.signin.sessions import Sessions
@@ -33,6 +34,7 @@ from contract_support import OPENAPI, down_database, unreachable_conninfo
 from fastapi.testclient import TestClient
 from later_support import FakeOutbox
 from live_support import FakeLive
+from outside_record_support import MemoryRecord
 from web_chat_support import (ALANA, COOKIE, ELLA, HOME, JSON, PUBLIC, TWELVE, FakeConversations, FakeSessions,
                               TurnLoop)
 
@@ -180,7 +182,8 @@ def kiosk(monkeypatch: pytest.MonkeyPatch) -> Generator[Kiosk]:
     services.register(Live, FakeLive())   # a feed with nothing to say, ending on its own
     for service, fake in ((Devices, world.devices), (Workshop, world.device_controls), (Sessions, sessions), (Conversations, world.conversations),
                           (Outbox, FakeOutbox()), (Tools, world.tools), (Presence, world.presence),
-                          (People, world.people), (Runs, NullRuns()), (InFlight, InFlight.null()), (Everyday, Everyday.null())):
+                          (People, world.people), (Runs, NullRuns()), (InFlight, InFlight.null()), (Everyday, Everyday.null()),
+                          (OutsideRecord, MemoryRecord())):
         services.register(service, fake)
     original = respond_module.respond
     for module in list(sys.modules.values()):   # wherever the route bound the turn loop, it now reaches the fake
@@ -189,7 +192,8 @@ def kiosk(monkeypatch: pytest.MonkeyPatch) -> Generator[Kiosk]:
     try:
         yield world
     finally:
-        for service in (Devices, Workshop, Sessions, Conversations, Outbox, Tools, Presence, People, Live, Runs, InFlight, Everyday):
+        for service in (Devices, Workshop, Sessions, Conversations, Outbox, Tools, Presence, People, Live, Runs, InFlight, Everyday,
+                        OutsideRecord):
             services.unregister(service)
 
 
