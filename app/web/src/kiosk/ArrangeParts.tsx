@@ -3,7 +3,7 @@
 // pressed while arranging.
 import type { KioskPiece } from '../api/types';
 import type { LayoutKind } from '../components/parts/kinds';
-import { arranging, enter, leave, moveOnto, note, picked, saving, togglePin, touched } from './arrange';
+import { arranging, enter, leave, moveOnto, note, picked, saving, togglePin } from './arrange';
 import { grab, wasDrag } from './drag';
 
 const NAMES: Record<LayoutKind, string> = {
@@ -28,7 +28,6 @@ export function Handle({ piece }: { piece: KioskPiece }) {
   const mine = from === piece.id;
   const tap = () => {
     if (wasDrag()) return;
-    touched();
     if (from === null) picked.value = piece.id;
     else if (mine) picked.value = null;
     else void moveOnto(from, piece.id);
@@ -37,12 +36,12 @@ export function Handle({ piece }: { piece: KioskPiece }) {
   return (
     <div class={`k-handle${mine ? ' picked' : from === null ? '' : ' target'}`}>
       <button class="k-grab" type="button" aria-label={label} aria-pressed={mine} disabled={saving.value}
-        onPointerDown={(e) => { touched(); grab(e, piece.id); }} onClick={tap}>
+        onPointerDown={(e) => grab(e, piece.id)} onClick={tap}>
         <span class="k-grab-name">{name}</span>
         <span class="k-grab-hint">{from === null ? 'drag, or tap to move' : mine ? 'tap where it goes' : 'move here'}</span>
       </button>
       <button class="btn k-pin" type="button" disabled={saving.value} aria-label={`${piece.pinned ? 'Unpin' : 'Pin'} ${name}`}
-        onClick={() => { touched(); void togglePin(piece.id); }}>
+        onClick={() => void togglePin(piece.id)}>
         {piece.pinned ? 'Unpin' : 'Pin'}
       </button>
     </div>
