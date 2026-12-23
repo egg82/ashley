@@ -26,7 +26,7 @@ export function Marker({ series, x, y, r = 4 }: { series: number; x: number; y: 
   return <circle class={cls} cx={x} cy={y} r={r} />;
 }
 
-function Pattern({ id, series }: { id: string; series: number }) {
+export function Pattern({ id, series }: { id: string; series: number }) {
   return (
     <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
       <rect class={`chart-fill s${series}`} width="6" height="6" />

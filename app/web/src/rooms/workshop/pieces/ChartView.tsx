@@ -3,7 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { chartOf, num, numberTicks, stopsOf, timeTicks, xRange, yAxis } from './chart';
 import type { ChartData, Stop, Tick } from './chart';
-import { Marker, Marks, placeIn } from './ChartMarks';
+import { Marker, Marks, Pattern, placeIn } from './ChartMarks';
 import type { Box, Place } from './ChartMarks';
 
 /** One thing the pointer can rest on: a stop's every series, or, on a scatter, one point. */
@@ -30,12 +30,11 @@ function nearest(rests: Rest[], place: Place, scatter: boolean, px: number, py: 
 
 function Swatch({ chart, series }: { chart: ChartData; series: number }) {
   const uid = useId();
-  const one = { ...chart, series: chart.series.map((s, i) => ({ ...s, points: i === series ? s.points : [] })) };
   if (chart.type === 'bar') {
-    const stop: Stop = { at: 0, name: '', values: chart.series.map((_, i) => (i === series ? [1] : [])) };
     return (
       <svg class="chart-swatch" viewBox="0 0 24 14" aria-hidden="true">
-        <Marks chart={one} stops={[stop]} uid={uid} place={{ x: () => 12, y: (v) => 13 - v * 12, band: 18 * chart.series.length }} />
+        <defs><Pattern id={uid} series={series} /></defs>
+        <rect fill={`url(#${uid})`} x="6" y="1" width="12" height="12" rx="2" />
       </svg>
     );
   }
@@ -49,8 +48,9 @@ function Swatch({ chart, series }: { chart: ChartData; series: number }) {
 
 function xTicks(chart: ChartData, stops: Stop[], box: Box): Tick[] {
   if (chart.x.type === 'category') {
-    const every = Math.ceil((Math.min(12, Math.max(...stops.map((s) => s.name.length))) * CHAR + 8) / (box.w / stops.length));
-    const room = Math.max(3, Math.floor((box.w / stops.length) * every / CHAR) - 1);
+    const band = box.w / stops.length;
+    const every = Math.ceil(48 / band);
+    const room = Math.floor((band * every) / CHAR) - 1;
     return stops.filter((_, i) => i % every === 0)
       .map((s) => ({ at: s.at, text: s.name.length > room ? `${s.name.slice(0, room - 1)}…` : s.name }));
   }

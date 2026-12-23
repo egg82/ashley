@@ -62,7 +62,7 @@ export type Tick = { at: number; text: string };
 /** The smallest of 1, 2 or 5 times a power of ten that is at least `raw`. */
 function niceStep(raw: number): number {
   const power = 10 ** Math.floor(Math.log10(raw));
-  return power * [1, 2, 5, 10].find((m) => m * power >= raw)!;
+  return power * [1, 2, 5, 10].find((m) => m * power >= raw * (1 - 1e-9))!;
 }
 
 export function numberTicks(lo: number, hi: number, most: number): Tick[] {
