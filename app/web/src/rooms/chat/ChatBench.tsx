@@ -24,6 +24,7 @@ import { StageVersions } from './StageVersions';
 import { isModel } from '../workshop/pieces/modelFacts';
 import { chipVersion, chosen, newest, pickOf, resultsOf, staged } from './stage';
 import { PartMarking } from '../workshop/solid/marks';
+import { Plan } from '../workshop/pieces/plan';
 import { markedOn, partsOf, tapOn, tapped } from './thisOne';
 
 function Head({ id }: { id: number }) {
@@ -72,6 +73,13 @@ function Chips({ picked }: { picked: number | undefined }) {
 function onStage(): BenchPiece | null {
   return staged(piecesById.value, resultsOf(talks.value, piecesById.value), chosen.value, lead());
 }
+
+const plan = {
+  find: (id: number) => {
+    const piece = piecesById.value.get(id);
+    return piece && { title: piece.title, go: () => { chosen.value = pickOf(id, lead()); } };
+  },
+};
 
 function Stage() {
   const at = bench.value?.bench.id;
@@ -145,7 +153,7 @@ export function ChatBench() {
       )}
       {state === 'ready' && (
         <div class="gb-grid">
-          <div class="gb-main"><Stage /></div>
+          <div class="gb-main"><Plan.Provider value={plan}><Stage /></Plan.Provider></div>
           <BenchCaption mark={shown ? markedOn(shown, tapped.value) : null} />
           <Foot />
         </div>

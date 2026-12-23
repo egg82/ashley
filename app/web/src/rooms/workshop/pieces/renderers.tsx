@@ -84,7 +84,7 @@ function Written({ piece, kind }: { piece: BenchPiece; kind: PieceKind }) {
   const { format } = kind;
   if (format === 'plain') return <div class="pbody plain"><p>{piece.body}</p></div>;
   if (format === 'code') return <div class="pbody code"><CodeBlock code={piece.body} language={languageNamed(kind.language)} /></div>;
-  if (format === 'automation') return <AutomationView body={piece.body} />;
+  if (format === 'automation') return <AutomationView body={piece.body} title={piece.title} />;
   if (format === 'wake') return <WakeView piece={piece} />;
   if (format === 'facts') return <FactsView body={piece.body} />;
   if (format === 'recipe') return <RecipeView piece={piece} />;

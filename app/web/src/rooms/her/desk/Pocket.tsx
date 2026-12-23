@@ -31,7 +31,7 @@ export function Pocket({ open, head, thread, composer }: { open: number | null; 
   const drops = useDrops(composer.thread, composer.send);
   return (
     <div class={`pocket${drops.over ? ' dropping' : ''}`} ref={pocket} {...drops.handlers}>
-      {one && <OnePiece bench={one.bench} piece={one.piece} back={() => setOne(null)} />}
+      {one && <OnePiece bench={one.bench} piece={one.piece} open={(piece) => setOne({ bench: one.bench, piece })} back={() => setOne(null)} />}
       {card && (
         <div class="one-card">
           <button class="btn one-back" type="button" onClick={() => setCard(null)}><span aria-hidden="true">{'←'}</span> Back to the list</button>

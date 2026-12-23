@@ -198,7 +198,7 @@ function Page({ id }: { id: number }) {
         </div>
       </div>
     </div>
-    <ProjectLarge bench={bench} at={large.at} from={large.from} close={large.close} />
+    <ProjectLarge bench={bench} at={large.at} from={large.from} open={large.open} close={large.close} />
     </>
   );
 }

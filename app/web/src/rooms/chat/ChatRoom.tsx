@@ -12,9 +12,9 @@ import { Thread } from '../her/Thread';
 import { when } from '../her/where';
 import { ChatHead } from './ChatHead';
 import { dropInChat, leftChat } from './drop';
-import { closeLarge, Large } from './Large';
+import { closeLarge, jumpTo, Large } from './Large';
 import {
-  enterChat, hasMore, leaveChat, loadChat, loadState, readFurtherBack, readingMore, refresh, send, sending, summary, talking, talks, thinking,
+  enterChat, hasMore, leaveChat, loadChat, loadState, piecesById, readFurtherBack, readingMore, refresh, send, sending, summary, talking, talks, thinking,
 } from './openChat';
 import { AddLink } from './AddLink';
 import { Results } from './Results';
@@ -22,6 +22,7 @@ import { Toast } from './Toast';
 import { TurnUndo } from './TurnUndo';
 import { editing } from './editing';
 import { useFoot } from './useFoot';
+import { Plan } from '../workshop/pieces/plan';
 
 function Gone({ missing }: { missing: boolean }) {
   return (
@@ -61,6 +62,13 @@ function Turns({ name }: { name: string }) {
   );
 }
 
+const plan = {
+  find: (id: number) => {
+    const piece = piecesById.value.get(id);
+    return piece && { title: piece.title, go: () => jumpTo(id) };
+  },
+};
+
 export function ChatRoom() {
   const { path, url } = useLocation();
   const id = chatOf(path);
@@ -84,18 +92,20 @@ export function ChatRoom() {
   const composer = { thread: `chat:${id ?? 0}`, disabled: sending.value || state !== 'ready', send, talking };
   const drops = useDrops(composer.thread, send, dropInChat);
   return (
-    <div class={drops.over ? 'chat-room dropping' : 'chat-room'} {...drops.handlers}>
-      <ChatHead />
-      <div class="chat-scroll" ref={scroll} onScroll={onScroll} onClickCapture={onClick} aria-live="polite">
-        <div class="chat-col" ref={column}>
-          {state === 'loading' && <p class="chat-quiet meta">Reading…</p>}
-          {(state === 'missing' || state === 'unreachable' || state === 'failed') && <Gone missing={state === 'missing'} />}
-          {state === 'ready' && <Turns name={person.value?.name ?? ''} />}
+    <Plan.Provider value={plan}>
+      <div class={drops.over ? 'chat-room dropping' : 'chat-room'} {...drops.handlers}>
+        <ChatHead />
+        <div class="chat-scroll" ref={scroll} onScroll={onScroll} onClickCapture={onClick} aria-live="polite">
+          <div class="chat-col" ref={column}>
+            {state === 'loading' && <p class="chat-quiet meta">Reading…</p>}
+            {(state === 'missing' || state === 'unreachable' || state === 'failed') && <Gone missing={state === 'missing'} />}
+            {state === 'ready' && <Turns name={person.value?.name ?? ''} />}
+          </div>
         </div>
+        <div class="chat-foot"><div class="chat-col"><Composer {...composer} ask="Message Ashley" /><div class="chat-adds"><Attach disabled={composer.disabled} from={composer.thread} onFiles={(f) => void drops.files(f)} /><AddLink key={id ?? 0} disabled={composer.disabled} /></div></div></div>
+        <Large />
+        <Toast />
       </div>
-      <div class="chat-foot"><div class="chat-col"><Composer {...composer} ask="Message Ashley" /><div class="chat-adds"><Attach disabled={composer.disabled} from={composer.thread} onFiles={(f) => void drops.files(f)} /><AddLink key={id ?? 0} disabled={composer.disabled} /></div></div></div>
-      <Large />
-      <Toast />
-    </div>
+    </Plan.Provider>
   );
 }

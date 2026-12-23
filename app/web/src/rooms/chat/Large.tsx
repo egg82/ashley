@@ -10,12 +10,19 @@ import { PieceBody } from '../workshop/pieces/renderers';
 import { bench, benchClosed, piecesById, refresh } from './openChat';
 import { ResultControls } from './ResultControls';
 import { VersionChips } from './VersionChips';
+import { showPiece } from './versions';
 
 const at = signal<{ id: number; from: Element | null } | null>(null);
 
 /** Shows piece `id` large; the focused button is where focus returns. */
 export function openLarge(id: number): void {
   at.value = { id, from: document.activeElement };
+}
+
+/** Goes to piece `id` from a body that names it: under its turn when the chat draws it there, else large. */
+export function jumpTo(id: number): void {
+  if (at.value) at.value = { id, from: at.value.from };
+  else if (!showPiece(id)) openLarge(id);
 }
 
 /** Puts the chat back: nothing is large. */

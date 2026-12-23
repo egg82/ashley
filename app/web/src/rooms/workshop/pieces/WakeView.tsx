@@ -5,6 +5,9 @@ import type { BenchPiece } from '../../../api/types';
 
 type Rule = { event?: unknown; brief?: unknown; tools?: unknown };
 
+const words = (slug: string) => slug.replace(/_/g, ' ');
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 function parsed(body: string): Rule | null {
   try {
     const got: unknown = JSON.parse(body);
@@ -32,11 +35,11 @@ export function WakeView({ piece }: { piece: BenchPiece }) {
   const tools = Array.isArray(rule.tools) ? rule.tools.filter((t): t is string => typeof t === 'string') : [];
   return (
     <div class="pbody auto">
-      <p class="auto-name">{typeof rule.event === 'string' ? <>When the house sends <b>{rule.event}</b></> : <span class="meta">No event yet</span>}</p>
+      <p class="auto-name">{typeof rule.event === 'string' ? <span>When the house sends <b>{words(rule.event)}</b><span class="meta auto-id">{rule.event}</span></span> : <span class="meta">No event yet</span>}</p>
       {typeof rule.brief === 'string' && <p class="auto-desc">{rule.brief}</p>}
       <div class="auto-sec">
         <span class="meta">May use</span>
-        {tools.length ? <ul>{tools.map((t) => <li key={t}><b>{t}</b></li>)}</ul> : <p class="meta">No tools</p>}
+        {tools.length ? <ul>{tools.map((t) => <li key={t}>{capital(words(t))}<span class="meta auto-id">{t}</span></li>)}</ul> : <p class="meta">No tools</p>}
       </div>
       {typeof rule.event === 'string' && piece.wake && <Senders senders={piece.wake.senders} />}
       <details class="pfold"><summary class="meta">JSON</summary><pre><code>{JSON.stringify(rule, null, 2)}</code></pre></details>

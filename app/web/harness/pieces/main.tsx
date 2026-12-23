@@ -11,6 +11,7 @@ import { ResultControls } from '../../src/rooms/chat/ResultControls';
 import { SavedThumb } from '../../src/rooms/saved/SavedThumb';
 import { thumbOf } from '../../src/rooms/saved/thumb';
 import { rules } from '../../src/rooms/workshop/model/benches';
+import { Plan } from '../../src/rooms/workshop/pieces/plan';
 import { PieceBody } from '../../src/rooms/workshop/pieces/renderers';
 import '../../src/shell/motion';
 import '../../src/styles/fonts';
@@ -77,10 +78,11 @@ function Sampled({ state, piece }: { state: string; piece: BenchPiece }) {
   );
 }
 
+const plan = { find: (id: number) => { const s = SAMPLES.find((x) => x.piece.id === id); return s && { title: s.piece.title, go: () => {} }; } };
 const shown = SAMPLES.filter((s) => !only || only.includes(s.piece.kind));
 const missing = kinds.filter((k) => k.family !== 'screen' && !SAMPLES.some((s) => s.piece.kind === k.name));
 render(
-  <div class="gallery chat-room">
+  <Plan.Provider value={plan}><div class="gallery chat-room">
     {missing.length > 0 && <p class="gal-missing" role="alert">No sample: {missing.map((k) => k.name).join(', ')}</p>}
     {shown.map((s) => <section key={s.piece.id} data-sample={`${s.piece.kind}-${s.state}`}><h2 class="gal-name">{s.piece.kind} · {s.state}</h2><Sampled {...s} /></section>)}
-  </div>, document.getElementById('app')!);
+  </div></Plan.Provider>, document.getElementById('app')!);

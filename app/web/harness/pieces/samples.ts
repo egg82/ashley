@@ -85,6 +85,6 @@ export const SAMPLES: Sample[] = [
   file('markdown', 'file', 'balcony-notes.md', 'Balcony notes'), file('code', 'file', 'moisture.py', 'Sensor script'), file('table', 'file', 'readings.csv', 'Soil readings'), file('text', 'file', 'packing.txt', 'Packing'),
   file('pdf', 'file', 'pump.pdf', 'Pump datasheet'), file('other', 'file', 'bracket.zip', 'Bracket files'), file('unreachable', 'file', 'readings.csv', 'Last year’s readings', false),
   file('full', 'clip', 'drill.mp4', 'Drilling the pilot'), file('full', 'audio', 'bench-note.wav', 'Note from the bench'), file('unreachable', 'audio', 'bench-note.wav', 'Lost recording', false),
-  of('running', 'job', 'Rendering the bracket', JOB), of('done', 'job', 'Shelf research', { ...JOB, state: 'done', finished: at(2), outputs: DONE.map((p) => p.id), files_refused: 1 }), of('failed', 'job', 'Print estimate', { ...JOB, worker: 'claude_code', state: 'timed_out', finished: at(2) }),
+  of('running', 'job', 'Rendering the bracket', JOB), of('done', 'job', 'Shelf research', { ...JOB, state: 'done', finished: at(2), outputs: [...DONE.map((p) => p.id), 99_999], files_refused: 1 }), of('failed', 'job', 'Print estimate', { ...JOB, worker: 'claude_code', state: 'timed_out', finished: at(2) }),
   of('unlisted', 'hologram', 'From a newer Ashley', 'A body this page has no kind for.'),
 ];
