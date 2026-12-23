@@ -30,7 +30,7 @@ export function anySolved(sims: readonly PieceSimulation[]): boolean {
 export function studyText(study: Study): string {
   const name = `${study.material} ${study.part}`;
   if (!('skip_reason' in study)) {
-    return `${name}: weakest at ${numText(study.safety_factor_low)} times the load, ${numText(study.min_safety_factor)} needed`;
+    return `${name}: holds ${numText(study.safety_factor_low)} times the load, needs ${numText(study.min_safety_factor)}`;
   }
   if (study.skip_reason === 'not_asked') return `${name}: not part of this simulation`;
   return `${name}: not analysed, ${SKIPPED[study.skip_reason] ?? study.detail}`;

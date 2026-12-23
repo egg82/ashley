@@ -14,7 +14,7 @@ const ran = (over: object = {}, checks: object[] = []): PieceRun => ({
 });
 
 test('a solved study says where it is weakest and what is needed', () => {
-  assert.equal(studyText(solved), 'PETG bracket: weakest at 1.78 times the load, 2 needed');
+  assert.equal(studyText(solved), 'PETG bracket: holds 1.78 times the load, needs 2');
 });
 
 test('a skipped study says why and gives no number', () => {
