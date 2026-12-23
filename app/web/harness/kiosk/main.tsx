@@ -1,8 +1,9 @@
 // The kiosk with no server behind it, for looking at its parts: `fetch` answers the device routes from the fixtures
 // below and the live feed is a stub that never speaks. Query: `laid=1` answers a layout she arranged (clock, home,
 // controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `sky` its weather (`../weather.ts`), laid out too; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read; `card` the seconds a card stays open (120); `talk` a conversation with cards beside her words (`TALKS`). Built by
-// `node harness/kiosk/build.mjs <outdir>`, never into the app's bundle. It imports only what main's kiosk has, so the same
-// file renders an older checkout for comparison.
+// `node harness/kiosk/build.mjs <outdir>`, never into the app's bundle. A layout takes moves (Arrange), with `pinned`
+// naming pieces pinned to start with and `refuse=1` answering every move with a refusal. It imports only what main's
+// kiosk has, so the same file renders an older checkout for comparison.
 import { render } from 'preact';
 import { Kiosk } from '../../src/kiosk/Kiosk';
 import '../../src/styles/fonts';
@@ -57,6 +58,18 @@ const LAYOUT = { laid_out: true, seq: 4, placed: [
   { id: 3, kind: 'controls', order: 2, size: 'medium' }, { id: 4, kind: 'conversation', order: 3, size: 'full' },
 ] };
 
+/** The layout as served; a move reorders it as the server would with nothing else pinned. */
+const pinned = (q.get('pinned') ?? '').split(',').map(Number);
+let placed = LAYOUT.placed.map((p) => ({ ...p, pinned: pinned.includes(p.id), pinned_here: pinned.includes(p.id) }));
+const served = () => ({ ...LAYOUT, placed, arrange_idle_s: 60 });
+function moved(body: { piece_id: number; order: number; pinned: boolean }) {
+  const mover = placed.find((p) => p.id === body.piece_id)!;
+  const rest = placed.filter((p) => p !== mover);
+  rest.splice(body.order, 0, { ...mover, pinned: body.pinned, pinned_here: body.pinned });
+  placed = rest.map((p, order) => ({ ...p, order }));
+  return served();
+}
+
 const WITH_AGENDA = { ...LAYOUT, placed: [
   { id: 1, kind: 'clock', order: 0, size: 'small' }, { id: 5, kind: 'agenda', order: 1, size: 'medium' },
   { id: 2, kind: 'home', order: 2, size: 'small' }, { id: 3, kind: 'controls', order: 3, size: 'full' },
@@ -87,7 +100,8 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
     const talk = TALKS[q.get('talk') ?? ''];
     return json(talk ? { ...CONVERSATION, turns: [...CONVERSATION.turns, ...talk] } : CONVERSATION);
   }
-  if (path === '/api/kiosk/layout') return json(q.get('laid') ? (q.get('sky') ? WITH_WEATHER : q.get('cal') ? WITH_AGENDA : LAYOUT) : { laid_out: false, seq: 0, placed: [] });
+  if (path === '/api/kiosk/layout') return json(q.get('laid') ? (q.get('sky') ? WITH_WEATHER : q.get('cal') ? WITH_AGENDA : served()) : { laid_out: false, seq: 0, placed: [] });
+  if (path === '/api/kiosk/layout/moves') return q.get('refuse') ? json({ code: 'refused' }, 409) : json(moved(JSON.parse(String(init?.body))));
   if (path === '/api/kiosk/controls') return json({ controls: CONTROLS });
   if (path.startsWith('/api/kiosk/controls/') && init?.method === 'POST') return json({ done: !path.endsWith('all-off') });
   if (path === '/api/spoken/limits') return json({ max_ms: 30000 });
