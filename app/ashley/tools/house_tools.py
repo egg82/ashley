@@ -18,7 +18,7 @@ from .. import logs
 from ..home_assistant.house import House, HouseRejected, HouseUnavailable
 from ..home_assistant.house_values import HouseValues
 from ..inference.model import Tier, ToolCall, ToolResult, ToolSpec
-from . import house_act, house_find, house_history, house_tier, house_vet
+from . import connection_of, house_act, house_find, house_history, house_tier, house_vet
 from .action_judge import Vetting
 from .house_answer import Answer
 from .house_look_config import HouseLookConfig
@@ -119,6 +119,9 @@ class HouseTools(Tools):
         except HouseUnavailable:
             return ""
         return f"Devices in the house (house_find kind device says more of each): {line}" if line else ""
+
+    async def connection(self, call: ToolCall) -> int | None:
+        return await connection_of.of_port("house", self._household_id) if call.name == house_act.DO else None
 
     async def call(self, call: ToolCall) -> ToolResult:
         started = time.monotonic()

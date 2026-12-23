@@ -32,7 +32,7 @@ GITLAB = ConnectionKind(
     secret_field="token",
     secret_label="Personal access token with read_api and read_repository, from your GitLab profile",
     secret_noun="token", check=_check("gitlab"),
-    ports=frozenset({"code_host"}),
+    ports=frozenset({"code_host"}), done_visibility="members",
     refusals={"bad_url": "the address is an https address of GitLab, with nothing after it but a path",
               "key_refused": "GitLab turned that token away; make a personal access token with read_api and "
                              "read_repository in your GitLab profile",
@@ -49,7 +49,7 @@ GITHUB = ConnectionKind(
     secret_field="token",
     secret_label="Fine-grained token with read-only Contents and Metadata, from your GitHub settings",
     secret_noun="token", check=_check("github"),
-    ports=frozenset({"code_host"}),
+    ports=frozenset({"code_host"}), done_visibility="members",
     refusals={"bad_url": "the address is not GitHub's",
               "key_refused": "GitHub turned that token away; make a fine-grained token with read-only Contents and "
                              "Metadata in your GitHub settings",

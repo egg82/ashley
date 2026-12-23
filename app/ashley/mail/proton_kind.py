@@ -39,7 +39,7 @@ PROTON = ConnectionKind(
     connected="Connected. Proton Mail Bridge holds your account.",
     removed="Removed. She can’t reach your Proton mail now.",
     holders=frozenset({"person"}), schemes=frozenset(), address_placeholder="", fixed_address=ADDRESS, secret_field="token",
-    secret_label="", secret_noun="", check=_check, ports=frozenset({"mail"}), most=5,
+    secret_label="", secret_noun="", check=_check, ports=frozenset({"mail"}), done_visibility="members", most=5,
     refusals={"bad_url": "Proton’s address is fixed", "key_refused": "Bridge no longer holds this account; log in again",
               "unreachable": "Proton Mail Bridge is not running right now",
               "wrong_service": "what answered is not Proton Mail Bridge"},

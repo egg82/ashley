@@ -105,7 +105,7 @@ def kind(name: str, most: int, holders: frozenset[Holder], boxes: Boxes) -> Conn
                           removed="Now removed.", holders=holders, schemes=frozenset({"https"}),
                           address_placeholder="https://mail.example", secret_field="token", secret_label="Token",
                           secret_noun="token", check=_ok, refusals={r: f"{name} says {r}" for r in REASONS},
-                          ports=frozenset(), most=most, resources=boxes)
+                          ports=frozenset(), done_visibility="members", most=most, resources=boxes)
 
 
 BOTH = "both"

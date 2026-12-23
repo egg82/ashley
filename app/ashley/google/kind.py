@@ -25,7 +25,7 @@ GOOGLE = ConnectionKind(
     removed="Removed. She can’t reach your Google account now.",
     holders=frozenset({"household", "person"}), schemes=frozenset(), address_placeholder="",
     fixed_address=API,
-    secret_field="token", secret_label="", secret_noun="", check=_check, ports=frozenset({"mail", "calendar"}),
+    secret_field="token", secret_label="", secret_noun="", check=_check, ports=frozenset({"mail", "calendar"}), done_visibility="members",
     refusals={"bad_url": "Google’s address is fixed",
               "key_refused": "Google turned the new access away; connect again",
               "unreachable": "nothing answered at Google in time",

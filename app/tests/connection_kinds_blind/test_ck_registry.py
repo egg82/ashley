@@ -35,7 +35,7 @@ def custom(name: str, personal: bool = False, fixed: str | None = None) -> Conne
     return ConnectionKind(name=name, title=name.title(), what="music", blurb="b", connected="c", removed="r",
                           holders=frozenset({"person"} if personal else {"household"}), schemes=frozenset({"https"}), address_placeholder="https://x.test",
                           secret_field="token", secret_label="Token", secret_noun="token", check=accepts,
-                          refusals={r: f"{r} text" for r in REASONS}, ports=frozenset(), fixed_address=fixed)
+                          refusals={r: f"{r} text" for r in REASONS}, ports=frozenset(), done_visibility="members", fixed_address=fixed)
 
 
 def test_the_four_services_and_the_herdr_bridge_are_the_registered_kinds() -> None:

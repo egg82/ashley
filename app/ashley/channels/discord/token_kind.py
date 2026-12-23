@@ -25,7 +25,7 @@ KIND = ConnectionKind(
     removed="Removed. She is off Discord unless the deployment’s own setup has a token.",
     holders=frozenset({"household"}), schemes=frozenset({"https"}), address_placeholder="",
     secret_field="token", secret_label="Bot token, from the Discord developer portal", secret_noun="token",
-    check=check, ports=frozenset({"chat"}), fixed_address=API, deployment=True,
+    check=check, ports=frozenset({"chat"}), done_visibility="members", fixed_address=API, deployment=True,
     refusals={"bad_url": "Discord is reached at its own address",
               "key_refused": "Discord turned that token away; reset it in the developer portal and paste the new one",
               "unreachable": "Discord did not answer in time; try again shortly",
