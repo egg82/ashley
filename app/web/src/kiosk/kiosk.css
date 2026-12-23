@@ -148,3 +148,6 @@
 .k-web-at a { color: var(--blue-hi); }
 .k-cited-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .k-cited > button { justify-self: start; }
+
+/* cards beside her words: a chip is a touch target on a tablet */
+.k-talk .brought-chip { min-height: 44px; font-size: 15px; }

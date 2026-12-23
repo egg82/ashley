@@ -23,6 +23,7 @@ import { TurnUndo } from './TurnUndo';
 import { editing } from './editing';
 import { useFoot } from './useFoot';
 import { Plan } from '../workshop/pieces/plan';
+import { PERSON_SOURCES } from '../../session/parts';
 
 function Gone({ missing }: { missing: boolean }) {
   return (
@@ -48,7 +49,7 @@ function Turns({ name }: { name: string }) {
         return (
           <section key={t.conversation ?? 'new'} class="chat-talk thread" aria-label={`Conversation from ${t.at}`}>
             {t.lines.length > 0 && i > 0 && <div class="past-divider" role="separator"><span>{when(t.at)}</span></div>}
-            <Thread lines={t.lines} name={name} thinking={last && thinking.value} conversation={t.conversation}
+            <Thread sources={PERSON_SOURCES} lines={t.lines} name={name} thinking={last && thinking.value} conversation={t.conversation}
               answer={last ? (words) => void send(words) : undefined} readBack={refresh}
               under={(l) => {
                 const ids = l.turn === undefined ? undefined : t.pieces.get(l.turn);

@@ -6,12 +6,10 @@ import { drawPart, type PartSources } from '../components/parts/registry';
 import { reduced } from '../shell/motion';
 import type { Layout } from './layout';
 import { NARROW, rowsOf, WIDE } from './rows';
-import { kioskAgenda, kioskAttention, kioskControls, kioskHome, kioskPrinter, kioskWeather } from './sources';
+import { KIOSK_SOURCES } from './sources';
 import { Talk } from './Talk';
 
-const SOURCES: PartSources = {
-  controls: kioskControls, home: kioskHome, attention: kioskAttention, printer: kioskPrinter, agenda: kioskAgenda, weather: kioskWeather, conversation: () => <Talk />,
-};
+const SOURCES: PartSources = { ...KIOSK_SOURCES, conversation: () => <Talk /> };
 
 function signature(layout: Layout): string {
   return layout.placed.map((p) => `${p.id}:${p.kind}:${p.size}`).join(',');
