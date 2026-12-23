@@ -4,7 +4,7 @@ every proposal made before it was kept."""
 from alembic import op
 
 revision: str = "0172"
-down_revision: str | None = "0168"
+down_revision: str | None = "0171"
 
 
 def upgrade() -> None:
