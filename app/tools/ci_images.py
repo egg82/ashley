@@ -27,7 +27,7 @@ def registry_has(ref: str) -> bool:
 
 def missing(repos: list[str], has: Callable[[str], bool] = registry_has) -> list[dict[str, str]]:
     """The images some repository of `repos` lacks."""
-    wanted = []
+    wanted: list[dict[str, str]] = []
     for image, context, digest in IMAGES:
         local = f"{image}:{digest()}"
         absent = next((repo for repo in repos if not has(f"{repo}/{local}")), None)
