@@ -171,12 +171,14 @@ def specs(rules: Rules) -> tuple[ToolSpec, ...]:
                  _object({"piece_id": _INT, "action": {"type": "string", "enum": ["play", "pause", "seek"]},
                           "seconds": {"type": "number", "description": "For seek: where to go, in seconds from the start"}},
                          ("piece_id", "action")), outside=False, tier="runs"),
-        ToolSpec("bench_point", "Highlight a passage of a reader piece and bring it into view on the person's screen, "
-                 "or mark a part of a model piece as \"this one\" there. "
-                 "`quote` is the exact words of the page's text (as bench_read_piece gives them), within one paragraph, "
-                 "and must occur once in it, so take enough to be unique; an empty quote takes the highlight away. "
-                 "For a model, give `part`, the name of one of the parts its latest run reported, and an empty quote. "
-                 "One passage or part is marked at a time and stays until you move it or the piece changes. It changes "
+        ToolSpec("bench_point", "Highlight a passage of a reader piece, or lines of a code piece, and bring them into view "
+                 "on the person's screen, or mark a part of a model piece as \"this one\" there. "
+                 "`quote` is the exact text as bench_read_piece gives it, and must occur once in the piece, so take enough "
+                 "to be unique; an empty quote takes the highlight away. On a reader piece it stays within one paragraph; "
+                 "on a code piece it may run over several lines, and every line it touches is marked. "
+                 "For a model, give `part`, the name of one of the parts its latest run reported, and an empty quote; the "
+                 "source of a model or a circuit is folded away, so its lines cannot be marked. "
+                 "A piece has one passage, run of lines or part marked at a time, until you move it or the piece changes. It changes "
                  "no text and cannot be undone.",
                  _object({"piece_id": _INT, "quote": _STR, "part": _STR}, ("piece_id", "quote")), outside=False, tier="runs"),
     )

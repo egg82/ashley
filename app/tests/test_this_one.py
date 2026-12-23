@@ -60,9 +60,8 @@ def test_a_model_takes_its_pointer_away_but_no_passage_and_a_stale_part_is_refus
     assert isinstance(cleared, Accepted) and cleared.effect == Pointed(1, 1, None, None)
     passage = _last("model", Point(HER, 1, 1, Passage(0, 0, 1), None))
     assert isinstance(passage, Refused) and passage.reason == "not_reader"
-    for kind in ("code", "note"):
-        refused = _last(kind, Point(HER, 1, 1, None, None))
-        assert isinstance(refused, Refused) and refused.reason == "not_reader", kind
+    refused = _last("note", Point(HER, 1, 1, None, None))
+    assert isinstance(refused, Refused) and refused.reason == "not_reader"
     *_, stale = replay((Add(ALANA_BY, "model", Text("t", "x")), Edit(ALANA_BY, 1, 1, Text("t", "y")),
                         Point(HER, 1, 1, None, "gusset")), RULES)
     assert isinstance(stale, Refused) and stale.reason == "stale_base"
@@ -171,3 +170,18 @@ def test_her_point_at_a_reported_part_is_the_pieces_part_pointer_until_it_change
     assert alana.post(f"/api/benches/{bench}/commands", json=edit).status_code == 200
     assert alana.get(f"/api/benches/{bench}").json()["pieces"][0]["part_pointer"] is None
     services.unregister(Runs)
+
+
+def test_her_point_at_lines_is_the_pieces_line_pointer_until_it_changes(signed_in: As, wired: Fakes) -> None:
+    alana = signed_in(ALANA)
+    chat, bench, model = _chat_with_a_model(alana, wired)
+    wired.inference.script = [_calls(("bench_add", {"kind": "code", "title": "Script", "body": "one\ntwo\nthree"})),
+                              _calls(("bench_point", {"piece_id": model + 1, "quote": "two\nthree"})),
+                              Reply(spoken="Here.", text="Here.")]
+    assert alana.post(f"/api/chats/{chat.id}/messages", json={"text": "which lines?"}).status_code == 200
+    shown = alana.get(f"/api/benches/{bench}").json()["pieces"][1]
+    pointer = shown["line_pointer"]
+    assert (pointer["first"], pointer["last"]) == (2, 3) and shown["pointer"] is None and shown["part_pointer"] is None
+    edit = {"type": "edit", "piece_id": shown["id"], "base_version": shown["piece_version"], "title": "Script", "body": "y"}
+    assert alana.post(f"/api/benches/{bench}/commands", json=edit).status_code == 200
+    assert alana.get(f"/api/benches/{bench}").json()["pieces"][1]["line_pointer"] is None

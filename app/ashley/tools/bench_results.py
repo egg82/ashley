@@ -79,9 +79,10 @@ HINTS: dict[Reason, str] = {
     "not_video": "only a video, clip or audio piece has a player to cue",
     "bad_reader": "a reader piece is put up by result, the number of a page that was read; its body is not written by hand",
     "bad_recipe": "a recipe piece is put up by result, the number of a page that was read, with serves; its body is not written by hand",
-    "not_reader": "only a reader piece has a page to highlight",
+    "not_reader": "only a reader piece has a passage to highlight, a code piece lines, and a model parts to point at; "
+                  "a circuit's source is folded away and no other piece is pointed at",
     "not_model": "only a model piece has parts to point at",
-    "bad_passage": "that is not a passage of the piece's text; copy a quote from bench_read_piece",
+    "bad_passage": "those words or lines are not in the piece's text; copy a quote from bench_read_piece",
     "bad_file": "an image or file piece is made from bytes (a person's upload, or bench_add_file for what you made), and "
                 "its content is never edited, only its title",
     "bad_controls": "a controls piece's body is a list of at most 12 buttons, each an id, label (1 to 40 characters), action "

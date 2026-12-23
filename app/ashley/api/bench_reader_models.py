@@ -32,6 +32,15 @@ class PiecePointer(BaseModel):
     end: int = Field(ge=1)
 
 
+class PieceLinesPointer(BaseModel):
+    """The lines of a code piece she highlighted: lines `first` to `last` of its body, counted from 1, both included.
+    `seq` is the command that put them up. Null when there are none, or the piece has changed since."""
+
+    seq: int
+    first: int = Field(ge=1)
+    last: int = Field(ge=1)
+
+
 class PiecePartPointer(BaseModel):
     """The part of a model piece she pointed at: `part`, a part's name in its latest run's report (`ReportPart.name`).
     `seq` is the command that pointed at it. Null when there is none, or the piece has changed since."""
