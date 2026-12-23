@@ -1,5 +1,5 @@
 // What a saved piece's row shows above its title, chosen by its kind's data and what the piece holds, never by its name:
-// an image file's link, a model's GLB from its latest run, a diagram's source, else a tile with the kind's glyph (a kind
+// an image file's link, a model's GLB from its latest run, a diagram's source, else a tile with the kind's icon (a kind
 // the rules don't list, or a model or image with nothing to show yet, is a tile too).
 import type { BenchPiece, PieceKind } from '../../api/types';
 import { artifactNamed, GLB, isModel, outputOf } from '../workshop/pieces/modelFacts';

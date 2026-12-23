@@ -5,7 +5,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import type { BenchPiece } from '../../api/types';
 import { rules } from '../workshop/model/benches';
-import { glyphOf, PieceBody } from '../workshop/pieces/renderers';
+import { KindIcon } from '../workshop/pieces/KindIcon';
+import { PieceBody } from '../workshop/pieces/renderers';
 import { bench, benchClosed, piecesById, refresh } from './openChat';
 import { ResultControls } from './ResultControls';
 import { VersionChips } from './VersionChips';
@@ -64,7 +65,7 @@ export function LargeView({ piece, bench: at, closed, reread, from, close, tools
   return (
     <div class="chat-large" role="dialog" aria-modal="true" aria-label={`${piece.title}, large`} ref={box} onKeyDown={(e) => keep(e, box.current, close)}>
       <header class="chat-large-head">
-        <span class="chat-piece-glyph" aria-hidden="true">{glyphOf(kind)}</span>
+        <span class="chat-piece-glyph" aria-hidden="true"><KindIcon kind={kind} /></span>
         <b>{piece.title}</b>
         {tools}
         <button class="btn sm" type="button" ref={shut} onClick={close}>Close</button>

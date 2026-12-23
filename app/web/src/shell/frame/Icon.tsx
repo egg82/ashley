@@ -20,9 +20,14 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 export function Icon({ name }: { name: IconName }) {
+  return <Stroke d={PATHS[name]} />;
+}
+
+/** One path in the house's line style, sized by its place's CSS (20px without any). */
+export function Stroke({ d }: { d: string }) {
   return (
     <svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d={PATHS[name]} />
+      <path d={d} />
     </svg>
   );
 }

@@ -19,7 +19,7 @@ import { watchKept, kept, read } from '../saved/saved';
 import { Method } from '../workshop/bench/Method';
 import { benchState, detail, enterBench, leaveBench, loadBench, refresh, type BenchLoad } from '../workshop/model/bench';
 import { close, loadRules, reopen, rules } from '../workshop/model/benches';
-import { glyphOf } from '../workshop/pieces/renderers';
+import { KindIcon } from '../workshop/pieces/KindIcon';
 import { ChatRows } from '../chat/ChatRows';
 import { chatPath } from '../chat/chats';
 import { ProjectLog } from './ProjectLog';
@@ -42,7 +42,7 @@ function Archive({ bench }: { bench: BenchDetail }) {
         const kind = rules.value?.kinds.find((k) => k.name === p.kind);
         return (
           <li class="pj-chat" key={p.id} id={`piece-${p.id}`}>
-            <span class="pj-chat-ico" aria-hidden="true">{glyphOf(kind)}</span>
+            <span class="pj-chat-ico" aria-hidden="true"><KindIcon kind={kind} /></span>
             <span class="pj-chat-text">
               <span class="pj-archived-title">{p.title}</span>
               <small class="meta">{`${kind?.label ?? p.kind} · ${p.changed_author === 'ashley' ? 'Ashley' : 'You'} · ${moment(p.changed_at)}`}</small>

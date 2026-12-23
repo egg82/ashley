@@ -1,11 +1,11 @@
 // The picture above a saved row's title, not interactive: nothing is loaded or drawn until the row is scrolled into view.
 // A model is drawn once from its isometric side, kept as a still image and its WebGL context freed; a diagram is its
-// drawing made small. Whatever cannot be drawn or loaded leaves the kind's glyph.
+// drawing made small. Whatever cannot be drawn or loaded leaves the kind's icon.
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PieceKind } from '../../api/types';
 import { drawDiagram } from '../workshop/pieces/DiagramView';
-import { glyphOf } from '../workshop/pieces/renderers';
+import { KindIcon } from '../workshop/pieces/KindIcon';
 import { VIEWS } from '../workshop/solid/views';
 import type { Thumb } from './thumb';
 
@@ -36,7 +36,7 @@ async function still(canvas: HTMLCanvasElement, url: string): Promise<string | n
 }
 
 function Glyph({ kind }: { kind: PieceKind | undefined }) {
-  return <span class="saved-glyph">{glyphOf(kind)}</span>;
+  return <span class="saved-glyph"><KindIcon kind={kind} /></span>;
 }
 
 function Model({ url, kind }: { url: string; kind: PieceKind | undefined }) {
