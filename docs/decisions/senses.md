@@ -145,7 +145,7 @@ person, and to ask only what the house cannot tell her.
   Hall" is `back_hall`); the devices there that fit a route by form, never name (`reminder_device.at_place`), are part
   of the greeting's moment, and its plan places it at the satellite there, else the screen there, else the phone,
   unless the plan is quiet (`Plan.route`). A placed greeting runs on that device's thread and is recorded on the wake's
-  own row (`Wakes.routed`), then delivered by the reminders' path (the satellites singleton, a screen's open page, the
+  own row (`Wakes.routed`), then delivered by the reminders' path (the satellites singleton, a screen saying it aloud, the
   phone after `device_tries`), so no second delivery mechanism exists. A place no device has, or a wake naming none, is
   the phone's, as before. Two people arriving are two wakes, each greeted on its own plan: the same room may greet
   both, once each. A greeting that reaches no device is pushed to the phone for `deliver_for_s`, not dropped as the
@@ -341,10 +341,22 @@ Tools (`ReminderTools`, with `Only` as a wake turn uses it); nothing new is a sy
 - **Every route's delivery is the reminder's own record**, its tries counted and timed on its row, claimed per try, so
   any pod on either site resumes them and never tries twice at once (`Wakes.undelivered`, `Wakes.claim`). A room is
   tried by the satellites singleton, which alone holds the connections (`ashley.channels.voice.reminders`); a screen
-  counts as shown while a screen of that device is open on either site (`Screens.showing`). Not reached after
+  by the push singleton (`ashley.channels.wake.screen_delivery`), as the next part says. Not reached after
   `device_tries` tries, `device_retry_s` apart (`wakes.json`), it is pushed to the phone, which has its own tries; a
   device removed sends it to the phone at once. Rejected: the Outbox, which drops a reply its satellite cannot say;
   a second delivery table beside the reminder's row.
+- **A screen says it aloud, on that screen alone.** A try stores one clip of her answer and announces it on the screen
+  the route names (`announce.say_on`, the kiosk's announcement without the people's web pages, since the reminder was
+  aimed at one screen). It is reached when that page reports itself in the foreground, someone is home or that cannot
+  be known, and the clip is stored; that is all code can know, so a browser that refuses to start the sound (the page
+  then shows the words with a play control) still counts. A page in the background is not reached. With everyone known
+  to be away nothing is played and the reminder goes on to the phone after its tries. Without a clip the words are on
+  the screen but were not said, so it is tried again and then pushed: the same words twice rather than a reminder
+  nobody heard. A try announces before it records, so a pod dying between the two has it said again. Quiet hours hold
+  no reminder a person asked for, and a room's is said at any hour, so a screen's is too; one she kept quiet is not
+  played. A greeting placed at a screen takes the same path and is said the same way; a wake whose rule names a kiosk
+  is announced from the outbox alone and has no delivery of its own to try. Rejected: counting an open page as shown,
+  which nobody need see; counting a written line as reached when the clip fails.
 - **A reminder names the tools its turn may use**, by name, through `Only` as a wake rule does (`Reminder.tools`; none
   named keeps the tools that only read). Only tools the speaker has in the turn she sets it in can be named
   (`ReminderTools` is given the turn's other tools), never the reminder tools themselves, and only in a turn that
