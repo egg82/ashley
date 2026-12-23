@@ -9,6 +9,10 @@ from .model import Change, TodoItem, TodoList
 
 class TodoSource(ABC):
     @abstractmethod
+    async def picked(self, opened: Opened) -> tuple[str, ...]:
+        """The ids of the lists a person picked for the household's screens; none until one does."""
+
+    @abstractmethod
     async def lists(self, opened: Opened) -> tuple[TodoList, ...]:
         """The lists the connection reaches. Raises TodosFailed."""
 

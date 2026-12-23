@@ -27,5 +27,6 @@
   "agenda": {"family": "screen", "label": "Agenda", "max_chars": 1, "format": "screen"},
   "weather": {"family": "screen", "label": "Weather", "max_chars": 1, "format": "screen"},
   "board": {"family": "screen", "label": "Done lately", "max_chars": 1, "format": "screen"},
+  "todo": {"family": "screen", "label": "Shared list", "max_chars": 1, "format": "screen"},
   "controls": {"family": "screen", "label": "Controls", "max_chars": 4000, "format": "controls"}
 }

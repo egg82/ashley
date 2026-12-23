@@ -21,6 +21,7 @@ CAMERA_TURNS = "camera_turns"
 CAMERA_INVERT_PAN = "camera_invert_pan"
 CAMERA_INVERT_TILT = "camera_invert_tilt"
 WEATHER_ENTITIES = "weather_entities"
+GLANCE_LISTS = "glance_lists"
 
 
 @dataclass(frozen=True)
@@ -31,7 +32,8 @@ class HouseValues:
 about only when asked directly, never volunteering them. `look_cameras`: the cameras she may list and look through; none
     until a person names them. `camera_turns`: the device that turns a camera, by camera; `inverted_pan` and
     `inverted_tilt`: the cameras whose picture moves against that device's own pan or tilt. `weather_entities`: the
-    weather the screens show, the first listed; none until a person picks one."""
+    weather the screens show, the first listed; none until a person picks one. `glance_lists`: the to-do list the
+    kiosk shows, the first listed; none until a person picks one."""
 
     household_reads: Mapping[str, tuple[str, ...]] = field(default_factory=dict[str, tuple[str, ...]])
     service_reads: tuple[str, ...] = ()
@@ -44,6 +46,7 @@ about only when asked directly, never volunteering them. `look_cameras`: the cam
     inverted_pan: tuple[str, ...] = ()
     inverted_tilt: tuple[str, ...] = ()
     weather_entities: tuple[str, ...] = ()
+    glance_lists: tuple[str, ...] = ()
 
 
 def of(values: SettingValues) -> HouseValues:
@@ -54,7 +57,7 @@ def of(values: SettingValues) -> HouseValues:
                        _ids(values.get(GLANCE_CALENDARS)), _ids(values.get(DISCREET_CALENDARS)),
                        _ids(values.get(LOOK_CAMERAS)), _one_each(values.get(CAMERA_TURNS)),
                        _ids(values.get(CAMERA_INVERT_PAN)), _ids(values.get(CAMERA_INVERT_TILT)),
-                       _ids(values.get(WEATHER_ENTITIES)))
+                       _ids(values.get(WEATHER_ENTITIES)), _ids(values.get(GLANCE_LISTS)))
 
 
 def _ids(value: SettingValue | None) -> tuple[str, ...]:

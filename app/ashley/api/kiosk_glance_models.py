@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from ..channels.kiosk.glance import Sky
+from ..channels.kiosk.glance import Listing, Sky
 from ..weather.model import Condition, Unit
 
 
@@ -51,6 +51,22 @@ def weather_of(sky: Sky) -> KioskWeather | None:
                                       rain_chance=h.rain_chance) for h in sky.hours])
 
 
+class KioskList(BaseModel):
+    """The to-do list a person picked for the tablet: its name, the text of its first open items, written by whoever may
+    add to it, and `more_open`, how many open ones are left out."""
+
+    title: str
+    open_items: list[str]
+    more_open: int
+
+
+def list_of(listing: Listing) -> KioskList | None:
+    """The wire shape of the glance's list; None when there is none to show."""
+    if isinstance(listing, str):
+        return None
+    return KioskList(title=listing.title, open_items=list(listing.items), more_open=listing.more)
+
+
 class KioskGlance(BaseModel):
     """What the kiosk shows at a glance, shared things only. `home` is the first names of the household's people who
     are home: empty when everyone known is away, null when it cannot be known. `not_connected` names the glance's
@@ -59,7 +75,9 @@ class KioskGlance(BaseModel):
     read; the time itself is the tablet's own. `calendar` is today's and tomorrow's events of the calendars the household
     listed, in order, title and time only; empty when there are none, null when they could not be read or `calendar` is
     in `not_connected`. `weather_connected` is false when the household has picked no weather source; `weather` is
-    null then, and also when the one it picked could not be read."""
+    null then, and also when the one it picked could not be read. `shared_list` is null unless `shared_list_state` is
+    `shown`: `not_picked` until a person picks a list, `not_connected` with no to-do source, `unknown` when the picked
+    one could not be read."""
 
     home: list[str] | None
     not_connected: list[Literal["calendar", "reminders"]]
@@ -68,3 +86,5 @@ class KioskGlance(BaseModel):
     calendar: list[KioskEvent] | None
     weather: KioskWeather | None
     weather_connected: bool
+    shared_list: KioskList | None
+    shared_list_state: Literal["shown", "not_picked", "not_connected", "unknown"]
