@@ -169,6 +169,14 @@ test('a one-shot errand lists what its run changed, each with the actions record
   assert.deepEqual(calls, ['undo 80']);
 });
 
+test('a told errand links the chat it was told in, and only when there is one to open', () => {
+  const told = (chat_id: number | null): ErrandCard => ({ kind: 'errand', id: 9, asked_words: 'find the bin day', state: 'done', errand_checks: [], earlier_pruned: false,
+    for_you: [], errand_steps: [], assumed: [], told_at: at(11, 30), told_in: { channel: 'web', place: null, chat_id } });
+  const links = (card: ErrandCard) => find(view(card), (n) => n.type === 'a').map((n) => n.props?.href);
+  assert.deepEqual(links(told(12)), ['/chat/12']);
+  assert.deepEqual(links(told(null)), []);
+});
+
 const guesses = (tree: unknown) => find(tree, (n) => n.props?.class === 'e-guess').map(textOf);
 
 test('what she assumed shows hatched and unconfirmed, each as said and as she took it, with a way to confirm or tell her', async () => {

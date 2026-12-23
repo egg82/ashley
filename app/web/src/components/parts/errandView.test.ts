@@ -62,6 +62,14 @@ test('a one-shot errand says where it stands, and once done whether it was told'
   assert.equal(footOf(once({ state: null }), NOW), null);
 });
 
+test('a told errand says where, and one with no place kept says only when', () => {
+  const told = (told_in: ErrandCard['told_in']) => footOf({ kind: 'errand', id: 9, state: 'done', told_at: at(11, 30), told_in, errand_checks: [], earlier_pruned: false, for_you: [], errand_steps: [], assumed: [] }, NOW) ?? '';
+  assert.match(told({ channel: 'voice', place: 'kitchen', chat_id: null }), /11:30( AM)? by voice in the kitchen$/);
+  assert.match(told({ channel: 'discord', place: null, chat_id: null }), /11:30( AM)? on Discord$/);
+  assert.match(told({ channel: null, place: null, chat_id: null }), /11:30( AM)?$/);
+  assert.match(told(null), /11:30( AM)?$/);
+});
+
 test('an open-ended errand says when it last told the person something, and that it has not when none was told', () => {
   assert.equal(footOf(open([check(1, { judged_quiet: true })]), NOW), 'Nothing told yet');
   assert.match(footOf(open([check(1, { told: true, at: at(8) }), check(2, { told: true, at: at(9) }), check(3, { at: at(18) })]), NOW) ?? '', /9:00/);

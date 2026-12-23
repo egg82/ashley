@@ -38,7 +38,7 @@ export function sourceLabel(source: FactSource): string {
 }
 
 /** Where the conversation started, "on Discord" or "by voice in the kitchen"; null when it was not recorded. */
-export function whereLabel(source: FactSource): string | null {
+export function whereLabel(source: Pick<FactSource, 'channel' | 'place'>): string | null {
   const place = source.place ? ` in the ${source.place}` : '';
   switch (source.channel) {
     case 'voice': return `by voice${place}`;

@@ -4,6 +4,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { BroughtUp, ErrandCard, ErrandCheck, ErrandForYou, ErrandQuestion, ErrandStep } from '../../api/types';
+import { chatPath } from '../../rooms/chat/chats';
 import { moment } from '../../rooms/memory/facts';
 import { UNDONE } from '../../rooms/her/board/offers';
 import { Choices } from '../../rooms/her/Choices';
@@ -111,6 +112,7 @@ function asked(question: ErrandQuestion, source: ErrandSource) {
 export function ErrandCardView({ card, source, now = new Date(), brought }: { card: ErrandCard; source: ErrandSource; now?: Date; brought: Brought }) {
   const live = card.kind === 'open_errand' ? source.live(`open_errand:${card.id}`) : null;
   const foot = footOf(card, now);
+  const toldChat = card.told_in?.chat_id;
   return (
     <section class="e-card" aria-label="Errand">
       <div class="e-head">
@@ -131,7 +133,12 @@ export function ErrandCardView({ card, source, now = new Date(), brought }: { ca
         {card.question && asked(card.question, source)}
         {card.for_you.map((held) => forYou(held, source))}
       </ul>
-      {foot && <p class="meta e-foot">{foot}</p>}
+      {foot && (
+        <p class="meta e-foot">
+          {foot}
+          {toldChat != null && <> · <a class="linkish" href={chatPath(toldChat)}>Open the chat</a></>}
+        </p>
+      )}
     </section>
   );
 }
