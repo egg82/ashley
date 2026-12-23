@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from ashley import services
+from ashley.api.bench_sim_models import PieceStudies
 from ashley.api.benches import detail_of
 from ashley.db.pool import PoolDatabase
 from ashley.errands.jobs_config import CONFIG as JOBS
@@ -313,6 +314,7 @@ def test_the_card_carries_each_simulation_beside_the_design_run(db_url: str) -> 
             await services.get(Workshop).apply(b.owner, b.id, Edit(By(b.owner.person_id), 1, 1, Text("c", "show()")))
             (piece,) = (await detail_of(b.owner, b.id, b"k")).pieces
             (sim,) = piece.simulations
+            assert isinstance(sim, PieceStudies)
             assert piece.last_run is not None and piece.last_run.run_id != sim.run.run_id
             assert (sim.profile, sim.run.piece_version, piece.piece_version) == ("fea", 1, 2)
             assert sim.run.run_output is not None and sim.run.run_output.report is not None
@@ -334,6 +336,6 @@ def test_a_simulation_with_no_readable_study_results_carries_no_number(db_url: s
             await b.designed()
             await b.simulate()
             (sim,) = (await detail_of(b.owner, b.id, b"k")).pieces[0].simulations
-            assert sim.studies is None
+            assert isinstance(sim, PieceStudies) and sim.studies is None
 
     run(scenario())

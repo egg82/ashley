@@ -15760,7 +15760,14 @@
           },
           "simulations": {
             "items": {
-              "$ref": "#/components/schemas/PieceSimulation"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PieceStudies"
+                },
+                {
+                  "$ref": "#/components/schemas/PieceMotions"
+                }
+              ]
             },
             "type": "array",
             "title": "Simulations"
@@ -15906,7 +15913,7 @@
           "wake"
         ],
         "title": "BenchPiece",
-        "description": "One piece of a bench, on its layout or its shelf. `id` is the `seq` of the command that added it. `piece_version` rises by one with every\nchange to its title or body; an edit names the version it was based on (`base_version`). `placement` is where it\nsits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command\nthat added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null\nfor hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest\nrun, whoever ran it, null for a piece never run, and `simulations` the latest run of each weak-points simulation made of it,\nwhich `last_run` never is (empty for a piece never simulated). `automation` is an automation piece's installing into Home\nAssistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and\nfor a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for\na reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).\n`line_pointer` is the lines of a code piece she highlighted (null for none, any other kind, or once it has changed).\n`region_pointer` is the region of an image piece she outlined (null for none, any other kind, or once it has changed).\n`part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).\n`file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).\n`site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).\n`recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).\n`wake` is a wake rule piece's senders (null for any other kind). `outside` is true when her words for this piece\ncame from a turn that had read outside words; the client starts no interactive piece so marked until asked. `version_number` is the piece's place in its chain of\nversions, 1 for a piece made from no other, and `version_of` the piece it was made from (null for the first): read\nfrom the bench's `version_of` links each time, so a version is never renumbered by a write; distinct from\n`piece_version`, which counts edits to this one piece."
+        "description": "One piece of a bench, on its layout or its shelf. `id` is the `seq` of the command that added it. `piece_version` rises by one with every\nchange to its title or body; an edit names the version it was based on (`base_version`). `placement` is where it\nsits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command\nthat added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null\nfor hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest\nrun, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it (weak points, motion),\nwhich `last_run` never is (empty for a piece never simulated). `automation` is an automation piece's installing into Home\nAssistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and\nfor a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for\na reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).\n`line_pointer` is the lines of a code piece she highlighted (null for none, any other kind, or once it has changed).\n`region_pointer` is the region of an image piece she outlined (null for none, any other kind, or once it has changed).\n`part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).\n`file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).\n`site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).\n`recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).\n`wake` is a wake rule piece's senders (null for any other kind). `outside` is true when her words for this piece\ncame from a turn that had read outside words; the client starts no interactive piece so marked until asked. `version_number` is the piece's place in its chain of\nversions, 1 for a piece made from no other, and `version_of` the piece it was made from (null for the first): read\nfrom the bench's `version_of` links each time, so a version is never renumbered by a write; distinct from\n`piece_version`, which counts edits to this one piece."
       },
       "BenchRequest": {
         "properties": {
@@ -25216,6 +25223,47 @@
         "title": "PieceLinesPointer",
         "description": "The lines of a code piece she highlighted: lines `first` to `last` of its body, counted from 1, both included.\n`seq` is the command that put them up. Null when there are none, or the piece has changed since."
       },
+      "PieceMotions": {
+        "properties": {
+          "profile": {
+            "type": "string",
+            "const": "motion",
+            "title": "Profile"
+          },
+          "run": {
+            "$ref": "#/components/schemas/PieceRun"
+          },
+          "motions": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SimMotionSolved"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SimMotionSkipped"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "run",
+          "motions"
+        ],
+        "title": "PieceMotions",
+        "description": "The latest motion run of a model piece; `run.piece_version` is the version it was of. `motions` is null when the\nrun left no motion results that can be read, which includes a run that did not finish."
+      },
       "PiecePartPointer": {
         "properties": {
           "seq": {
@@ -25546,10 +25594,37 @@
         "title": "PieceRun",
         "description": "A piece's run: `run_id`, the `piece_version` it ran, when it started and finished, and its `run_output`, null\nuntil it is recorded: while it runs, and for good when its runner stopped part way (it is never run again)."
       },
-      "PieceSimulation": {
+      "PieceSite": {
+        "properties": {
+          "frameable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frameable"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "frameable",
+          "title"
+        ],
+        "title": "PieceSite",
+        "description": "A site piece's address, measured. `frameable` is true when the site lets a page frame it, false when it refused\n(an `X-Frame-Options` of DENY or SAMEORIGIN, a `frame-ancestors` that leaves this page out, or a non-2xx answer), and\nnull when it is not known (not measured yet, or the site did not answer): a screen shows it as it would a site that\nmay or may not frame. `title` is the page's own, empty when none was read."
+      },
+      "PieceStudies": {
         "properties": {
           "profile": {
             "type": "string",
+            "const": "fea",
             "title": "Profile"
           },
           "run": {
@@ -25583,34 +25658,8 @@
           "run",
           "studies"
         ],
-        "title": "PieceSimulation",
-        "description": "The latest run of a model piece for the simulation `profile`; `run.piece_version` is the version it was of.\n`studies` is null when the run left no study results that can be read, which includes a run that did not finish."
-      },
-      "PieceSite": {
-        "properties": {
-          "frameable": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Frameable"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          }
-        },
-        "type": "object",
-        "required": [
-          "frameable",
-          "title"
-        ],
-        "title": "PieceSite",
-        "description": "A site piece's address, measured. `frameable` is true when the site lets a page frame it, false when it refused\n(an `X-Frame-Options` of DENY or SAMEORIGIN, a `frame-ancestors` that leaves this page out, or a non-2xx answer), and\nnull when it is not known (not measured yet, or the site did not answer): a screen shows it as it would a site that\nmay or may not frame. `title` is the page's own, empty when none was read."
+        "title": "PieceStudies",
+        "description": "The latest weak-points run of a model piece; `run.piece_version` is the version it was of. `studies` is null when\nthe run left no study results that can be read, which includes a run that did not finish."
       },
       "PieceVideo": {
         "properties": {
@@ -28174,6 +28223,126 @@
         ],
         "title": "ShadowState",
         "description": "The latest shadow run of the piece, begun by install command `seq` of the piece at `piece_version` and set to\nend at `ends_at`; `ended_at` is null while it runs (a person takes it out with an `undo` of `seq`). `replaces` says\nwhether it names an automation to record beside it (`did` is then meaningful, else always 0). `would` and `did`\ncount the firings kept, `firings` the newest of them, newest first."
+      },
+      "SimGap": {
+        "properties": {
+          "a": {
+            "type": "string",
+            "title": "A"
+          },
+          "b": {
+            "type": "string",
+            "title": "B"
+          },
+          "gap_mm": {
+            "type": "number",
+            "title": "Gap Mm"
+          },
+          "at_share": {
+            "type": "number",
+            "title": "At Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "a",
+          "b",
+          "gap_mm",
+          "at_share"
+        ],
+        "title": "SimGap",
+        "description": "The smallest gap between two parts that never share volume (0 where they touch), and how far through the motion\nit is (`at_share`, 0 to 1)."
+      },
+      "SimHit": {
+        "properties": {
+          "a": {
+            "type": "string",
+            "title": "A"
+          },
+          "b": {
+            "type": "string",
+            "title": "B"
+          },
+          "from_share": {
+            "type": "number",
+            "title": "From Share"
+          },
+          "to_share": {
+            "type": "number",
+            "title": "To Share"
+          },
+          "as_drawn": {
+            "type": "boolean",
+            "title": "As Drawn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "a",
+          "b",
+          "from_share",
+          "to_share",
+          "as_drawn"
+        ],
+        "title": "SimHit",
+        "description": "Parts `a` and `b` share volume at positions of the motion from `from_share` to `to_share` of the way through it\n(0 is where it starts, 1 where it ends), though not necessarily at every one between. `as_drawn` is true when they\nalso share volume where they are drawn."
+      },
+      "SimMotionSkipped": {
+        "properties": {
+          "motion": {
+            "type": "string",
+            "title": "Motion"
+          },
+          "skip_reason": {
+            "type": "string",
+            "title": "Skip Reason"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motion",
+          "skip_reason",
+          "detail"
+        ],
+        "title": "SimMotionSkipped",
+        "description": "A declared motion with no answer: `skip_reason` says why and `detail` says it at length."
+      },
+      "SimMotionSolved": {
+        "properties": {
+          "motion": {
+            "type": "string",
+            "title": "Motion"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/SimHit"
+            },
+            "type": "array",
+            "title": "Hits"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimGap"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "motion",
+          "hits",
+          "gap"
+        ],
+        "title": "SimMotionSolved",
+        "description": "A declared motion that was swept, looking only at the positions at its steps. `hits` has an entry per pair of\nparts that shares volume at any of them (the check `motion_overlap:<motion>` judges it). `gap` is over the other\npairs, null when there is none or the run's time ran out before it was measured."
       },
       "SimStudySkipped": {
         "properties": {

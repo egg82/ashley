@@ -1,6 +1,6 @@
 """A motion simulation (`workshop.sims`, the profile `motion`): the `motion` section of the report read strictly, her
 `bench_simulate` result saying only the steps were looked at, the design run's readout naming an unasked motion, the
-limits each profile has within the CAD image's, and the card carrying no motion run."""
+limits each profile has within the CAD image's, and the card's motions as shares of the way through."""
 
 import ast
 import json
@@ -32,6 +32,23 @@ REAL: dict[str, Any] = json.loads("""
 "skip_reason": "too_many_steps", "detail": "2000 steps are over the 1440 a motion may take here"}]}
 """)
 HIT, CLEAR, OVER = REAL["motions"]
+
+# And for a lid turned shut in degrees past a post, a block slid clear, a drawer drawn into its rail, and a tray whose
+# gap to a holed plate the budget did not reach.
+TURNED: list[dict[str, Any]] = json.loads("""
+[{"name": "close", "parts": ["lid"], "skip_reason": null, "steps": 18, "span": [180.0, 0.0],
+"largest_step_mm": 3.50362, "largest_step_deg": 10.0, "overlaps": [{"a": "lid", "b": "post", "first": 100.0,
+"volume_mm3": 31.999999999999996, "last": 80.0, "at": 90.0, "drawn_volume_mm3": 0.0}], "clearance": {"a": "lid",
+"b": "drawer", "mm": 18.0, "at": 0.0}, "clearance_skipped": null, "seconds": 0.09}, {"name": "slide",
+"parts": ["drawer"], "skip_reason": null, "steps": 8, "span": [20.0, 40.0], "largest_step_mm": 2.5,
+"largest_step_deg": 0.0, "overlaps": [], "clearance": {"a": "drawer", "b": "rail", "mm": 8.0, "at": 20.0},
+"clearance_skipped": null, "seconds": 0.01}, {"name": "pull", "parts": ["drawer"], "skip_reason": null, "steps": 8,
+"span": [0.0, 16.0], "largest_step_mm": 2.0, "largest_step_deg": 0.0, "overlaps": [{"a": "drawer", "b": "rail",
+"first": 0.0, "volume_mm3": 7.999999999999998, "last": 10.0, "at": 0.0, "drawn_volume_mm3": 7.999999999999998}],
+"clearance": {"a": "lid", "b": "drawer", "mm": 18.0, "at": 0.0}, "clearance_skipped": null, "seconds": 0.05},
+{"name": "lift", "parts": ["tray"], "skip_reason": null, "steps": 200, "span": [30.0, 0.0], "largest_step_mm": 0.15,
+"largest_step_deg": 0.0, "overlaps": [], "clearance": null, "clearance_skipped": "over_time", "seconds": 5.83}]
+""")
 NOT_ASKED = {"name": "open", "parts": ["flap"], "skip_reason": "not_asked", "detail": "d"}
 
 
@@ -163,14 +180,35 @@ def test_each_profile_has_its_own_limits_and_no_others(tmp_path: Path, name: str
         sims.load(path)
 
 
-def test_the_card_carries_no_motion_run_and_keeps_the_fea_one(db_url: str) -> None:
+def test_the_card_carries_the_motion_run_beside_the_fea_one(db_url: str) -> None:
     async def scenario() -> None:
-        outputs = (reported("moving"), moved(REAL["motions"]), reported("moving", studies=[SOLVED]))
+        outputs = (reported("moving"), moved([*TURNED, OVER]), reported("moving", studies=[SOLVED]))
         async with card(db_url, *outputs) as b:
             await b.designed()
             assert not (await b.simulate(profile="motion"))[0]
-            assert (await detail_of(b.owner, b.id, b"k")).pieces[0].simulations == []
             assert not (await b.simulate())[0]
-            assert [s.profile for s in (await detail_of(b.owner, b.id, b"k")).pieces[0].simulations] == ["fea"]
+            sims = (await detail_of(b.owner, b.id, b"k")).pieces[0].simulations
+            found = {s.profile: s.model_dump(mode="json") for s in sims}
+            assert set(found) == {"fea", "motion"} and len(found["fea"]["studies"]) == 1
+            close, slide, pull, lift, over = found["motion"]["motions"]
+            assert close == {"motion": "close", "gap": {"a": "lid", "b": "drawer", "gap_mm": 18.0, "at_share": 1.0},
+                             "hits": [{"a": "lid", "b": "post", "from_share": pytest.approx(4 / 9),
+                                       "to_share": pytest.approx(5 / 9), "as_drawn": False}]}
+            assert slide == {"motion": "slide", "hits": [],
+                             "gap": {"a": "drawer", "b": "rail", "gap_mm": 8.0, "at_share": 0.0}}
+            assert pull["hits"] == [{"a": "drawer", "b": "rail", "from_share": 0.0, "to_share": 0.625, "as_drawn": True}]
+            assert lift == {"motion": "lift", "hits": [], "gap": None}
+            assert over == {"motion": "fine", "skip_reason": "too_many_steps", "detail": OVER["detail"]}
+
+    run(scenario())
+
+
+def test_the_card_says_a_motion_run_it_cannot_read_has_no_motions(db_url: str) -> None:
+    async def scenario() -> None:
+        async with card(db_url, reported("moving"), moved([{**CLEAR, "detail": "d"}])) as b:
+            await b.designed()
+            await b.simulate(profile="motion")
+            (sim,) = (await detail_of(b.owner, b.id, b"k")).pieces[0].simulations
+            assert sim.model_dump(include={"profile", "motions"}) == {"profile": "motion", "motions": None}
 
     run(scenario())
