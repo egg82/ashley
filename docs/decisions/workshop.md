@@ -363,6 +363,16 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   that fails in the page leaves a playing feed open. No frame is stored or logged. `bench_look` draws no camera: it
   names it for `camera_look`. The kiosk draws none. Rejected: a stored frame as the piece's picture, which keeps what
   the camera saw; the page naming the camera it reads, which is a second way past the list.
+- **A print piece is one entry of the print queue, shown as it stands now** (kind `print`, family `live`,
+  `ashley.workshop.print_piece`). Its body is `{"print": "<entry id>", "queued_at": "<when>"}`, both as `printing_queue`
+  answers. The manager keeps the entry after its print ends, so the name survives it; an entry a person removes reads as
+  not found, and `queued_at` keeps an id given out again from being taken for the old print. `ashley.tools.print_piece`
+  reads the entry through the Printing service on every ask, and takes how far along it is from the printers as their
+  cards read them, only while the printer says the print it is on is that entry's (`PrintJob.run`, `Printer.run`): the
+  next print on a printer is never shown as this one. The bench's own person sees it
+  (`GET /api/benches/{bench_id}/pieces/{piece_id}/print`, `ashley.api.print_piece`). It has no control. An ended print is
+  read once each time the card is opened. `bench_look` draws none. Rejected: "what this printer prints now", which names
+  no print; matching by file name, which the next copy of the same file would pass.
 - **A bench job's card shows the session its Claude Code job runs in**, asked for by the job:
   `GET /api/benches/{id}/jobs/{id}/screen` finds the session and machine on the person's own `bench_jobs` row and reads
   it as a session piece's screen is read, so the job piece's body names no session. Another person's job, one with no
