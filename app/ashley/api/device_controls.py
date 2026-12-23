@@ -5,6 +5,9 @@ of that piece naming the `version` read (`base_version`), so of two edits made f
 from the household's connections) has, in the action's domain, else 422 `ControlsRefused` and nothing is stored. A device
 of another household is 404, as is one that is revoked. Any person of the household may edit.
 
+`GET /api/devices/{id}/pins` lists the screen's held pieces, and `DELETE /api/devices/{id}/pins/{piece_id}` lets one go
+(a Move of the person's that clears the hold where the piece is).
+
 One log line per write (the Workshop's `workshop.command`) and one per refusal, with the device id and the reason; never
 labels or entity ids."""
 
@@ -21,12 +24,13 @@ from ..channels.kiosk.house_domains import domains
 from ..channels.kiosk.screen_controls_of import controls_piece
 from ..connections.connections import ConnectionsUnavailable
 from ..connections.kinds import CatalogueUnavailable
-from ..workshop.commands import Add, Added, Edit, ScreenCommand
-from ..workshop.model import By, Text
+from ..workshop.commands import Add, Added, Edit, Move, ScreenCommand
+from ..workshop.model import By, Place, Text
 from ..workshop.rules import load_screen
 from ..workshop.screen_controls import encode
 from ..workshop.workshop import Applied, ScreenNotFound, ScreenView, Workshop, WorkshopUnavailable
-from .device_control_models import ControlsRefused, DeviceControl, DeviceControlList, DeviceControlsRequest
+from .device_control_models import (ControlsRefused, DeviceControl, DeviceControlList, DeviceControlsRequest,
+                                    DevicePin, DevicePins)
 from .models import ErrorResponse
 from .person import Person
 
@@ -134,3 +138,51 @@ async def write_controls(signed_in: Person, device_id: DeviceId,
     except (WorkshopUnavailable, DevicesUnavailable, ConnectionsUnavailable, CatalogueUnavailable):
         logs.info(log, "device_controls.unavailable", household=person.household_id, device=device_id)
         return _error(503, "unavailable", "the controls are unavailable right now; try again shortly")
+
+
+def _pins(view: ScreenView) -> DevicePins:
+    return DevicePins(pins=[DevicePin(piece_id=p.id, label=p.text.title, pinned_here=p.id in view.pinned_here)
+                            for p in view.pieces if p.place.held])
+
+
+@router.get("/api/devices/{device_id}/pins", response_model=DevicePins, responses=_READ)
+async def read_pins(signed_in: Person, device_id: DeviceId) -> DevicePins | JSONResponse:
+    """200 `DevicePins`; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error; 503 `unavailable`."""
+    household = signed_in.person.household_id
+    try:
+        if not await _is_theirs(household, device_id):
+            return _error(404, "not_found", "the household has no such device")
+        return _pins(await services.get(Workshop).screen(household, device_id))
+    except ScreenNotFound:
+        return _error(404, "not_found", "the household has no such device")
+    except (WorkshopUnavailable, DevicesUnavailable):
+        return _error(503, "unavailable", "the pins are unavailable right now; try again shortly")
+
+
+@router.delete("/api/devices/{device_id}/pins/{piece_id}", response_model=DevicePins, responses={
+    **_READ, 403: {"model": ErrorResponse, "description": "`forbidden`: the request came from another site"},
+    409: {"model": ErrorResponse, "description": "`stale`: the screen changed meanwhile; nothing was stored"}})
+async def unpin(signed_in: Person, device_id: DeviceId,
+                piece_id: Annotated[int, Path(ge=1)]) -> DevicePins | JSONResponse:
+    """200 `DevicePins` as they are now, unchanged for a piece that was not pinned; 401 `unauthorized`; 403
+    `forbidden`; 404 `not_found`: no such device, or no such piece on its screen; 409 `stale`; 422 FastAPI's validation
+    error; 503 `unavailable`."""
+    person = signed_in.person
+    try:
+        if not await _is_theirs(person.household_id, device_id):
+            return _error(404, "not_found", "the household has no such device")
+        workshop = services.get(Workshop)
+        view = await workshop.screen(person.household_id, device_id)
+        piece = next((p for p in view.pieces if p.id == piece_id), None)
+        if piece is None:
+            return _error(404, "not_found", "the screen has no such piece")
+        if not piece.place.held:
+            return _pins(view)
+        move = Move(By(person.id), piece.id, Place(piece.place.order, piece.place.size), held=False)
+        if (await workshop.apply_screen(person.household_id, device_id, move)).outcome != "accepted":
+            return _error(409, "stale", "the screen changed; read it again")
+        return _pins(await workshop.screen(person.household_id, device_id))
+    except ScreenNotFound:
+        return _error(404, "not_found", "the household has no such device")
+    except (WorkshopUnavailable, DevicesUnavailable):
+        return _error(503, "unavailable", "the pins are unavailable right now; try again shortly")

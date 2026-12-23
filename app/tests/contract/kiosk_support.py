@@ -219,7 +219,8 @@ def reads() -> list[str]:
 
 def writes() -> list[tuple[str, dict[str, Any]]]:
     return [(path, body) for path, body in (("/api/kiosk/messages", {"text": "hi"}),
-                                            (f"/api/kiosk/controls/{HALL_LIGHT.id}", {}))]
+                                            (f"/api/kiosk/controls/{HALL_LIGHT.id}", {}),
+                                            ("/api/kiosk/layout/moves", {"piece_id": 1, "order": 0, "size": "small"}))]
 
 
 def call(world: Kiosk, method: str, path: str, **kwargs: Any) -> Any:

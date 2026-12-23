@@ -1,5 +1,5 @@
 """A held piece of a device's screen (`Rules.holds`), and judging a Move (`decide`): its order, and the hold it sets,
-clears or keeps. Only a person's moves set a hold, since her tools offer none (`tools.bench_specs`,
+clears or keeps. Only a person's moves set a hold, signed in or at the screen (`By.hers` is False), since her tools offer none (`tools.bench_specs`,
 `tools.screen_specs`). A held piece keeps its order and size from her: `held_against` refuses her Move, Remove or
 Archive of it, and `arranged` renumbers only the free slots."""
 
@@ -11,7 +11,7 @@ from .model import By, Piece, Place
 
 def held_against(piece: Piece, command: Command, holds: bool) -> bool:
     """Whether `command` is her Move, Remove or Archive of `piece`, a held piece of a screen (`holds`)."""
-    return (holds and piece.place.held and command.by.person_id is None
+    return (holds and piece.place.held and command.by.hers
             and isinstance(command, (Move, Remove, Archive)))
 
 
@@ -37,7 +37,7 @@ def undoes_hold(pieces: tuple[Piece, ...], undone: Effect, by: By) -> bool:
     """Whether her undo, which would do `undone`, would move, remove or archive a held piece of `pieces`, or set or clear
     a hold: only a person lets go of a hold."""
     found = next((p for p in pieces if p.id == piece_of(undone)), None)
-    if by.person_id is not None or found is None:
+    if not by.hers or found is None:
         return False
     return found.place.held or (isinstance(undone, Moved) and undone.after.held)
 

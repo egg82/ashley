@@ -130,9 +130,9 @@ async def shelf(conn: Conn, bench_id: int) -> tuple[Piece, ...]:
 async def changes(conn: Conn, bench_id: int) -> dict[int, Change]:
     """Each piece's last change, by piece id: the command in `changed_by`, whenever it was."""
     cur = await conn.execute(
-        "SELECT p.piece_id, c.at, c.person_id FROM bench_pieces p "
+        "SELECT p.piece_id, c.at, c.person_id, c.command ? 'device' FROM bench_pieces p "
         "JOIN bench_commands c ON c.bench_id = p.bench_id AND c.seq = p.changed_by WHERE p.bench_id = %s", (bench_id,))
-    return {int(r[0]): Change(_utc(r[1]), By(r[2])) for r in await cur.fetchall()}
+    return {int(r[0]): Change(_utc(r[1]), By(r[2], device=r[3])) for r in await cur.fetchall()}
 
 
 async def pointers(conn: Conn, bench_id: int) -> dict[int, Pointer]:

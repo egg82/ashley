@@ -47,7 +47,10 @@ class PostgresScreens:
             undo_next = next_undo([step for step in steps if step.seq > len(self._seed)])
             authors: dict[int, Author] = {piece: change.by.author
                                           for piece, change in (await rows.changes(conn, bench_id)).items()}
-            return ScreenView(device_id, True, next_seq - 1, await rows.pieces(conn, bench_id), undo_next, authors)
+            pieces = await rows.pieces(conn, bench_id)
+            here = await screens.pinned_at_screen(conn, bench_id)
+            return ScreenView(device_id, True, next_seq - 1, pieces, undo_next, authors,
+                              frozenset(p.id for p in pieces if p.place.held and p.id in here))
 
     async def apply(self, household_id: int, device_id: int, command: ScreenCommand) -> Done:
         """`command` decided on the device's screen, which is first laid out when it has no bench. Raises
