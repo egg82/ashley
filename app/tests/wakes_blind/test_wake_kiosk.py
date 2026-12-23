@@ -1,5 +1,5 @@
 """A wake rule that names a paired kiosk of its household (`device`): the field is checked by shape and may not be
-given with a speaker; the runner runs the turn on the kiosk's thread, queued in the outbox for `announce`; a device that
+given with a speaker; the runner runs the turn on the kiosk's thread, queued in the outbox for `announce` and nowhere else, so it is said once; a device that
 is not a screen of the rule's household leaves the turn on the phone."""
 
 import json
@@ -8,6 +8,7 @@ import pytest
 from ashley.channels.kiosk.announce import is_screen
 from ashley.channels.model import Device, Listed
 from ashley.channels.outbox import Outbox
+from ashley.channels.wake import screen_delivery
 from ashley import services
 from ashley.workshop.wake_rule import WakeRule, rule_of
 from contract.conversations_support import household, run, scalar
@@ -69,6 +70,8 @@ def test_a_wake_whose_rule_names_a_kiosk_runs_on_its_thread_for_announce(world: 
             await sweep()
             assert s.outcome(wake) == "turn"
             assert queued(world) == [f"device:{kiosk.id}"]
+            assert scalar(world.url, "SELECT count(*) FROM wakes WHERE delivery IS NOT NULL") == 0
+            assert await screen_delivery.deliver() == 0
             (waiting,) = await services.get(Outbox).take("device:")
             assert await is_screen(world.who.household_id, kiosk.id) and waiting.thread == f"device:{kiosk.id}"
             assert "where others may hear or see it" in str(world.first.inference.prompts[0])

@@ -5,7 +5,7 @@ and records whether it reached them (`Wakes.delivered`); after `device_tries` tr
 (`ashley.channels.push.reminders`). The state is all in the reminder's row, so any pod on either site resumes it.
 
 Logs `reminder.at_device` per try: wake, device, route, attempt and outcome (`delivered`, `undelivered`, `kept_quiet`,
-`no_answer`, `claimed_elsewhere`) plus the reaching side's own `how`; `reminder.at_device_unavailable` when the
+`no_answer`, `claimed_elsewhere`) plus the reaching side's own `how` (`saying.said`'s, or `screen_delivery`'s); `reminder.at_device_unavailable` when the
 reminders or her answer could not be read. Never text."""
 
 import logging

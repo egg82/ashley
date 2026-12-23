@@ -1,6 +1,7 @@
-"""A reminder said in a room or shown on a screen, over a real database: its turn runs on the device's thread with the
+"""A reminder said in a room or on a screen, over a real database: its turn runs on the device's thread with the
 device's audience, place and medium; the satellites singleton says a room's in that room when the satellite is
-connected, and a screen's counts as shown when a screen of that device is open on either site; each try is claimed
+connected, and a screen's is said aloud on that screen alone when its page is in the foreground and someone is home or
+it cannot be known; each try is claimed
 and recorded on the reminder, so a singleton taking over mid-tries resumes where the last left off and two at once
 try once; after `device_tries` tries not reached it is pushed to the phone. Time moves by moving the stored try back
 (`device_retry_s`), never by waiting. The device is chosen by its id from the household's own devices, and fits the
@@ -20,17 +21,23 @@ from ashley.channels.push import reminders as push_reminders
 from ashley.channels.push.config import load as push_config
 from ashley.channels.push.subscriptions import Subscription
 from ashley.channels.voice import reminders as voice_reminders
+from ashley.channels.voice.clips import ClipsUnavailable
 from ashley.channels.voice.connection import Announcer
 from ashley.channels.wake import reminder_device, runner, screen_delivery
 from ashley.channels.wake.config import CONFIG as WAKES
 from ashley.inference.model import ToolCall
+from ashley.live.events import Announced, Shown
+from ashley.live.live import Live
 from ashley.live.screens import OpenScreen, Screens
-from ashley.senses.wakes import Reminder, Route
+from ashley.senses.presence import Presence
+from ashley.senses.wakes import Reminder, Route, WakesUnavailable
 from ashley.tools.reminders import ReminderTools
 from house_devices_support import HouseDevices
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from contract.conversations_support import household, run, scalar
-from later_support import FakeClips, clips as clips
+from later_support import FakeClips, Logged, clips as clips
+from live_support import FakeLive
+from respond_support import FakePresence
 from push_support import FakeSender, FakeSubscriptions, browser, subscriptions as subscriptions
 from screen_bench_support import device
 from test_reminder_delivery import age, state
@@ -43,9 +50,12 @@ PIPE = pipeline(FakeTurnLoop())
 
 @dataclass
 class OpenScreens(Screens):
-    """Which devices have a screen open: `shown`."""
+    """Which devices have a screen open: `shown`, in the foreground, and `hidden`, behind something else; `people`
+    have a web page in the foreground."""
 
     shown: set[int] = field(default_factory=set[int])
+    hidden: set[int] = field(default_factory=set[int])
+    people: set[int] = field(default_factory=set[int])
 
     async def opened(self, household_id: int, person_id: int, token: str | None = None) -> int:
         return 1
@@ -60,7 +70,8 @@ class OpenScreens(Screens):
         return None
 
     async def open_screens(self, household_id: int, within_s: float) -> tuple[OpenScreen, ...]:
-        return ()
+        return (*(OpenScreen(None, d, True) for d in self.shown), *(OpenScreen(None, d, False) for d in self.hidden),
+                *(OpenScreen(p, None, True) for p in self.people))
 
     async def beat(self, screen_id: int) -> None:
         return None
@@ -83,6 +94,14 @@ class Room:
     hall: int
     satellite: Satellite
     screens: OpenScreens
+
+
+@pytest.fixture
+def live() -> Generator[FakeLive]:
+    made = FakeLive()
+    services.register(Live, made)
+    yield made
+    services.unregister(Live)
 
 
 @pytest.fixture
@@ -176,20 +195,107 @@ def test_a_singleton_taking_over_mid_tries_resumes_from_the_stored_tries_and_two
     run(go())
 
 
-def test_a_screen_reminder_runs_on_the_screens_thread_and_counts_as_shown_while_a_screen_of_it_is_open(
-        db_url: str, house: None, subscriptions: FakeSubscriptions) -> None:
+def on_the_hall(w: World, room: Room) -> Announced:
+    return Announced(Shown(w.home, None, room.hall), "tok-1")
+
+
+def said(live: FakeLive) -> list[Announced]:
+    return [e for e in live.published if isinstance(e, Announced)]
+
+
+def test_a_screen_reminder_is_said_aloud_on_that_screen_alone_once_its_page_is_in_the_foreground(
+        db_url: str, house: None, clips: FakeClips, live: FakeLive, subscriptions: FakeSubscriptions,
+        capsys: pytest.CaptureFixture[str]) -> None:
+    logged = Logged(capsys)
+
     async def go() -> None:
         async with world(db_url) as w:
             room = furnished(w)
             subscriptions.rows.append(Subscription(1, w.home, w.alana, browser()))
             wake = await fired(w, "screen", room.hall)
             assert w.answers() == [(f"device:{room.hall}", SAYS.text)]
-            assert "on the screen in the hallway" in str(w.model.prompts[0])
+            assert "on the screen in the hallway and is said aloud there" in str(w.model.prompts[0])
+            room.screens.hidden.add(room.hall)
+            room.screens.people.add(w.alana)
             assert await screen_delivery.deliver() == 1 and state(db_url, wake) == ("undelivered", 1)
+            assert clips.added == [] and said(live) == []
+            room.screens.hidden.clear()
             room.screens.shown.add(room.hall)
             wait_out(db_url, wake)
             assert await screen_delivery.deliver() == 1 and state(db_url, wake) == ("delivered", 2)
+            assert clips.added == [(room.hall, SAYS.text, 0)] and clips.lines == [SAYS.text]
+            assert said(live) == [on_the_hall(w, room)]
+            wait_out(db_url, wake)
+            assert await screen_delivery.deliver() == 0 and len(said(live)) == 1
             assert await push_reminders.deliver(FakeSender(), PUSH) == 0
+    run(go())
+    assert [e["how"] for e in logged.events("reminder.at_device")] == ["not_showing", "said"]
+    assert SAYS.text not in logged.text and "tok-1" not in logged.text
+
+
+@pytest.mark.parametrize("how", ["nobody_home", "clips_unavailable"])
+def test_a_screen_that_cannot_reach_anyone_sends_the_reminder_to_the_phone_after_its_tries(
+        db_url: str, house: None, clips: FakeClips, live: FakeLive, subscriptions: FakeSubscriptions,
+        capsys: pytest.CaptureFixture[str], how: str) -> None:
+    logged = Logged(capsys)
+    presence = FakePresence()
+    if how == "nobody_home":
+        presence.answer = frozenset()
+    else:
+        clips.error = ClipsUnavailable("down")
+
+    async def go() -> None:
+        async with world(db_url) as w:
+            room = furnished(w)
+            services.register(Presence, presence)
+            subscriptions.rows.append(Subscription(1, w.home, w.alana, browser()))
+            room.screens.shown.add(room.hall)
+            wake = await fired(w, "screen", room.hall)
+            for _ in range(WAKES.device_tries):
+                assert await screen_delivery.deliver() == 1 and state(db_url, wake)[0] == "undelivered"
+                wait_out(db_url, wake)
+            sender = FakeSender()
+            assert await push_reminders.deliver(sender, PUSH) == 1 and len(sender.sends) == 1
+            assert said(live) == [] and clips.added == []
+        services.unregister(Presence)
+    run(go())
+    assert {e["how"] for e in logged.events("reminder.at_device") if "how" in e} == {how}
+
+
+def test_two_pods_at_once_say_it_once_and_one_lost_after_claiming_leaves_it_to_be_said_once(
+        db_url: str, house: None, clips: FakeClips, live: FakeLive) -> None:
+    async def go() -> None:
+        async with world(db_url) as w:
+            room = furnished(w)
+            room.screens.shown.add(room.hall)
+            wake = await fired(w, "screen", room.hall)
+            assert await w.wakes.claim(wake, WAKES.retry_s, at="screen", device_tries=WAKES.device_tries,
+                                       device_retry_s=WAKES.device_retry_s)   # a pod that died before announcing
+            assert await screen_delivery.deliver() == 0 and said(live) == []
+            wait_out(db_url, wake)
+            tried = await asyncio.gather(screen_delivery.deliver(), screen_delivery.deliver())
+            assert sorted(tried) == [0, 1] and said(live) == [on_the_hall(w, room)]
+            assert state(db_url, wake) == ("delivered", 1)
+    run(go())
+
+
+def test_a_pod_lost_between_announcing_and_recording_has_it_said_again_rather_than_never(
+        db_url: str, house: None, clips: FakeClips, live: FakeLive, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def lost(wake_id: int, reached: bool) -> None:
+        raise WakesUnavailable("down")
+
+    async def go() -> None:
+        async with world(db_url) as w:
+            room = furnished(w)
+            room.screens.shown.add(room.hall)
+            wake = await fired(w, "screen", room.hall)
+            with monkeypatch.context() as broken:
+                broken.setattr(w.wakes, "delivered", lost)
+                assert await screen_delivery.deliver() == 0 and len(said(live)) == 1
+            assert await screen_delivery.deliver() == 0, "not again before device_retry_s"
+            wait_out(db_url, wake)
+            assert await screen_delivery.deliver() == 1 and len(said(live)) == 2
+            assert state(db_url, wake) == ("delivered", 1)
     run(go())
 
 
