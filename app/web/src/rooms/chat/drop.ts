@@ -1,12 +1,15 @@
 // Files dropped or attached: each goes to a chat (`POST /api/chats/{id}/files`), which keeps it on the chat's bench
 // (making one when the chat had none) as a turn of its own, drawn under that turn once the chat is read back. On a chat
 // they go to that chat; anywhere else one drop starts one new chat. The person's words typed beside them go in the chat
-// as a message.
+// as a message, with any paste held beside them. A file kept leaves the sender's tray (`her/tray.ts`); one refused stays
+// in it with why, and goes with the chat it was refused from.
 import { signal } from '@preact/signals';
 import { ApiError } from '../../api/client';
 import { deleteChat, dropFile, sendInChat } from '../../api/chats';
+import { attachedOn, pastedOn, unattachedOn } from '../her/attached';
 import { wordsFor } from '../her/desk/drops';
 import { makeChatIn, rereadProject } from '../project/projects';
+import { movedTo, refusedIn, retrying, takenOut } from '../her/tray';
 import { sentOn, typedOn, unsentOn } from '../her/unsent';
 import { whyNot } from '../workshop/pieces/why';
 import { loadChats, makeChat } from './chats';
@@ -40,23 +43,29 @@ export function leftChat(chat: number): void {
 
 const turnAway = (thread: string) => { dropped.value = { ...dropped.value, turned: thread }; };
 
-/** Sends each of `files` to chat `chat`: whether any was kept, and each one that was not, by name, with why. */
-async function put(chat: number, files: readonly File[]): Promise<{ kept: boolean; said: string | null }> {
+/** Sends each of `files` to chat `chat`: whether any was kept, and each one that was not, by name, with why.
+ * `from` is the thread whose tray they came from. */
+async function put(from: string, chat: number, files: readonly File[]): Promise<{ kept: boolean; said: string | null }> {
   let kept = false;
   const refused: string[] = [];
   for (const file of files) {
     const why = await one(chat, file);
-    if (why === null) kept = true;
-    else refused.push(`${file.name}: ${whyNot(why)}`);
+    if (why === null) {
+      kept = true;
+      takenOut(from, file);
+    } else {
+      refusedIn(from, file, whyNot(why));
+      refused.push(`${file.name}: ${whyNot(why)}`);
+    }
   }
   return { kept, said: refused.join(' ') || null };
 }
 
 /** Sends `text` in chat `chat`, whose page may have been left since; whether it went. */
-async function sayIn(chat: number, text: string): Promise<boolean> {
-  if (isShown(chat)) return (await send(text)) === null;
+async function sayIn(chat: number, text: string, pasted: string | null): Promise<boolean> {
+  if (isShown(chat)) return (await send(text, pasted)) === null;
   try {
-    await sendInChat(chat, { text, said_aloud: false });
+    await sendInChat(chat, { text, said_aloud: false, ...(pasted === null ? {} : { attachment: { title: null, text: pasted } }) });
     return true;
   } catch {
     return false;
@@ -71,13 +80,18 @@ export async function dropInChat(files: readonly File[]): Promise<void> {
   const thread = `chat:${chat.id}`;
   if (dropped.value.working) return turnAway(thread);
   const typed = unsentOn(thread);
+  const pasted = attachedOn(thread);
   set(thread, true, null, null);
-  const { kept, said } = await put(chat.id, files);
+  retrying(thread, files);
+  const { kept, said } = await put(thread, chat.id, files);
   if (isShown(chat.id)) await refresh();
   set(thread, false, null, said);
   if (!kept) return;
   sentOn(thread);
-  if (!(await sayIn(chat.id, wordsFor(typed)))) typedOn(thread, typed);
+  unattachedOn(thread);
+  if (await sayIn(chat.id, wordsFor(typed), pasted)) return;
+  typedOn(thread, typed);
+  if (pasted !== null) pastedOn(thread, pasted);
 }
 
 /** Deletes the chat a drop made when none of its files were kept, so a refused drop leaves nothing behind. */
@@ -100,14 +114,16 @@ export async function dropInNewChat(thread: string, files: readonly File[], proj
     return null;
   }
   const typed = unsentOn(thread);
+  const pasted = attachedOn(thread);
   set(thread, true, null, null);
+  retrying(thread, files);
   const chat = project === null ? await makeChat() : await makeChatIn(project);
   if (chat === null) {
     set(thread, false, null, "Couldn't start a chat for that. Nothing was sent.");
     return null;
   }
   const reread = () => (project === null ? void loadChats() : rereadProject(project));
-  const { kept, said } = await put(chat, files);
+  const { kept, said } = await put(thread, chat, files);
   if (!kept) {
     await takeBack(thread, chat, said);
     reread();
@@ -115,7 +131,9 @@ export async function dropInNewChat(thread: string, files: readonly File[], proj
   }
   if (project !== null) reread();
   set(said === null ? thread : `chat:${chat}`, false, null, said);
+  movedTo(thread, `chat:${chat}`, files);
   sentOn(thread);
-  sayOnEntering(chat, wordsFor(typed));
+  unattachedOn(thread);
+  sayOnEntering(chat, wordsFor(typed), pasted);
   return chat;
 }

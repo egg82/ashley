@@ -23,13 +23,14 @@ const talksPage = [
   { id: 21, state: 'closed', started_at: '2026-12-01T10:00:00Z', last_activity_at: '2026-12-01T10:05:00Z', turns: [turn(1, 'person', 'first'), turn(2, 'ashley', 'made it', [7])] },
 ];
 const calls: string[] = [];
+const said: string[] = [];
 /** The cursor the newest page hands out, and the conversation read with it. */
 let further: string | null = null;
 const earlier = { id: 20, state: 'closed', started_at: '2026-11-30T10:00:00Z', last_activity_at: '2026-11-30T10:05:00Z', turns: [turn(0, 'person', 'long ago')] };
 let benchId: number | null = 9;
 /** Her answer to a message is held until this settles. */
 let answered: Promise<unknown> = Promise.resolve();
-globalThis.fetch = (async (input: string, init?: { method?: string }) => {
+globalThis.fetch = (async (input: string, init?: { method?: string; body?: string }) => {
   calls.push(`${init?.method ?? 'GET'} ${input}`);
   const ok = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
   if (input === '/api/chats/5') return ok({ id: 5, title: 'Shelf', bench_id: benchId, created_at: '', last_active_at: '' });
@@ -37,6 +38,7 @@ globalThis.fetch = (async (input: string, init?: { method?: string }) => {
   if (input === '/api/benches/9') return ok({ bench: { id: 9 }, pieces: [piece(7)], shelf: [piece(8)], recent: [], asks: [], undo_next: null, links: [] });
   if (input === '/api/workshop/kinds') return ok({ kinds: [] });
   if (input === '/api/chats/5/messages') {
+    said.push(init?.body ?? '');
     await answered;
     return ok({ body: 'sure', follows: false });
   }
@@ -116,7 +118,7 @@ test('a chat the server does not know says it is missing', async () => {
 test('words left for a chat are sent once, when its page is entered', async () => {
   const posts = () => calls.filter((c) => c === 'POST /api/chats/5/messages').length;
   calls.length = 0;
-  chat.sayOnEntering(5, 'what is this');
+  chat.sayOnEntering(5, 'what is this', 'a long paste');
   try {
     chat.enterChat(6);
     await settled();
@@ -126,6 +128,7 @@ test('words left for a chat are sent once, when its page is entered', async () =
     chat.enterChat(5);
     await settled();
     assert.equal(posts(), 1);
+    assert.deepEqual(JSON.parse(said.at(-1)!).attachment, { title: null, text: 'a long paste' });
   } finally {
     chat.leaveChat();
   }
