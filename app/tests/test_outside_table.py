@@ -25,7 +25,7 @@ OWN = {
     "bench_install_state", "bench_run", "bench_simulate", "bench_last_run", "run_code", "house_do", "house_change", "house_confirm",
     "claude_prompt", "bench_add", "bench_edit", "bench_remove", "unwatch", "watches", "arm_reminder", "decline_reminder", "house_decline", "mail_boxes",
     "mail_labels", "mail_draft", "mail_label", "mail_send", "printing_ams", "printing_queue", "printing_cancel",
-    "printing_upload",
+    "printing_upload", "printing_slice",
     "todo_change", "browser_act", "screen_show_camera", "screen_clear_camera", "use_tools", "bench_watch_stop",
 }
 

@@ -107,11 +107,39 @@ def bodies() -> dict[str, object]:
         "/api/v1/library/files": [library_file(1, "Benchy", "2026-10-01T00:00:00"), library_file(2, "Phone stand"),
                                   library_file(3, "Benchy Boat Mk2", "2026-11-10T00:00:00")],
         "/api/v1/library/files/2": library_file(2, "Phone stand"),
+        "/api/v1/settings/": {"use_slicer_api": True, "preferred_slicer": "bambu_studio", "slice_engine": "sidecar"},
+        "/api/v1/slicer-pipelines/": {"pipelines": [pipeline(4, "PLA 0.20")]},
         "/api/v1/library/files/2/filament-requirements": {
             "file_id": 2, "filename": "Phone stand.3mf", "filaments": [
                 {"slot_id": 1, "type": "PLA", "color": "#FF0000", "used_grams": 10.5},
                 {"slot_id": 2, "type": "PETG", "color": "00ff00ff", "used_grams": 2.0}]},
     }
+
+
+def pipeline(id_: int, name: str, model: str | None = "X1C") -> dict[str, object]:
+    """A `SlicerPipelineResponse`."""
+    return {"id": id_, "name": name, "description": None,
+            "printer_preset": {"source": "standard", "id": "Bambu Lab X1 Carbon 0.4 nozzle"},
+            "process_preset": {"source": "standard", "id": "0.20mm Standard @BBL X1C"},
+            "filament_presets": [{"source": "local", "id": "3"}], "bed_type": "Textured PEI Plate",
+            "filament_map": None, "created_by": None, "created_at": "2026-11-01T00:00:00",
+            "updated_at": "2026-11-01T00:00:00", "target_kind": "printer_class", "target_printer_id": None,
+            "target_model_class": model, "fanout_strategy": "max_parallel"}
+
+
+def slice_job(status: str, source: int = 2, **more: object) -> dict[str, object]:
+    """The body `GET /slice-jobs/{id}` builds (`slice_jobs.py`)."""
+    return {"job_id": 1, "status": status, "kind": "library_file", "source_id": source, "source_name": "stand.stl",
+            "created_at": "2026-11-20T00:00:00+00:00", "started_at": None, "completed_at": None, "progress": None,
+            **more}
+
+
+def sliced(seconds: int = 1427, grams: float = 8.94) -> dict[str, object]:
+    """A completed job, its `result` a `SliceResponse`."""
+    return slice_job("completed", result={
+        "library_file_id": 9, "name": "stand.gcode.3mf", "print_time_seconds": seconds, "filament_used_g": grams,
+        "filament_used_mm": 2950.69, "used_embedded_settings": False, "external_write_fallback": None,
+        "library_file_ids": None})
 
 
 @dataclass
@@ -136,6 +164,10 @@ class FakeBambuddy:
     dark: set[int] = field(default_factory=set[int])
     minted: set[str] = field(default_factory=set[str])
     refused_types: tuple[str, ...] = (".exe",)
+    slices: list[tuple[int, dict[str, object]]] = field(default_factory=list[tuple[int, dict[str, object]]])
+    jobs: list[dict[str, object]] = field(default_factory=lambda: [sliced()])
+    """What the slice job answers, one per read; the last repeats. Empty: Bambuddy has no such job."""
+    unsliceable: set[int] = field(default_factory=set[int])
 
     def handle(self, request: httpx2.Request) -> httpx2.Response:
         self.seen.append((request.url.raw_path.split(b"?")[0].decode(), dict(request.url.params), request.headers.get("x-api-key")))
@@ -153,6 +185,8 @@ class FakeBambuddy:
         taken = self.camera(path, request)
         if taken is not None:
             return taken
+        if path == "/api/v1/slice-jobs/1" and self.jobs:
+            return httpx2.Response(200, json=self.jobs.pop(0) if len(self.jobs) > 1 else self.jobs[0])
         entry = re.fullmatch(r"/api/v1/queue/(\d+)", path)
         if entry is not None and int(entry.group(1)) in self.states:
             number = int(entry.group(1))
@@ -190,10 +224,21 @@ class FakeBambuddy:
             return self.enqueue(request)
         if path == "/api/v1/library/files":
             return self.add_file(request)
+        asked = re.fullmatch(r"/api/v1/library/files/(\d+)/slice", path)
+        if asked is not None:
+            return self.start_slice(int(asked.group(1)), request)
         cancel = re.fullmatch(r"/api/v1/queue/(\d+)/cancel", path)
         if cancel is not None:
             return self.cancel(int(cancel.group(1)))
         return httpx2.Response(404, json={"detail": "Not Found"})
+
+    def start_slice(self, file: int, request: httpx2.Request) -> httpx2.Response:
+        if f"/api/v1/library/files/{file}" not in self.answers:
+            return httpx2.Response(404, json={"detail": "File not found"})
+        if file in self.unsliceable:
+            return httpx2.Response(400, json={"detail": "Source file must be STL or 3MF"})
+        self.slices.append((file, json.loads(request.content)))
+        return httpx2.Response(202, json={"job_id": 1, "status": "pending", "status_url": "/api/v1/slice-jobs/1"})
 
     def cancel(self, item: int) -> httpx2.Response:
         state = self.states.get(item)

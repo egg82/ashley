@@ -3,7 +3,7 @@
 
 from collections.abc import Sequence
 
-from ..printing.model import AmsUnit, Need, Page, Placement, PrintFile, Printer, QueueRequest, Queueing, Slot, Uploading
+from ..printing.model import AmsUnit, Need, Page, Placement, PrintFile, Printer, QueueRequest, Queueing, SliceSetup, Slicing, Slot, Uploading
 from ..stock.model import Page as StockPage, Spool
 
 
@@ -64,6 +64,21 @@ def uploaded(done: Uploading) -> dict[str, object]:
     """What became of an upload: `outcome` (`uploaded`, `rejected`), the library file's id, and whether the library
     already held the file."""
     return _set({"outcome": done.outcome, "file_id": done.file_id, "already_there": done.already_there or None})
+
+
+def setups(found: Sequence[SliceSetup]) -> dict[str, object]:
+    return {"outcome": "choose_setup", "setups": [_set({"id": s.id, "name": s.name, "printer_model": s.printer_model,
+                                                        "printer_id": s.printer_id}) for s in found]}
+
+
+def sliced(done: Slicing, source: str) -> dict[str, object]:
+    """A slice that is `slicing` (with what reads it again) or `sliced`: a time or weight the manager did not say is
+    `unknown`."""
+    if done.state == "slicing":
+        return _set({"outcome": done.state, "file_id": source, "job_id": done.job_id})
+    return {"outcome": done.state, "file_id": done.file_id,
+            "print_seconds": "unknown" if done.print_seconds is None else done.print_seconds,
+            "grams": "unknown" if done.grams is None else done.grams}
 
 
 def _slot_at(printer: Printer, placement: Placement) -> Slot | None:

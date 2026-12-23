@@ -1,13 +1,14 @@
 """The Printing service (`ashley.services`): a household's printers, their AMS units, its print library and what a file
-needs, as neutral records (`model`), read from whichever manager runs them. It changes three things: a print put in the
-queue (`queue`, always staged), that print taken out again while it waits (`cancel`), and a file added to the library
-(`upload`). `job` reads one queue entry back. What a held print shows the person is read from `file` and `printers` (`ashley.tools.printing_queue`). Callers import this module and
+needs, as neutral records (`model`), read from whichever manager runs them. It changes four things: a print put in the
+queue (`queue`, always staged), that print taken out again while it waits (`cancel`), a file added to the library
+(`upload`) and a sliced file made from one there (`slice`, read back by `slice_job`). `job` reads one queue entry back. What a held print shows the person is read from `file` and `printers` (`ashley.tools.printing_queue`). Callers import this module and
 `model`; the adapter (for Bambuddy, `ashley.bambuddy.printing`) lives with its backend."""
 
 from abc import abstractmethod
 
 from ..services import Service
-from .model import Cancelled, NotConnected, Need, Page, PrintFile, PrintJob, Printer, QueueRequest, Queueing, Uploading
+from .model import (Cancelled, NotConnected, Need, Page, PrintFile, PrintJob, Printer, QueueRequest, Queueing,
+                    SliceRequest, SliceSetup, Slicing, Uploading)
 
 
 class Printing(Service):
@@ -59,6 +60,21 @@ class Printing(Service):
         """Add a file to the library under `name`. Raises PrintingFailed (`refused` for a key that may not manage the
         library), PrintingUnavailable, NotConnected."""
 
+    @abstractmethod
+    async def slice_setups(self, household_id: int) -> tuple[SliceSetup, ...] | None:
+        """The ways to slice that people saved, None when the manager has no slicer. Raises PrintingFailed,
+        PrintingUnavailable, NotConnected."""
+
+    @abstractmethod
+    async def slice(self, household_id: int, request: SliceRequest) -> Slicing:
+        """Start a slice: `slicing` with its `job_id`, `not_found` or `rejected`. It moves no printer. Raises
+        PrintingFailed (`refused` for a key that may not manage the library), PrintingUnavailable, NotConnected."""
+
+    @abstractmethod
+    async def slice_job(self, household_id: int, job_id: str, file_id: str) -> Slicing:
+        """How the slice `job_id` of library file `file_id` stands, `gone` when the manager has no such job for that file.
+        Raises PrintingFailed, PrintingUnavailable, NotConnected."""
+
 
 class NullPrinting(Printing):
     """No household has a printing manager."""
@@ -88,4 +104,13 @@ class NullPrinting(Printing):
         raise NotConnected
 
     async def upload(self, household_id: int, name: str, data: bytes) -> Uploading:
+        raise NotConnected
+
+    async def slice_setups(self, household_id: int) -> tuple[SliceSetup, ...] | None:
+        raise NotConnected
+
+    async def slice(self, household_id: int, request: SliceRequest) -> Slicing:
+        raise NotConnected
+
+    async def slice_job(self, household_id: int, job_id: str, file_id: str) -> Slicing:
         raise NotConnected

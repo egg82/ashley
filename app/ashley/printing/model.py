@@ -177,6 +177,47 @@ class Uploading:
 
 
 @dataclass(frozen=True)
+class SliceSetup:
+    """A way to slice that a person saved in the manager: a printer, process and filament settings under one `name`.
+    `printer_model` and `printer_id` are the printers it is meant for, None when it names none."""
+
+    id: str
+    name: str
+    printer_model: str | None
+    printer_id: str | None
+
+
+@dataclass(frozen=True)
+class SliceRequest:
+    """A slice to run: library file `file_id` with the setup `setup_id` (`SliceSetup.id`), `plate` the plate of a
+    multi-plate file (from 1; None for the manager's choice)."""
+
+    file_id: str
+    setup_id: str
+    plate: int | None = None
+
+
+Sliced = Literal["slicing", "sliced", "not_found", "rejected", "refused", "timed_out", "failed", "gone"]
+"""Where a slice stands: `slicing`, not finished; `sliced`; `not_found`, the file or the setup is not the household's;
+`rejected`, the model or the settings cannot be sliced; `refused`, the key may not use the setup's settings; `timed_out`,
+the manager stopped waiting for the slicer; `failed`, the slicer failed or did not answer; `gone`, the manager no longer
+has the job."""
+
+
+@dataclass(frozen=True)
+class Slicing:
+    """What a slice did. `job_id` reads it again while it is `slicing`. When `sliced`, `file_id` is the sliced file in the
+    library, `print_seconds` how long it takes to print and `grams` the filament it needs, each None when the manager
+    does not say."""
+
+    state: Sliced
+    job_id: str | None = None
+    file_id: str | None = None
+    print_seconds: int | None = None
+    grams: float | None = None
+
+
+@dataclass(frozen=True)
 class Page[T]:
     """What one read holds, and `total`, how many the backend holds in all."""
 

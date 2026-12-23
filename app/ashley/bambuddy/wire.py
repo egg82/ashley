@@ -2,7 +2,7 @@
 `PrinterStatus` with its `AMSUnit`, `AMSTray` and `HMSErrorResponse`, `SpoolResponse` (the shape the spoolman inventory
 routes document as `InventorySpool`), `SpoolmanSlotAssignmentEnriched`, `FileListResponse`, `FileUploadResponse`, `PrintQueueItemResponse` (with
 `PrinterStatus.current_archive_id`, both read from Bambuddy v1.3.1's source), `ArchiveResponse` (the
-print archive, whose `timelapse_path` says it holds a timelapse and whose `status` and `completed_at` say how and when the print ended; Bambuddy writes `completed_at` in UTC and stores it with no zone), `ThumbnailResponse` and the stream token's body. The document gives
+print archive, whose `timelapse_path` says it holds a timelapse and whose `status` and `completed_at` say how and when the print ended; Bambuddy writes `completed_at` in UTC and stores it with no zone), `ThumbnailResponse` and the stream token's body; and for slicing, `AppSettings`, `SlicerPipelineResponse`, the slice route's answer and the slice job's body, read from v1.3.1's and v1.4.1's source. The document gives
 `GET /printers/`, the spoolman inventory spools and a file's filament requirements no response schema; those are read as
 the shapes its descriptions name, every field they might leave out optional. Fields she does not read are ignored.
 `parsed` turns a body into one of these or raises BambuddyFailed (`not_bambuddy`)."""
@@ -167,6 +167,52 @@ class Upload(BaseModel):
 
 
 M = TypeVar("M", bound=BaseModel)
+
+
+class SlicerSettings(BaseModel):
+    """The one field of `AppSettings` she reads: whether the household's Bambuddy slices through its slicer sidecar."""
+
+    use_slicer_api: bool
+
+
+class PresetRef(BaseModel):
+    source: str
+    id: str
+
+
+class Pipeline(BaseModel):
+    """`SlicerPipelineResponse`: printer, process and filament presets a person saved under a name."""
+
+    id: int
+    name: str
+    printer_preset: PresetRef
+    process_preset: PresetRef
+    filament_presets: list[PresetRef]
+    bed_type: str | None = None
+    filament_map: list[int] | None = None
+    target_model_class: str | None = None
+    target_printer_id: int | None = None
+
+
+class Pipelines(BaseModel):
+    pipelines: list[Pipeline]
+
+
+class SliceStarted(BaseModel):
+    job_id: int
+
+
+class SliceResult(BaseModel):
+    library_file_id: int
+    print_time_seconds: int | None = None
+    filament_used_g: float | None = None
+
+
+class SliceJob(BaseModel):
+    status: Literal["pending", "running", "completed", "failed"]
+    source_id: int
+    result: SliceResult | None = None
+    error_status: int | None = None
 
 
 def parsed(model: type[M], body: object) -> M:

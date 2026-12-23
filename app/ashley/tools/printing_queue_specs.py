@@ -3,10 +3,12 @@ staged print in the household's queue at tier `asks_if_tainted`: a turn that has
 person's OK without a judge, any other turn queues it, and a turn nobody asked for goes by the person's "what she may
 just do" setting (`trust/kinds.json`, `printing`). What it queued carries its Undo, `printing_cancel` of the entry.
 `printing_cancel` takes a waiting print out of the queue and is `judged`. `printing_upload` adds a file to the
-household's print library and is `judged`: it starts nothing and a library file is deleted in Bambuddy. None returns text
-written outside the household."""
+household's print library and is `judged`: it starts nothing and a library file is deleted in Bambuddy. `printing_slice`
+writes a sliced file into the library and is `judged` for the same reason. None returns text written outside the
+household."""
 
 import re
+from dataclasses import dataclass
 from typing import Any
 
 from ..inference.model import ToolSpec
@@ -16,6 +18,7 @@ from .printing_config import PrintingConfig
 QUEUE = "printing_queue"
 CANCEL = "printing_cancel"
 UPLOAD = "printing_upload"
+SLICE = "printing_slice"
 
 _ID = re.compile(r"^[0-9]{1,12}$")
 MODEL_SUFFIXES = (".stl", ".3mf")
@@ -33,7 +36,15 @@ QUEUE_INSTRUCTIONS = ("printing_queue puts a library file in a printer's queue, 
                       '{"print": "<item_id>", "queued_at": "<queued_at>"}, both as printing_queue answered).')
 UPLOAD_INSTRUCTIONS = ("printing_upload puts a bench's STL or 3MF file piece in the print library, and answers with the "
                        "library file's id, which printing_queue takes. Bambuddy queues only a sliced file, so an STL or "
-                       "an unsliced 3MF is for the person to slice there first.")
+                       "an unsliced 3MF is sliced first: with printing_slice when you have it, else (or when it answers "
+                       "not_set_up) by the person in their slicer.")
+SLICE_INSTRUCTIONS = ("printing_slice slices a library STL or 3MF in Bambuddy and answers with the print time, the "
+                      "filament needed and the sliced file's id, which printing_queue takes. It moves no printer. A "
+                      "setup is printer and filament settings a person saved in Bambuddy as a slicer pipeline: when it "
+                      "answers choose_setup, pick the one whose name and printer fit the printer and the filament in "
+                      "the slot you would print from (printing_ams), or ask. When it answers slicing, say it is still "
+                      "going; call again with the same file_id and the job_id to read it, and do not start it again. "
+                      "A time or filament answered as unknown is unknown, not zero.")
 
 
 def queue_spec(config: PrintingConfig) -> ToolSpec:
@@ -68,6 +79,40 @@ def upload_spec() -> ToolSpec:
     return ToolSpec(UPLOAD, "Add this bench's STL or 3MF file piece to the print library, so it can be queued; its "
                     "library id is the answer.", upload, reads=False, outside=False, tier="judged",
                     label="Added a file to the print library")
+
+
+def slice_spec() -> ToolSpec:
+    wanted = {"type": "object", "properties": {
+        "file_id": {"type": "string", "description": "the library file to slice, by the id printing_files gives"},
+        "setup": {"type": "string", "description": "the saved setup's id, as an earlier choose_setup answer gave it"},
+        "plate": {"type": "integer", "minimum": 1, "description": "the plate of a multi-plate file; omit for the first"},
+        "job_id": {"type": "string", "description": "a slice still going, to read it instead of starting one"}},
+              "required": ["file_id"]}
+    return ToolSpec(SLICE, "Slice a library file, or read a slice still going: print time, filament needed and the "
+                    "sliced file.", wanted, reads=False, outside=False, tier="judged", label="Sliced a model in Bambuddy")
+
+
+@dataclass(frozen=True)
+class SliceCall:
+    file_id: str
+    setup_id: str | None
+    plate: int | None
+    job_id: str | None
+
+
+def slice_call(arguments: dict[str, object]) -> SliceCall | str:
+    """`printing_slice`'s arguments checked, or the reason they are wrong, which names no value."""
+    file, setup, job = (arguments.get(k) for k in ("file_id", "setup", "job_id"))
+    if not isinstance(file, str) or not _ID.match(file):
+        return "file_id is an id as printing_files gives it"
+    if setup is not None and (not isinstance(setup, str) or not _ID.match(setup)):
+        return "setup is an id as a choose_setup answer gives it"
+    if job is not None and (not isinstance(job, str) or not _ID.match(job)):
+        return "job_id is an id as printing_slice gives it"
+    plate = _positive(arguments.get("plate"))
+    if arguments.get("plate") is not None and plate is None:
+        return "plate is a whole number from 1"
+    return SliceCall(file, setup, plate, job)
 
 
 def queue_request(arguments: dict[str, object], config: PrintingConfig) -> QueueRequest | str:
