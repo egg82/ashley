@@ -2,12 +2,12 @@
 // that is asked for again. Read only while the card is on screen, the page visible and the card not under its own large
 // view: leaving any of these closes the feed.
 // A look draws no camera.
-import type { RefObject } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { pieceCamera, pieceFeed, type CameraShown } from '../../../api/cameras';
 import type { BenchPiece } from '../../../api/types';
 import { connect } from '../../../camera/connect';
 import { watchCamera } from '../model/camera';
+import { useOnScreen, wait } from './onScreen';
 import { Covered, Photographed } from './plan';
 
 const SAID: Partial<Record<CameraShown['state'], string>> = {
@@ -15,25 +15,6 @@ const SAID: Partial<Record<CameraShown['state'], string>> = {
   unreachable: "Can't reach the camera right now. Trying again.",
   no_picture: 'This camera gives no picture right now.',
 };
-
-const wait = (ms: number, signal: AbortSignal) => new Promise<void>((done) => {
-  const timer = setTimeout(done, ms);
-  signal.addEventListener('abort', () => { clearTimeout(timer); done(); }, { once: true });
-});
-
-/** Whether `box` is on screen now, on a page that is visible. */
-function useOnScreen(box: RefObject<HTMLElement>): boolean {
-  const [inView, setInView] = useState(false);
-  const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
-  useEffect(() => {
-    const watch = new IntersectionObserver((entries) => setInView(entries[entries.length - 1]!.isIntersecting));
-    watch.observe(box.current!);
-    const moved = () => setVisible(document.visibilityState === 'visible');
-    document.addEventListener('visibilitychange', moved);
-    return () => { watch.disconnect(); document.removeEventListener('visibilitychange', moved); };
-  }, []);
-  return inView && visible;
-}
 
 function Camera({ bench, piece }: { bench: number; piece: BenchPiece }) {
   const box = useRef<HTMLDivElement>(null);

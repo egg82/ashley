@@ -28,7 +28,9 @@ QUEUE_INSTRUCTIONS = ("printing_queue puts a library file in a printer's queue, 
                       "slots; a filament with no slot is left for Bambuddy to choose. Say what you queued and where; "
                       "when the answer says it is held for the person's OK, say it waits on them instead. "
                       "printing_cancel takes a queued print out of the queue by the item_id printing_queue gave, while "
-                      "nobody has started it.")
+                      "nobody has started it. When a person wants a queued print shown on a bench, or you sent it from "
+                      "that bench, it goes up as a print piece (bench_add, kind print, body "
+                      '{"print": "<item_id>", "queued_at": "<queued_at>"}, both as printing_queue answered).')
 UPLOAD_INSTRUCTIONS = ("printing_upload puts a bench's STL or 3MF file piece in the print library, and answers with the "
                        "library file's id, which printing_queue takes. Bambuddy queues only a sliced file, so an STL or "
                        "an unsliced 3MF is for the person to slice there first.")

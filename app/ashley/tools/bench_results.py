@@ -99,6 +99,8 @@ HINTS: dict[Reason, str] = {
     "already_saved": "that piece is already saved; nothing changed",
     "not_saved": "that piece is not saved, so there is nothing to unsave",
     "bad_camera": 'a camera piece\'s body is {"connection": <n>, "camera": "<id>"}, both as cameras gives them',
+    "bad_print": 'a print piece\'s body is {"print": "<item_id>", "queued_at": "<queued_at>"}, both as printing_queue '
+                 'answered',
     "bad_session": 'a session piece\'s body is {"source": "herdr", "session": "<id>"} and, for a person with more '
                    'than one machine, "machine": "<its name>", as claude_sessions lists them',
 }
