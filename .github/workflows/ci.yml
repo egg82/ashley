@@ -313,12 +313,29 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # The images other pods run, each tagged by a hash of what it bakes in (app/tools/ci_image_hash.py). Built only when a
-  # registry lacks that tag; the CAD, circuit and mail bridge images run their tests inside the image, as their pods run it,
-  # before anything is pushed. The cluster repo pins their digests.
-  hashed-images:
+  # Which of the images below a registry lacks (app/tools/ci_images.py), asked for all of them in one job so that a
+  # runner is taken per image only where there is something to build.
+  new-images:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      missing: ${{ steps.want.outputs.missing }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Which hashes are new?
+        id: want
+        run: python3 app/tools/ci_images.py "$DOCKERHUB_REPO" "$GHCR_REPO" >> "$GITHUB_OUTPUT"
+
+  # The images other pods run, each tagged by a hash of what it bakes in (app/tools/ci_image_hash.py), one job per
+  # missing tag; with none missing the job is skipped, since an empty matrix is an error. The CAD, circuit and mail bridge
+  # images run their tests inside the image, as their pods run it, before anything is pushed. The cluster repo pins their
+  # digests.
+  hashed-images:
+    needs: [changes, new-images]
+    if: needs.changes.outputs.docs_only != 'true' && needs.new-images.outputs.missing != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -327,55 +344,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - image: ashley-look
-            flag: --look
-            context: deploy/look
-          - image: ashley-media
-            flag: --media
-            context: deploy/media
-          - image: ashley-cad
-            flag: --cad
-            context: deploy/cad
-          - image: ashley-circuit
-            flag: --circuit
-            context: deploy/circuit
-          - image: ashley-python-run
-            flag: --python
-            context: deploy/python-run
-          - image: ashley-mail-bridge
-            flag: --bridge
-            context: deploy/mail-bridge
+        include: ${{ fromJSON(needs.new-images.outputs.missing) }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Is this hash new?
-        id: want
-        run: |
-          HASH=$(python3 app/tools/ci_image_hash.py ${{ matrix.flag }})
-          LOCAL="${{ matrix.image }}:$HASH"
-          echo "local=$LOCAL" >> "$GITHUB_OUTPUT"
-          echo "hash=$HASH" >> "$GITHUB_OUTPUT"
-          for repo in "$DOCKERHUB_REPO" "$GHCR_REPO"; do
-            if ! docker buildx imagetools inspect "$repo/$LOCAL" > /dev/null 2>&1; then
-              echo "$repo/$LOCAL is missing: building"
-              echo "build=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done
-          echo "$LOCAL is in both registries: nothing to build"
-          echo "build=false" >> "$GITHUB_OUTPUT"
-
       - name: Build
-        if: steps.want.outputs.build == 'true'
         run: >
           docker build --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}"
-          -f ${{ matrix.context }}/Containerfile -t "${{ steps.want.outputs.local }}" ${{ matrix.context }}
+          -f ${{ matrix.context }}/Containerfile -t "${{ matrix.local }}" ${{ matrix.context }}
 
       # As the sandbox runs it: read-only root, no network, uid 65534, over real model files and the print settings the
       # app ships.
       - name: Test the CAD helper in its image
-        if: steps.want.outputs.build == 'true' && matrix.image == 'ashley-cad'
+        if: matrix.image == 'ashley-cad'
         run: >
           docker run --rm --read-only --network=none --user 65534 --tmpfs /work:rw,mode=1777 -w /work -e HOME=/work
           -v "$PWD/deploy/cad/test_ashley_cad.py:/test/test_ashley_cad.py:ro"
@@ -384,42 +365,42 @@ jobs:
           -v "$PWD/deploy/cad/test_ashley_motion.py:/test/test_ashley_motion.py:ro"
           -v "$PWD/deploy/cad/test_ashley_facts_blind.py:/test/test_ashley_facts_blind.py:ro"
           -v "$PWD/app/tests/cad_models:/test/models:ro" -v "$PWD/app/ashley/workshop/print.json:/test/print.json:ro"
-          "${{ steps.want.outputs.local }}" python -m unittest discover -v -s /test
+          "${{ matrix.local }}" python -m unittest discover -v -s /test
 
       # As the sandbox runs it: read-only root, no network, uid 65534, with KiCad's own tools on real circuits.
       - name: Test the circuit helper in its image
-        if: steps.want.outputs.build == 'true' && matrix.image == 'ashley-circuit'
+        if: matrix.image == 'ashley-circuit'
         run: >
           docker run --rm --read-only --network=none --user 65534 --tmpfs /work:rw,mode=1777 -w /work -e HOME=/work
           -v "$PWD/deploy/circuit/test_ashley_circuit.py:/test/test_ashley_circuit.py:ro"
           -v "$PWD/deploy/circuit/test_ashley_board.py:/test/test_ashley_board.py:ro"
-          "${{ steps.want.outputs.local }}" python -m unittest discover -v -s /test
+          "${{ matrix.local }}" python -m unittest discover -v -s /test
 
       # As the sandbox runs it: read-only root, no network, uid 65534.
       - name: Import the science stack in its image
-        if: steps.want.outputs.build == 'true' && matrix.image == 'ashley-python-run'
+        if: matrix.image == 'ashley-python-run'
         run: >
           docker run --rm --read-only --network=none --user 65534 --tmpfs /work:rw,mode=1777 -w /work -e HOME=/work
-          "${{ steps.want.outputs.local }}" python -c "import numpy, scipy.optimize, sympy, trimesh"
+          "${{ matrix.local }}" python -c "import numpy, scipy.optimize, sympy, trimesh"
 
       # As the pod runs it: read-only root, uid 1000. The keeper runs against a real Bridge.
       - name: Test the keeper in its image
-        if: steps.want.outputs.build == 'true' && matrix.image == 'ashley-mail-bridge'
+        if: matrix.image == 'ashley-mail-bridge'
         run: >
           docker run --rm --read-only --user 1000 --tmpfs /tmp:rw,mode=1777 --tmpfs /home/bridge:rw,mode=1777
           -v "$PWD/deploy/mail-bridge/test_keeper_image.py:/test/test_keeper_image.py:ro"
-          --entrypoint /opt/venv/bin/python "${{ steps.want.outputs.local }}"
+          --entrypoint /opt/venv/bin/python "${{ matrix.local }}"
           -m unittest discover -v -s /test
 
       - name: Log in to Docker Hub
-        if: steps.want.outputs.build == 'true' && env.PUBLISH == 'true'
+        if: env.PUBLISH == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Log in to GHCR
-        if: steps.want.outputs.build == 'true' && env.PUBLISH == 'true'
+        if: env.PUBLISH == 'true'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -427,9 +408,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push
-        if: steps.want.outputs.build == 'true' && env.PUBLISH == 'true'
+        if: env.PUBLISH == 'true'
         env:
-          LOCAL: ${{ steps.want.outputs.local }}
+          LOCAL: ${{ matrix.local }}
         run: |
           for repo in "$DOCKERHUB_REPO" "$GHCR_REPO"; do
             docker tag "$LOCAL" "$repo/$LOCAL"
@@ -438,11 +419,12 @@ jobs:
 
   # The one check branch protection requires. A skipped required check counts as passed, and a job whose need failed is
   # skipped, so this runs always and names the exact result each job must have: on a docs-only pull request `changes`
-  # and `tests` succeeded and every other job was skipped, otherwise every job succeeded. Never "success or skipped",
-  # which passes a job that was skipped because something it needed failed.
+  # and `tests` succeeded and every other job was skipped, otherwise every job succeeded, save `hashed-images`, which is
+  # skipped exactly when `new-images` answered that nothing is missing. Never "success or skipped", which passes a job
+  # that was skipped because something it needed failed.
   ci-ok:
     if: always()
-    needs: [changes, test-image, tests, pyright, web, app-image, hashed-images]
+    needs: [changes, test-image, tests, pyright, web, app-image, new-images, hashed-images]
     runs-on: ubuntu-24.04
     steps:
       - env:
@@ -455,12 +437,17 @@ jobs:
             echo "$NEEDS" | jq -e 'to_entries | all(.[];
               if .key == "changes" or .key == "tests" then .value.result == "success" else .value.result == "skipped" end)' > /dev/null
           else
-            echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null
+            echo "$NEEDS" | jq -e '(if ."new-images".outputs.missing == "[]" then "skipped" else "success" end) as $built |
+              to_entries | all(.[]; .value.result == (if .key == "hashed-images" then $built else "success" end))' > /dev/null
           fi
 
   # The pushed digest under its deployable names: a manifest copy inside each repository, so no layer moves.
+  # `!cancelled()` and the named results: without a status function a job is skipped when any job before it was, and
+  # `hashed-images` is skipped on most runs.
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && needs.ci-ok.result == 'success' && needs.app-image.result == 'success' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [ci-ok, app-image]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
