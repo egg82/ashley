@@ -1,6 +1,6 @@
 // The kiosk with no server behind it, for looking at its parts: `fetch` answers the device routes from the fixtures
 // below and the live feed is a stub that never speaks. Query: `laid=1` answers a layout she arranged (clock, home,
-// controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `sky` its weather (`../weather.ts`), laid out too; `done` what she did lately (`several`, `long`, `none`, `unread`), laid out too, `doneSize` that piece's size; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read; `card` the seconds a card stays open (120); `talk` a conversation with cards beside her words (`TALKS`). Built by
+// controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `sky` its weather (`../weather.ts`), laid out too; `done` what she did lately (`several`, `states`, `long`, `none`, `unread`), laid out too, `doneSize` that piece's size; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read; `card` the seconds a card stays open (120); `talk` a conversation with cards beside her words (`TALKS`). Built by
 // `node harness/kiosk/build.mjs <outdir>`, never into the app's bundle. A layout takes moves (Arrange), with `pinned`
 // naming pieces pinned to start with and `refuse=1` answering every move with a refusal. It imports only what main's
 // kiosk has, so the same file renders an older checkout for comparison.
@@ -87,6 +87,8 @@ const SEVERAL = [done(5, 55, 'Porch light off'), done(4, 40, 'Living room lamp o
   done(3, 20, 'Front door locked; no change reported for Back door'), done(2, 10, 'Changed something in the house', 'waiting_on_you'), done(1, 5, 'Movie night changed')];
 const DONE: Record<string, unknown[]> = {
   several: SEVERAL, none: [],
+  states: [done(9, 59, 'Porch light off', 'undoing'), done(8, 50, 'Living room lamp on', 'undone'),
+    done(7, 40, 'Changed something in the house', 'waiting_on_you'), done(6, 30, 'Hall lamp off', 'gone'), done(5, 20, 'Front door locked')],
   long: [done(6, 58, `${'Upstairs landing reading lamp by the…'} off, Downstairs cloakroom ceiling light…  off, Garage workbench strip light off and 9 more; no change reported for ${'Averylongunbrokennameofathing'.repeat(2)}`), ...SEVERAL, ...SEVERAL.map((r) => ({ ...r, id: r.id + 10 }))],
 };
 const WITH_DONE = { ...LAYOUT, placed: [
@@ -94,6 +96,7 @@ const WITH_DONE = { ...LAYOUT, placed: [
   { id: 2, kind: 'home', order: 2, size: 'small' }, { id: 3, kind: 'controls', order: 3, size: 'full' },
   { id: 4, kind: 'conversation', order: 4, size: 'full' },
 ] };
+if (q.get('done')) placed = WITH_DONE.placed.map((p) => ({ ...p, pinned: pinned.includes(p.id), pinned_here: pinned.includes(p.id) }));
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -117,7 +120,7 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
     const talk = TALKS[q.get('talk') ?? ''];
     return json(talk ? { ...CONVERSATION, turns: [...CONVERSATION.turns, ...talk] } : CONVERSATION);
   }
-  if (path === '/api/kiosk/layout') return json(q.get('laid') ? (q.get('done') ? WITH_DONE : q.get('sky') ? WITH_WEATHER : q.get('cal') ? WITH_AGENDA : served()) : { laid_out: false, seq: 0, placed: [] });
+  if (path === '/api/kiosk/layout') return json(q.get('laid') ? (q.get('done') ? served() : q.get('sky') ? WITH_WEATHER : q.get('cal') ? WITH_AGENDA : served()) : { laid_out: false, seq: 0, placed: [] });
   if (path === '/api/kiosk/layout/moves') return q.get('refuse') ? json({ code: 'refused' }, 409) : json(moved(JSON.parse(String(init?.body))));
   if (path === '/api/kiosk/controls') return json({ controls: CONTROLS });
   if (path.startsWith('/api/kiosk/controls/') && init?.method === 'POST') return json({ done: !path.endsWith('all-off') });

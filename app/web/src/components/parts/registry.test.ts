@@ -98,6 +98,18 @@ test('the household board is a part with no control on it: rows with how an Undo
   assert.match(textOf(drawn(undefined)), /Reading/);
 });
 
+test('on the household board only an undone row is dimmed, and the wait for a yes names nobody', () => {
+  const states = ['undoing', 'undone', 'waiting_on_you', 'gone', null];
+  const value = states.map((undone_how, id) => ({ id, summary: 'Porch light off', at: '2026-01-02T08:00:00Z', undone_how }));
+  const tree = parts.Done({ source: { done: signal(value) } }) as Node;
+  const rows = find(tree, (n) => typeof n.type === 'function' && n.type.name === 'Rows')[0]!;
+  const list = (rows.type as (p: unknown) => Node)(rows.props);
+  const dimmed = find(list, (n) => n.type === 'li').map((n) => String(n.props!.class).split(' ').includes('undone'));
+  assert.deepEqual(dimmed, [false, true, false, false, false]);
+  const words = find(list, (n) => typeof n.type === 'function').map((n) => n.props!.word);
+  assert.deepEqual(words, ['Undoing…', 'Undone', 'Undo waits on a yes', 'Already gone, nothing undone', null]);
+});
+
 test('drawPart draws the conversation for a kind with no part', () => {
   const sources = { controls: stubControls(), home: stubHome(['Sam']), attention: stubAttention(null), conversation: () => 'talk' };
   assert.equal(parts.drawPart('conversation', sources), 'talk');
