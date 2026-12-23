@@ -45,6 +45,8 @@ export interface Line {
   broughtUp?: readonly BroughtUp[];
   /** Where her searches on this answer looked (`ChatConversationTurn.searched`), one quiet line. */
   searched?: readonly SearchedSource[];
+  /** The figures on this answer that nothing measured (`ChatConversationTurn.unmeasured_figures`), one quiet line. */
+  unmeasured?: readonly string[];
   /** The answers her line offered to its own question (`ChatConversationTurn.answer_choices`), drawn as buttons while it is the latest line. */
   choices?: readonly string[];
 }
@@ -57,7 +59,7 @@ export function continuedLabel(title: string): string {
 
 /** A stored turn as the line it shows. */
 export function storedLine(t: ChatConversationTurn): Line {
-  return { key: `t${t.id}`, author: t.author, text: t.text, at: t.at, turn: t.id, follows: t.follows, runs: t.runs, looks: t.looks, working: t.working, continuedOn: t.continued_on ?? undefined, attachment: t.attachment ?? undefined, agree: t.agree ?? undefined, named: { yes_label: t.yes_label, no_label: t.no_label }, receipts: t.receipts ?? undefined, agreed: t.agreed ?? undefined, broughtUp: t.brought_up.length ? t.brought_up : undefined, searched: t.searched?.length ? t.searched : undefined, choices: t.answer_choices.length ? t.answer_choices : undefined };
+  return { key: `t${t.id}`, author: t.author, text: t.text, at: t.at, turn: t.id, follows: t.follows, runs: t.runs, looks: t.looks, working: t.working, continuedOn: t.continued_on ?? undefined, attachment: t.attachment ?? undefined, agree: t.agree ?? undefined, named: { yes_label: t.yes_label, no_label: t.no_label }, receipts: t.receipts ?? undefined, agreed: t.agreed ?? undefined, broughtUp: t.brought_up.length ? t.brought_up : undefined, searched: t.searched?.length ? t.searched : undefined, unmeasured: t.unmeasured_figures?.length ? t.unmeasured_figures : undefined, choices: t.answer_choices.length ? t.answer_choices : undefined };
 }
 
 /** Whether one of the last `within` lines says what `one` says. */

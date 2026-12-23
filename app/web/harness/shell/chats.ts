@@ -7,7 +7,7 @@ import { simulated } from './sims';
 const at = (day: number, time: string) => `2026-12-${String(day).padStart(2, '0')}T${time}:00Z`;
 const turn = (id: number, author: 'person' | 'ashley', text: string, when: string, piece_ids: number[] = []) => ({
   id, author, text, at: when, follows: false, continued_on: null, attachment: null, runs: [], looks: [], working: false, agree: null,
-  voiced: false, piece_ids, brought_up: [], searched: [], answer_choices: [],
+  voiced: false, piece_ids, brought_up: [], searched: [], answer_choices: [], unmeasured_figures: [],
 });
 const summary = (id: number, title: string, day: number, bench_id: number | null = null) => (
   { id, title, bench_id, created_at: at(day, '09:00'), last_active_at: at(day, '10:30'), last_line: null, results: 0 });

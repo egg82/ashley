@@ -20,6 +20,7 @@ import { Agreed, Changed, Held } from './Receipts';
 import { Facts } from './Facts';
 import { Brought } from './Brought';
 import { Trail } from './Trail';
+import { Unmeasured } from './Unmeasured';
 import { Choices } from './Choices';
 import { MissedNote } from './MissedNote';
 import { choicesOn } from './choicesView';
@@ -63,12 +64,13 @@ function Said({ line, name, conversation, later, offered, answer, readBack, sour
         {own && hers && line.receipts && <Facts receipts={line.receipts} />}
         {hers && line.broughtUp && <Brought items={line.broughtUp} sources={sources} folded={later} foldAfterS={foldAfterS} />}
         {own && hers && line.searched && !later && <Trail searched={line.searched} />}
+        {own && hers && line.unmeasured && !later && <Unmeasured figures={line.unmeasured} />}
         {answer && offered.length > 0 && <Choices labels={offered} answer={answer} />}
         {own && hers && !line.receipts && line.agree !== undefined && <AgreeButton proposal={line.agree} readBack={readBack} />}
         {own && !hers && line.agreed && <Agreed agreed={line.agreed} />}
         {line.attachment && <Paste attachment={line.attachment} />}
         {line.runs?.map((r) => <RunDetails key={r.id} run={r} />)}
-        {hers && <Fold receipts={line.receipts} looks={own ? line.looks : undefined} searched={own && later ? line.searched : undefined} />}
+        {hers && <Fold receipts={line.receipts} looks={own ? line.looks : undefined} searched={own && later ? line.searched : undefined} unmeasured={own && later ? line.unmeasured : undefined} />}
         {line.missed && <MissedNote missed={line.missed} />}
       </div>
     </div>
