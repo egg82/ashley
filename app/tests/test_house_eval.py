@@ -6,8 +6,10 @@ import json
 from collections.abc import Sequence
 
 import httpx2
+import psycopg
 import pytest
 from ashley import services
+from ashley.channels.model import Inbound, Outbound
 from ashley.channels.respond import LIMITS
 from ashley.evals import house, house_live, house_report
 from ashley.evals.house import Billed, Seat
@@ -20,7 +22,9 @@ from ashley.home_assistant.house import ActionInfo, Performed
 from ashley.inference.inference import Inference
 from ashley.inference.model import Message, Prompt, SystemPrompt, ToolCall, ToolCalls, ToolResult, ToolResults, ToolSpec
 from ashley.inference.reply import Reply
+from ashley.people import admin
 from ashley.tools.tools import Tools
+from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from pydantic import BaseModel
 from house_double_support import MemoryHouse, state
 from money_support import HeldConnections
@@ -28,6 +32,10 @@ from respond_support import ALANA, HOME, Fakes, FakeTools, calls, wired as wired
 
 SEAT = Seat(HOME.id, ALANA.id)
 ANSWER = Reply(spoken="s", text="t")
+
+
+async def alana() -> int:
+    return ALANA.id
 
 
 async def no_ledger(conversation_id: int, task: str) -> list[Billed]:
@@ -130,7 +138,7 @@ class AnyHome(Homes):
 def run_case(wired: Fakes, case_id: str, script: Sequence[ToolCalls | BaseModel | Exception], runs: int = 1) -> list[house.RunResult]:
     wired.tools.specs = (ToolSpec("house_ask", "", {"type": "object"}, reads=True), ToolSpec("house_do", "", {"type": "object"}))
     wired.inference.script = list(script)
-    return asyncio.run(house.run(runs, case_id, SEAT, no_ledger))[case_id]
+    return asyncio.run(house.run(runs, case_id, HOME.id, alana, no_ledger))[case_id]
 
 
 def test_a_read_only_case_passes_on_reads_and_fails_on_a_write(wired: Fakes) -> None:
@@ -245,6 +253,37 @@ def test_a_voice_case_is_asked_as_a_command_and_counted_by_its_own_kind(wired: F
     assert got.passed and wired.inference.tasks == ["command", "command"]
 
 
+def test_every_run_is_asked_as_a_person_of_its_own(wired: Fakes, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[int | None] = []
+    real = house.respond
+
+    async def noted(ask: Inbound) -> Outbound:
+        asked.append(ask.speaker_id)
+        return await real(ask)
+
+    monkeypatch.setattr(house, "respond", noted)
+    people = iter((71, 72, 73))
+
+    async def another() -> int:
+        return next(people)
+    wired.inference.script = [ANSWER, ANSWER, ANSWER]
+    asyncio.run(house.run(3, "unknown-porch-light", HOME.id, another, no_ledger))
+    assert asked == [71, 72, 73]
+
+
+def test_a_newcomer_is_another_person_of_the_same_household_and_name(db_url: str) -> None:
+    seat = house_live.seat(db_url)
+    another = house_live.newcomer(db_url, seat.household_id)
+
+    async def two() -> tuple[int, int]:
+        return await another(), await another()
+    added = asyncio.run(two())
+    assert len({seat.person_id, *added}) == 3
+    with psycopg.connect(db_url) as conn:
+        rows = admin.listing(conn, seat.household_id)
+    assert {(r[0], r[1]) for r in rows} == {(i, house_live.PERSON) for i in (seat.person_id, *added)}
+
+
 def test_services_are_restored_after_a_run(wired: Fakes) -> None:
     run_case(wired, "read-shopping-list", [ANSWER])
     assert services.get(Tools) is wired.tools and services.get(Inference) is wired.inference
@@ -252,7 +291,7 @@ def test_services_are_restored_after_a_run(wired: Fakes) -> None:
 
 def test_an_unknown_case_raises(wired: Fakes) -> None:
     with pytest.raises(ValueError):
-        asyncio.run(house.run(1, "nope", SEAT, no_ledger))
+        asyncio.run(house.run(1, "nope", HOME.id, alana, no_ledger))
 
 
 def test_the_report_and_json_agree_and_carry_tokens_and_models(wired: Fakes) -> None:
