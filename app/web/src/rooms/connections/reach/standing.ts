@@ -20,6 +20,6 @@ export function standingOf(connections: readonly HouseholdConnection[], kinds: r
   }).length;
   const base = { total, needYou, notFlagged: total - needYou, personal: connections.filter((c) => c.personal).length };
   if (total === 0) return { ...base, strong: 'Nothing is connected yet.', rest: '' };
-  if (needYou === 0) return { ...base, strong: 'Nothing is asking for you.', rest: 'No reconnects, no missing access.' };
-  return { ...base, strong: `${needYou} ${needYou === 1 ? 'needs' : 'need'} you.`, rest: needYou < total ? 'The rest are not flagged.' : '' };
+  if (needYou === 0) return { ...base, strong: 'Nothing needs you.', rest: '' };
+  return { ...base, strong: `${needYou} ${needYou === 1 ? 'needs' : 'need'} you.`, rest: '' };
 }

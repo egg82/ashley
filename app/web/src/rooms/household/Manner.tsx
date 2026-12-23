@@ -20,7 +20,7 @@ function Body() {
     <>
       {p.sections.map((s) => <MannerCard key={`${s.section}:${s.persona_version}`} section={s} limits={limits} />)}
       {p.orphaned.length > 0 && (
-        <p class="meta">Kept but no longer used, since this release changed those parts of her: {p.orphaned.join(', ')}</p>
+        <p class="meta">Saved but no longer used, because an update changed these parts of her: {p.orphaned.join(', ')}</p>
       )}
     </>
   );
@@ -35,8 +35,8 @@ export function Manner() {
     <section class="hh-manner" aria-labelledby="hh-manner-h">
       <div class="hh-sec-head">
         <h2 id="hh-manner-h">Her manner</h2>
-        <span class="meta">Her manner, her wit and her examples are this household's to change. What her replies must carry and the
-          rules she keeps whatever anyone asks are not.</span>
+        <span class="meta">You can change her manner, her wit and her examples. The rules she always keeps can't be changed
+          here.</span>
       </div>
       <Body />
     </section>

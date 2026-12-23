@@ -6,8 +6,8 @@ import { chosenValue, voiceNote, voiceOptions } from './voiceLine';
 
 const SAID: Record<NonNullable<typeof voiceSaid.value>, string> = {
   saved: 'Saved. She goes by it from her next reply.',
-  not_offered: "That voice isn't offered now. Nothing changed.",
-  failed: "That didn't go through. Nothing changed.",
+  not_offered: "That voice is no longer offered. Pick another.",
+  failed: "That didn't go through. Try again.",
 };
 
 function Choice({ v }: { v: HouseholdVoice }) {

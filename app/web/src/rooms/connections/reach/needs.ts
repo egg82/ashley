@@ -46,7 +46,7 @@ export function needOf(c: HouseholdConnection, kind: ConnectionKindInfo): Need |
   }
   if (c.missing_scopes.length > 0) {
     const missing = c.missing_scopes.map(scopeLabel).join(', ');
-    return { title: `Allow more access in ${kind.title}`, says: `Not granted: ${missing}. She works without it until you allow it.`, action: `Allow in ${kind.title}`, fix: reconnectFix(kind) };
+    return { title: `Allow more access in ${kind.title}`, says: `Not granted: ${missing}.`, action: `Allow in ${kind.title}`, fix: reconnectFix(kind) };
   }
   return null;
 }

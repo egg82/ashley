@@ -17,8 +17,8 @@ const SAID: Record<NonNullable<typeof peopleSaid.value>, string> = {
   last_admin: 'Someone has to stay an admin. Make another person one first.',
   admins_from_provider: 'Admins are set by the sign-in provider here.',
   not_found: 'That person is not in this household any more.',
-  gone: 'That sign-in is not waiting any more, or that person is not here. Nothing changed.',
-  failed: "That didn't go through. Nothing changed.",
+  gone: 'That sign-in is not waiting any more, or that person is not here.',
+  failed: "That didn't go through. Try again.",
 };
 
 function Said() {
@@ -83,7 +83,7 @@ export function PeoplePanel() {
   }, []);
   return (
     <section class="panel hh-people" aria-labelledby="hh-people-h">
-      <div class="ph"><h3 id="hh-people-h">Who lives here</h3>{peopleState.value === 'ready' && <span class="meta hh-lex-count">{people.value.length} live here</span>}</div>
+      <div class="ph"><h3 id="hh-people-h">Who lives here</h3>{peopleState.value === 'ready' && <span class="meta hh-lex-count">{people.value.length} {people.value.length === 1 ? 'person' : 'people'}</span>}</div>
       <WaitingRows />
       <List />
       <AddPerson />

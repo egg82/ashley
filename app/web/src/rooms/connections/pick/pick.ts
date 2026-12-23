@@ -26,10 +26,10 @@ export function said(why: PickRefusal): string {
     case 'admin_only':
       return 'Only an admin can change this.';
     case 'refused':
-      return 'That isn’t something she can be set to now. Read the list again.';
+      return 'That’s no longer available. Reload the page and pick again.';
     case 'unavailable':
       return 'Couldn’t reach it just now. Try again shortly.';
     case 'failed':
-      return 'That didn’t save.';
+      return 'That didn’t save. Try again.';
   }
 }

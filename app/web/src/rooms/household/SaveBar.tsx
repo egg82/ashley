@@ -9,7 +9,7 @@ export function SaveBar() {
   if (!d || !h) return null;
   const changed = changedLabels(d, draftOf(h));
   const said = householdSaid.value;
-  const note = said === 'saved' ? 'Saved. She goes by it from her next reply.' : said === 'failed' ? "That didn't go through. Nothing changed." : null;
+  const note = said === 'saved' ? 'Saved. She goes by it from her next reply.' : said === 'failed' ? "That didn't go through. Try again." : null;
   if (!changed.length && !note) return null;
   const save = () => {
     const request = requestOf(d);

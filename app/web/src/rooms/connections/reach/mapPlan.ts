@@ -108,8 +108,8 @@ export function planOf(
     w: 1000 + 2 * padX,
     h: 368 + 2 * padY,
     hubs: [
-      { id: 'household', x: hx, y: cy, label: 'Household', sub: `${held.filter((d) => d.hub === 'household').length} held together` },
-      { id: 'person', x: px, y: cy, label: person, sub: `chats that are ${person}’s alone` },
+      { id: 'household', x: hx, y: cy, label: 'Household', sub: `${held.filter((d) => d.hub === 'household').length} shared` },
+      { id: 'person', x: px, y: cy, label: person, sub: `only in ${person}’s own chats` },
     ],
     nodes: [...around(house, hx, cy, 0), ...around(mine, px, cy, 180)],
   };

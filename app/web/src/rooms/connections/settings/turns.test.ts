@@ -31,7 +31,7 @@ test('only the cameras she may look through have a line, each with its device an
 
 test('a house with nothing that turns says so and offers no empty picker', () => {
   const got = turning(noTurners, draftOf(others), 'camera');
-  assert.match(got.note ?? '', /nothing to turn a camera with/);
+  assert.match(got.note ?? '', /can pan or tilt a camera/);
   assert.deepEqual(got.lines, []);
 });
 

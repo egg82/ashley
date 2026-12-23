@@ -18,7 +18,7 @@ test('nothing connected says so and counts nothing', () => {
 test('nothing flagged', () => {
   const s = standingOf([conn(1, {}), conn(2, { personal: true })], kinds);
   assert.deepEqual([s.needYou, s.notFlagged, s.personal], [0, 2, 1]);
-  assert.equal(s.strong, 'Nothing is asking for you.');
+  assert.equal(s.strong, 'Nothing needs you.');
 });
 
 test('one needing a person leads, and the sentence agrees with the count', () => {

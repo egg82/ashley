@@ -16,8 +16,8 @@ type Count = 'private_chats' | 'projects' | 'own_facts' | 'own_connections' | 'o
 const COUNTED: [Count, string, string][] = [
   ['private_chats', 'chat', 'chats'],
   ['projects', 'project', 'projects'],
-  ['own_facts', 'fact she holds privately for them or about them', 'facts she holds privately for them or about them'],
-  ['own_connections', 'connection, even if shared with the household', 'connections, any shared with the household included'],
+  ['own_facts', 'private fact for them or about them', 'private facts for them or about them'],
+  ['own_connections', 'connection, even if shared with the household', 'connections, including any shared with the household'],
   ['own_reminders', 'reminder still to fire', 'reminders still to fire'],
   ['own_watches', 'watch', 'watches'],
 ];

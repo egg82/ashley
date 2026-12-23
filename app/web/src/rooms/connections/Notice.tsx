@@ -11,25 +11,25 @@ type Said = NonNullable<typeof said.value>;
 const DISCORD: Record<Said, [string, 'ok' | 'bad' | '']> = {
   linked: ['Discord linked.', 'ok'],
   unlinked: ["Discord unlinked. She won't answer DMs from it now.", 'ok'],
-  cancelled: ['Cancelled at Discord. Nothing changed.', ''],
-  taken: ["That Discord account is someone else's here. Nothing changed.", 'bad'],
-  wrong_person: ['Someone else started that link. Nothing changed.', 'bad'],
-  unavailable: ["Couldn't reach Discord or Ashley. Nothing changed.", 'bad'],
-  failed: ["Linking didn't go through. Nothing changed.", 'bad'],
-  start_failed: ["Couldn't start linking. Nothing changed.", 'bad'],
-  unlink_failed: ["Unlinking didn't go through. It's still linked.", 'bad'],
-  unreachable: ["Can't reach her right now. Nothing changed.", 'bad'],
+  cancelled: ['Cancelled at Discord.', ''],
+  taken: ["That Discord account is linked to someone else here.", 'bad'],
+  wrong_person: ['Someone else started that link. Start it again yourself.', 'bad'],
+  unavailable: ["Couldn't reach Discord or Ashley. Try again.", 'bad'],
+  failed: ["Discord wasn't linked. Try again.", 'bad'],
+  start_failed: ["Couldn't start linking. Try again.", 'bad'],
+  unlink_failed: ["Couldn't unlink Discord. It's still linked.", 'bad'],
+  unreachable: ["Can't reach her right now. Try again in a moment.", 'bad'],
 };
 
 const CONNECT: Record<ConnectOutcome, [string, 'ok' | 'bad' | '']> = {
   connected: ['Connected.', 'ok'],
-  cancelled: ['Cancelled at the service. Nothing changed.', ''],
-  wrong_person: ['Someone else started that connection. Nothing changed.', 'bad'],
-  refused: ['The service turned the connection away. Nothing changed.', 'bad'],
-  label_taken: ['You already have one of those under that name. Nothing changed.', 'bad'],
-  too_many: ['You already have as many of those as can be connected. Nothing changed.', 'bad'],
-  unavailable: ["Couldn't reach the service or Ashley. Nothing changed.", 'bad'],
-  failed: ["Connecting didn't go through. Nothing changed.", 'bad'],
+  cancelled: ['Cancelled at the service.', ''],
+  wrong_person: ['Someone else started that connection. Start it again yourself.', 'bad'],
+  refused: ['The service turned the connection away.', 'bad'],
+  label_taken: ['You already have one with that name. Pick another name.', 'bad'],
+  too_many: ['You already have as many of those as can be connected.', 'bad'],
+  unavailable: ["Couldn't reach the service or Ashley. Try again.", 'bad'],
+  failed: ["It wasn't connected. Try again.", 'bad'],
 };
 
 const MOVED: Record<string, string> = {
@@ -40,15 +40,15 @@ const MOVED: Record<string, string> = {
 };
 
 const FAILED: Record<string, string> = {
-  not_yours: 'Only the person who added it can take it back. Nothing changed.',
-  move_label_taken: 'The household already has one of those under that name. Rename this one first. Nothing changed.',
-  move_too_many: 'The household already has as many of those as can be connected. Nothing changed.',
-  not_set_up: 'That isn’t set up here yet, so it can’t be connected. Nothing changed.',
-  remove_failed: 'Removing didn’t go through. It’s still connected.',
-  failed: 'That didn’t go through. Nothing changed.',
-  label_taken: 'You already have one of those under that name. Nothing changed.',
-  too_many: 'You already have as many of those as can be connected. Nothing changed.',
-  bad_label: 'That name is what routes call it: lowercase letters, digits, - and _, and not a provider’s own. Nothing changed.',
+  not_yours: 'Only the person who added it can take it back.',
+  move_label_taken: 'The household already has one with that name. Rename this one first.',
+  move_too_many: 'The household already has as many of those as can be connected.',
+  not_set_up: 'That isn’t set up here yet, so it can’t be connected.',
+  remove_failed: 'Couldn’t remove it. It’s still connected.',
+  failed: 'That didn’t go through. Try again.',
+  label_taken: 'You already have one with that name. Pick another name.',
+  too_many: 'You already have as many of those as can be connected.',
+  bad_label: 'Use lowercase letters, digits, - and _ in the name. It can’t be a provider’s own name.',
 };
 
 function Line({ text, tone, onDismiss }: { text: string; tone: 'ok' | 'bad' | ''; onDismiss: () => void }) {
@@ -66,7 +66,7 @@ function kindLine(kinds: readonly ConnectionKindInfo[]): { text: string; ok: boo
   const kind = s && kinds.find((k) => k.name === s.kind);
   if (!s || !kind) return null;
   const ok = s.said === 'connected' || s.said === 'removed' || s.said === 'renamed' || s.said in MOVED;
-  const text = s.said === 'connected' ? kind.connected : s.said === 'removed' ? kind.removed : s.said === 'renamed' ? 'Saved.' : (MOVED[s.said] ?? FAILED[s.said] ?? `${s.detail ?? ''} Nothing was saved.`);
+  const text = s.said === 'connected' ? kind.connected : s.said === 'removed' ? kind.removed : s.said === 'renamed' ? 'Saved.' : (MOVED[s.said] ?? FAILED[s.said] ?? (s.detail || 'That didn’t save.'));
   return { text, ok };
 }
 

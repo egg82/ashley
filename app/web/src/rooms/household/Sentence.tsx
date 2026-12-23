@@ -11,7 +11,7 @@ const ZONES = Intl.supportedValuesOf('timeZone');
 const REFUSED: Record<'timezone' | 'locale' | 'location', { text: string; slots: SlotField[] }> = {
   timezone: { text: 'Not a time zone she knows, so nothing was saved. Pick one from the list.', slots: ['timezone'] },
   locale: { text: 'Not a language and region she can use, so nothing was saved. Pick one from the list.', slots: ['locale'] },
-  location: { text: 'Latitude and longitude go together, as degrees (latitude -90 to 90, longitude -180 to 180), so nothing was saved.',
+  location: { text: 'Enter both latitude (-90 to 90) and longitude (-180 to 180), in degrees. Nothing was saved.',
     slots: ['latitude', 'longitude'] },
 };
 
@@ -36,7 +36,7 @@ export function Sentence() {
           <input class="hh-in" type="text" value={d.name} maxLength={80} autocomplete="off"
             onInput={(e) => edit({ name: e.currentTarget.value })} />
         </label>
-        <span class="meta">What she goes by here. Change a word and she changes with it.</span>
+        <span class="meta">Select a value in the sentence to change it.</span>
       </div>
       <p class="hh-said">
         {sentenceOf(d).map((part, i) => 'words' in part

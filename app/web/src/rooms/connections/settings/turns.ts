@@ -37,7 +37,7 @@ function turnLine(house: House, draft: Draft, camera: Line): TurnLine {
 }
 
 function noteOf(house: House, cameras: number): string | null {
-  if (house && house.turners.length === 0) return 'No device in Home Assistant pans or tilts, so there is nothing to turn a camera with.';
+  if (house && house.turners.length === 0) return 'No device in Home Assistant can pan or tilt a camera.';
   if (cameras === 0) return 'Switch a camera on above to pick what turns it.';
   return house ? null : 'The devices that can turn a camera aren’t known yet.';
 }

@@ -5,11 +5,11 @@ import { WordRow } from './WordRow';
 import { lexiconSaid, lexiconState, limit, loadLexicon, words } from './lexiconWords';
 
 const SAID: Record<NonNullable<typeof lexiconSaid.value>, string> = {
-  not_a_word: 'The word must be one word, letters with at most apostrophes and hyphens.',
+  not_a_word: 'Use a single word, with only letters, apostrophes and hyphens.',
   blank_spelling: 'Type how it should be said.',
-  too_long: 'The word and its spelling are each at most 64 characters.',
-  full: 'The household has the most words it can hold. Remove one first.',
-  failed: "That didn't go through. Nothing changed.",
+  too_long: 'Keep the word and its spelling to 64 characters each.',
+  full: 'The list is full. Remove a word first.',
+  failed: "That didn't go through. Try again.",
 };
 
 function Said() {
@@ -37,7 +37,7 @@ function Words() {
     case 'ready':
       return words.value.length
         ? <>{words.value.map((w) => <WordRow key={w.real} word={w} />)}</>
-        : <div class="devs-body"><p class="meta">No words yet. She says everything as it is spelled.</p></div>;
+        : <div class="devs-body"><p class="meta">No words yet. Add one she says wrong.</p></div>;
   }
 }
 
@@ -54,7 +54,7 @@ export function Lexicon() {
       <div class="dc-body">
         <Said />
         {ready && <AddWord />}
-        {ready && <p class="meta">Applies to her spoken replies, from the next one.</p>}
+        {ready && <p class="meta">Used from her next spoken reply.</p>}
       </div>
     </section>
   );

@@ -9,9 +9,9 @@ import { hourLabel, quietSentence } from './quietLine';
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const SAID: Record<NonNullable<typeof quietSaid.value>, string> = {
   hours: 'Pick two different hours.',
-  timezone: "That isn't a time zone she knows.",
+  timezone: "That isn't a time zone she knows. Use a name like Europe/Paris.",
   saved: 'Saved.',
-  failed: "That didn't go through. Nothing changed.",
+  failed: "That didn't go through. Try again.",
 };
 
 function Form({ clock, zone }: { clock: '12h' | '24h'; zone: string }) {
@@ -65,7 +65,7 @@ export function QuietPanel() {
             </div>
             <Form key={quiet.value ? `${quiet.value.start}-${quiet.value.end}-${quiet.value.timezone}` : 'none'} clock={h.clock} zone={h.timezone} />
             {said && <div class={said === 'saved' ? 'dc-note' : 'dc-note bad'} role={said === 'saved' ? 'status' : 'alert'}><span>{SAID[said]}</span></div>}
-            <p class="meta">Inside them nothing she does on her own reaches you: remarks, greetings, house and watch notices. An answer to something you said still comes.</p>
+            <p class="meta">During quiet hours she sends no remarks, greetings, or house and watch notices.</p>
           </>
         )}
       </div>

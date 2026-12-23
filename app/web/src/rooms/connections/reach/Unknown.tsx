@@ -20,7 +20,7 @@ export function Down({ unreachable }: { unreachable: boolean }) {
       <div class="rr-down-says">
         {unreachable && <span class="her-word unreachable">{herWord.value}</span>}
         <h2>{unreachable ? 'Can’t reach Ashley.' : 'The connections didn’t load.'}</h2>
-        <p>What she can reach isn’t known from here. Nothing was changed. Try again in a moment.</p>
+        <p>Try again in a moment.</p>
         <button class="btn primary" type="button" onClick={retry}>Try again</button>
       </div>
       <div class="rr-unknown" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i}><i /><span /><span /></div>)}</div>
@@ -33,7 +33,7 @@ export function Empty() {
   const first = addable(kinds.value, held.value, accounts.value).find((c) => c.kind?.set_up);
   return (
     <div class="rr-empty">
-      <p>Connect the house, your money, your code or your mail, and she can start working in them. Each one says what she will do with it before you paste anything.</p>
+      <p>Connect your house, money, code or mail so she can work with them.</p>
       {first?.kind && <button class="btn primary" type="button" onClick={() => first.kind && openForm(first.kind, '', false)}>Connect {first.title}</button>}
     </div>
   );

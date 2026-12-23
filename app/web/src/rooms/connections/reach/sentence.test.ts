@@ -46,7 +46,7 @@ test('calendars do not take the one mailbox from under the sentence', () => {
 
 test('a label the person gave is the name, and an unknown kind still reads as a sentence', () => {
   const s = sentenceOf(conn({ kind: 'later', label: 'Spare', personal: true }), kind({ name: 'later', title: 'Later' }));
-  assert.equal(text(s), 'She reaches Spare for Sam');
+  assert.equal(text(s), 'She uses Spare for Sam');
 });
 
 test('who holds it, and an address with a pinned certificate or a bridge scheme', () => {

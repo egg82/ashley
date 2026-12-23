@@ -58,7 +58,7 @@ function List() {
       <input class="cn-search" type="search" value={query} placeholder="Search services" aria-label="Search services"
         autocomplete="off" onInput={(e) => setQuery(e.currentTarget.value)} />
       {shown.length > 0 && <ul class="cn-opts">{shown.map((c) => <Option key={c.id} choice={c} why={unavailable(c)} />)}</ul>}
-      {!shown.length && <p class="meta cn-none">{all.length ? `Nothing offered matches “${query.trim()}”.` : 'Everything she offers is connected.'}</p>}
+      {!shown.length && <p class="meta cn-none">{all.length ? `No service matches “${query.trim()}”.` : 'Every service is already connected.'}</p>}
     </>
   );
 }

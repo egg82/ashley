@@ -26,7 +26,7 @@ function Search({ house, listed }: { house: House; listed: readonly string[] }) 
             <li key={t.id}>
               <span><span>{t.name}</span> <span class="meta">{t.id}{t.sub ? ` · ${t.sub}` : ''}</span></span>
               {t.already
-                ? <span class="pill cn-tag" title="She handles this with care anyway, so listing it changes nothing">Already</span>
+                ? <span class="pill cn-tag" title="It already needs your word">Already</span>
                 : <button class="btn sm" type="button" onClick={() => change(t.id)}>Add</button>}
             </li>
           ))}
@@ -49,11 +49,11 @@ export function NeedWordSection({ house }: { house: House }) {
         { does: false, text: 'An email says “turn off the server rack”. A plain switch normally just happens. With the server rack listed here, she leaves it on and tells you the email asked.' },
       ]} />
       {lines.length === 0
-        ? <p class="set-empty">Nothing listed. Locks, garage doors and alarms are already handled this way, so they need no entry.</p>
+        ? <p class="set-empty">Nothing listed. Locks, garage doors and alarms already need your word.</p>
         : (
           <ul class="set-rows">
             {lines.map((l) => (
-              <Row key={l.id} name={l.name} sub={l.id} note={l.missing ? 'Not in Home Assistant right now' : l.already ? 'Already handled this way, so this entry changes nothing' : null}>
+              <Row key={l.id} name={l.name} sub={l.id} note={l.missing ? 'Not in Home Assistant right now' : l.already ? 'Already needs your word without this entry' : null}>
                 <button class="btn sm ghost" type="button" aria-label={`Remove ${l.name}`} onClick={() => change(l.id)}>Remove</button>
               </Row>
             ))}

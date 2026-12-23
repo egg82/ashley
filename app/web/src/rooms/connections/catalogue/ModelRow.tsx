@@ -29,7 +29,7 @@ export function ModelRow({ model }: { model: ModelCatalogueModel }) {
         <span class="cc-tags">
           {word && <Pill>{word}</Pill>}
           {f.hidden === true && <Pill>hidden</Pill>}
-          {f.tiers.length > 0 && <Pill why="Longer prompts pay other prices">tiered</Pill>}
+          {f.tiers.length > 0 && <Pill why="Longer prompts are priced differently">tiered</Pill>}
           {edited.length > 0 && <Pill why={edited.join(', ')}>{edited.length} edited</Pill>}
         </span>
       </div>

@@ -10,7 +10,7 @@ export function PortsSection() {
   return (
     <section class="panel cn-set">
       <div class="cn-set-head"><h2>What she uses this for</h2></div>
-      <p class="cn-blurb">Switch off what you don’t want her to use this connection for. She then treats it as if it didn’t offer that.</p>
+      <p class="cn-blurb">Switch off anything you don’t want her to use this connection for.</p>
       <ul class="set-rows">
         {lines.map((l) => (
           <Row key={l.port} name={l.name} sub={l.sub}>

@@ -42,9 +42,9 @@ const SAYS: Record<string, Say> = {
   google: (_, own) => [`She works in ${own} `, ' account'],
   proton: (c) => [`She reads ${c.resources.length} `, c.resources.length === 1 ? ' mailbox through the bridge' : ' mailboxes through the bridge'],
   elevenlabs: () => ['She speaks through ', ' on the household’s key'],
-  anthropic: () => ['She reaches ', ' on the household’s key'],
-  openai: () => ['She reaches ', ' on the household’s key'],
-  gemini: () => ['She reaches ', ' on the household’s key'],
+  anthropic: () => ['She uses ', ' on the household’s key'],
+  openai: () => ['She uses ', ' on the household’s key'],
+  gemini: () => ['She uses ', ' on the household’s key'],
 };
 
 function addressOf(c: HouseholdConnection, kind: ConnectionKindInfo): string | null {
@@ -55,6 +55,6 @@ function addressOf(c: HouseholdConnection, kind: ConnectionKindInfo): string | n
 
 export function sentenceOf(c: HouseholdConnection, kind: ConnectionKindInfo): Sentence {
   const own = ownerOf(c);
-  const [before, after] = (SAYS[c.kind] ?? (() => ['She reaches ', ` for ${holderOf(c)}`]))(c, own);
+  const [before, after] = (SAYS[c.kind] ?? (() => ['She uses ', ` for ${holderOf(c)}`]))(c, own);
   return { before, name: c.label || kind.title, after, address: addressOf(c, kind) };
 }

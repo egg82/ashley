@@ -13,7 +13,7 @@ export function CalendarsSection({ house }: { house: House }) {
   return (
     <section class="panel cn-set">
       <div class="cn-set-head"><h2>On the hallway screen</h2></div>
-      <p class="cn-blurb">The calendars whose events the tablet shows for today and tomorrow, title and time. Anyone who stands in the hallway can read them, so pick only calendars the household shares. With none picked the tablet says the calendar is not connected.</p>
+      <p class="cn-blurb">The hallway tablet shows today’s and tomorrow’s events, title and time, from the calendars you pick. Anyone in the hallway can read them. With none picked, the tablet says the calendar is not connected.</p>
       {lines.length === 0
         ? <p class="set-empty">The house has no calendars.</p>
         : (

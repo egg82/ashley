@@ -7,10 +7,10 @@ import { addable, asking, lockedLine } from './trustChoices';
 
 export const SAID: Record<TrustSaid, string> = {
   saved: 'Saved.',
-  failed: "That didn't go through. Nothing changed.",
+  failed: "That didn't go through. Try again.",
   changed: 'These changed since you opened them. Showing the latest.',
-  refused: "That isn't something these take. Nothing changed.",
-  not_yours: "Only an admin, or the person who added this, can take one off. Nothing changed.",
+  refused: "That can't be set here.",
+  not_yours: "Only an admin, or the person who added this, can take one off.",
 };
 
 function Asked({ row, busy, onRemove }: { row: TrustRow; busy: boolean; onRemove: () => void }) {
@@ -60,7 +60,7 @@ export function AsksFirst({ connection, heading }: { connection: number; heading
       )}
       {state === 'ready' && t && (
         <>
-          {list.length === 0 ? <p class="meta">Nothing asks first here. She does these on her own.</p> : (
+          {list.length === 0 ? <p class="meta">She does these without asking.</p> : (
             <ul class="hh-trust-list">
               {list.map((r) => <Asked key={r.kind} row={r} busy={busy} onRemove={() => void setTrust(scope, r.kind, 'act')} />)}
             </ul>

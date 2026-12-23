@@ -13,7 +13,7 @@ export const said = signal<Said | null>(null);
 const REFUSED = {
   admin_only: 'Only an admin can do that.',
   not_found: 'That person is not in this household any more.',
-  taken: 'Another person already has that Discord account. Nothing changed.',
+  taken: 'Another person already has that Discord account.',
 } as const;
 
 export const tell = (id: number, text: string, bad = false): void => void (said.value = { id, text, bad });
@@ -39,10 +39,10 @@ export async function mapTheirDiscord(id: number, discordId: string): Promise<bo
   try {
     const got = await mapDiscord(id, discordId.trim());
     if (got) tell(id, REFUSED[got], true);
-    else tell(id, 'Mapped. Their DMs to her are theirs now.');
+    else tell(id, 'Mapped. She now knows their DMs are from them.');
     return got === null;
   } catch {
-    tell(id, "That didn't go through. Nothing changed.", true);
+    tell(id, "That didn't go through. Try again.", true);
     return false;
   }
 }

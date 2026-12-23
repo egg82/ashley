@@ -78,7 +78,7 @@ export function ManagePanel({ c, kind }: { c: HouseholdConnection; kind: Connect
     <div class="rr-manage-panel" id={`m${c.id}`}>
       <dl class="panel rr-items">
         <Address c={c} kind={kind} />
-        <Item term="Secret"><span class="meta">Stored, never shown.</span></Item>
+        {kind.secret_noun && <Item term="Secret"><span class="meta">Saved. It can’t be shown again.</span></Item>}
         <About c={c} />
         <Held c={c} kind={kind} />
         <Access c={c} />

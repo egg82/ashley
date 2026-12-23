@@ -11,7 +11,7 @@ export function MetaLine({ c, attn }: { c: HouseholdConnection; attn: boolean })
   const m = metaOf(c, Date.now(), dayOf);
   return (
     <div class="rr-meta meta">
-      <span class="rr-answered" title={m.answeredSince ? undefined : 'Checked once, when it was added; nothing has asked it since.'}>
+      <span class="rr-answered" title={m.answeredSince ? undefined : 'Last checked when it was added.'}>
         <i class={`rr-dot${attn ? ' attn' : m.answeredSince ? '' : ' once'}`} />{m.answered}
       </span>
       <span class="sep">·</span>
