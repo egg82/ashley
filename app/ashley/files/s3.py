@@ -47,12 +47,24 @@ class S3Store(ObjectStore):
         headers = {**sigv4.sign_payload("PUT", self._host, path, {}, sha256, *self._keys, self._clock()),
                    "content-length": str(size)}
         try:
-            reply = await self._http.put(self._base + path, content=source(), headers=headers)
+            reply = await self._http.put(self._base + path, content=self._exactly(source(), size), headers=headers)
         except httpx2.HTTPError as e:
             raise StoreUnavailable(type(e).__name__) from e
         if reply.status_code != 200:
             raise StoreUnavailable(f"put answered {reply.status_code}")
         return 1
+
+    @staticmethod
+    async def _exactly(source: AsyncIterator[bytes], size: int) -> AsyncIterator[bytes]:
+        """`source`, which fails unless it is `size` bytes: the client's own error for that is not an `HTTPError`."""
+        left = size
+        async for chunk in source:
+            left -= len(chunk)
+            if left < 0:
+                break
+            yield chunk
+        if left:
+            raise StoreUnavailable("the bytes are not the ones promised")
 
     async def get(self, key: str) -> bytes | None:
         reply = await self._send("GET", self._path(key), {}, b"")
