@@ -28,21 +28,30 @@ section lists the study as `not_asked`.
 into the report's `motion` section and the check `motion_overlap:<name>`; in any other run the section lists it as
 `not_asked`.
 
+`measured(name)` is what a made part is designed from; `real(name)` is the object's own size, for the reference parts and
+the checks. The two are equal in every run but a tolerance fit (`ashley_tolerance`), where `show` runs the script again at
+each end of the ranges read through `real` and writes the report's `tolerance` section.
+
 A simulation run is one with a `sim.json` in the working folder (`limits`): `{"profile": "fea", "max_nodes": <int>,
-"budget_s": <int>}` or `{"profile": "motion", "max_steps": <int>, "budget_s": <int>}`.
+"budget_s": <int>}`, `{"profile": "motion", "max_steps": <int>, "budget_s": <int>}` or
+`{"profile": "tolerance", "max_corners": <int>, "budget_s": <int>}`.
 
 `check` records a comparison of a number the script measured on its geometry; the app judges it from the numbers and
 the measurement's source, so nothing here says pass or fail."""
 
+import contextlib
 import io
 import itertools
 import json
 import math
 import re
 import struct
+import sys
 import tempfile
+import types
 import zipfile
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -68,19 +77,38 @@ MODEL_UNITS = {"micron": 0.001, "millimeter": 1.0, "centimeter": 10.0, "inch": 2
 SIM = Path("sim.json")
 
 FACTS = Path("facts.json")
-_rows: dict[str, dict[str, Any]] | None = None
-_read: list[str] = []
-_checks: list[dict[str, Any]] = []
-_studies: list[Any] = []
-_motions: list[Any] = []
+
+
+@dataclass
+class _Run:
+    """Everything one run of a script leaves in this module, so that a tolerance fit's next run of it starts with none."""
+
+    rows: dict[str, dict[str, Any]] | None = None
+    read: list[str] = field(default_factory=list)
+    real: list[str] = field(default_factory=list)
+    checks: list[dict[str, Any]] = field(default_factory=list)
+    studies: list[Any] = field(default_factory=list)
+    motions: list[Any] = field(default_factory=list)
+    at: dict[str, float] | None = None
+    """The corner of a tolerance fit this run is, as what `real` answers; None for the script's own run."""
+    shown: list[dict[str, Any]] | None = None
+    """The checks a corner's `show` found."""
+
+
+_run = _Run()
+
+
+class _Shown(BaseException):
+    """Ends a corner's run at `show`: nothing after it is compared."""
 
 
 def limits() -> Any:
-    """What `sim.json` asks of this run: `ashley_fea.Limits` for the profile `fea`, `ashley_motion.MotionLimits` for `motion`, or None
-    when there is none. Raises ValueError for one that cannot be read, names another profile or gives a limit that is not a
+    """What `sim.json` asks of this run: `ashley_fea.Limits` for the profile `fea`, `ashley_motion.MotionLimits` for `motion`,
+    `ashley_tolerance.ToleranceLimits` for `tolerance`, or None when there is none. Raises ValueError for one that cannot be read, names another profile or gives a limit that is not a
     whole number from 1 to the image's ceiling."""
     import ashley_fea
     import ashley_motion
+    import ashley_tolerance
 
     if not SIM.exists():
         return None
@@ -90,7 +118,9 @@ def limits() -> Any:
         raise ValueError(f"sim.json cannot be read: {e}") from e
     profiles: dict[str, tuple[Callable[..., Any], dict[str, int]]] = {
         ashley_fea.PROFILE: (ashley_fea.Limits, {"max_nodes": ashley_fea.MAX_NODES, "budget_s": ashley_fea.MAX_BUDGET_S}),
-        ashley_motion.PROFILE: (ashley_motion.MotionLimits, {"max_steps": ashley_motion.MAX_STEPS, "budget_s": ashley_fea.MAX_BUDGET_S})}
+        ashley_motion.PROFILE: (ashley_motion.MotionLimits, {"max_steps": ashley_motion.MAX_STEPS, "budget_s": ashley_fea.MAX_BUDGET_S}),
+        ashley_tolerance.PROFILE: (ashley_tolerance.ToleranceLimits,
+                                   {"max_corners": ashley_tolerance.MAX_CORNERS, "budget_s": ashley_fea.MAX_BUDGET_S})}
     name = asked.get("profile") if isinstance(asked, dict) else None
     if not isinstance(name, str) or name not in profiles:
         raise ValueError(f"sim.json does not ask for a profile this image runs: {list(profiles)}")
@@ -104,12 +134,11 @@ def limits() -> Any:
 
 def _load() -> dict[str, dict[str, Any]]:
     """Every row of the run's facts by name, numbers and choices alike."""
-    global _rows
-    if _rows is None:
+    if _run.rows is None:
         if not FACTS.is_file():
             raise FileNotFoundError("facts.json is not here: this bench has no facts piece")
-        _rows = {item["name"]: item for item in json.loads(FACTS.read_text(encoding="utf-8"))["items"]}
-    return _rows
+        _run.rows = {item["name"]: item for item in json.loads(FACTS.read_text(encoding="utf-8"))["items"]}
+    return _run.rows
 
 
 def _names(choices: bool) -> list[str]:
@@ -119,8 +148,8 @@ def _names(choices: bool) -> list[str]:
 
 
 def _remember(name: str) -> None:
-    if name not in _read:
-        _read.append(name)
+    if name not in _run.read:
+        _run.read.append(name)
 
 
 def measured(name: str) -> float:
@@ -135,6 +164,15 @@ def measured(name: str) -> float:
     if "given" in row:
         _remember(row["given"])
     return float(row["value"])
+
+
+def real(name: str) -> float:
+    """The object's own size for measurement `name`, for the reference parts and the checks; what is made is designed from
+    `measured(name)`. The two are equal but in a tolerance fit, which gives this each end of the range in turn."""
+    value = measured(name)
+    if name not in _run.real:
+        _run.real.append(name)
+    return value if _run.at is None else _run.at.get(name, value)
 
 
 def chosen(name: str) -> str:
@@ -267,17 +305,17 @@ def check(name: str, actual: float, op: str, target: float, *, tolerance: float 
     """Record that `actual` (measured on the geometry) compares to `target` by `op` (`==`, `<=`, `>=`, `<`, `>`),
     within `tolerance`, in the same unit. `rests_on` names the facts the check depends on; left out, it is
     every measurement read so far."""
-    if not name or any(c["name"] == name for c in _checks):
+    if not name or any(c["name"] == name for c in _run.checks):
         raise ValueError(f"check name {name!r} is empty or already used")
     if op not in OPS:
         raise ValueError(f"check {name!r}: op {op!r} is not one of {OPS}")
     if not all(math.isfinite(v) for v in (actual, target, tolerance)) or tolerance < 0:
         raise ValueError(f"check {name!r}: actual, target and tolerance must be finite, tolerance not negative")
-    basis = list(_read if rests_on is None else rests_on)
+    basis = list(_run.read if rests_on is None else rests_on)
     unknown = [n for n in basis if n not in _load()] if basis else []
     if unknown:
         raise KeyError(f"check {name!r} rests on {unknown}, which the bench does not measure")
-    _checks.append({"name": name, "actual": float(actual), "op": op, "target": float(target),
+    _run.checks.append({"name": name, "actual": float(actual), "op": op, "target": float(target),
                     "tolerance": float(tolerance), "rests_on": basis})
 
 
@@ -300,7 +338,7 @@ def study(part: str, material: str, fixed: dict[str, Any], loads: dict[str, tupl
         raise ValueError(f"face names {sorted(set(fixed) & set(loads))} are both fixed and loaded")
     if min_safety_factor <= 0 or (mesh_mm is not None and mesh_mm <= 0):
         raise ValueError("min_safety_factor and mesh_mm are positive")
-    _studies.append(ashley_fea.Study(part, material, dict(fixed), vectors, mesh_mm, float(min_safety_factor),
+    _run.studies.append(ashley_fea.Study(part, material, dict(fixed), vectors, mesh_mm, float(min_safety_factor),
                                      min(ashley_fea.MAX_NODES, max_nodes or ashley_fea.MAX_NODES)))
 
 
@@ -320,7 +358,7 @@ def motion(name: str, parts: Sequence[str], at: Callable[[float], Any], *, steps
     volume at any position."""
     import ashley_motion
 
-    if not name or any(m.name == name for m in _motions):
+    if not name or any(m.name == name for m in _run.motions):
         raise ValueError(f"motion name {name!r} is empty or already used")
     if isinstance(parts, str) or not parts or len(set(parts)) != len(parts):
         raise ValueError(f"motion {name!r}: parts is a list of part names, each once")
@@ -329,7 +367,7 @@ def motion(name: str, parts: Sequence[str], at: Callable[[float], Any], *, steps
     first, last = float(span[0]), float(span[1])
     if not (math.isfinite(first) and math.isfinite(last)) or first == last:
         raise ValueError(f"motion {name!r}: span is two different finite positions")
-    _motions.append(ashley_motion.Motion(name, tuple(parts), at, steps, (first, last)))
+    _run.motions.append(ashley_motion.Motion(name, tuple(parts), at, steps, (first, last)))
 
 
 def _shape(part: Any) -> Any:
@@ -514,6 +552,32 @@ def _printed_triangles(named: Sequence[tuple[str, Any, str]], scratch: Path) -> 
     return found
 
 
+def _at_corner(at: dict[str, float]) -> Any:
+    """What the script finds run again from its first line with `real` answering `at`: in a fresh `_Run` and a fresh
+    working folder holding only what the sandbox gave the run, so nothing it writes there touches the middle run's files."""
+    import ashley_tolerance
+
+    global _run
+    code = compile(sys.orig_argv[sys.orig_argv.index("-c") + 1], "<string>", "exec")
+    given = [p.resolve() for p in (FACTS, PRINT, INPUTS, Path("inputs")) if p.exists()]
+    before, main, stdin = _run, sys.modules["__main__"], sys.stdin
+    script = types.ModuleType("__main__")
+    with tempfile.TemporaryDirectory(dir=Path.cwd()) as scratch:
+        for path in given:
+            (Path(scratch) / path.name).symlink_to(path)
+        (Path(scratch) / "out").mkdir()
+        _run, sys.modules["__main__"], sys.stdin = _Run(at=at), script, io.StringIO()
+        try:
+            with contextlib.chdir(scratch), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                with contextlib.suppress(_Shown, SystemExit):
+                    exec(code, script.__dict__)
+            if _run.shown is None:
+                raise ValueError("the script showed nothing")
+            return ashley_tolerance.Seen(_run.shown, _run.real)
+        finally:
+            _run, sys.modules["__main__"], sys.stdin = before, main, stdin
+
+
 def show(*parts: Any) -> None:
     """Mesh the parts once and write the model files and `out/report.json`. Each part is a shape, a builder holding
     one, a `(name, shape)` pair, a `(name, shape, role)` triple or a reference part's `(name, shape, "reference", form)`;
@@ -522,18 +586,24 @@ def show(*parts: Any) -> None:
     (compared for the first `MAX_OVERLAP_PARTS`) are listed in `overlaps` and each adds a failed check `parts_apart:<a>:<b>`,
     which a pair with a reference part has whether they overlap or not (`_apart_checks`);
     parts meant to touch are one part, made with `joined`. The print check (`ashley_print`) adds the report's `print`
-    section and its failed checks `print_gap:<part>` and `print_trapped_support:<part>`."""
+    section and its failed checks `print_gap:<part>` and `print_trapped_support:<part>`. At a corner of a tolerance fit it
+    compares the parts and writes nothing."""
     import ashley_fea
     import ashley_motion
     import ashley_print
+    import ashley_tolerance
     import build123d as bd  # imported late: OCP takes seconds to load and a script that fails earlier need not pay
 
     settings = _print_settings()
-    allowed = limits()
     named = _named(parts, None if settings is None else settings["roles"])
     forms = _forms(parts)
     if not named:
         raise ValueError("show() needs at least one part")
+    if _run.at is not None:
+        names = [n for n, _, _ in named]
+        _run.shown = _run.checks + _apart_checks(names, _overlaps([(n, s) for n, s, _ in named]), forms)
+        raise _Shown
+    allowed = limits()
     for name, shape, _ in named:
         shape.label = name
     whole = bd.Compound([shape for _, shape, _ in named], label="model")
@@ -551,21 +621,26 @@ def show(*parts: Any) -> None:
     with tempfile.TemporaryDirectory(dir=Path.cwd()) as scratch:
         printed = [] if settings is None or triangles > settings["max_print_triangles"] else _printed_triangles(named, Path(scratch))
         printing, print_checks = ashley_print.check(printed, settings, triangles)
-    missing = [s.part for s in _studies if s.part not in {n for n, _, _ in named}]
+    missing = [s.part for s in _run.studies if s.part not in {n for n, _, _ in named}]
     if missing:
         raise ValueError(f"a study names part {missing[0]!r}, which show() was not given; it has {[n for n, _, _ in named]}")
     shapes = {n: s for n, s, _ in named}
-    unknown = [n for m in _motions for n in m.parts if n not in shapes]
+    unknown = [n for m in _run.motions for n in m.parts if n not in shapes]
     if unknown:
         raise ValueError(f"a motion names part {unknown[0]!r}, which show() was not given; it has {list(shapes)}")
     fea_allowed = allowed if isinstance(allowed, ashley_fea.Limits) else None
-    unasked = "this run asked for no weak-points study" if isinstance(allowed, ashley_motion.MotionLimits) else "this run asked for no simulation"
-    studied, study_checks = ashley_fea.run(_studies, shapes, out, fea_allowed, unasked) if _studies else (None, [])
-    moved, motion_checks = ashley_motion.run(_motions, shapes, forms, allowed) if _motions else (None, [])
+    unasked = "this run asked for no weak-points study" if allowed is not None else "this run asked for no simulation"
+    studied, study_checks = ashley_fea.run(_run.studies, shapes, out, fea_allowed, unasked) if _run.studies else (None, [])
+    moved, motion_checks = ashley_motion.run(_run.motions, shapes, forms, allowed) if _run.motions else (None, [])
     apart = _apart_checks([n for n, _, _ in named], overlaps, forms)
+    fit = None
+    if isinstance(allowed, ashley_tolerance.ToleranceLimits):
+        fit = ashley_tolerance.run(ashley_tolerance.Seen(_run.checks + apart, _run.real), _load() if FACTS.is_file() else {},
+                                   _at_corner, allowed)
     report = {"unit": "mm", "parts": [_part_report(n, s, r, forms.get(n)) for n, s, r in named], "triangles": triangles,
-              "checks": _checks + apart + print_checks + study_checks + motion_checks,
+              "checks": _run.checks + apart + print_checks + study_checks + motion_checks,
               "overlaps": overlaps,
               "overlap_parts_skipped": max(0, len(named) - MAX_OVERLAP_PARTS), "print": printing,
-              **({} if studied is None else {"fea": studied}), **({} if moved is None else {"motion": moved})}
+              **({} if studied is None else {"fea": studied}), **({} if moved is None else {"motion": moved}),
+              **({} if fit is None else {"tolerance": fit})}
     (out / "report.json").write_text(json.dumps(report), encoding="utf-8")

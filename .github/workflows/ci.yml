@@ -360,6 +360,7 @@ jobs:
           -v "$PWD/deploy/cad/test_ashley_print.py:/test/test_ashley_print.py:ro"
           -v "$PWD/deploy/cad/test_ashley_fea.py:/test/test_ashley_fea.py:ro"
           -v "$PWD/deploy/cad/test_ashley_motion.py:/test/test_ashley_motion.py:ro"
+          -v "$PWD/deploy/cad/test_ashley_tolerance.py:/test/test_ashley_tolerance.py:ro"
           -v "$PWD/deploy/cad/test_ashley_facts_blind.py:/test/test_ashley_facts_blind.py:ro"
           -v "$PWD/app/tests/cad_models:/test/models:ro" -v "$PWD/app/ashley/workshop/print.json:/test/print.json:ro"
           "${{ matrix.local }}" python -m unittest discover -v -s /test
