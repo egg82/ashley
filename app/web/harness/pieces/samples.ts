@@ -21,7 +21,7 @@ const of = (state: string, ...args: Parameters<typeof piece>): Sample => ({ stat
 
 const TYPES: Record<string, string> = { svg: 'image/svg+xml', md: 'text/markdown', csv: 'text/csv', pdf: 'application/pdf', wav: 'audio/wav', mp4: 'video/mp4', zip: 'application/zip' };
 
-const BYTES: Record<string, number> = { 'shelf-wall.svg': 640, 'balcony-notes.md': 330, 'moisture.py': 330, 'readings.csv': 2700, 'packing.txt': 100, 'pump.pdf': 640, 'bench-note.wav': 24_044 };
+const BYTES: Record<string, number> = { 'shelf-wall.svg': 640, 'balcony-notes.md': 330, 'moisture.py': 330, 'readings.csv': 2700, 'packing.txt': 100, 'pump-log.txt': 83_999, 'pump.pdf': 640, 'bench-note.wav': 24_044 };
 
 function file(state: string, kind: string, name: string, title: string, reachable = true): Sample {
   const media_type = TYPES[name.split('.').at(-1)!] ?? 'text/plain';
@@ -82,7 +82,7 @@ export const SAMPLES: Sample[] = [
   of('full', 'reader', 'Hard wax oil', 'page', { reader: PAGE, pointer: { seq: 3, paragraph: 2, start: 0, end: 28 } as BenchPiece['pointer'] }), of('empty', 'reader', 'A page to read', 'x'),
   of('full', 'recipe', 'Lentil soup for two', '{}', { recipe: RECIPE as unknown as BenchPiece['recipe'] }),
   file('full', 'image', 'shelf-wall.svg', 'The wall now'), file('unreachable', 'image', 'shelf-wall.svg', 'The wall before', false),
-  file('markdown', 'file', 'balcony-notes.md', 'Balcony notes'), file('code', 'file', 'moisture.py', 'Sensor script'), file('table', 'file', 'readings.csv', 'Soil readings'), file('text', 'file', 'packing.txt', 'Packing'),
+  file('markdown', 'file', 'balcony-notes.md', 'Balcony notes'), file('code', 'file', 'moisture.py', 'Sensor script'), file('table', 'file', 'readings.csv', 'Soil readings'), file('text', 'file', 'packing.txt', 'Packing'), file('long', 'file', 'pump-log.txt', 'Pump log'),
   file('pdf', 'file', 'pump.pdf', 'Pump datasheet'), file('other', 'file', 'bracket.zip', 'Bracket files'), file('unreachable', 'file', 'readings.csv', 'Last year’s readings', false),
   file('full', 'clip', 'drill.mp4', 'Drilling the pilot'), file('full', 'audio', 'bench-note.wav', 'Note from the bench'), file('unreachable', 'audio', 'bench-note.wav', 'Lost recording', false),
   of('running', 'job', 'Rendering the bracket', JOB), of('done', 'job', 'Shelf research', { ...JOB, state: 'done', finished: at(2), outputs: [...DONE.map((p) => p.id), 99_999], files_refused: 1 }), of('failed', 'job', 'Print estimate', { ...JOB, worker: 'claude_code', state: 'timed_out', finished: at(2) }),

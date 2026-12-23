@@ -1,29 +1,14 @@
 // The picture above a saved row's title, not interactive: nothing is loaded or drawn until the row is scrolled into view.
 // A model is drawn once from its isometric side, kept as a still image and its WebGL context freed; a diagram is its
 // drawing made small. Whatever cannot be drawn or loaded leaves the kind's icon.
-import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PieceKind } from '../../api/types';
 import { ChartThumb } from '../workshop/pieces/ChartView';
 import { drawDiagram } from '../workshop/pieces/DiagramView';
 import { KindIcon } from '../workshop/pieces/KindIcon';
+import { useSeen } from '../workshop/pieces/useSeen';
 import { VIEWS } from '../workshop/solid/views';
 import type { Thumb } from './thumb';
-
-/** Whether `box` has been in view; `again` forgets that, so the next time it is in view counts anew. */
-function useSeen(box: RefObject<HTMLElement>): { seen: boolean; again: () => void } {
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = box.current;
-    if (!el || seen) return;
-    const watch = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) setSeen(true);
-    });
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [seen]);
-  return { seen, again: () => setSeen(false) };
-}
 
 /** The model's isometric view as an image URL; null when the canvas left the screen before it could be drawn. */
 async function still(canvas: HTMLCanvasElement, url: string): Promise<string | null> {

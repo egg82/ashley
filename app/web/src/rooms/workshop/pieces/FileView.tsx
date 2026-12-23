@@ -1,9 +1,11 @@
-// An image or file piece: the bytes are kept by the server and reached through a short-lived link (`piece.file.url`,
+// An image or file piece (a text file or PDF opened in place, `FilePreview.tsx`): the bytes are kept by the server and reached through a short-lived link (`piece.file.url`,
 // read again before it ends, `model/bench.ts`). An image shows edge to edge and opens full size in a tab; any file, an
 // image too, is saved from its link under its own name.
 import type { BenchPiece } from '../../../api/types';
 import { bytesText, typeText } from '../model/size';
+import { FilePreview } from './FilePreview';
 import { Foot, Status } from './Status';
+import { shownAs } from './textFile';
 
 type Kept = NonNullable<BenchPiece['file']>;
 
@@ -25,7 +27,15 @@ export function FileView({ piece }: { piece: BenchPiece }) {
   const file = piece.file;
   if (!file) return <div class="pbody"><span class="unk">not a file this page can show</span></div>;
   if (!file.url) return <FileAway file={file} />;
-  if (!file.image) return <div class="pbody"><FileFoot file={file} /></div>;
+  if (!file.image) {
+    const shown = shownAs(file.media_type, file.name);
+    return (
+      <div class="pfile">
+        {shown && <FilePreview key={`${piece.id}:${piece.piece_version}`} shown={shown} file={file} url={file.url} />}
+        <div class="pbody"><FileFoot file={file} /></div>
+      </div>
+    );
+  }
   return (
     <div class="pbody bleed">
       <a class="pimage-link" href={file.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${file.name} full size`}>

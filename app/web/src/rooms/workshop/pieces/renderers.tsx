@@ -2,8 +2,6 @@
 // kind's body is its content, shown by the kind's `format` (Markdown, plain text as typed, code in a block, or an
 // automation's summary with its JSON, or a reader's page text with her highlight, `ReaderView.tsx`, or a diagram's Mermaid source drawn, `DiagramView.tsx`, or a chart's numbers drawn, `ChartView.tsx`, or a recipe as a card, `RecipeView.tsx`); a `live` kind's body is a reference shown as it is now: in a frame (`FrameView.tsx`), or a Claude Code session's screen (`SessionView.tsx`); a `large` kind's body names bytes the server keeps, shown by `FileView.tsx`; a
 // kind the rules no longer list is shown as plain text, saying so.
-import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BenchPiece, PieceKind } from '../../../api/types';
 import { CodeBlock } from '../../../highlight/CodeBlock';
 import { languageNamed } from '../../../highlight/languages';
@@ -11,6 +9,7 @@ import { MarkdownText } from '../../her/Markdown';
 import { AutomationView } from './AutomationView';
 import { ChartView } from './ChartView';
 import { ChecklistView } from './ChecklistView';
+import { Clamp } from './Clamp';
 import { DiagramView } from './DiagramView';
 import { JobView } from './JobView';
 import { FactsView } from './FactsView';
@@ -23,43 +22,6 @@ import { MediaView } from './MediaView';
 import { ReaderView } from './ReaderView';
 import { RecipeView } from './RecipeView';
 import { isModel } from './modelFacts';
-
-/** The tallest a body shows before it is cut with a fade and a "Show all". */
-const CLAMP_PX = 360;
-
-/** A body cut at its card's bottom edge (at least `CLAMP_PX`) when it is taller, with a fade and "Show all", which grows
- * the card to all of it. The fade and the button show only while the body overflows what the card shows. */
-function Clamp({ text, children }: { text: string; children: ComponentChildren }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [tall, setTall] = useState(false);
-  const [over, setOver] = useState(false);
-  const [open, setOpen] = useState(false);
-  useLayoutEffect(() => {
-    const el = box.current;
-    const body = el?.firstElementChild as HTMLElement | null;
-    if (!el || !body) return;
-    const measure = () => {
-      setTall(body.scrollHeight > CLAMP_PX + 24);
-      if (!open) setOver(body.scrollHeight > body.clientHeight + 1);
-    };
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    watch.observe(body);
-    return () => watch.disconnect();
-  }, [text, open, tall]);
-  const cls = `clamp${tall && !open ? ' cut' : ''}${over ? ' over' : ''}${open ? ' open' : ''}`;
-  return (
-    <div class={cls} ref={box} style={{ '--clamp': `${CLAMP_PX}px` }}>
-      {children}
-      {tall && (over || open) && (
-        <button class="btn sm clamp-more" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? 'Show less' : 'Show all'}
-        </button>
-      )}
-    </div>
-  );
-}
 
 function Unknown({ piece }: { piece: BenchPiece }) {
   return (

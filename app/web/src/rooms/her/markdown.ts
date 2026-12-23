@@ -135,18 +135,23 @@ function tableAt(lines: string[], from: number): { block: Block; end: number } |
   return { block: { kind: 'table', align: marks.map(alignment), head: names.map((c) => inline(c)), rows }, end: end - 1 };
 }
 
-/** The run of `>` lines at `from` as one quote; what follows each marker is parsed as blocks, so `>>` nests. */
-function quoteAt(lines: string[], from: number): { block: Block; end: number } | null {
+/** How deep quotes nest; each level is a call, and text can carry thousands of markers. */
+const MAX_QUOTE_DEPTH = 8;
+
+/** The run of `>` lines at `from` as one quote; what follows each marker is parsed as blocks, so `>>` nests, as deep as
+ *  `MAX_QUOTE_DEPTH`, past which the markers are shown as written. */
+function quoteAt(lines: string[], from: number, depth: number): { block: Block; end: number } | null {
+  if (depth >= MAX_QUOTE_DEPTH) return null;
   const inner: string[] = [];
   let end = from;
   for (let m = QUOTE.exec(lines[end]!); m; m = QUOTE.exec(lines[end] ?? '')) {
     inner.push(m[1]!);
     end++;
   }
-  return inner.length ? { block: { kind: 'quote', blocks: parse(inner.join('\n')) }, end: end - 1 } : null;
+  return inner.length ? { block: { kind: 'quote', blocks: parse(inner.join('\n'), depth + 1) }, end: end - 1 } : null;
 }
 
-export function parse(source: string): Block[] {
+export function parse(source: string, depth = 0): Block[] {
   const blocks: Block[] = [];
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
   let para: string[] = [];
@@ -163,7 +168,7 @@ export function parse(source: string): Block[] {
     const heading = HEADING.exec(line);
     const row = line.trimStart().startsWith('|');
     if (!item && !(list && /^\s+\S/.test(line))) list = null;
-    const tbl = !item && !list && !heading && !fence ? (quoteAt(lines, i) ?? tableAt(lines, i)) : null;
+    const tbl = !item && !list && !heading && !fence ? (quoteAt(lines, i, depth) ?? tableAt(lines, i)) : null;
     if (tbl) {
       endPara();
       blocks.push(tbl.block);
