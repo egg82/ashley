@@ -286,7 +286,12 @@ the same port (`decisions.md`, "A bench watch keeps her looking at a bench").
   household (the one whose page is in the foreground, else the first), so its reply is queued in the outbox and
   `kiosk.announce` plays it where people are. Initiative decides whether it goes out: the turn has no moment, so on her `says`
   alone, and not while every person of the household is within their own quiet hours at the event's time, except a class in
-  `speak_in_quiet_on` (a ring: a doorbell at night is fine; a printer's failure stays held). The picture is in
+  `speak_in_quiet_on` (a ring: a doorbell at night is fine; a printer's failed or finished print stays held, and one read
+  late is also held once quiet hours have begun). A printer's ended print is a detection read from Bambuddy's print
+  archives by polling (`ashley.bambuddy.cameras`): `status` `completed` or `failed`, never `cancelled`, `aborted` or
+  `archived` (a file never printed). The print's name travels with it as data and taints the turn `detection`. A failure
+  begins with the printer's view (`look_now_on`); a finish has no picture and offers no tool (`no_look_on`). Rejected:
+  Bambuddy's notifications to her wake route, which a person would have to set up. The picture is in
   the turn as her look: the recording that appeared after the event is the camera's newest one whose id was not known when
   it was heard (no title is read; unreadable recordings at the event mean none is ever taken), and the turn begins with
   `camera_look`'s own call and result for it (`Inbound.seen`, `channels.seen`), so it is prepared, kept as a look on no
