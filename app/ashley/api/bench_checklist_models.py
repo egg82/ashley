@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..workshop.checklist import MAX_GROUP, MAX_QUANTITY, MAX_TEXT
+from ..workshop.checklist import MAX_GROUP, MAX_HOW_MUCH, MAX_TEXT
 from .models import NoNul
 
 
@@ -31,4 +31,4 @@ class AddItemRequest(BaseModel):
     piece_id: int
     text: NoNul = Field(min_length=1, max_length=MAX_TEXT)
     group: NoNul | None = Field(default=None, min_length=1, max_length=MAX_GROUP)
-    quantity: NoNul | None = Field(default=None, min_length=1, max_length=MAX_QUANTITY)
+    how_much: NoNul | None = Field(default=None, min_length=1, max_length=MAX_HOW_MUCH)

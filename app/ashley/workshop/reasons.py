@@ -35,7 +35,7 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
 - `not_saved`: an Unsave of a piece not saved.
 - `not_checklist`: a Tick or AddItem at a piece that is not a checklist.
 - `bad_checklist`: an Add or Edit of a checklist piece whose body is not empty and not a list of items
-  (`workshop.checklist`), or an AddItem of a text, group or quantity out of its bounds.
+  (`workshop.checklist`), or an AddItem of a text, group or how_much out of its bounds.
 - `no_such_item`: a Tick naming no item the checklist holds.
 - `already_ticked`: a Tick of an item that is already done, or not done, as it asks.
 - `not_runnable`: a Run of a piece whose kind's format is not `code`.

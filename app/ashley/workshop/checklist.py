@@ -5,7 +5,7 @@ The body is one JSON object of exactly `items`, a list in the order shown, each 
 - `text`: 1 to `MAX_TEXT` characters, not only whitespace;
 - `done`: true or false;
 - `group`: optional, the heading the item sits under, 1 to `MAX_GROUP` characters;
-- `quantity`: optional, how much of it, in words or figures, 1 to `MAX_QUANTITY` characters.
+- `how_much`: optional, how much of it, in words or figures, 1 to `MAX_HOW_MUCH` characters.
 Any other key or type is refused. An empty body is a draft and passes.
 
 `Tick` and `AddItem` name no version of the piece: `decide` judges each against the body as it stands under the bench's
@@ -20,9 +20,9 @@ from .automation_config import object_of
 from .model import By, Piece
 from .reasons import Reason
 
-MAX_TEXT, MAX_GROUP, MAX_QUANTITY = 200, 60, 40
+MAX_TEXT, MAX_GROUP, MAX_HOW_MUCH = 200, 60, 40
 _REQUIRED = frozenset(("id", "text", "done"))
-_OPTIONAL = {"group": MAX_GROUP, "quantity": MAX_QUANTITY}
+_OPTIONAL = {"group": MAX_GROUP, "how_much": MAX_HOW_MUCH}
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ class Item:
     text: str
     done: bool
     group: str | None = None
-    quantity: str | None = None
+    how_much: str | None = None
 
 
 @dataclass(frozen=True)
@@ -52,7 +52,7 @@ class AddItem:
     piece_id: int
     text: str
     group: str | None = None
-    quantity: str | None = None
+    how_much: str | None = None
 
 
 @dataclass(frozen=True)
@@ -107,7 +107,7 @@ def well_formed(body: str) -> bool:
 def judged(piece: Piece, fmt: str, max_chars: int, command: Tick | AddItem) -> ItemEffect | Reason:
     """`command` on `piece`, whose kind has format `fmt`: the first refusal that applies of `not_checklist`; for a Tick
     `no_such_item`, then `already_ticked` when the item is so already; for an AddItem `bad_checklist` (a text, group or
-    quantity out of bounds) then `too_long`."""
+    how_much out of bounds) then `too_long`."""
     if fmt != "checklist":
         return "not_checklist"
     items = items_of(piece.text.body) or ()
@@ -116,7 +116,7 @@ def judged(piece: Piece, fmt: str, max_chars: int, command: Tick | AddItem) -> I
         if item is None:
             return "no_such_item"
         return "already_ticked" if item.done == command.done else Ticked(piece.id, item.id, item.text, command.done)
-    new = Item(max((i.id for i in items), default=0) + 1, command.text, False, command.group, command.quantity)
+    new = Item(max((i.id for i in items), default=0) + 1, command.text, False, command.group, command.how_much)
     if _item(_fields(new)) is None:
         return "bad_checklist"
     added = ItemAdded(piece.id, new)
@@ -127,7 +127,7 @@ def applied(body: str, effect: ItemEffect) -> str:
     """`body` after `effect`."""
     items = list(items_of(body) or ())
     if isinstance(effect, Ticked):
-        items = [Item(i.id, i.text, effect.done, i.group, i.quantity) if i.id == effect.item_id else i for i in items]
+        items = [Item(i.id, i.text, effect.done, i.group, i.how_much) if i.id == effect.item_id else i for i in items]
     elif isinstance(effect, ItemAdded):
         items.append(effect.item)
     else:
@@ -148,8 +148,8 @@ def _fields(item: Item) -> dict[str, object]:
     out: dict[str, object] = {"id": item.id, "text": item.text, "done": item.done}
     if item.group is not None:
         out["group"] = item.group
-    if item.quantity is not None:
-        out["quantity"] = item.quantity
+    if item.how_much is not None:
+        out["how_much"] = item.how_much
     return out
 
 
@@ -162,7 +162,7 @@ def _item(raw: object) -> Item | None:
         return None
     if any(k in fields and not _words(fields[k], limit) for k, limit in _OPTIONAL.items()):
         return None
-    return Item(number, text, done, fields.get("group"), fields.get("quantity"))
+    return Item(number, text, done, fields.get("group"), fields.get("how_much"))
 
 
 def _words(value: object, limit: int) -> bool:

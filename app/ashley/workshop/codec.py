@@ -39,7 +39,7 @@ def _encode(command: Command) -> Json:
     if isinstance(command, Tick):
         return {**out, "item_id": command.item_id, "done": command.done}
     if isinstance(command, AddItem):
-        return {**out, "text": command.text, "group": command.group, "quantity": command.quantity}
+        return {**out, "text": command.text, "group": command.group, "how_much": command.how_much}
     if isinstance(command, Cue):
         return {**out, "action": command.action, "seconds": command.seconds}
     if isinstance(command, Point):
@@ -92,7 +92,7 @@ def _decode(raw: Json, by: By) -> Command:
     if kind == "tick":
         return Tick(by, int(raw["piece_id"]), int(raw["item_id"]), bool(raw["done"]))
     if kind == "add_item":
-        return AddItem(by, int(raw["piece_id"]), str(raw["text"]), _maybe(raw["group"]), _maybe(raw["quantity"]))
+        return AddItem(by, int(raw["piece_id"]), str(raw["text"]), _maybe(raw["group"]), _maybe(raw["how_much"]))
     if kind == "archive":
         return Archive(by, int(raw["piece_id"]))
     if kind == "restore":
@@ -210,11 +210,11 @@ def decode_effect(raw: Json) -> Effect:
 
 
 def _item(item: Item) -> Json:
-    return {"id": item.id, "text": item.text, "done": item.done, "group": item.group, "quantity": item.quantity}
+    return {"id": item.id, "text": item.text, "done": item.done, "group": item.group, "how_much": item.how_much}
 
 
 def _item_of(raw: Json) -> Item:
-    return Item(int(raw["id"]), str(raw["text"]), bool(raw["done"]), _maybe(raw["group"]), _maybe(raw["quantity"]))
+    return Item(int(raw["id"]), str(raw["text"]), bool(raw["done"]), _maybe(raw["group"]), _maybe(raw["how_much"]))
 
 
 def _action(raw: object) -> CueAction:

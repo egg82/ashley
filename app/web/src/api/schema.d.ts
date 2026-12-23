@@ -3592,8 +3592,8 @@ export interface components {
             text: string;
             /** Group */
             group?: string | null;
-            /** Quantity */
-            quantity?: string | null;
+            /** How Much */
+            how_much?: string | null;
         };
         /**
          * AddPersonRequest
@@ -4102,7 +4102,7 @@ export interface components {
              */
             code: "refused" | "in_project";
             /** Reason */
-            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked") | null;
+            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked") | null;
             /** Detail */
             detail: string;
         };
@@ -4493,7 +4493,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
             /** Seq */
             seq: number;
             /** Detail */
@@ -6262,7 +6262,7 @@ export interface components {
              */
             type: "add" | "remove" | "move" | "edit" | "run" | "propose" | "install" | "archive" | "restore" | "undo" | "rename" | "cue" | "point" | "surfaced" | "link" | "unlink" | "save" | "unsave" | "tick" | "add_item";
             /** Outcome */
-            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked");
+            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked");
             /** Piece Id */
             piece_id: number | null;
             /** By Turn */
@@ -7123,7 +7123,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "checklist" | "diagram" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session";
+            format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "checklist" | "diagram" | "chart" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session";
             /** Language */
             language: string | null;
         };
@@ -8753,7 +8753,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
         };
         /**
          * TurnRefused
@@ -8770,7 +8770,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
             /** Refused */
             refused: components["schemas"]["TurnRefusal"][];
             /** Detail */

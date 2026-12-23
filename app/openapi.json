@@ -13554,7 +13554,7 @@
             ],
             "title": "Group"
           },
-          "quantity": {
+          "how_much": {
             "anyOf": [
               {
                 "type": "string",
@@ -13565,7 +13565,7 @@
                 "type": "null"
               }
             ],
-            "title": "Quantity"
+            "title": "How Much"
           }
         },
         "additionalProperties": false,

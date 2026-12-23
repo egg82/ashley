@@ -30,7 +30,7 @@ INSTRUCTIONS = (
     '"unit"}, "series": [{"name", "points": [[x, y]]}], "note", "source"}; a bar chart takes category x, and a '
     "missing y is null. "
     "A list the person works through (shopping, packing, steps) is a checklist piece (kind checklist): its body is JSON "
-    '{"items": [{"id": 1, "text": "Flour", "done": false, "group": "Dry", "quantity": "500 g"}]}, group and quantity '
+    '{"items": [{"id": 1, "text": "Flour", "done": false, "group": "Dry", "how_much": "500 g"}]}, group and how_much '
     "optional, an item's id a positive integer it keeps; they tick items on their screen, and you tick by editing done. "
     "To show a web page or a video "
     "that is not yours to rewrite (a reference for what the bench is about, say, one specific page or video, never a search page), ask look_up for it "
