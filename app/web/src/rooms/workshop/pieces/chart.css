@@ -1,0 +1,46 @@
+/* A chart piece (`ChartView.tsx`): the drawing edge to edge in its card, the words padded. The four series colours are
+   tokens mixed towards the page, in the order that keeps every pair apart for colour-blind readers on `--card`. */
+.chart, .chart-thumb, .chart-swatch {
+  --s0: color-mix(in srgb, var(--blue) 90%, var(--bg)); --s1: color-mix(in srgb, var(--k-person) 80%, var(--bg));
+  --s2: color-mix(in srgb, var(--k-plan) 65%, var(--bg)); --s3: color-mix(in srgb, var(--k-diet) 70%, var(--bg));
+}
+.chart { margin: 0; padding: 12px 0; min-width: 0; font-size: 13px; }
+.chart-top, .chart-readout, .chart figcaption, .chart-data { padding: 0 14px; }
+.chart-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
+.chart-up, .chart-across { color: var(--muted); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.chart-legend li, .chart-said { display: inline-flex; align-items: center; gap: 6px; }
+.chart-swatch { width: 24px; height: 14px; flex: none; }
+.chart-plot { min-width: 0; min-height: 220px; touch-action: pan-y; cursor: crosshair; }
+.chart-plot svg { display: block; }
+.chart-plot:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: -2px; }
+.chart text { fill: var(--muted); font: 13px var(--f-body); font-variant-numeric: tabular-nums; }
+.chart-grid { stroke: var(--line); }
+.chart-zero { stroke: var(--edge); stroke-width: 1.5; }
+.chart-cross { stroke: var(--muted); }
+.chart-band { fill: var(--hover); }
+.chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.s0 { --s: var(--s0); } .s1 { --s: var(--s1); } .s2 { --s: var(--s2); } .s3 { --s: var(--s3); }
+.chart-line { stroke: var(--s); }
+.chart-mark { fill: var(--s); stroke: var(--card); stroke-width: 1; }
+.chart-fill { fill: var(--s); }
+.chart-cut { stroke: var(--card); stroke-width: 1.6; fill: none; }
+.chart-dot { fill: var(--card); }
+.chart-readout { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 26px; margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+.chart-across { flex: 1; text-align: center; }
+.chart-none { color: var(--muted); }
+.chart figcaption { display: grid; gap: 2px; margin-top: 8px; font-size: 15px; overflow-wrap: anywhere; }
+.chart figcaption .meta { font-size: 13px; }
+.chart-data { margin-top: 8px; }
+.chart-data summary { cursor: pointer; min-height: 28px; color: var(--muted); }
+.chart-scroll { max-height: 280px; overflow: auto; }
+.chart-data table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.chart-data th, .chart-data td { padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; vertical-align: top; }
+.chart-data thead th { color: var(--muted); }
+.chart-data p { margin: 6px 0 0; }
+.chart-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.chart-thumb .chart-line { stroke-width: 1.5; }
+
+@media (max-width: 740px) {
+  .chart-data summary { min-height: 44px; line-height: 44px; }
+}

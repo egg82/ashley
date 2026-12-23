@@ -24,6 +24,7 @@ import '../../src/rooms/her/home/home.css';
 import '../../src/rooms/her/board/boardPage.css';
 import '../../src/rooms/chat/chat.css';
 import '../../src/rooms/workshop/workshop.css';
+import '../../src/rooms/workshop/pieces/chart.css';
 import '../../src/rooms/project/project.css';
 import '../../src/rooms/memory/memory.css';
 import '../../src/rooms/household/household.css';

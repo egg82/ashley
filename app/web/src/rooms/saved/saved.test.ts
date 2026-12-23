@@ -95,9 +95,11 @@ const MODEL = { format: 'code', language: 'build123d' };
 const run = (artifacts: object[]) => ({ last_run: { run_id: 3, run_output: { artifacts } } });
 const glb = { name: 'out/model.glb', url: '/m.glb' };
 
-test('a model with a kept GLB, a diagram and an image file each show their picture', () => {
+test('a model with a kept GLB, a diagram, a chart and an image file each show their picture', () => {
   assert.deepEqual(shown(run([glb]), MODEL), { is: 'model', url: '/m.glb', runId: 3 });
   assert.deepEqual(shown({ body: 'graph TD; a-->b' }, { format: 'diagram' }), { is: 'diagram', body: 'graph TD; a-->b' });
+  const chart = JSON.stringify({ type: 'bar', x: { type: 'category', label: 'Wood', unit: '' }, y: { label: 'Boards', unit: '' }, series: [{ name: 'Ben', points: [['oak', 2]] }] });
+  assert.deepEqual(shown({ body: chart }, { format: 'chart' }), { is: 'chart', body: chart });
   assert.deepEqual(shown({ file: { image: true, url: '/p.png' } }, { format: 'image' }), { is: 'image', url: '/p.png' });
 });
 
@@ -110,6 +112,7 @@ test('anything else, and a picture with nothing to show, is the glyph tile', () 
     shown(run([]), MODEL),
     shown(run([{ ...glb, url: null }]), MODEL),
     shown({ body: ' ' }, { format: 'diagram' }),
+    shown({ body: 'xychart-beta' }, { format: 'chart' }),
     shown({ file: { image: true, url: null } }, { format: 'image' }),
     shown({ file: { image: false, url: '/a.pdf' } }, { format: 'file' }),
   ];
