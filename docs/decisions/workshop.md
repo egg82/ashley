@@ -512,3 +512,12 @@ treats the symptom.
 - **Logs** `tidy.pass` with the bench id, outcome (`unchanged`, `busy`, `ok`, `unavailable`, `refused`, `bench_gone`),
   pieces sent, findings kept per kind, findings dropped and duration; the tool call lines carry the finding id. Never a
   quote, a reason or a piece's text.
+
+## A chart is numbers she writes, drawn by the client
+
+**Decision.** A piece of kind `chart` holds its type, axes and series as JSON (`workshop.chart`, limits in
+`chart.json`); code refuses any other body (`bad_chart`) and the client draws it as SVG at the card's width. A missing
+value is null and stays a gap. She writes numbers as a chart, never as a Mermaid chart.
+
+**Why.** A Mermaid chart is a picture scaled to fit: its labels cannot be read on a phone, and no value in it can be
+read. A chart library would add a dependency for three forms.

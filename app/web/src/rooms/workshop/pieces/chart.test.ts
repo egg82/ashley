@@ -40,6 +40,7 @@ test('one lone value gets a range around it', () => {
 
 test('number ticks are round and inside the range', () => {
   assert.deepEqual(numberTicks(0, 1, 4).map((t) => t.at), [0, 0.5, 1]);
+  assert.deepEqual(numberTicks(3.8, 4.6, 4).map((t) => t.text), ['3.8', '4', '4.2', '4.4', '4.6']);
   assert.deepEqual(numberTicks(3, 97, 5).map((t) => t.at), [20, 40, 60, 80]);
 });
 
