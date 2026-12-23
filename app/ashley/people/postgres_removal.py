@@ -15,6 +15,7 @@ import psycopg
 from .. import logs
 from ..db.database import Database
 from .postgres import LOCK, translated
+from .postgres_removal_reads import UNTIL, PostgresRemovalReads
 from .removal import Removal, Removed, RemoveRefused, RestoreOutcome
 
 log = logging.getLogger("ashley.people")
@@ -25,8 +26,8 @@ type CancelJobs = Callable[[Connection, int, int], Awaitable[tuple[int, ...]]]
 _CALLER = "SELECT admin FROM people WHERE id = %s AND household_id = %s AND removed_at IS NULL"
 _REMOVE = ("UPDATE people SET removed_at = now(), removed_by = %(by)s "
            "WHERE id = %(person)s AND household_id = %(household)s AND removed_at IS NULL")
-_REMOVED = ("SELECT removed_at IS NULL, erased_at IS NOT NULL OR removed_at <= now() - make_interval(days => %s) "
-            "FROM people WHERE id = %s AND household_id = %s FOR UPDATE")
+_REMOVED: LiteralString = (f"SELECT removed_at IS NULL, erased_at IS NOT NULL OR {UNTIL} <= now() "
+                           "FROM people WHERE id = %(person)s AND household_id = %(household)s FOR UPDATE")
 _RESTORE = "UPDATE people SET removed_at = NULL, removed_by = NULL WHERE id = %s"
 
 _ENDS: dict[str, LiteralString] = {
@@ -47,16 +48,15 @@ DELETE FROM outbox o WHERE o.household_id = %(household)s AND (
 """What the removal deletes, by the name its count is logged under."""
 
 
-class PostgresRemoval(Removal):
+class PostgresRemoval(PostgresRemovalReads, Removal):
     """`keep_days` is how long a removed person can be put back; `admins_from_provider` is whether the sign-in provider's
     group decides who is an admin (`ADMIN_GROUP` set): `people.admin` is then not read, and the caller's session, which
     a removal deletes, is what said they are one."""
 
     def __init__(self, database: Database, cancel_jobs: CancelJobs, keep_days: int,
                  admins_from_provider: bool = False) -> None:
-        self._database = database
+        super().__init__(database, keep_days)
         self._cancel_jobs = cancel_jobs
-        self._keep_days = keep_days
         self._admins_from_provider = admins_from_provider
 
     async def remove(self, household_id: int, person_id: int, by: int) -> Removed | RemoveRefused:
@@ -79,7 +79,8 @@ class PostgresRemoval(Removal):
             async with self._database.connection() as conn:
                 if not await self._admin_now(conn, household_id, by):
                     return "not_admin"
-                row = await (await conn.execute(_REMOVED, (self._keep_days, person_id, household_id))).fetchone()
+                row = await (await conn.execute(
+                    _REMOVED, {"keep": self._keep_days, "person": person_id, "household": household_id})).fetchone()
                 if row is None:
                     return "not_found"
                 here, late = row

@@ -1487,6 +1487,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/people/removed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Removed
+         * @description 200 `RemovedPeopleResponse`; 401 `unauthorized`; 403 `admin_only`; 503 `unavailable`.
+         */
+        get: operations["list_removed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{person_id}/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Removal
+         * @description What `DELETE /api/people/{person_id}` would touch: 200 `RemovalPreview`; 401 `unauthorized`; 403 `admin_only`;
+         *     404 `not_found`, also for someone removed already; 503 `unavailable`, never a preview with a part missing, and no
+         *     bar to removing them. It answers for the caller too, whom the DELETE refuses.
+         */
+        get: operations["preview_removal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/people/{person_id}/admin": {
         parameters: {
             query?: never;
@@ -5780,6 +5822,16 @@ export interface components {
             finished_at: string | null;
         };
         /**
+         * InstalledAutomation
+         * @description An automation in the household's Home Assistant: its id there, and the name Home Assistant shows it by.
+         */
+        InstalledAutomation: {
+            /** Automation Id */
+            automation_id: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * JobCancelled
          * @description The job after the cancel: `state` is `cancelled`, or what it had already ended as.
          */
@@ -7712,6 +7764,41 @@ export interface components {
             reminders: components["schemas"]["Reminder"][];
         };
         /**
+         * RemovalPreview
+         * @description What removing one person would touch. The `private_` and `own_` counts are of what is theirs alone, kept and
+         *     out of everyone's reach while they are removed, and erased `keep_days` after; nothing of what a count is of is
+         *     served. `private_chats`: their chats, not counting deleted ones. `projects`: their projects, open and closed; a
+         *     chat's own pieces are not one. `own_facts`: what she holds now as their private or discreet memory, and every
+         *     fact about them that no one else owns; older versions of a fact go with it uncounted. `own_connections`: every
+         *     connection of theirs, one they shared with the household included; one they gave the household stays.
+         *     `own_reminders`: reminders for them still to fire; those they set for someone else still fire and are not
+         *     counted. `own_watches`: their watches that have not ended. `automations`: those they installed from a project
+         *     that Home Assistant still has, switched on or off; they keep running. `proton_mailbox`: whether Proton Bridge
+         *     holds an account of theirs, which it goes on syncing until the account is signed out. `keep_days`: for how many
+         *     days after removal they can be put back. Nothing is erased yet when that period ends: the erasure is not built,
+         *     so a panel does not say anything has been erased.
+         */
+        RemovalPreview: {
+            /** Private Chats */
+            private_chats: number;
+            /** Projects */
+            projects: number;
+            /** Own Facts */
+            own_facts: number;
+            /** Own Connections */
+            own_connections: number;
+            /** Own Reminders */
+            own_reminders: number;
+            /** Own Watches */
+            own_watches: number;
+            /** Automations */
+            automations: components["schemas"]["InstalledAutomation"][];
+            /** Proton Mailbox */
+            proton_mailbox: boolean;
+            /** Keep Days */
+            keep_days: number;
+        };
+        /**
          * RemovePieceRequest
          * @description Take piece `piece_id` off the bench.
          */
@@ -7723,6 +7810,48 @@ export interface components {
             type: "remove";
             /** Piece Id */
             piece_id: number;
+        };
+        /**
+         * RemovedPeopleResponse
+         * @description The signed-in admin's household's removed people, the latest removed first; someone erased is not listed.
+         */
+        RemovedPeopleResponse: {
+            /** Removed People */
+            removed_people: components["schemas"]["RemovedPerson"][];
+        };
+        /**
+         * RemovedPerson
+         * @description A removed person who is not erased. `removed_by` is null when no remover was recorded. `restorable_until` is
+         *     when `POST /api/people/{id}/restore` stops working for them, and `expired` whether that has passed.
+         */
+        RemovedPerson: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Removed At
+             * Format: date-time
+             */
+            removed_at: string;
+            removed_by: components["schemas"]["Remover"] | null;
+            /**
+             * Restorable Until
+             * Format: date-time
+             */
+            restorable_until: string;
+            /** Expired */
+            expired: boolean;
+        };
+        /**
+         * Remover
+         * @description The admin who removed someone, who may since have been removed too.
+         */
+        Remover: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
         };
         /**
          * RenameBenchRequest
@@ -14341,6 +14470,120 @@ export interface operations {
                 };
             };
             /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_removed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedPeopleResponse"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    preview_removal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalPreview"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `admin_only`: only an admin may change that; `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no person of the signed-in person's household has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a body or id outside the request's schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database could not be reached, or they installed automations and Home Assistant could not be asked which it still has */
             503: {
                 headers: {
                     [name: string]: unknown;
