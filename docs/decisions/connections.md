@@ -248,6 +248,13 @@ behind `ashley.todos.routed.RoutedTodos`, the Calendars' shape with changes adde
   and the port holds no per-list record of who does; `house_ask` with `todo.get_items` keeps the narrowing by the
   household's `household_reads` for a list only the household fills. `todo_change` is not outside: its result is its own
   confirmation. Both are offered to any known speaker in any chat, and to a household with no to-do source neither is.
+- **The hallway tablet shows one list a person picks** in Home Assistant's `glance_lists` setting (`plain`, empty until
+  then; the first listed is read): the `todo` screen piece, and the fixed page once one is picked. The glance carries its
+  open items as plain text, at most `channels.kiosk.glance.MAX_ITEMS`, with how many are left out, and never who added
+  one. Only a connection the household holds is read, so a person's own lists never reach a shared screen. None picked,
+  not connected, unreadable (a list gone from its service included) and empty are told apart. The items go to the kiosk's
+  route and to no prompt, since anyone who may add to the list writes them. It has no button: ticking an item from a
+  screen anyone passes is not decided.
 - Rejected: moving `household_reads` onto the port in this change, which would reshape its setting and the taint record
   (`OutsideRecord`) behind it. No migration: nothing is stored.
 
