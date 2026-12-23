@@ -35,7 +35,7 @@ def deployment_kind(name: str, deployment: bool = True, holders: frozenset[Holde
     return ConnectionKind(
         name=name, title=name.title(), what="model calls", blurb="blurb", connected="connected", removed="removed",
         holders=holders, schemes=frozenset({"https"}), address_placeholder="", secret_field="api_key",
-        secret_label="Key", secret_noun="key", check=check, refusals={"key_refused": "refused"}, ports=frozenset({"inference"}),
+        secret_label="Key", secret_noun="key", check=check, refusals={"key_refused": "refused"}, ports=frozenset({"inference"}), done_visibility="members",
         fixed_address=f"https://api.{name}.test", deployment=deployment)
 
 

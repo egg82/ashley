@@ -53,7 +53,7 @@ KIND = ConnectionKind(
     removed="Removed. Routes that name it are skipped.",
     holders=frozenset({"household"}), schemes=frozenset({"tcp"}), address_placeholder="tcp://whisper:10300",
     secret_field="api_key", secret_label="Key (any text; the server takes none)", secret_noun="key", check=check,
-    ports=frozenset({"inference"}), deployment=True,
+    ports=frozenset({"inference"}), done_visibility="members", deployment=True,
     refusals={"bad_url": "that is not a Wyoming address; it looks like tcp://host:10300",
               "key_refused": "the server turned the connection away",
               "unreachable": "nothing answered at that address in time",

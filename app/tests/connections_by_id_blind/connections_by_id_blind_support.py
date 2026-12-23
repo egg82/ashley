@@ -65,7 +65,7 @@ def kind(name: str, most: int, check: Check, personal: bool = False,
                           removed="Now removed.", holders=frozenset({"person"} if personal else {"household"}), schemes=frozenset({"https"}),
                           address_placeholder="https://music.example", secret_field="token", secret_label="Token",
                           secret_noun="token", check=check, refusals={r: f"{name} says {r}" for r in REASONS},
-                          ports=ports, most=most)
+                          ports=ports, done_visibility="members", most=most)
 
 
 def kinds_for(check: Check) -> tuple[ConnectionKind, ...]:

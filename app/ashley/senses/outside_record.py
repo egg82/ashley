@@ -26,6 +26,10 @@ class OutsideRecordUnavailable(Exception):
     """The database could not be reached or written. Transient."""
 
 
+DoneVisibility = Literal["shared", "private"]
+"""Whether a `DoneAction` may be read for a hearer nobody knows (`OutsideRecord.of_household`): `shared` or not at all."""
+
+
 @dataclass(frozen=True)
 class DoneAction:
     """A change the turn `turn_id` of `conversation_id`, for `person_id` of `household_id`, made with no OK: `tool`, a
@@ -33,7 +37,9 @@ class DoneAction:
     is also the tier of every change of a turn that read no outside words); `label` is the headline the person was shown
     for it (`ToolSpec.label`, else the shipped `unlabelled`). `cause` is what started the turn, None for a row kept
     before causes were. `undo` is how the change is taken back; None means it has no inverse (a send, a delete, a
-    replaced config, a moved mail) or was kept before undos were, and the board offers no Undo for it."""
+    replaced config, a moved mail) or was kept before undos were, and the board offers no Undo for it. `connection_id` is
+    the connection the call went through (`Tools.connection`), None for one through none or one that could not be named.
+    `visibility` is decided by the writer and never after."""
 
     household_id: int
     person_id: int
@@ -48,6 +54,8 @@ class DoneAction:
     label: str
     cause: Cause | None = None
     undo: Undo | None = None
+    connection_id: int | None = None
+    visibility: DoneVisibility = "private"
 
 
 UndoneHow = Literal["undoing", "undone", "waiting_on_you", "gone"]
@@ -83,6 +91,19 @@ class Recorded:
     id: int
     action: DoneAction
     undone: Undone | None = None
+
+
+@dataclass(frozen=True)
+class HouseholdAction:
+    """A shared row as the household reads it: its `id`, the code-written `label` and `summary`, when (`at`) and how its
+    Undo stands (`undone`, None when none was taken). It names no person and carries no reason, explanation, conversation,
+    tool, cause or argument."""
+
+    id: int
+    label: str
+    summary: str
+    at: datetime
+    undone: UndoneHow | None = None
 
 
 Why = Literal["quiet_hours", "not_greeting", "below_threshold", "rolled_silent", "said_none"]
@@ -136,6 +157,11 @@ class OutsideRecord(Service):
         or household's, nor an eval's, whose calls were kept from their services. Raises OutsideRecordUnavailable."""
 
     @abstractmethod
+    async def of_household(self, household_id: int, limit: int) -> tuple[HouseholdAction, ...]:
+        """At most `limit` of `household_id`'s actions that a hearer nobody knows may hear: the `shared` rows, as
+        `ashley.hearing.MAY_HEAR` passes with no speaker, newest first; never an eval's. Raises OutsideRecordUnavailable."""
+
+    @abstractmethod
     async def of_causes(self, household_id: int, person_id: int, kind: CauseKind, ids: Sequence[int]) -> tuple[Recorded, ...]:
         """Every kept action made for `person_id` of `household_id` whose cause is `kind` with one of `ids`, newest
         first, however many newer actions there are. Never another person's or household's. Raises
@@ -187,6 +213,9 @@ class NullOutsideRecord(OutsideRecord):
         raise OutsideRecordUnavailable("the outside record is not wired")
 
     async def of_person(self, household_id: int, person_id: int, limit: int) -> tuple[Recorded, ...]:
+        raise OutsideRecordUnavailable("the outside record is not wired")
+
+    async def of_household(self, household_id: int, limit: int) -> tuple[HouseholdAction, ...]:
         raise OutsideRecordUnavailable("the outside record is not wired")
 
     async def of_causes(self, household_id: int, person_id: int, kind: CauseKind, ids: Sequence[int]) -> tuple[Recorded, ...]:
