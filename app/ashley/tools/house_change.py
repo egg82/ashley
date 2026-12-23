@@ -105,12 +105,24 @@ class HouseChangeTools(Tools):
             if call.name == CHANGE:
                 return await self._change(call, started, house)
             return await self._confirm(call, started, house)
-        except ValueError as e:
-            return _done(call, "bad_arguments", started, ToolResult(call.id, str(e), True))
-        except HouseRejected as e:
-            return _done(call, "error", started, ToolResult(call.id, f"the house refused it: {e.message}", True))
-        except (HouseUnavailable, ProposalsUnavailable):
-            return _done(call, "unavailable", started, ToolResult(call.id, "the house did not answer", True))
+        except (ValueError, HouseRejected, HouseUnavailable, ProposalsUnavailable) as e:
+            return _errored(call, started, e)
+
+    async def ready(self) -> bool:
+        """Whether the household has a house she may change now. Raises ToolsUnavailable."""
+        return await self._house() is not None
+
+    async def carry(self, call: ToolCall, payload: HouseChange) -> ToolResult:
+        """What `house_confirm` does with `payload` once its proposal is taken, for a caller that took it by its id (a tap). Never
+        raises: what goes wrong is an error result."""
+        started = time.monotonic()
+        try:
+            house = await self._house()
+            if house is None:
+                return _done(call, "unavailable", started, ToolResult(call.id, "there is no house", True))
+            return await self._made(call, started, house, payload)
+        except (ValueError, HouseRejected, HouseUnavailable, ToolsUnavailable) as e:
+            return _errored(call, started, e)
 
     async def _house(self) -> House | None:
         try:
@@ -186,8 +198,12 @@ class HouseChangeTools(Tools):
         if call.name == DECLINE:
             return _done(call, "declined", started, ToolResult(call.id, _body(False, change, dropped=proposal.payload.summary)),
                          op=change.op, kind=change.kind)
+        return await self._made(call, started, house, proposal.payload)
+
+    async def _made(self, call: ToolCall, started: float, house: House, payload: HouseChange) -> ToolResult:
+        change = payload.change
         done = await carry_out(house, change)
-        return _done(call, "ok", started, ToolResult(call.id, _body(True, change, id=done, did=proposal.payload.summary),
+        return _done(call, "ok", started, ToolResult(call.id, _body(True, change, id=done, did=payload.summary),
                                                       changed=True),
                      op=change.op, kind=change.kind)
 
@@ -196,6 +212,14 @@ _REFUSALS: dict[Refusal, str] = {
     "none": "there is no proposal of yours to carry out in this conversation; propose it with house_change first",
     "expired": "that proposal has expired; propose it again and ask them",
     "same_turn": "the person has not answered since you proposed it; tell them what you would do and wait for their reply"}
+
+
+def _errored(call: ToolCall, started: float, e: Exception) -> ToolResult:
+    if isinstance(e, ValueError):
+        return _done(call, "bad_arguments", started, ToolResult(call.id, str(e), True))
+    if isinstance(e, HouseRejected):
+        return _done(call, "error", started, ToolResult(call.id, f"the house refused it: {e.message}", True))
+    return _done(call, "unavailable", started, ToolResult(call.id, "the house did not answer", True))
 
 
 async def _creates(house: House, change: Change) -> bool:

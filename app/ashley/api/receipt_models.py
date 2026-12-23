@@ -63,15 +63,16 @@ def _wire(receipt: Receipt) -> WireReceipt:
 
 
 class WireAgreedCall(BaseModel):
-    """One held call the person agreed to: `summary`, code's own words for it as the person was shown it, and whether it
-    `ran`, `failed` or was `not_run` (not offered where it was agreed). Never what the call returned."""
+    """One thing the person answered by a tap, a held call or any other proposal: `summary`, code's own words for it as the
+    person was shown it, and whether it `ran`, `failed`, was `not_run` (not offered where it was agreed) or was `declined`
+    (they tapped Not now; it never runs). Never what a call returned."""
 
     summary: str
-    status: Literal["ran", "failed", "not_run"]
+    status: Literal["ran", "failed", "not_run", "declined"]
 
 
 class WireAgreed(BaseModel):
-    """What became of a held proposal the person agreed to, shown beside their agreeing turn and never as her words:
+    """What became of a proposal the person answered by a tap, shown beside their answering turn and never as her words:
     `carried`, each held call in the order it was held, or `interrupted` true with none when the run stopped partway, so any of
     them may or may not have taken effect."""
 

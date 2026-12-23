@@ -86,7 +86,7 @@ async def _resumed(orphan: Orphan) -> None:
     if saved.left:
         await left.answer(Saved(orphan.claim, saved))
         return
-    if saved.inbound.agree is not None:
+    if saved.inbound.agree is not None or saved.inbound.decline is not None:
         await agree.resume(Saved(orphan.claim, saved))
         return
     await _finished(Saved(orphan.claim, saved))

@@ -45,7 +45,7 @@ _WRITE: dict[int | str, dict[str, Any]] = {
 
 _AGREE_DETAIL: dict[AgreeRefusal, str] = {
     "gone": "there is nothing waiting for your OK any more",
-    "expired": "that was held too long ago to agree to now",
+    "expired": "that was proposed too long ago to answer now",
     "not_yours": "that was not held for you"}
 
 
@@ -72,6 +72,11 @@ def agree_inbound(signed_in: SignedIn, body: AgreeRequest) -> Inbound:
                    later_by="turn", on_page=True, taint=None, agree=body.proposal_id)
 
 
+def decline_inbound(signed_in: SignedIn, body: AgreeRequest) -> Inbound:
+    """`agree_inbound` for a tap on Not now: the proposal named in `decline`, never in `agree`."""
+    return replace(agree_inbound(signed_in, body), agree=None, decline=body.proposal_id)
+
+
 def wire_attachment(attachment: Attachment | None) -> ChatAttachment | None:
     return None if attachment is None else ChatAttachment(title=attachment.title, text=attachment.text)
 
@@ -94,17 +99,31 @@ async def send(signed_in: Person, body: ChatMessage) -> ChatReply | JSONResponse
     return await answer(replace(inbound_from(signed_in, body), attachment=attached, taint=pasted.taint_of(attached)))
 
 
-@router.post("/api/chat/agree", response_model=AgreeReply, responses={
+_ANSWER: dict[int | str, dict[str, Any]] = {
     **_WRITE, 409: {"model": ErrorResponse, "description": "`gone`, `expired` or `not_yours`: the proposal cannot be "
-                    "agreed to; nothing was done"},
+                    "answered; nothing was done"},
     422: {"model": ErrorResponse, "description": "FastAPI's own validation error for a body outside `AgreeRequest`, "
-          "which is not this schema"}})
+          "which is not this schema"}}
+
+
+@router.post("/api/chat/agree", response_model=AgreeReply, responses=_ANSWER)
 async def agree_to(signed_in: Person, body: AgreeRequest) -> AgreeReply | JSONResponse:
-    """200 `AgreeReply`, the held calls carried out and what became of each; 401 `unauthorized`; 403 `forbidden`;
-    409 `gone` (carried out already, replaced by a later hold, or never held), `expired` or `not_yours` (held for
+    """200 `AgreeReply`, the proposal carried out exactly as stored and what became of it; 401 `unauthorized`; 403 `forbidden`;
+    409 `gone` (answered already, replaced by a later one, or never made), `expired` or `not_yours` (made to
     another person); 503 `unavailable`. No model is asked."""
+    return await _answered(agree_inbound(signed_in, body))
+
+
+@router.post("/api/chat/decline", response_model=AgreeReply, responses=_ANSWER)
+async def decline(signed_in: Person, body: AgreeRequest) -> AgreeReply | JSONResponse:
+    """200 `AgreeReply`, the proposal dropped so it never runs or comes up again, each part of it `declined`; refused as
+    `POST /api/chat/agree` is. No model is asked."""
+    return await _answered(decline_inbound(signed_in, body))
+
+
+async def _answered(inbound: Inbound) -> AgreeReply | JSONResponse:
     try:
-        done = await agree(agree_inbound(signed_in, body))
+        done = await agree(inbound)
     except AgreeRefused as e:
         return JSONResponse(status_code=409, content=ErrorResponse(code=e.reason, detail=_AGREE_DETAIL[e.reason]).model_dump())
     except AgreeUnavailable:

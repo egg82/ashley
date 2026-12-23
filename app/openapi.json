@@ -6867,7 +6867,7 @@
     "/api/chat/agree": {
       "post": {
         "summary": "Agree To",
-        "description": "200 `AgreeReply`, the held calls carried out and what became of each; 401 `unauthorized`; 403 `forbidden`;\n409 `gone` (carried out already, replaced by a later hold, or never held), `expired` or `not_yours` (held for\nanother person); 503 `unavailable`. No model is asked.",
+        "description": "200 `AgreeReply`, the proposal carried out exactly as stored and what became of it; 401 `unauthorized`; 403 `forbidden`;\n409 `gone` (answered already, replaced by a later one, or never made), `expired` or `not_yours` (made to\nanother person); 503 `unavailable`. No model is asked.",
         "operationId": "agree_to",
         "requestBody": {
           "content": {
@@ -6921,7 +6921,86 @@
             }
           },
           "409": {
-            "description": "`gone`, `expired` or `not_yours`: the proposal cannot be agreed to; nothing was done",
+            "description": "`gone`, `expired` or `not_yours`: the proposal cannot be answered; nothing was done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "FastAPI's own validation error for a body outside `AgreeRequest`, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/decline": {
+      "post": {
+        "summary": "Decline",
+        "description": "200 `AgreeReply`, the proposal dropped so it never runs or comes up again, each part of it `declined`; refused as\n`POST /api/chat/agree` is. No model is asked.",
+        "operationId": "decline",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreeReply"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: a system her reply needs could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`gone`, `expired` or `not_yours`: the proposal cannot be answered; nothing was done",
             "content": {
               "application/json": {
                 "schema": {
@@ -13981,7 +14060,7 @@
           "agreed"
         ],
         "title": "AgreeReply",
-        "description": "What agreeing did: `agreed`, what became of each held call, also kept on the agreeing turn in `conversation_id`,\none of the chat's when the calls were held in a chat of theirs, else of the person's own thread\n(`ChatConversationTurn.agreed`). No turn of hers is stored."
+        "description": "What answering did: `agreed`, what became of each thing proposed, also kept on the person's turn in `conversation_id`,\none of the chat's when it was proposed in a chat of theirs, else of the person's own thread\n(`ChatConversationTurn.agreed`). No turn of hers is stored."
       },
       "AgreeRequest": {
         "properties": {
@@ -13997,7 +14076,7 @@
           "proposal_id"
         ],
         "title": "AgreeRequest",
-        "description": "The tap on a held receipt's Agree button: `proposal_id`, the `agree` of the turn whose receipts hold it, or the one\na push notification carried."
+        "description": "The tap on a proposal's Agree or Not now button: `proposal_id`, the `agree` of the turn whose receipts hold it, the `id`\nof a `proposal` on the board or an errand's card, or the one a push notification carried."
       },
       "ApiKeyConnectionRequest": {
         "properties": {
@@ -26932,7 +27011,7 @@
           "interrupted"
         ],
         "title": "WireAgreed",
-        "description": "What became of a held proposal the person agreed to, shown beside their agreeing turn and never as her words:\n`carried`, each held call in the order it was held, or `interrupted` true with none when the run stopped partway, so any of\nthem may or may not have taken effect."
+        "description": "What became of a proposal the person answered by a tap, shown beside their answering turn and never as her words:\n`carried`, each held call in the order it was held, or `interrupted` true with none when the run stopped partway, so any of\nthem may or may not have taken effect."
       },
       "WireAgreedCall": {
         "properties": {
@@ -26945,7 +27024,8 @@
             "enum": [
               "ran",
               "failed",
-              "not_run"
+              "not_run",
+              "declined"
             ],
             "title": "Status"
           }
@@ -26956,7 +27036,7 @@
           "status"
         ],
         "title": "WireAgreedCall",
-        "description": "One held call the person agreed to: `summary`, code's own words for it as the person was shown it, and whether it\n`ran`, `failed` or was `not_run` (not offered where it was agreed). Never what the call returned."
+        "description": "One thing the person answered by a tap, a held call or any other proposal: `summary`, code's own words for it as the\nperson was shown it, and whether it `ran`, `failed`, was `not_run` (not offered where it was agreed) or was `declined`\n(they tapped Not now; it never runs). Never what a call returned."
       },
       "WireFact": {
         "properties": {
@@ -27280,7 +27360,7 @@
           "at"
         ],
         "title": "WorkItem",
-        "description": "One thing the signed-in person asked her to do or make that has not ended, or that waits on them: a `kind` of\n`errand` (asked once, held until its source answers), `open_errand` (carried out over checks), `standing_errand`\n(done each time its rule comes round, never finished), `reminder` (an ordinary reminder still to fire or fired and\nnot delivered; `id` is the one `DELETE /api/reminders/{id}` cancels or dismisses, `at` when it fires next), `bench` (an open bench), `watch` (a live watch she keeps),\n`proposal` (something she proposed that nobody has agreed to), `signin_waiting` and `satellite_host` (Set up's, below), `action` (a change she made for them with no one's\nOK in that turn, kept 90 days) or `kept_quiet` (one item for all she decided not to say on her own for them in the\nlast 7 days, in `kept_quiet`). `id` is that record's own id (a bench's id is the workshop's `/workshop/{id}`, a\nwatch's the one `DELETE /api/work/watches/{id}` cancels, a proposal's the one `POST /api/chat/agree` takes, an\naction's its `GET /api/outside-actions` id, a `kept_quiet`'s its newest entry's), `title` what it is (the person's own words, shown only to them; a\nproposal's is written by code from what it would do, an action's by code from what it did, a `kept_quiet`'s by code from its count).\n`state`: `running`, in her hands; `waiting_on_you`, only the person can move it (an install to approve, a job\nblocked on them or on their machine, a check whose words have not reached them, a proposal); `open`, a bench with\nnothing in flight; `done`, finished with its result not yet told, or an action carried out; `stopped`, an errand's check that could not be\nsent or a watch paused after failing; `on_hold`, a watch the person paused. `lane` is where the board puts it: `waiting`, `doing`, `done_untold` or\n`would_like` (a `proposal` she offered unasked, and only that; one that was asked for, or where that is unknown,\nis `waiting`), `on_her_own` (every `action`, and only those) or `kept_quiet` (every `kept_quiet`, and only that).\nIt follows `state` for every other item. `at` is when it\nlast moved, or when an action was made: a bench's last change (else when it opened),\nan errand's next check due or a one-shot's asking, or finishing when `done`, a watch's last wake (else when it was\narmed), a proposal's making, a `kept_quiet`'s newest entry. `until_local` is when an `open_errand` ends, as the household's wall clock\n(`YYYY-MM-DDTHH:MM`), null for any other kind, a `standing_errand` included. `conversation_id` is the conversation a\nproposal was made in, null for any other kind. `can_tap` is whether Agree is a tap (`POST /api/chat/agree`, a\nproposal of held calls); a proposal without it is agreed by answering her in that conversation. `cause` is what started\nthe turn an `action` was made in and `undo` how it is taken back (None when it cannot be, and then no Undo is\noffered), both null for any other kind. `can_undo` is whether Undo is offered (`POST /api/work/actions/{id}/undo`):\nan `action` with an `undo` that was not taken. `undone` is that it was taken and how it stands, null for any other\nkind and for an action never undone. `repeats` is whether a `reminder` or `standing_errand` comes round again, which\na method needs (`PATCH /api/reminders/{id}`); `method` is the slug of a `standing_errand`'s kind of work, null for any other kind.\n`kept_quiet` is the `kept_quiet` item's count and latest entries, null for any\nother kind. `errand_id` is what an `open_errand` or `standing_errand` is across its checks (the id of its first\ncheck, which an action's `cause` names for it); `id` stays the live check, which is what cancels it. One row is\nlisted per `errand_id`, standing in for its checks that are still listed. Null for any other kind and for a check\nstored before it was kept.\n`signin_waiting` and `satellite_host` are Set up's, shown to an admin only and always `waiting_on_you`:\na sign-in no person has, waiting to be let in (`target_id` is its `signin_id`, `id` that read as a number, `at` when it last\ntried), and a spoken device with no host (`target_id` and `id` are the device's, `at` when it was added); each clears\nwhen the sign-in is mapped or dismissed or the device is given a host or revoked. `target_id` is null for any other kind."
+        "description": "One thing the signed-in person asked her to do or make that has not ended, or that waits on them: a `kind` of\n`errand` (asked once, held until its source answers), `open_errand` (carried out over checks), `standing_errand`\n(done each time its rule comes round, never finished), `reminder` (an ordinary reminder still to fire or fired and\nnot delivered; `id` is the one `DELETE /api/reminders/{id}` cancels or dismisses, `at` when it fires next), `bench` (an open bench), `watch` (a live watch she keeps),\n`proposal` (something she proposed that nobody has agreed to), `signin_waiting` and `satellite_host` (Set up's, below), `action` (a change she made for them with no one's\nOK in that turn, kept 90 days) or `kept_quiet` (one item for all she decided not to say on her own for them in the\nlast 7 days, in `kept_quiet`). `id` is that record's own id (a bench's id is the workshop's `/workshop/{id}`, a\nwatch's the one `DELETE /api/work/watches/{id}` cancels, a proposal's the one `POST /api/chat/agree` takes, an\naction's its `GET /api/outside-actions` id, a `kept_quiet`'s its newest entry's), `title` what it is (the person's own words, shown only to them; a\nproposal's is written by code from what it would do, an action's by code from what it did, a `kept_quiet`'s by code from its count).\n`state`: `running`, in her hands; `waiting_on_you`, only the person can move it (an install to approve, a job\nblocked on them or on their machine, a check whose words have not reached them, a proposal); `open`, a bench with\nnothing in flight; `done`, finished with its result not yet told, or an action carried out; `stopped`, an errand's check that could not be\nsent or a watch paused after failing; `on_hold`, a watch the person paused. `lane` is where the board puts it: `waiting`, `doing`, `done_untold` or\n`would_like` (a `proposal` she offered unasked, and only that; one that was asked for, or where that is unknown,\nis `waiting`), `on_her_own` (every `action`, and only those) or `kept_quiet` (every `kept_quiet`, and only that).\nIt follows `state` for every other item. `at` is when it\nlast moved, or when an action was made: a bench's last change (else when it opened),\nan errand's next check due or a one-shot's asking, or finishing when `done`, a watch's last wake (else when it was\narmed), a proposal's making, a `kept_quiet`'s newest entry. `until_local` is when an `open_errand` ends, as the household's wall clock\n(`YYYY-MM-DDTHH:MM`), null for any other kind, a `standing_errand` included. `conversation_id` is the conversation a\nproposal was made in, null for any other kind. `can_tap` is whether Agree and Not now are taps (`POST /api/chat/agree`,\n`POST /api/chat/decline`); a proposal without it is answered by replying to her in that conversation. `cause` is what started\nthe turn an `action` was made in and `undo` how it is taken back (None when it cannot be, and then no Undo is\noffered), both null for any other kind. `can_undo` is whether Undo is offered (`POST /api/work/actions/{id}/undo`):\nan `action` with an `undo` that was not taken. `undone` is that it was taken and how it stands, null for any other\nkind and for an action never undone. `repeats` is whether a `reminder` or `standing_errand` comes round again, which\na method needs (`PATCH /api/reminders/{id}`); `method` is the slug of a `standing_errand`'s kind of work, null for any other kind.\n`kept_quiet` is the `kept_quiet` item's count and latest entries, null for any\nother kind. `errand_id` is what an `open_errand` or `standing_errand` is across its checks (the id of its first\ncheck, which an action's `cause` names for it); `id` stays the live check, which is what cancels it. One row is\nlisted per `errand_id`, standing in for its checks that are still listed. Null for any other kind and for a check\nstored before it was kept.\n`signin_waiting` and `satellite_host` are Set up's, shown to an admin only and always `waiting_on_you`:\na sign-in no person has, waiting to be let in (`target_id` is its `signin_id`, `id` that read as a number, `at` when it last\ntried), and a spoken device with no host (`target_id` and `id` are the device's, `at` when it was added); each clears\nwhen the sign-in is mapped or dismissed or the device is given a host or revoked. `target_id` is null for any other kind."
       },
       "WorkKind": {
         "properties": {

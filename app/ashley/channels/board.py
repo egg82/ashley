@@ -6,15 +6,19 @@ records, so the API holds no import of the tools or the watches."""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 from .. import services
+from ..people.people import People, PeopleUnavailable
 from ..senses.deposit_config import CONFIG as DEPOSITS
 from ..senses.deposit_rule import describe
 from ..senses.outside_record import Cause, CauseKind, OutsideRecord, OutsideRecordUnavailable, QuietEntry, Recorded, Undone
-from ..senses.proposal_payloads import HeldCalls, HouseChange, MoneyRule, Payload, WatchSchedule
-from ..senses.proposals import Proposals, ProposalsUnavailable, refusal
+from ..senses.proposal_payloads import HeldCalls, HouseChange, MoneyRule, Payload, ReminderChange, WatchSchedule
+from ..senses.proposals import Proposal, Proposals, ProposalsUnavailable, refusal
+from ..senses.wakes import Wakes, WakesUnavailable
 from ..tools import outside_config
 from ..tools.house_look_config import load as house_look
+from ..tools.proposal_words import Known, said
 from ..undo import Undo
 from ..watches.watches import Watches, WatchesUnavailable
 
@@ -28,8 +32,8 @@ class BoardUnavailable(Exception):
 
 @dataclass(frozen=True)
 class Pending:
-    """A proposal still waiting for the person's OK: `summary` is written by code from its payload, `tap` whether
-    Agree can be a tap (held calls), `conversation_id` and `turn_id` where it was made, and `headlines` the held calls' labels, which name
+    """A proposal still waiting for the person's OK: `summary` is written by code from its payload (`proposal_words.said`),
+    `tap` whether Agree and Not now can be a tap (`tappable`), `conversation_id` and `turn_id` where it was made, and `headlines` the held calls' labels, which name
     nothing private (`Receipt.headline`). `unasked` is True where she offered it with nobody asking."""
 
     id: int
@@ -79,7 +83,7 @@ class Quiet:
 
 
 def summary(payload: Payload) -> str:
-    """What agreeing would do, in one line from the payload's own fields: the held calls' summaries, the house change's
+    """What was proposed, in one short line from the payload's own fields, for her to bring up again: the held calls' summaries, the house change's
     summary, the money rule in words, else the reminder's or watch's brief."""
     match payload:
         case HeldCalls(calls):
@@ -118,12 +122,41 @@ async def pending(household_id: int, person_id: int) -> tuple[Pending, ...]:
         found = await services.get(Proposals).of(person_id)
     except ProposalsUnavailable as e:
         raise BoardUnavailable("proposals unavailable") from e
-    return tuple(Pending(p.id, summary(p.payload), p.proposed_at, p.conversation_id, p.turn_id,
-                         isinstance(p.payload, HeldCalls),
-                         headlines(p.payload), p.unasked is True)
-                 for p in found
-                 if p.id is not None and p.household_id == household_id
-                 and refusal(p, p.turn_id + 1, now, ttl_s(p.payload)) is None)
+    open_ = tuple(p for p in found if p.household_id == household_id
+                  and refusal(p, p.turn_id + 1, now, ttl_s(p.payload)) is None)
+    known = await _known(household_id, person_id, open_)
+    return tuple(Pending(p.id, said(p.payload, known), p.proposed_at, p.conversation_id, p.turn_id,
+                         tappable(p.payload, known), headlines(p.payload), p.unasked is True)
+                 for p in open_ if p.id is not None)
+
+
+async def words(proposal: Proposal[Payload]) -> str:
+    """What agreeing to `proposal` would do, as the board words it. Raises BoardUnavailable."""
+    return said(proposal.payload, await _known(proposal.household_id, proposal.made_by, (proposal,)))
+
+
+def tappable(payload: Payload, known: Known | None) -> bool:
+    """Whether the line beside Agree says all that agreeing would do: not for a change to a reminder that cannot be named,
+    since it is gone or no longer theirs."""
+    return not isinstance(payload, ReminderChange) or (known is not None and payload.target in known.briefs)
+
+
+async def _known(household_id: int, person_id: int, found: tuple[Proposal[Payload], ...]) -> Known | None:
+    """What wording `found` needs, read only for what is there; None when it holds no reminder or watch. Raises
+    BoardUnavailable."""
+    asked = [p.payload for p in found if not isinstance(p.payload, HeldCalls | HouseChange)]
+    if not asked:
+        return None
+    try:
+        household = await services.get(People).household(household_id)
+        changes = any(isinstance(p, ReminderChange) for p in asked)
+        theirs = await services.get(Wakes).reminders(household_id, person_id) if changes else ()
+    except (PeopleUnavailable, WakesUnavailable) as e:
+        raise BoardUnavailable(type(e).__name__) from e
+    if household is None:
+        raise BoardUnavailable("no such household")
+    return Known(ZoneInfo(household.timezone), {p.id: p.name for p in household.people},
+                 {s.id: s.reminder.brief for s in theirs})
 
 
 async def kept(household_id: int, person_id: int) -> tuple[Kept, ...]:
