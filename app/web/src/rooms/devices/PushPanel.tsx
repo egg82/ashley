@@ -7,9 +7,9 @@ type PushSaid = NonNullable<typeof pushSaid.value>;
 const PUSH_NOTE: Record<PushSaid, [string, 'ok' | 'bad' | '']> = {
   on: ['Turned on for this device.', 'ok'],
   off: ['Turned off for this device.', 'ok'],
-  denied: ["The browser didn't ask, or wasn't allowed to. Nothing changed.", 'bad'],
-  failed: ["That didn't go through. Nothing changed.", 'bad'],
-  unreachable: ["Can't reach her right now. Nothing changed.", 'bad'],
+  denied: ["The browser didn't give permission. Try Turn on again.", 'bad'],
+  failed: ["Couldn't change notifications on this device. Try again.", 'bad'],
+  unreachable: ["Can't reach her right now. Try again.", 'bad'],
 };
 
 const IPHONE = 'On iPhone, add her to the Home Screen first (Share, then Add to Home Screen) and turn this on from there.';

@@ -57,7 +57,7 @@ export function Satellite({ d, admin }: { d: ListedDevice; admin: boolean }) {
         {admin && <button class="btn sm" type="button" disabled={busy || !host.trim() || !changed} onClick={() => void save()}>Save</button>}
       </fieldset>
       {admin && read.state === 'failed' && <span class="unk">Couldn't read its settings</span>}
-      {admin && d.form === 'other' && read.state === 'ready' && !read.host && <p class="meta">No host yet, so it can't hear her until it has one.</p>}
+      {admin && d.form === 'other' && read.state === 'ready' && !read.host && <p class="meta">It can't hear her until you enter its host.</p>}
       {note && <p class={`dc-note ${note.tone}`} role="status">{note.text}</p>}
     </section>
   );

@@ -34,7 +34,7 @@ export function Pins({ id }: { id: number }) {
           ))}
         </ul>
       )}
-      {failed && <p class="dc-note bad" role="alert">{failed === 'read' ? "The pins can't be read right now." : "That didn't unpin. Try again."}</p>}
+      {failed && <p class="dc-note bad" role="alert">{failed === 'read' ? "Couldn't read the pins." : "Couldn't unpin it. Try again."}</p>}
     </section>
   );
 }
