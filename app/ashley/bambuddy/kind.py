@@ -42,7 +42,7 @@ BAMBUDDY = ConnectionKind(
     blurb="Let her see what the printers are doing, which filament is loaded and in stock, and what a model in the "
           "library needs. She can also queue a print once you agree. The key needs to read status, the library and the "
           "inventory. For cameras and timelapses, let it view cameras and read archives. For queueing, let it queue "
-          "and manage the library. She doesn’t need permission to control a printer.",
+          "and manage the library. Don’t give it permission to control a printer.",
     connected="Connected. She can see the household’s printers and filament.",
     removed="Removed. She can’t see the printers now.",
     holders=frozenset({"household"}), schemes=frozenset({"http", "https"}), address_placeholder="https://bambuddy.example",

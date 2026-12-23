@@ -65,7 +65,7 @@ export function QuietPanel() {
             </div>
             <Form key={quiet.value ? `${quiet.value.start}-${quiet.value.end}-${quiet.value.timezone}` : 'none'} clock={h.clock} zone={h.timezone} />
             {said && <div class={said === 'saved' ? 'dc-note' : 'dc-note bad'} role={said === 'saved' ? 'status' : 'alert'}><span>{SAID[said]}</span></div>}
-            <p class="meta">During quiet hours she sends no remarks, greetings, or house and watch notices.</p>
+            <p class="meta">During quiet hours she sends no remarks, greetings, or house and watch notices. She still answers you.</p>
           </>
         )}
       </div>
