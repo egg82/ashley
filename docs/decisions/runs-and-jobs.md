@@ -260,11 +260,10 @@ exists for it; the outbox logs `outbox.stale_dropped` with `held` 1 or 0.
 
 **The board's read model is `GET /api/work`**, one list in which each item says where it belongs (`WorkItem.lane`):
 `waiting` (a proposal, a bench or check that needs the person), `doing` (errands in her hands, standing errands, benches
-at work, live watches), `done_untold` (`Errands.held`'s `done` ones) and `would_like`, which nothing produces yet, since
-nothing in a stored proposal says she offered it unasked rather than answered a request, and a lane is never guessed
-from her words, and `on_her_own`, every change she made for the person that no one asked for in that turn (kind
+at work, live watches), `done_untold` (`Errands.held`'s `done` ones), `would_like` (a proposal whose stored `unasked`
+is true; "Her proposals are one store" in `decisions/senses.md`) and `on_her_own`, every change she made for the person that no one asked for in that turn (kind
 `action`, carrying its cause and undo; `decisions.md`, "What she did on her own is one record"). A lane follows the
-item's `state`, except an action's, which is always `on_her_own`. Proposals, watches and actions come from
+item's `state`, except an action's, which is always `on_her_own`, and an unasked proposal's. Proposals, watches and actions come from
 `Proposals.of`, `Watches.live` and `OutsideRecord.of_person` (`ashley.channels.board`, mapped by
 `ashley.api.work_pending`), each system's own read; the board holds no table of its own. `kept_quiet` is one summary item
 per person (kind and lane `kept_quiet`), from `OutsideRecord.quiet_of_person`: a title written by code from the count, `at`

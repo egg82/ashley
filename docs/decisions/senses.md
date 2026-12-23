@@ -270,6 +270,13 @@ Senses (which owns the gate `proposal_gate`), Tools (`ReminderTools`, `HouseChan
   is a tagged record that code decodes, never her words (`ashley.senses.proposal_payloads`: `MoneyRule`,
   `ReminderSchedule`, `ReminderChange`, `HouseChange`, each stored as a JSON object with its `kind`). A new kind of
   thing she asks OK for is a payload record and its stored form, not a table or a service.
+- **Whether it was asked for is a field.** `proposals.unasked` is true, false or null for unknown, and only true
+  moves it from the board's Waiting on you to Would like to (`ashley.tools.unasked`). Code sets it where it knows:
+  true in her reaction to what a person did at a bench, false for the delete an Undo asks for. Elsewhere she says so
+  in the `unasked` argument of `remind`, `change_reminder`, `remind_on_money`, `watch` and `house_change`. Calls held
+  by a tainted turn take code's answer alone, so outside words cannot move one out of Waiting on you; they are unknown
+  in any other turn. It stays through the second raising. Rejected: reading it from her words or theirs; counting
+  every wake, watch or reminder turn as unasked, since the person may have asked for what it does.
 - **A topic is a family that replaces itself.** A person has one pending proposal per conversation *per topic*
   (`REMINDERS`, `HOUSE`): proposing in a topic replaces that topic's earlier one, and a house change and a reminder
   proposed in one conversation are agreed or refused apart. `propose` retires only its

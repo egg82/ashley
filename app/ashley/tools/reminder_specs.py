@@ -7,6 +7,7 @@ from ..inference.model import ToolSpec
 from ..senses.deposit_config import CONFIG
 from ..senses.deposit_rule import DIRECTIONS, MAX_NAME, PAYEE_MATCHES
 from . import reminder_conditions as conditions
+from . import unasked
 from ..senses.wakes import MAX_BRIEF
 from .errand_step import CONFIG as ERRAND
 from .reminder_shape import ASSUMED, DELIVERY, DEVICE, PROPERTIES, TOOLS
@@ -37,7 +38,7 @@ def remind(names: Sequence[str], acting: bool = True) -> ToolSpec:
                                                     "names they need"},
                             "delivery": DELIVERY,
                             "device": DEVICE,
-                            **({"tools": TOOLS} if acting else {}),
+                            **({"tools": TOOLS, unasked.ARGUMENT: unasked.PROPERTY} if acting else {}),
                             "errand_hours": {"type": "number", "exclusiveMinimum": 0, "maximum": ERRAND.max_hours,
                                              "description": "make it an errand you carry out over time: from `at` "
                                                             "you check on it, do what you can each time and "
@@ -73,7 +74,7 @@ def change_reminder(acting: bool = True) -> ToolSpec:
                             "what": {"type": "string", "maxLength": MAX_BRIEF},
                             "delivery": _bare(DELIVERY),
                             "device": _bare(DEVICE),
-                            **({"tools": _bare(TOOLS)} if acting else {}),
+                            **({"tools": _bare(TOOLS), unasked.ARGUMENT: _bare(unasked.PROPERTY)} if acting else {}),
                             "assumed": {**_bare(ASSUMED), "description": "on an errand, what you assume now; left out, none"},
                         },
                         "required": ["id"],
