@@ -10,7 +10,7 @@ from ..errands.model import Done
 from ..inference.model import SystemPrompt
 from ..persona import persona
 from ..tools.tools import Catalogue, Tools
-from . import aloud, cut, owed, prompt, recall, taste, to_phone, tool_loop, waiting
+from . import aloud, cut, owed, prompt, recall, resurfaced, taste, to_phone, tool_loop, waiting
 from .model import Inbound
 from .speaker import Who
 
@@ -34,10 +34,12 @@ async def nothing_carried() -> Carried:
     return Carried((), (), 0)
 
 
-async def build(inbound: Inbound, who: Who, source: Tools, carried: Awaitable[Carried]) -> Prompted:
+async def build(inbound: Inbound, who: Who, source: Tools, carried: Awaitable[Carried],
+                said: tuple[int, int] | None = None) -> Prompted:
     """The turn's tools (`tool_loop.offered` of `source`), memory, phone reach, `carried` and owed errand results read
     together, then the system prompt for each variant (`prompt.system`) with the household's persona overrides, less
-    what an eval's cut leaves out (`cut.active`; nothing in a turn)."""
+    what an eval's cut leaves out (`cut.active`; nothing in a turn). `said` is the conversation and person turn being
+    answered, on which a lapsed proposal may be raised again (`resurfaced.lines`)."""
     taste_read = asyncio.create_task(taste.overrides(inbound.household_id))
     catalogue, remembered, phone, page_open, got, away = await asyncio.gather(
         tool_loop.offered(source), recall.remembered(inbound, who), to_phone.reachable(inbound, who.speaker),
@@ -47,6 +49,7 @@ async def build(inbound: Inbound, who: Who, source: Tools, carried: Awaitable[Ca
                              aloud=aloud.offered(inbound), overhears=inbound.overhears,
                              said_before=prompt.said_before(got.relevant, who.household),
                              while_away=owed.lines(away, who.household),
-                             waiting=await waiting.lines(inbound, who, catalogue), overrides=await taste_read)
+                             waiting=await waiting.lines(inbound, who, catalogue),
+                             resurfaced=await resurfaced.lines(inbound, who, said), overrides=await taste_read)
     context = replace(context, left_out=cut.active().sections, examples_out=cut.active().examples)
     return Prompted(catalogue, remembered, phone, got, away, context, persona.system(inbound.kind, context))

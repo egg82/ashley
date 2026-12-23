@@ -272,9 +272,15 @@ Senses (which owns the gate `proposal_gate`), Tools (`ReminderTools`, `HouseChan
   thing she asks OK for is a payload record and its stored form, not a table or a service.
 - **A topic is a family that replaces itself.** A person has one pending proposal per conversation *per topic*
   (`REMINDERS`, `HOUSE`): proposing in a topic replaces that topic's earlier one, and a house change and a reminder
-  proposed in one conversation are agreed or refused apart. `propose` drops only its
-  own topic's proposals older than `ttl_s`. The replace is one transaction under a Postgres advisory lock on the
+  proposed in one conversation are agreed or refused apart. `propose` retires only its
+  own topic's proposals whose second chance has lapsed. The replace is one transaction under a Postgres advisory lock on the
   (person, conversation, topic) key, so proposals made at once serialize and the later one is the only row left.
+- **One nobody answered comes up once more.** The first turn she has with its person after it lapses, one whose reply
+  reaches them alone, outside their quiet hours and focus, carries it (`channels.resurfaced`). `resurfaced_at` and that
+  turn's ids are set by one compare-and-set, so a yes is taken as a fresh proposal's is. The chance counts as used only
+  once her answer to that turn is stored and said something: a turn that failed or was kept quiet leaves it to come up
+  after another time limit. Used and lapsed, it is deleted with no line. Rejected: releasing the claim when a turn fails
+  (a lost pod releases nothing).
 - **Taking is one gate.** `take` refuses `none`, `same_turn` or `expired` by `ashley.senses.proposals.refusal`: turn
   ids and the age of the proposal (`proposal_gate.gate`), and for a reminder to schedule also its first time having
   come. It consumes the proposal, and of two takes at once one wins. `proposed_at` is stored as given, which the TTL

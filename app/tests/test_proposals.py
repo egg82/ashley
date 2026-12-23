@@ -1,6 +1,7 @@
 """`Proposals` as one store: every payload kind comes back as it went in, a person has one pending proposal per
 conversation and topic so a reminder and a house change proposed in one conversation are kept and taken apart, and
-`propose` drops only its own topic's old ones."""
+`propose` keeps a lapsed one that has not had its
+second chance."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -95,14 +96,14 @@ def test_a_newer_proposal_replaces_the_earlier_of_its_own_topic_only(db_url: str
     run(go())
 
 
-def test_proposing_drops_only_its_own_topics_old_proposals(db_url: str) -> None:
+def test_proposing_keeps_a_lapsed_proposal_not_yet_raised_again(db_url: str) -> None:
     async def go() -> None:
         proposals, home, alana, db = await stored(db_url)
         try:
             await proposals.propose(Proposal(home, alana, 1, 10, now() - timedelta(days=3), CHANGE), 10**9)
             await proposals.propose(Proposal(home, alana, 2, 10, now() - timedelta(days=3), ReminderSchedule(reminder(home, alana))), 10**9)
             await proposals.propose(Proposal(home, alana, 3, 10, now(), ReminderSchedule(reminder(home, alana))), TTL)
-            assert scalar(db_url, "SELECT array_agg(conversation_id ORDER BY conversation_id) FROM proposals") == [1, 3]
+            assert scalar(db_url, "SELECT array_agg(conversation_id ORDER BY conversation_id) FROM proposals") == [1, 2, 3]
         finally:
             await db.close()
 

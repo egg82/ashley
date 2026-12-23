@@ -178,7 +178,7 @@ async def answer_said(inbound: Inbound, who: speaker.Who, conversation: Conversa
     checkpoint (which raises ValueError when the turn is answered elsewhere)."""
     source = Landing(inbound, (conversation.id, said.id), LIMITS)
     prompted = await turn_prompt.build(inbound, who, source, history.carried(
-        inbound, who.speaker, conversation.id, said, LIMITS[inbound.kind]))
+        inbound, who.speaker, conversation.id, said, LIMITS[inbound.kind]), (conversation.id, said.id))
     catalogue, remembered, phone, carried, away, system = (prompted.catalogue, prompted.remembered, prompted.phone,
                                                            prompted.carried, prompted.away, prompted.system)
     logs.info(log, "respond.offered", conversation=conversation.id, **offered_fields(catalogue))
