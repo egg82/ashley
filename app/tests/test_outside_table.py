@@ -26,7 +26,7 @@ OWN = {
     "claude_prompt", "bench_add", "bench_edit", "bench_remove", "unwatch", "watches", "arm_reminder", "decline_reminder", "house_decline", "mail_boxes",
     "mail_labels", "mail_draft", "mail_label", "mail_send", "printing_ams", "printing_queue", "printing_cancel",
     "printing_upload", "printing_slice",
-    "todo_change", "browser_act", "screen_show_camera", "screen_clear_camera", "use_tools", "bench_watch_stop",
+    "todo_change", "browser_act", "screen_show_camera", "screen_show_picture", "screen_clear_camera", "use_tools", "bench_watch_stop",
 }
 
 

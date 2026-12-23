@@ -1,8 +1,9 @@
 """A camera's live feed on a screen, for a person's page (`/api/screens/feed`) and the kiosk (`/api/kiosk/feed`), the same
-four routes for each, by the token the page opened its live feed under (`GET /api/live?screen=`):
+five routes for each, by the token the page opened its live feed under (`GET /api/live?screen=`):
 
 - `GET ?screen=` reads the feed this screen shows (`ScreenFeedRead`), or none (also with no `screen`, which names no
-  screen).
+  screen). A still picture in place of video is read only with `pictures=true`, which a page that draws them sends.
+- `GET /picture?screen=` is that still picture, a JPEG.
 - `POST /dismiss` takes it off this screen: the page's swipe.
 - `POST /offer` relays the page's WebRTC offer to the camera through her, and streams the camera's session, answer and
   candidates back as Server-Sent Events (`FeedSignal`). The media goes from the camera to the page; her connection to the
@@ -50,6 +51,8 @@ _ERRORS: dict[int | str, dict[str, Any]] = {
 _OFFER_ERRORS: dict[int | str, dict[str, Any]] = {
     **_ERRORS, 200: {"model": FeedSignal, "description": "A stream of `FeedSignal`, one per `data:` line",
                      "content": {"text/event-stream": {"schema": {"$ref": "#/components/schemas/FeedSignal"}}}}}
+_PICTURE_ERRORS: dict[int | str, dict[str, Any]] = {
+    **_ERRORS, 200: {"description": "The picture", "content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}}}}
 Owned = Callable[..., Awaitable[Owner]]
 STREAMED = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
@@ -78,17 +81,18 @@ def _owner_id(who: Owner) -> dict[str, int]:
 
 
 def routes(prefix: str, owner_of: Owned, owner: str) -> APIRouter:
-    """The four routes under `prefix` for the owner `owner_of` signs in; `owner` names them in the contract."""
+    """The five routes under `prefix` for the owner `owner_of` signs in; `owner` names them in the contract."""
     router = APIRouter(prefix=prefix)
 
     @router.get("", operation_id=f"{owner}_feed_read", response_model=ScreenFeedRead, responses={k: v for k, v in _ERRORS.items() if k in (401, 422, 503)})
-    async def read(who: Annotated[Owner, Depends(owner_of)], screen: UUID | None = None) -> ScreenFeedRead | JSONResponse:
+    async def read(who: Annotated[Owner, Depends(owner_of)], screen: UUID | None = None,
+                   pictures: bool = False) -> ScreenFeedRead | JSONResponse:
         """200 `ScreenFeedRead`, the feed this screen shows now (null when none); 401 `unauthorized`; 422 FastAPI's
         validation error; 503 `unavailable`."""
         if screen is None:
             return ScreenFeedRead(feed=None)
         try:
-            showing = await feed.current(who, str(screen), _now())
+            showing = await feed.current(who, str(screen), _now(), pictures)
         except NotShowing:
             return ScreenFeedRead(feed=None)
         except (ScreensUnavailable, FeedRefused):
@@ -96,7 +100,23 @@ def routes(prefix: str, owner_of: Owned, owner: str) -> APIRouter:
         logs.info(log, "screen.feed", route="read", outcome="showing", **_owner_id(who))
         return ScreenFeedRead(feed=ScreenFeed.model_validate({
             "camera_title": showing.title, "remaining_s": showing.remaining_s, "handback_s": CONFIG.handback_s,
-            "raised_by": showing.cause, "raised_at": showing.at, **showing.config}))
+            "raised_by": showing.cause, "raised_at": showing.at, "picture": showing.picture,
+            **{"ice_servers": [], "data_channel": None, **showing.config}}))
+
+    @router.get("/picture", operation_id=f"{owner}_feed_picture", response_class=Response, responses=_PICTURE_ERRORS)
+    async def picture(who: Annotated[Owner, Depends(owner_of)], screen: UUID) -> Response:
+        """200 the still picture this screen shows, `image/jpeg`; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's
+        validation error; 503 `unavailable`."""
+        try:
+            data = await feed.still(who, str(screen), _now())
+        except NotShowing:
+            return _refused("no_such_camera")
+        except FeedRefused as e:
+            return _refused(e.reason)
+        except ScreensUnavailable:
+            return unavailable()
+        logs.info(log, "screen.feed", route="picture", outcome="ok", bytes=len(data), **_owner_id(who))
+        return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
     @router.post("/dismiss", operation_id=f"{owner}_feed_dismiss", status_code=204, response_class=Response, responses={
         k: v for k, v in _ERRORS.items() if k in (401, 403, 422, 503)})

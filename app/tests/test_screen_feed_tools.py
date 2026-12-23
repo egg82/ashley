@@ -181,7 +181,7 @@ async def test_a_household_with_no_kiosk_shows_the_feed_on_the_askers_bench_and_
     async with world(db_url) as w:
         services.register(Devices, HouseDevices({w.home: []}))
         w.presence.answer = frozenset({w.ann, w.bea})
-        assert [s.name for s in (await tools(w).catalogue()).specs] == [screen_feed_specs.SHOW, screen_feed_specs.CLEAR]
+        assert [s.name for s in (await tools(w).catalogue()).specs] == [screen_feed_specs.SHOW, screen_feed_specs.PICTURE, screen_feed_specs.CLEAR]
         assert screens_of(await call(tools(w), screen_feed_specs.SHOW, camera=PORCH)) == 2
         assert await shown_on(w, START) == {"ann": PORCH, "bea": PORCH, "kiosk": None}
         await w.screens.person_visible(w.ann, w.tokens["ann"], False)
@@ -234,7 +234,7 @@ async def test_a_turn_on_the_kiosks_own_thread_reaches_its_people_home_or_away_a
 @sync
 async def test_the_tools_are_offered_only_with_a_screen_in_reach_and_a_camera_source(db_url: str) -> None:
     async with world(db_url) as w:
-        assert [s.name for s in (await tools(w).catalogue()).specs] == [screen_feed_specs.SHOW, screen_feed_specs.CLEAR]
+        assert [s.name for s in (await tools(w).catalogue()).specs] == [screen_feed_specs.SHOW, screen_feed_specs.PICTURE, screen_feed_specs.CLEAR]
         assert (await ScreenFeedTools(w.home, None, None).catalogue()).specs == ()
         assert (await ScreenFeedTools(w.home, None, w.kiosk + 1).catalogue()).specs == ()
         services.register(Devices, HouseDevices({w.home: []}))
@@ -246,9 +246,10 @@ async def test_the_tools_are_offered_only_with_a_screen_in_reach_and_a_camera_so
 
 
 @sync
-async def test_both_tools_change_what_people_see_and_are_judged_like_the_screen_tools() -> None:
+async def test_the_screen_tools_change_what_people_see_and_are_judged_like_the_screen_tools() -> None:
     assert [(s.name, s.reads, s.outside, s.tier) for s in screen_feed_specs.specs()] == [
-        (screen_feed_specs.SHOW, False, False, "judged"), (screen_feed_specs.CLEAR, False, False, "judged")]
+        (screen_feed_specs.SHOW, False, False, "judged"), (screen_feed_specs.PICTURE, False, False, "judged"),
+        (screen_feed_specs.CLEAR, False, False, "judged")]
 
 
 @sync
