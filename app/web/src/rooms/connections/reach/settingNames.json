@@ -3,6 +3,9 @@
   "service_reads": "Look-ups she trusts",
   "reads": "Look-ups that only read",
   "look_cameras": "Cameras she may look through",
+  "camera_turns": "What turns a camera",
+  "camera_invert_pan": "Cameras that pan the other way",
+  "camera_invert_tilt": "Cameras that tilt the other way",
   "consequential_entities": "Things that need your word",
   "ports_off": "What she uses it for"
 }
