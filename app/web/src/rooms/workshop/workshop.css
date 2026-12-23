@@ -134,8 +134,8 @@
 .pbody.code.pointed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .code-text { max-height: 360px; overflow: auto; overscroll-behavior: contain; padding: 2px; }
 .code-text:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; border-radius: var(--r-1); }
-.pbody.code.pointed pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-large-body .code-text, .gb-stage .code-text { max-height: 65vh; }
+.pbody.code.pointed pre { font: 13px/1.5 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-large-body .code-text { max-height: 65vh; }
 /* new here: an automation piece, read as HA's config, and its install strip */
 .pbody.auto { display: grid; gap: 8px; }
 .pbody.auto p { margin: 0; overflow-wrap: anywhere; }
