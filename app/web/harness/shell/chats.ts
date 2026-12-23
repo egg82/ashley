@@ -2,6 +2,8 @@
 // conversations, a document under a turn of the older one, a 3D model and a code piece under her turn of the newer, and a second version of the model
 // (made by the person, from the first) under their turn after it, then her
 // answer. A link put into a chat lands after that in chat 5. Chat 6 has no conversation and no bench.
+import { simulated } from './sims';
+
 const at = (day: number, time: string) => `2026-12-${String(day).padStart(2, '0')}T${time}:00Z`;
 const turn = (id: number, author: 'person' | 'ashley', text: string, when: string, piece_ids: number[] = []) => ({
   id, author, text, at: when, follows: false, continued_on: null, attachment: null, runs: [], looks: [], working: false, agree: null,
@@ -43,7 +45,7 @@ export const KINDS_BODY = { kinds: KINDS, link_kinds: LINK_KINDS, max_pieces: 40
 
 const piece = (id: number, kind: string, title: string, body: string, extra: object = {}) => ({
   id, kind, title, body, piece_version: 1, placement: { order: id }, changed_by: id, changed_at: at(20, '10:20'), changed_author: 'ashley',
-  changed_person_id: null, last_run: null, automation: null, video: null, reader: null, pointer: null, line_pointer: null, region_pointer: null, part_pointer: null, file: null, site: null,
+  changed_person_id: null, last_run: null, simulations: [], automation: null, video: null, reader: null, pointer: null, line_pointer: null, region_pointer: null, part_pointer: null, file: null, site: null,
   recipe: null, wake: null, version_number: 1, version_of: null, ...extra,
 });
 
@@ -105,6 +107,8 @@ function pictured(params: URLSearchParams) {
 /** Piece 50, a capture, when `?capture=` names one (`captures.py`). */
 const captured = (name: string | null) => (name === null ? [] : [piece(50, 'capture', 'Trace from the bench', JSON.stringify({ file: 51 }))]);
 
+const SIM = simulated(new URLSearchParams(location.search).get('sim'));
+
 const PIECES = [
   ...captured(new URLSearchParams(location.search).get('capture')),
   ...pictured(new URLSearchParams(location.search)),
@@ -113,8 +117,8 @@ const PIECES = [
     '## What a shelf this size carries\n\nWith an **8 mm plate** the bracket holds about 45 kg before it drops more than 1 mm.\n\n- Curved rib: 14 mm more clearance\n- Two anchors per bracket, into the stud\n- Keep the plate flat; the rib is the part that bends'),
   piece(42, 'model', 'Wall bracket', 'from build123d import *\nshow(Box(215, 154, 8))', {
     last_run: { run_id: 3, piece_version: 1, started_at: at(20, '10:20'), finished_at: at(20, '10:21'), run_output: OUTPUT },
-    part_pointer: { seq: 7, part: 'rib' } }),
-  piece(44, 'model', 'Wall bracket', 'from build123d import *\nshow(Box(215, 154, 10))', { version_number: 2, version_of: 42, changed_author: 'person', changed_person_id: 1 }),
+    part_pointer: { seq: 7, part: 'rib' }, ...SIM }),
+  piece(44, 'model', 'Wall bracket', 'from build123d import *\nshow(Box(215, 154, 10))', { version_number: 2, version_of: 42, changed_author: 'person', changed_person_id: 1, ...SIM }),
   piece(43, 'code', 'Drop at 45 kg',
     'def drop_mm(load_kg, plate_mm=8, rib=True):\n    stiff = plate_mm ** 3 * (1.35 if rib else 1.0)\n    return load_kg * 120 / stiff\n\nprint(round(drop_mm(45), 2))', scripted(new URLSearchParams(location.search).get('lines'))),
 ];

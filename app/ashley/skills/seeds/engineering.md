@@ -65,9 +65,14 @@ show(("bracket", bracket, "structural"))
 sets the element size; left out, the helper picks a coarse one from the part's thickness and coarsens it to fit the
 sandbox, and the report says what it used. `min_safety_factor` is what the part must reach.
 
+A `bench_run` does not solve a study: it is the design run, and lists each study as `not_asked`, which is not a failure.
+Declare the study, run the piece with `bench_run`, then call `bench_simulate` with profile `fea` at the same version.
+Where `bench_simulate` is not among your tools, the run solves the studies itself.
+
 ## Reading the result
 
-The report's `fea` section has one entry per study. Read it before saying anything.
+Each study has one entry: `studies` from `bench_simulate`, or else the report's `fea` section. Read it, and every
+`skip_reason` in it, before saying anything.
 
 - **A safety factor is a range, `low` to `high`.** It is the material's across-layer strength (less its stated
   tolerance for `low`) over the peak stress. Report the range and the strength it is against. Below 1 the part yields

@@ -14,7 +14,7 @@ function piece(kind: string, title: string, body: unknown, more: Partial<BenchPi
   return {
     id, kind, title, body: typeof body === 'string' ? body : JSON.stringify(body), piece_version: 1, version_number: 1, version_of: null, placement: { order: id },
     changed_by: id, changed_at: at(id * 9), changed_author: id % 4 ? 'ashley' : 'person', changed_person_id: id % 4 ? null : 1,
-    last_run: null, automation: null, video: null, reader: null, pointer: null, line_pointer: null, region_pointer: null, part_pointer: null, file: null, site: null, recipe: null, wake: null, ...more,
+    last_run: null, simulations: [], automation: null, video: null, reader: null, pointer: null, line_pointer: null, region_pointer: null, part_pointer: null, file: null, site: null, recipe: null, wake: null, ...more,
   } as BenchPiece;
 }
 
