@@ -6,7 +6,10 @@ A study names the part, a material of `materials.json`, the faces held fixed and
 build123d faces of the part's own shape. Print layers stack along Z (the orientation the print check uses), and prints
 are weaker across layers than along them, so the one isotropic material is solved with the along-layer stiffness and its
 safety factor is taken against the across-layer yield, less its stated tolerance: conservative for a load along any
-axis. A study that cannot be answered is reported with a `skip_reason` and no numbers; it is never a stress of zero."""
+axis. A study that cannot be answered is reported with a `skip_reason` and no numbers; it is never a stress of zero.
+
+Studies are solved only in a simulation run, one with a `sim.json` in the working folder (`limits`): `{"profile": "fea",
+"max_nodes": <int>, "budget_s": <int>}`. In any other run each declared study is listed as `not_asked`."""
 
 import json
 import math
@@ -22,12 +25,18 @@ import numpy as np
 import ashley_fem
 
 MATERIALS = Path(__file__).with_name("materials.json")
-MAX_NODES = 7500
-"""Mesh nodes a study may solve (`study`'s `max_nodes` lowers it): measured to solve inside the sandbox's memory and time."""
+SIM = Path("sim.json")
+PROFILE = "fea"
+MAX_NODES = 6000
+"""The most mesh nodes a study may solve; `sim.json` and `study`'s `max_nodes` only lower it. Measured on bulky solids, the
+worst for the solver, under the sandbox's 1 GiB and one CPU: a fifth of the memory is left at this size and none at 7500."""
 COARSEN, COARSEN_STEPS = 1.4, 3
 """When no `mesh_mm` was given and the mesh is over the node limit, the element size grows by this factor, up to this many times."""
-BUDGET_S = 40.0
-"""Seconds from the start of a study after which a mesh is not solved."""
+MAX_BUDGET_S = 40
+"""The most seconds `sim.json` may give a run's studies together: under the sandbox's 60 s for the whole script."""
+SOLVE_S = 25.0
+"""Seconds kept for solving a mesh of `MAX_NODES`, less in proportion for a smaller one: a solve is started only when this
+much of the run's budget is left, since it cannot be stopped once started."""
 MATCH = 1e-3
 """Relative size of a centre or area difference that still names the same face."""
 ROUND = 4
@@ -35,7 +44,7 @@ TETRAHEDRON, TRIANGLE6 = 11, 9
 STOPS = ((0.0, (0.19, 0.30, 0.78)), (0.25, (0.10, 0.70, 0.85)), (0.5, (0.35, 0.80, 0.30)), (0.75, (0.97, 0.80, 0.15)),
          (1.0, (0.85, 0.15, 0.12)))
 """Blue (unstressed) through green to red (the peak)."""
-SKIPS = ("unknown_material", "face_not_found", "mesh_failed", "too_large", "over_time", "not_solved")
+SKIPS = ("not_asked", "unknown_material", "face_not_found", "mesh_failed", "too_large", "over_time", "not_solved")
 
 
 @dataclass(frozen=True)
@@ -47,6 +56,12 @@ class Study:
     mesh_mm: float | None
     min_safety_factor: float
     max_nodes: int
+
+
+@dataclass(frozen=True)
+class Limits:
+    max_nodes: int
+    budget_s: int
 
 
 class Skip(Exception):
@@ -62,6 +77,24 @@ def materials() -> dict[str, Any]:
     impact, water uptake and UV are lists of readings, one per source and condition, a `value` of None being one no
     source states (its `note` says so), never a zero."""
     return json.loads(MATERIALS.read_text(encoding="utf-8"))["materials"]
+
+
+def limits() -> Limits | None:
+    """What `sim.json` allows this run's studies, or None when there is none. Raises ValueError for one that cannot be read,
+    names another profile or gives a limit that is not a whole number from 1 to the image's ceiling."""
+    if not SIM.exists():
+        return None
+    try:
+        asked = json.loads(SIM.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise ValueError(f"sim.json cannot be read: {e}") from e
+    if not isinstance(asked, dict) or asked.get("profile") != PROFILE:
+        raise ValueError(f"sim.json does not ask for the profile {PROFILE!r}, the one this image runs")
+    for key, most in (("max_nodes", MAX_NODES), ("budget_s", MAX_BUDGET_S)):
+        value = asked.get(key)
+        if type(value) is not int or not 1 <= value <= most:
+            raise ValueError(f"sim.json: {key} is a whole number from 1 to {most}, not {value!r}")
+    return Limits(asked["max_nodes"], asked["budget_s"])
 
 
 def _mesh(shape: Any, size: float | None, faces: dict[str, Any], max_nodes: int) -> dict[str, Any]:
@@ -179,17 +212,20 @@ def _strength(material: dict[str, Any]) -> tuple[float, float]:
     return row["value"] - row["tolerance"], row["value"]
 
 
-def run_one(study: Study, shape: Any) -> tuple[dict[str, Any], bytes]:
-    """The `fea` entry of one study and its stress view (a GLB), or `Skip` for why there is no answer."""
+def run_one(study: Study, shape: Any, allowed: Limits, deadline: float) -> tuple[dict[str, Any], bytes]:
+    """The `fea` entry of one study and its stress view (a GLB), or `Skip` for why there is no answer. `deadline` is the
+    `time.monotonic` by which the run's studies are to be done."""
     started = time.monotonic()
     found = materials().get(study.material)
     if found is None:
         raise Skip("unknown_material", f"material {study.material!r} is not in materials.json: {sorted(materials())}")
     faces = {**study.fixed, **{name: face for name, (face, _) in study.loads.items()}}
-    mesh = _mesh(shape, study.mesh_mm, faces, study.max_nodes)
-    meshed = time.monotonic() - started
-    if meshed > BUDGET_S:
-        raise Skip("over_time", f"meshing took {meshed:.0f} s, past the {BUDGET_S:.0f} s a study has")
+    mesh = _mesh(shape, study.mesh_mm, faces, min(study.max_nodes, allowed.max_nodes))
+    left = deadline - time.monotonic()
+    needed = SOLVE_S * len(mesh["nodes"]) / MAX_NODES
+    if needed > left:
+        raise Skip("over_time", f"solving {len(mesh['nodes'])} nodes may take {needed:.0f} s and {max(left, 0):.0f} s are left "
+                                f"of the {allowed.budget_s} s the run's studies have")
     fixed = np.unique(np.concatenate([mesh["faces"][n]["nodes"] for n in study.fixed]))
     got = ashley_fem.solve(mesh["nodes"], mesh["tets"], found["youngs_modulus_mpa"]["value"], found["poisson_ratio"]["value"],
                            fixed, _forces(mesh, study.loads))
@@ -257,20 +293,29 @@ def _stress_view(mesh: dict[str, Any], stress: Any) -> bytes:
             + struct.pack("<I4s", len(body), b"BIN\0") + body)
 
 
-def run(studies: list[Study], shapes: dict[str, Any], out: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def _skipped(study: Study, reason: str, detail: str) -> dict[str, Any]:
+    return {"part": study.part, "material": study.material, "skip_reason": reason, "detail": detail}
+
+
+def run(studies: list[Study], shapes: dict[str, Any], out: Path,
+        allowed: Limits | None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """The report's `fea` section for the declared studies: one entry each in order, a skipped one carrying
     `skip_reason` and `detail`. Writes `stress_<part>.glb` into `out` for each study that was solved (a part studied twice
     keeps the last). Each solved study also gives a check `fea_safety_factor:<part>`: the low safety factor against its
-    `min_safety_factor`; the app judges it as any other."""
+    `min_safety_factor`; the app judges it as any other. With nothing `allowed` every study is `not_asked`."""
+    if allowed is None:
+        return {"studies": [_skipped(s, "not_asked", "this run asked for no simulation, so nothing was solved")
+                            for s in studies]}, []
     entries, checks = [], []
+    deadline = time.monotonic() + allowed.budget_s
     for study in studies:
         try:
-            entry, view = run_one(study, shapes[study.part])
+            entry, view = run_one(study, shapes[study.part], allowed, deadline)
             (out / f"stress_{study.part}.glb").write_bytes(view)
             entry["view"] = f"stress_{study.part}.glb"
             entries.append(entry)
             checks.append({"name": f"fea_safety_factor:{study.part}", "actual": entry["safety_factor"]["low"], "op": ">=",
                            "target": study.min_safety_factor, "tolerance": 0.0, "rests_on": []})
         except Skip as e:
-            entries.append({"part": study.part, "material": study.material, "skip_reason": e.reason, "detail": e.detail})
+            entries.append(_skipped(study, e.reason, e.detail))
     return {"studies": entries}, checks
