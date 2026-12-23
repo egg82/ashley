@@ -32,6 +32,7 @@ SUMMARY: Mapping[str, str] = {
     "camera": "look through the cameras, turn one that pans or tilts, and list their recordings",
     "money": "accounts, transactions, categories and net worth",
     "print_queue": "put a print in the queue",
+    "print_slice": "slice a library model for its print time and filament",
     "print_upload": "add a bench's STL or 3MF to the print library",
     "code_host": "the person's GitLab and GitHub projects, files and snapshots",
     "claude_code": "the person's Claude Code sessions",

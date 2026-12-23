@@ -47,6 +47,7 @@ from ..tools.calendar_tools import CalendarTools
 from ..tools.printing import PrintingTools
 from ..tools.printing_config import load as printing_config
 from ..tools.printing_queue import PrintQueueTools
+from ..tools.printing_slice import PrintSliceTools
 from ..tools.printing_upload import PrintUploadTools
 from ..tools.show_card import ShowCardTools
 from ..tools.stock_tools import StockTools
@@ -103,7 +104,7 @@ def for_turn(inbound: Inbound, said: tuple[int, int] | None = None, arrival: Arr
     the speaker (`heard_as`), working at their bench by voice (`focus`) and, at the bench their focus holds (`moved_to`),
     its tools worked as them (`_by_voice`); with a known speaker or a device's own thread (`device_id`),
     arranging the household's screens (`screen`; the thread's own screen alone on a device's thread); where the reply reaches the speaker alone
-    (`audience.owner_alone`) and connections can be opened, their household's finances (`money`), the print queue (`print_queue`, and on a bench `print_upload`), the speaker's own code host (`code_host`) Claude Code sessions (`claude_code`) and watches on what they connected (`watches`), each an
+    (`audience.owner_alone`) and connections can be opened, their household's finances (`money`), the print queue (`print_queue`, slicing a library file for it (`print_slice`), and on a bench `print_upload`), the speaker's own code host (`code_host`) Claude Code sessions (`claude_code`) and watches on what they connected (`watches`), each an
     empty catalogue until they connect one; with a known speaker,
     searching what the household keeps for the turn's hearer (`find`), reading the mailboxes the resource gate allows the turn (`mail`, `ConnectionResources.usable`: any turn, speaker or not), setting reminders (`reminders`), reading the household's devices (`devices`), and listing and cancelling theirs only where the reply reaches them alone; with
     `said` (the conversation id and the person turn's id), a browser she drives (`browser`, offered only where one is wired), and with a `Sandbox` that runs some language, running code
@@ -307,6 +308,7 @@ def sources(inbound: Inbound, arrival: Arrival | None = None, conversation_id: i
     if owner_alone(inbound) and services.get(Connections).can_open():
         found["money"] = MoneyTools(household, _MONEY)
         found["print_queue"] = PrintQueueTools(household, _PRINTING)
+        found["print_slice"] = PrintSliceTools(household, _PRINTING)
         if bench is not None:
             found["print_upload"] = _at(inbound, bench, PrintUploadTools(household, person, bench))
     if owner_alone(inbound) and services.get(Connections).can_open():

@@ -6,5 +6,7 @@
   "files_default": 20,
   "files_max": 100,
   "search_chars": 100,
-  "placements_max": 16
+  "placements_max": 16,
+  "slice_wait_s": 30,
+  "slice_poll_s": 2
 }

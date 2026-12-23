@@ -1,14 +1,15 @@
 """The printing and stock tools' tunables, data in `printing.json` beside this module: how long a call to Bambuddy may
 take (`upload_timeout_s` for a file upload), how many printers one answer holds, how many spools, how many library files unless she asks for fewer
 (`files_default`) and at most (`files_max`), how long a search may be, and how many AMS placements one queued print may name
-(`placements_max`)."""
+(`placements_max`), and how long one `printing_slice` call waits for a slice
+(`slice_wait_s`), reading it every `slice_poll_s`."""
 
 import json
 from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
-_SECONDS = ("timeout_s", "upload_timeout_s")
+_SECONDS = ("timeout_s", "upload_timeout_s", "slice_wait_s", "slice_poll_s")
 FILE = Path(__file__).with_name("printing.json")
 
 
@@ -22,6 +23,8 @@ class PrintingConfig:
     files_max: int
     search_chars: int
     placements_max: int
+    slice_wait_s: float
+    slice_poll_s: float
 
 
 def load() -> PrintingConfig:
@@ -42,8 +45,7 @@ def parse(data: object) -> PrintingConfig:
     if missing or unknown:
         raise ValueError(f"printing config keys: missing {missing}, unknown {unknown}")
     counts = {n: _count(n, raw[n]) for n in names if n not in _SECONDS}
-    config = PrintingConfig(timeout_s=_number("timeout_s", raw["timeout_s"]),
-                            upload_timeout_s=_number("upload_timeout_s", raw["upload_timeout_s"]), **counts)
+    config = PrintingConfig(**{n: _number(n, raw[n]) for n in _SECONDS}, **counts)
     if config.files_default > config.files_max:
         raise ValueError("printing config: files_default is over files_max")
     return config

@@ -3,7 +3,7 @@ units (`GET /api/v1/printers/` then `GET /api/v1/printers/:id/status` for each),
 each slot (`GET /api/v1/spoolman/inventory/slot-assignments/all`), the print library (`GET /api/v1/library/files`) and one
 file's filament needs (`GET /api/v1/library/files/:id/filament-requirements`), turned from `wire`'s shapes into the
 printing records; and its writes, a print put in the queue staged (`POST /api/v1/queue/`, `queueing`), that print
-cancelled while it waits (`POST /api/v1/queue/:id/cancel`), one queue entry read back (`GET /api/v1/queue/:id`) and a file added to the library (`POST /api/v1/library/files`). Every answered call moves the connection's `checked_at`. Nothing outside this module, `wire` and
+cancelled while it waits (`POST /api/v1/queue/:id/cancel`), one queue entry read back (`GET /api/v1/queue/:id`), a file added to the library (`POST /api/v1/library/files`) and one sliced there (`slicing`). Every answered call moves the connection's `checked_at`. Nothing outside this module, `wire` and
 `colour` knows Bambuddy's field names. A read that cannot say which spool is in a slot (Bambuddy has no Spoolman) logs
 `bambuddy.assignments_skipped` with the connection id and leaves `Slot.spool_id` None."""
 
@@ -16,9 +16,9 @@ from .. import logs
 from ..connections.model import Opened
 from ..printing.model import (AmsUnit, Cancelled, Fault, JobState, NotConnected, Need, Page, PrintFile, PrintJob,
                               Printer, PrintingFailed, PrintingUnavailable, QueueRequest, Queueing, Reason, Slot,
-                              Uploading)
+                              SliceRequest, SliceSetup, Slicing, Uploading)
 from ..printing.printing import Printing
-from . import queueing, wire
+from . import queueing, slicing, wire
 from .client import Reason as BambuddyReason
 from .colour import hex_of
 from .read import Reader
@@ -119,6 +119,15 @@ class BambuddyPrinting(Printing):
         assert not isinstance(put, str)
         return Uploading("uploaded", str(put.duplicate_of or put.id), put.duplicate_of is not None)
 
+    async def slice_setups(self, household_id: int) -> tuple[SliceSetup, ...] | None:
+        return await slicing.setups(_READER, await _READER.need(household_id))
+
+    async def slice(self, household_id: int, request: SliceRequest) -> Slicing:
+        return await slicing.start(_READER, await _READER.need(household_id), request)
+
+    async def slice_job(self, household_id: int, job_id: str, file_id: str) -> Slicing:
+        return await slicing.job(_READER, await _READER.need(household_id), job_id, file_id)
+
 
 async def _status(opened: Opened, printer_id: int) -> wire.Status:
     got = await _READER.get(opened, f"/api/v1/printers/{printer_id}/status", {}, wire.Status)
@@ -179,5 +188,5 @@ def _name(f: wire.File) -> str:
 
 
 def _file_from(f: wire.File) -> PrintFile:
-    return PrintFile(id=str(f.id), name=_name(f), kind=f.file_type, print_seconds=f.print_time_seconds,
-                     grams=f.filament_used_grams, printer_model=f.sliced_for_model, prints=f.print_count)
+    return PrintFile(id=str(f.id), name=_name(f), kind=f.file_type,
+                     print_seconds=slicing.known(f.print_time_seconds), grams=slicing.known(f.filament_used_grams), printer_model=f.sliced_for_model, prints=f.print_count)

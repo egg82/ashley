@@ -160,6 +160,7 @@ def test_the_tools_are_offered_to_a_known_speaker_in_any_chat(fake: FakeBambuddy
 def test_the_queue_is_offered_where_the_reply_is_theirs_alone_and_the_upload_only_on_a_bench(fake: FakeBambuddy) -> None:
     web = chat.inbound_from(SignedIn(3, Person(1, HOME, "Alana")), ChatRequest(text="queue it"))
     assert "print_queue" in named(web) and "print_upload" not in named(web)
+    assert "print_slice" in named(web)
     on_bench = replace(web, bench_id=5)
     assert {"print_queue", "print_upload"} <= named(on_bench)
 
