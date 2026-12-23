@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { WorkItem } from '../../api/types.ts';
+import type { ConnectionKindInfo, HouseholdConnection, WorkItem } from '../../api/types.ts';
+import { standingOf } from '../../rooms/connections/reach/standing.ts';
 import { areaStatus, herLine, needsYou, type SetupFacts } from './needs.ts';
 
 const row = (kind: string, target_id: string, title: string, over: Partial<WorkItem> = {}): WorkItem =>
@@ -8,8 +9,13 @@ const row = (kind: string, target_id: string, title: string, over: Partial<WorkI
 const signin = (target_id: string, name = target_id) => row('signin_waiting', target_id, `${name} is waiting to be let in`);
 const hostless = (target_id: string, name = 'Kitchen') => row('satellite_host', target_id, `${name} has no host`);
 
+const CALENDAR = { name: 'calendar', title: 'Calendar', connect: 'oauth' } as ConnectionKindInfo;
+const connection = (id: number, needs: HouseholdConnection['needs'] = null): HouseholdConnection =>
+  ({ id, kind: 'calendar', label: '', needs, missing_scopes: [], personal: false }) as unknown as HouseholdConnection;
+const connected = (...held: HouseholdConnection[]) => ({ held, offered: [CALENDAR] });
+
 const facts = (over: Partial<SetupFacts> = {}): SetupFacts => ({
-  devices: 7, people: 4, connections: 2, waiting: [signin('s1', 'kestrel')], ...over,
+  devices: 7, people: 4, connections: connected(connection(1), connection(2)), waiting: [signin('s1', 'kestrel')], ...over,
 });
 
 test('an area with something waiting says so in warn, one with nothing says what it holds, one unread says unknown', () => {
@@ -20,7 +26,7 @@ test('an area with something waiting says so in warn, one with nothing says what
   assert.deepEqual(areaStatus('devices', facts()), { text: '7 devices', tone: 'quiet' });
   assert.deepEqual(areaStatus('devices', facts({ devices: 1 })), { text: '1 device', tone: 'quiet' });
   assert.deepEqual(areaStatus('devices', facts({ devices: null })), { text: 'not read', tone: 'unknown' });
-  assert.deepEqual(areaStatus('connections', facts({ connections: 0 })), { text: 'none connected', tone: 'quiet' });
+  assert.deepEqual(areaStatus('connections', facts({ connections: connected() })), { text: 'none connected', tone: 'quiet' });
   assert.deepEqual(areaStatus('connections', facts()), { text: '2 connected', tone: 'quiet' });
   assert.deepEqual(areaStatus('connections', facts({ connections: null })), { text: 'not read', tone: 'unknown' });
 });
@@ -70,4 +76,25 @@ test('Her and Usage say what they hold; Needs you counts the rows, says nothing 
   assert.deepEqual(areaStatus('needs', facts({ waiting: [signin('a'), hostless('b')] })), { text: '2 waiting', tone: 'warn' });
   assert.deepEqual(areaStatus('needs', facts({ waiting: [] })), { text: 'Nothing waiting', tone: 'quiet' });
   assert.deepEqual(areaStatus('needs', facts({ waiting: null })), { text: 'not read', tone: 'unknown' });
+});
+
+test('a connection that asks is one row, counted alike by the tab, Needs you and the Connections summary', () => {
+  const connections = connected(connection(1), connection(2, 'reconnect'), connection(3, 'reconnect'));
+  const f = facts({ connections, waiting: [signin('a')] });
+  const rows = needsYou(f)!;
+  assert.deepEqual(rows.filter((r) => r.kind === 'connection').map((r) => [r.key, r.sub, r.act, r.path]), [
+    ['connection:2', 'Calendar', 'Reconnect', '/settings/connections#needs-you'],
+    ['connection:3', 'Calendar', 'Reconnect', '/settings/connections#needs-you'],
+  ]);
+  assert.deepEqual(areaStatus('connections', f), { text: '2 need you', tone: 'warn' });
+  assert.deepEqual(areaStatus('needs', f), { text: '3 waiting', tone: 'warn' });
+  assert.equal(standingOf(connections.held, connections.offered).needYou, 2);
+  assert.equal(herLine(rows), 'Three things need you: a sign-in to let in, connections to fix.');
+});
+
+test('with either read missing, what was found still shows and nothing found stays unknown', () => {
+  assert.equal(needsYou(facts({ connections: null, waiting: [] })), null);
+  assert.equal(needsYou(facts({ connections: null }))!.length, 1);
+  assert.equal(needsYou(facts({ waiting: null, connections: connected(connection(2, 'reconnect')) }))!.length, 1);
+  assert.deepEqual(areaStatus('needs', facts({ connections: null, waiting: [] })), { text: 'not read', tone: 'unknown' });
 });

@@ -2,7 +2,6 @@
    It sits in devices.css's room frame (.set, .set-head, .dc-*, .set-down) and the shell's tokens, .panel, .btn, .label, .meta and .unk.
    Card, glyph and open-detail look are the set-up design's (.su-dev, .su-g, .su-detail). */
 
-.set.dvs { max-width: 1160px; }
 .dv-heard { margin-left: auto; }
 .dv-solo, .dv-empty { max-width: 460px; }
 .dv-solo { margin-top: 16px; display: grid; gap: 12px; }

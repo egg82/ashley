@@ -1,26 +1,19 @@
-/* The connections room: the summary rail, the map of her reach, the attention cards, the connection sentences and what could
+/* The connections room: the summary line, the map of her reach, the attention cards, the connection sentences and what could
    be added. Tokens, .panel, .btn, .pill, .label, .meta and .unk are the shell's; the room frame is devices.css's. */
 
-.set.cn { max-width: 860px; }
-.set.cn.rr-room { max-width: 1280px; }
 .btn.danger { border-color: rgba(255,93,108,.5); color: var(--red); }
 .btn.danger:hover:not(:disabled) { border-color: var(--red); }
 .btn.attn { background: var(--brass); border-color: var(--brass); color: var(--brass-ink); font-weight: 600; }
 
-.rr-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; }
+.rr-layout { display: grid; gap: 16px; }
 .rr-main { display: grid; gap: 28px; min-width: 0; transition: opacity var(--t-chip); }
 
 /* the summary */
-.rr-rail { position: sticky; top: 0; display: grid; gap: 18px; align-content: start; }
-.rr-lede { margin: 0; text-wrap: balance; font-size: 15px; line-height: 1.45; color: var(--text-2); }
-.rr-lede b { display: block; font: 600 17px/1.35 var(--f-display); color: var(--text); }
-.rr-counts { display: flex; gap: 18px; margin: 0; }
-.rr-counts div { display: grid; gap: 2px; }
-.rr-counts dt { order: 2; }
-.rr-counts dd { margin: 0; font: 600 26px/1 var(--f-display); }
-.rr-counts .attn dd { color: var(--brass-hi); }
-.rr-rail nav { display: grid; }
-.rr-jump { background: none; border: 0; padding: 6px 0; text-align: left; font-size: 13px; color: var(--text-2); }
+.rr-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
+.rr-lede { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.rr-lede b { margin-right: 6px; font: 600 17px/1.35 var(--f-display); color: var(--text); }
+.rr-summary nav { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.rr-jump { background: none; border: 0; padding: 6px 0; font-size: 13px; color: var(--text-2); }
 .rr-jump:hover { color: var(--blue-hi); }
 .rr-jump:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
 
@@ -129,8 +122,14 @@
 .rr-switch input:checked::after { transform: translateX(12px); background: var(--ink-0); }
 .rr-switch input:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
 .rr-switch input:disabled { opacity: .5; cursor: default; }
-.rr-settings { display: grid; gap: 10px; }
-.rr-edit { display: grid; gap: 10px; }
+.rr-settings { display: grid; gap: 10px; container-type: inline-size; }
+.rr-edit { display: grid; gap: 10px; align-items: start; }
+.rr-edit p, .rr-edit .set-ex { max-width: 70ch; }
+/* a long form takes two columns where there is room, its lead and its save bar across both */
+@container (min-width: 760px) {
+  .rr-edit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rr-edit > :not(.cn-set) { grid-column: 1 / -1; }
+}
 .rr-history { list-style: none; margin: 4px 0 0; padding: 0 0 0 14px; border-left: 1px solid var(--line-hi); display: grid; gap: 6px; font-size: 13px; width: 100%; }
 .rr-actions { padding: 0 2px; }
 .rr-remove { display: grid; gap: 10px; padding: 16px; border: 1px solid rgba(255,93,108,.5); border-radius: var(--r-3); background: color-mix(in srgb, var(--red) 8%, var(--ink-1)); }
@@ -139,7 +138,7 @@
 .rr-remove label { display: grid; gap: 4px; max-width: 320px; }
 .rr-remove input { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,93,108,.5); background: rgba(4,7,12,.9); }
 .rr-remove input:focus { outline: none; border-color: var(--red); }
-.rr-room.removing .rr:not(.removing), .rr-room.removing .rr-rail, .rr-room.removing .rr-cards, .rr-room.removing #g-add { opacity: .28; pointer-events: none; }
+.rr-room.removing .rr:not(.removing), .rr-room.removing .rr-summary, .rr-room.removing .rr-cards, .rr-room.removing #g-add { opacity: .28; pointer-events: none; }
 
 /* what could be added */
 .rr-adds { list-style: none; margin: 0; padding: 0; }
@@ -163,9 +162,7 @@
 .rr-empty p { margin: 0; color: var(--text-2); max-width: 56ch; }
 
 @media (max-width: 899px) {
-  .rr-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .rr-rail { position: static; }
-  .rr-rail nav { display: none; }
+  .rr-summary nav { display: none; }
 }
 @media (max-width: 600px) {
   .rr { grid-template-columns: 40px minmax(0, 1fr); gap: 4px 12px; }

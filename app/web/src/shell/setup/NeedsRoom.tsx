@@ -1,7 +1,7 @@
-// Needs you, under Settings: her line and what waits on a person here, each with the room that holds its action.
-import { person } from '../../session/session';
+// Needs you, under Settings: what waits on a person here, each with the room that holds its action.
 import { facts } from './facts';
-import { herLine, type Need, needsYou } from './needs';
+import { pickArea } from './pick';
+import { herLine, type Need, needsYou, unread } from './needs';
 
 function NeedRow({ n }: { n: Need }) {
   return (
@@ -11,7 +11,7 @@ function NeedRow({ n }: { n: Need }) {
           <span class="b-title">{n.title}</span>
           <div class="meta b-sub">{n.sub}</div>
         </div>
-        <div class="b-acts"><a class="btn sm ghost" href={n.path}>{n.act}</a></div>
+        <div class="b-acts"><a class="btn sm ghost" href={n.path} onClick={pickArea}>{n.act}</a></div>
       </div>
     </li>
   );
@@ -19,11 +19,11 @@ function NeedRow({ n }: { n: Need }) {
 
 export function NeedsRoom() {
   const rows = needsYou(facts.value);
-  const line = herLine(rows);
   return (
     <div class="set sf-needsroom">
       <div class="set-head"><h1>Needs you</h1></div>
-      {!line && <p class="meta">{person.value?.admin ? <span class="unk">not read</span> : 'Only an admin can see what is waiting here.'}</p>}
+      {unread(facts.value) && <p class="meta"><span class="unk">not read</span></p>}
+      {rows && rows.length === 0 && <p class="meta">{herLine(rows)}</p>}
       {rows && rows.length > 0 && (
         <section class="b-lane" data-lane="waiting" aria-label="Needs you">
           <ul class="b-rows">{rows.map((n) => <NeedRow key={n.key} n={n} />)}</ul>

@@ -1,14 +1,16 @@
 // What the Set up frame says about each area and what needs a person, as pure functions over facts read elsewhere.
 // A fact that could not be read is null and shows as unknown, never as nothing waiting.
-import type { WorkItem } from '../../api/types';
+// Every count of what needs a person (the callout, the tabs, Needs you, Connections) comes from here or from `asking`.
+import type { ConnectionKindInfo, HouseholdConnection, WorkItem } from '../../api/types';
+import { asking } from '../../rooms/connections/reach/needs.ts';
 
 export type AreaId = 'devices' | 'people' | 'connections' | 'her' | 'usage' | 'needs';
 
 export interface SetupFacts {
   devices: number | null;
   people: number | null;
-  connections: number | null;
-  /** The board's work items; null when unread, which is every member's case (only an admin sees Set up's rows). */
+  connections: { held: readonly HouseholdConnection[]; offered: readonly ConnectionKindInfo[] } | null;
+  /** The board's work items; null when unread, and empty for a member, to whom none of Set up's kinds is raised. */
   waiting: WorkItem[] | null;
 }
 
@@ -40,9 +42,13 @@ export function areaStatus(area: AreaId, f: SetupFacts): Status {
       if (waiting) return { text: `${count(waiting, 'sign-in', 'sign-ins')} waiting`, tone: 'warn' };
       return f.people === null ? UNREAD : { text: count(f.people, 'person', 'people'), tone: 'quiet' };
     }
-    case 'connections':
+    case 'connections': {
       if (f.connections === null) return UNREAD;
-      return { text: f.connections ? `${f.connections} connected` : 'none connected', tone: 'quiet' };
+      const { held, offered } = f.connections;
+      const n = asking(held, offered).length;
+      if (n) return { text: `${n} ${n === 1 ? 'needs' : 'need'} you`, tone: 'warn' };
+      return { text: held.length ? `${held.length} connected` : 'none connected', tone: 'quiet' };
+    }
     case 'her':
       return { text: 'What she knows, her manner, say it right', tone: 'quiet' };
     case 'usage':
@@ -66,9 +72,11 @@ export function setupKind(kind: string): SetupKind | null {
   return Object.hasOwn(SETUP_KINDS, kind) ? (kind as SetupKind) : null;
 }
 
+const CONNECTION_PHRASE = ['a connection to fix', 'connections to fix'] as const;
+
 export interface Need {
   key: string;
-  kind: SetupKind;
+  kind: SetupKind | 'connection';
   title: string;
   sub: string;
   act: string;
@@ -76,15 +84,23 @@ export interface Need {
   path: string;
 }
 
-/** The Set up rows of the Waiting on you lane; null when the board could not be read. */
+/** Whether something Set up counts could not be read. */
+export function unread(f: SetupFacts): boolean {
+  return f.waiting === null || f.connections === null;
+}
+
+/** Everything waiting on a person here: the board's Set up rows and the connections that ask. Null when nothing was found
+ * and not all of it could be read. */
 export function needsYou(f: SetupFacts): Need[] | null {
-  if (f.waiting === null) return null;
   const rows: Need[] = [];
-  for (const i of f.waiting) {
+  for (const i of f.waiting ?? []) {
     const kind = setupKind(i.kind);
     if (kind && i.lane === 'waiting') rows.push({ key: `${kind}:${i.target_id ?? i.id}`, kind, title: i.title, sub: SETUP_KINDS[kind].sub, act: SETUP_KINDS[kind].act, path: SETUP_KINDS[kind].path });
   }
-  return rows;
+  for (const { c, kind, need } of asking(f.connections?.held ?? [], f.connections?.offered ?? [])) {
+    rows.push({ key: `connection:${c.id}`, kind: 'connection', title: need.title, sub: kind.title, act: need.action, path: '/settings/connections#needs-you' });
+  }
+  return rows.length || !unread(f) ? rows : null;
 }
 
 const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
@@ -94,7 +110,7 @@ export function herLine(rows: readonly Need[] | null): string | null {
   if (rows === null) return null;
   if (!rows.length) return 'Nothing here needs you.';
   const kinds = [...new Set(rows.map((r) => r.kind))];
-  const phrases = kinds.map((k) => SETUP_KINDS[k].phrase[rows.filter((r) => r.kind === k).length === 1 ? 0 : 1]);
+  const phrases = kinds.map((k) => (k === 'connection' ? CONNECTION_PHRASE : SETUP_KINDS[k].phrase)[rows.filter((r) => r.kind === k).length === 1 ? 0 : 1]);
   const n = rows.length;
   return `${NUMBER[n] ?? String(n)} ${n === 1 ? 'thing needs' : 'things need'} you: ${phrases.join(', ')}.`;
 }

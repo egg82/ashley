@@ -3,14 +3,10 @@ import type { ConnectionKindInfo, HouseholdConnection } from '../../../api/types
 import { connecting } from '../connections';
 import { ageText } from './answered.ts';
 import { runFix } from './fixes.ts';
-import { needOf } from './needs.ts';
+import { asking } from './needs.ts';
 
 export function AttentionCards({ connections, kinds }: { connections: readonly HouseholdConnection[]; kinds: readonly ConnectionKindInfo[] }) {
-  const cards = connections.flatMap((c) => {
-    const kind = kinds.find((k) => k.name === c.kind);
-    const need = kind ? needOf(c, kind) : null;
-    return kind && need ? [{ c, kind, need }] : [];
-  });
+  const cards = asking(connections, kinds);
   if (cards.length === 0) return null;
   return (
     <section class="rr-cards" id="needs-you" aria-label="Needs you">
