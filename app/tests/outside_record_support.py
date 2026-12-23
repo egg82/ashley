@@ -26,7 +26,9 @@ class MemoryRecord(OutsideRecord):
         return tuple(reversed(mine))[:limit]
 
     async def of_household(self, household_id: int, limit: int) -> tuple[HouseholdAction, ...]:
-        raise NotImplementedError
+        shared = [HouseholdAction(i, a.label, a.summary, a.at, None) for i, a in enumerate(self.actions, 1)
+                  if (a.household_id, a.visibility) == (household_id, "shared")]
+        return tuple(reversed(shared))[:limit]
 
     async def of_causes(self, household_id: int, person_id: int, kind: CauseKind, ids: Sequence[int]) -> tuple[Recorded, ...]:
         return tuple(r for r in await self.of_person(household_id, person_id, len(self.actions))
