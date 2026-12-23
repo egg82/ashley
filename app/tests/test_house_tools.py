@@ -210,8 +210,25 @@ def test_a_name_fitting_several_things_acts_on_none_and_says_which() -> None:
     got = call(tools(h), "house_do", action="light.turn_on", name="strip")
     assert not got.is_error and h.done[0][3] == ("light.hall_strip",)
     h.done.clear()
+    h.things.append(state("light.porch_steps", "Porch Steps", "off", "Garden"))
     ambiguous = call(tools(h), "house_do", action="light.turn_on", name="porch")
-    assert ambiguous.is_error and "Front Porch" in ambiguous.content and "Porch String" in ambiguous.content
+    assert ambiguous.is_error and "Front Porch" in ambiguous.content and "Porch Steps" in ambiguous.content
+    assert h.done == []
+
+
+def test_a_name_fitting_several_lights_in_one_room_acts_on_them_all_and_names_them() -> None:
+    h = house()
+    got = body(call(tools(h), "house_do", action="light.turn_on", name="porch"))
+    assert h.done[0][3] == ("light.front_porch", "light.porch_string")
+    assert {c["name"] for c in got["changed"]} | set(got.get("unchanged", ())) == {"Front Porch", "Porch String"}
+
+
+def test_several_lights_in_no_room_and_several_locks_in_one_are_still_asked_about() -> None:
+    h = house()
+    h.things = [state("light.a", "Reading Lamp 1", "off"), state("light.b", "Reading Lamp 2", "off"),
+                state("lock.a", "Back Lock 1", "locked", "Hall"), state("lock.b", "Back Lock 2", "locked", "Hall")]
+    assert call(tools(h), "house_do", action="light.turn_on", name="reading lamp").is_error
+    assert call(tools(h), "house_do", action="lock.unlock", name="back lock").is_error
     assert h.done == []
 
 

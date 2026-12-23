@@ -35,7 +35,8 @@ the entity's own name, and plain strings drop it from Assist.
   other action). An action's fields are a JSON object as text (`data`), because Gemini, her chat model, fills an object whose fields the
   schema does not name with `{}`. Things are named by exact id, or by `name`, `area` and `domain` resolved in code against the house's own
   names, aliases and areas (`house_targets.resolve`): an exact name wins, then the one the household lists, and a name
-  fitting several acts on none and says which. Caps are data (`house_look.json`); every list in an answer is whole or says
+  fitting several acts on none and says which, except that `house_do` takes several lights in one room together ("turn
+  on the book nook lamp" with two lamps there lights both, and she says so). Caps are data (`house_look.json`); every list in an answer is whole or says
   it is not (`complete`, `narrow_by`).
 - **Configuration she changes on her own; what cannot be undone needs the person's OK.** `house_change` writes automations,
   scripts and helpers, creates areas, floors and labels, and sets entities' and devices' fields, offered where the speaker is

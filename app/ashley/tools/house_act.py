@@ -2,7 +2,8 @@
 data and changes nothing: a calendar's events, a list's items, a script listed as a read in `home_assistant.json`);
 `house_do` for any other, whose result says which things changed and to what. The things are named by `ids`, or by
 `area`, `domain` and `name` as `house_state` matches them, resolved here from the house's own names and aliases; a name
-that fits several things, none of them named exactly that, acts on none and says which fit. An action that
+that fits several things, none of them named exactly that, acts on none and says which fit, unless they are lights in one
+room, which it acts on together. An action that
 `irreversible.json` names is not run: the person is asked first (`house_change`).
 
 The `tools.call` line carries the tool, the action, the outcome and how many things it named and changed."""
@@ -43,8 +44,9 @@ _PARAMETERS = {"type": "object", "properties": {
 DO_SPEC = ToolSpec(DO, (
     "Do something in the house: run any action on the things you name (turn a light on or off or dim it, set the "
     "thermostat, lock or unlock, start a script, add to a list). Name the things by name, area and domain as they were "
-    "shown to you; the answer says which things changed and to what. A name that fits several things acts on none and "
-    "says which fit. Some actions need the person's OK and are not run."), _PARAMETERS, outside=False, tier="judged", label="Changed something in the house")
+    "shown to you; the answer says which things changed and to what. A name that fits several lights in one room "
+    "acts on them all, so call it and say which changed instead of asking which; one that fits several of anything else "
+    "acts on none and says which fit. Some actions need the person's OK and are not run."), _PARAMETERS, outside=False, tier="judged", label="Changed something in the house")
 ASK_SPEC = ToolSpec(ASK, (
     "Ask the house for data with an action that changes nothing: a calendar's events (calendar.get_events), a list's "
     "items (todo.get_items), a weather forecast, a script that only looks something up. The things are named as for "
