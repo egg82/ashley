@@ -1,13 +1,13 @@
-// The Settings page: a heading with the areas as tabs beside it, her line when something waits on a person, and the chosen
-// area's room under them, the page scrolling as one. A tab shows a status only when something waits or could not be read.
-// On a phone the areas are the first screen, each with its status, and an area opens in their place, with a way back.
+// The Settings page: a heading with the areas as tabs beside it, and the chosen area's room under them, the page scrolling
+// as one. A tab shows a status only when something waits or could not be read. On a phone the areas are the first screen,
+// each with its status, and an area opens in their place, with a way back.
 import type { ComponentChildren } from 'preact';
 import { useLocation } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
 import { loadWork } from '../../session/work';
 import { roomForPath } from '../rooms';
 import { facts, loadFacts } from './facts';
-import { type AreaId, areaStatus, herLine, type Need, needsYou } from './needs';
+import { type AreaId, areaStatus } from './needs';
 import { chosen, forgetPick, pickArea } from './pick';
 
 const AREAS: readonly { id: AreaId; room: string; label: string; path: string }[] = [
@@ -36,17 +36,6 @@ function Areas({ current, onPick }: { current: string; onPick: () => void }) {
   );
 }
 
-/** Her line over what waits, with the way to where it is handled. */
-function Callout({ rows, onPick }: { rows: readonly Need[]; onPick: () => void }) {
-  const one = new Set(rows.map((r) => r.path)).size === 1 ? rows[0]! : null;
-  return (
-    <p class="sf-callout">
-      <b>Ashley</b> <span>{herLine(rows)}</span>
-      <a href={one ? one.path : '/settings/needs'} onClick={() => { pickArea(); onPick(); }}>{one ? one.act : 'Needs you'}</a>
-    </p>
-  );
-}
-
 export function SetupFrame({ children }: { children: ComponentChildren }) {
   const { path } = useLocation();
   const [list, setList] = useState(() => !chosen && !location.hash);
@@ -55,13 +44,10 @@ export function SetupFrame({ children }: { children: ComponentChildren }) {
     void loadFacts();
     void loadWork();
   }, []);
-  const rows = needsYou(facts.value);
-  const room = roomForPath(path).id;
   return (
     <div class="sf" data-phone={list ? 'list' : 'area'}>
       <h1>Settings</h1>
-      <Areas current={room} onPick={() => setList(false)} />
-      {rows && rows.length > 0 && room !== 'needs' && <Callout rows={rows} onPick={() => setList(false)} />}
+      <Areas current={roomForPath(path).id} onPick={() => setList(false)} />
       <div class="sf-mid">
         <button class="btn sm ghost sf-back" type="button" onClick={() => setList(true)}>‹ Settings</button>
         {children}

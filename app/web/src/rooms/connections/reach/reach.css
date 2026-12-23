@@ -19,7 +19,7 @@
 
 /* the map */
 .rm { padding: 6px 12px 10px; border: 1px solid var(--line); border-radius: var(--r-3); background: radial-gradient(ellipse at 50% 50%, rgba(77,163,255,.07), transparent 70%), var(--panel); }
-.rm-svg { display: block; width: 100%; height: auto; max-height: 34vh; }
+.rm-svg { display: block; width: 100%; height: auto; max-height: min(28vh, 260px); }
 .rm-spoke { fill: none; stroke: var(--line-hi); stroke-width: 1.4; }
 .rm-spoke.live { stroke: var(--blue); opacity: .65; }
 .rm-spoke.ghost { stroke-dasharray: 2 5; opacity: .4; }

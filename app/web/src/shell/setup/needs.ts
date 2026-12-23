@@ -1,6 +1,6 @@
 // What the Set up frame says about each area and what needs a person, as pure functions over facts read elsewhere.
 // A fact that could not be read is null and shows as unknown, never as nothing waiting.
-// Every count of what needs a person (the callout, the tabs, Needs you, Connections) comes from here or from `asking`.
+// Every count of what needs a person (the tabs, Needs you, Connections) comes from here or from `asking`.
 import type { ConnectionKindInfo, HouseholdConnection, WorkItem } from '../../api/types';
 import { asking } from '../../rooms/connections/reach/needs.ts';
 
@@ -50,7 +50,7 @@ export function areaStatus(area: AreaId, f: SetupFacts): Status {
       return { text: held.length ? `${held.length} connected` : 'none connected', tone: 'quiet' };
     }
     case 'her':
-      return { text: 'What she knows, her manner, say it right', tone: 'quiet' };
+      return { text: 'Her voice, what she knows, her manner', tone: 'quiet' };
     case 'usage':
       return { text: 'Calls and spend', tone: 'quiet' };
     case 'needs': {
@@ -63,16 +63,14 @@ export function areaStatus(area: AreaId, f: SetupFacts): Status {
 
 /** The work kinds Set up raises, each with where its action goes. */
 export const SETUP_KINDS = {
-  signin_waiting: { sub: 'sign-in provider', act: 'Let in', path: '/settings/household', phrase: ['a sign-in to let in', 'sign-ins to let in'] },
-  satellite_host: { sub: 'voice satellite', act: 'Set host', path: '/settings/devices', phrase: ['a satellite to give a host', 'satellites to give a host'] },
+  signin_waiting: { sub: 'sign-in provider', act: 'Let in', path: '/settings/household' },
+  satellite_host: { sub: 'voice satellite', act: 'Set host', path: '/settings/devices' },
 } as const;
 export type SetupKind = keyof typeof SETUP_KINDS;
 
 export function setupKind(kind: string): SetupKind | null {
   return Object.hasOwn(SETUP_KINDS, kind) ? (kind as SetupKind) : null;
 }
-
-const CONNECTION_PHRASE = ['a connection to fix', 'connections to fix'] as const;
 
 export interface Need {
   key: string;
@@ -101,16 +99,4 @@ export function needsYou(f: SetupFacts): Need[] | null {
     rows.push({ key: `connection:${c.id}`, kind: 'connection', title: need.title, sub: kind.title, act: need.action, path: '/settings/connections#needs-you' });
   }
   return rows.length || !unread(f) ? rows : null;
-}
-
-const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-
-/** Her one line over the rows: how many things, then the kinds. Null when the rows are unread. */
-export function herLine(rows: readonly Need[] | null): string | null {
-  if (rows === null) return null;
-  if (!rows.length) return 'Nothing here needs you.';
-  const kinds = [...new Set(rows.map((r) => r.kind))];
-  const phrases = kinds.map((k) => (k === 'connection' ? CONNECTION_PHRASE : SETUP_KINDS[k].phrase)[rows.filter((r) => r.kind === k).length === 1 ? 0 : 1]);
-  const n = rows.length;
-  return `${NUMBER[n] ?? String(n)} ${n === 1 ? 'thing needs' : 'things need'} you: ${phrases.join(', ')}.`;
 }
