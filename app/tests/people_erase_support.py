@@ -10,14 +10,10 @@ from typing import Any, Literal
 import psycopg
 from ashley.db.database import Database, DatabaseUnavailable, Probe
 from ashley.db.pool import PoolDatabase
-from ashley.people.erase import Erasure
-from ashley.people.erase_steps import BATCH, NOT_BUILT
-from ashley.people.references import REFERENCES
 from people_erase_rows_support import Row, Seeds
 from people_erase_talk_support import Said, talk
 from psycopg import AsyncConnection
 
-BUILT = tuple(r for r in REFERENCES if (r.table, r.column) not in NOT_BUILT)
 def seed(seeds: Seeds, household: int, person: int, other: int, one_each: bool) -> None:
     """One of everything that names `person`, beside what `other` of the same household has with them. `one_each` adds what
     a household has only one of."""
@@ -37,6 +33,7 @@ def seed(seeds: Seeds, household: int, person: int, other: int, one_each: bool) 
 def _signed_in(seeds: Seeds, household: int, person: int, device: int) -> None:
     whose = {"household_id": household, "person_id": person}
     key = bytes([person]) * 32
+    _accounts(seeds, household, person)
     seeds.put("link_pending", person, **whose, state_sha256=key, verifier="v")
     seeds.put("connect_pending", person, **whose, state_sha256=key, kind="google", label="", holder="person", verifier=b"v")
     seeds.put("person_requests", person, **whose, window_start="2026-01-01T00:00Z", requests=1)
@@ -44,6 +41,23 @@ def _signed_in(seeds: Seeds, household: int, person: int, device: int) -> None:
     seeds.put("live_screens", person, **whose)
     seeds.put("voiceprints", person, **whose, model="m", vector="[1,2]", device_id=device)
     seeds.put("voice_enrolments", person, **whose, device_id=device, remaining=1, until="2026-01-01T00:00Z")
+
+
+def _accounts(seeds: Seeds, household: int, person: int) -> None:
+    """Two more accounts of theirs, one with a session, and the sign-ins refused before each was mapped. Beside them, rows
+    of nobody's: one under another system with the same id, and one giving the username theirs did."""
+    accounts = [seeds.put("accounts", person, household_id=household, person_id=person, system=system,
+                          external_id=f"{system}-{person}", handle=f"h{person}") for system in ("discord", "oidc")]
+    seeds.put("sessions", person, household_id=household, account_id=accounts[0]["id"], token_sha256=bytes([person]) * 32,
+              expires_at="2027-01-01T00:00Z")
+    refused(seeds, person, "discord", f"discord-{person}", f"u{person}")
+    refused(seeds, person, "oidc", f"oidc-{person}", f"u{person}", dismissed_at="2026-01-01T00:00Z")
+    refused(seeds, None, "other", f"oidc-{person}", f"u{person}")
+    refused(seeds, None, "oidc", f"stranger-{person}", f"u{person}")
+
+
+def refused(seeds: Seeds, erased_with: int | None, system: str, external_id: str, username: str, **more: object) -> None:
+    seeds.put("signin_unmapped", erased_with, system=system, external_id=external_id, username=username, **more)
 
 
 def _work(seeds: Seeds, household: int, person: int, said: Said) -> None:
@@ -159,8 +173,3 @@ async def opened(url: str) -> AsyncGenerator[Database]:
         yield database
     finally:
         await database.close()
-
-
-def erasure(database: Database, keep_days: int, batch: int = BATCH) -> Erasure:
-    """The erasure over the references that have a step."""
-    return Erasure(database, keep_days, BUILT, batch)

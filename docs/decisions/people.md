@@ -148,9 +148,8 @@ could see is deleted; what the household shares stays and still names their row,
 
 ## Erasing a person is a plan built from the list
 
-`app/ashley/people/erase.py` erases what was a removed person's alone once they can no longer be put back. **It is not
-finished and nothing starts it**: `erase_steps.NOT_BUILT` names the references it cannot erase yet, and it refuses to be
-built while there are any.
+`app/ashley/people/erase.py` erases what was a removed person's alone once they can no longer be put back, and
+`app/ashley/people/erase_job.py` is the job that runs it. **Nothing starts the job yet**, so nobody is erased.
 
 - **The steps come from `REFERENCES`.** A row deleted or emptied whoever could see it needs only its entry there; any other
   outcome is carried by a step written by hand. A reference no step carries stops the plan, so a new column cannot be
@@ -184,6 +183,19 @@ built while there are any.
   came to be left, and a person is not erased until a run answers true.
 - **A connection of theirs goes with its settings and their history**, which has no key to it. One they gave the household
   stays.
+- **The accounts go last, in the one transaction that sets `people.erased_at`**, and only once no step has left anything.
+  Until then a sign-in of theirs is still answered "removed" and records nothing. With the accounts go the sessions and the
+  refused sign-ins of those accounts (`signin_unmapped`, which has no key and holds the username). A later sign-in from the
+  provider is a stranger's and is recorded as one.
+- **Their row stays with its name**, which says who what is left was by. Admin and quiet hours are emptied. This section
+  and "A removed person is kept only to name what they left" do not say whether the name should ever go.
+- **What names them in words stays**, being the household's and read by others: facts, turns and pieces others can read,
+  the lexicon's way of saying a name, a device's name, settings of a connection given to the household, and wake rules
+  naming their Home Assistant `person` entity. Events about that entity are pruned by age (`channels/wake/wakes.json`).
+- **The job takes everyone due, one after another**, under the lease `people_erase`, every `erase_tick_s`
+  (`signin.json`). One who raises or is not finished is taken again next tick and holds up nobody. One unfinished for longer
+  than `erase_warn_after_s`, from when their erasure began (or fell due, if it never has), is logged at warning each tick
+  (`people.erase_overdue`) with the step and the counts.
 
 ## Removing a person shuts them out at once and ends what is running
 

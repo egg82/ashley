@@ -1,7 +1,7 @@
 """The steps that erase what was a removed person's alone, as data built from `references.REFERENCES` (`decisions.md`,
 "Erasing a person is a plan built from the list"). A reference whose row is deleted or emptied whoever could see it needs
-nothing written here; any other is carried by a step in `NAMED`, and one no step carries stops the plan being built.
-`NOT_BUILT` is what is still to be written."""
+nothing written here; any other is carried by a step in `NAMED` or by `END`, and one no step carries stops the plan being
+built."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -101,10 +101,16 @@ for is not seen by the `pick`; its row is not deleted, so its key refuses the be
 `connection_settings_log` has no key to
 connections and holds the settings' values, so `connections` deletes it by hand."""
 
-NOT_BUILT: frozenset[Column] = frozenset({
-    ("accounts", "person_id"),
-})
-"""The references no step erases yet. The plan raises while any is here; the step that carries one takes it off."""
+END = Step("accounts", (("accounts", "person_id"),), (
+    "DELETE FROM signin_unmapped u USING accounts a "
+    "WHERE a.person_id = %(person)s AND u.system = a.system AND u.external_id = a.external_id",
+    "DELETE FROM accounts WHERE person_id = %(person)s",
+    "UPDATE people SET erased_at = clock_timestamp(), admin = false, quiet_from = NULL, quiet_to = NULL, "
+    "quiet_timezone = NULL WHERE id = %(person)s"))
+"""The last step of every plan, one transaction, run only when no other step has left anything: it ends the erasure.
+`signin_unmapped` has no key to anyone and holds the username their sign-in gave, so it goes by their accounts, which
+say which rows are theirs. Their sessions go with the accounts by a key. Of their own row the name stays, to say who
+what is left was by; admin and quiet hours are emptied."""
 
 
 class Uncovered(Exception):
@@ -116,8 +122,8 @@ class Uncovered(Exception):
 
 
 def plan(references: Sequence[Reference]) -> tuple[Step, ...]:
-    """Every step that settles `references`, in order. Raises Uncovered, naming each one that none does."""
-    carried = {column: step for step in NAMED for column in step.carries}
+    """Every step that settles `references`, in order, then `END`. Raises Uncovered, naming each one that none does."""
+    carried = {column: step for step in (*NAMED, END) for column in step.carries}
     named: set[str] = set()
     plain: list[Step] = []
     uncovered: list[Column] = []
@@ -125,9 +131,7 @@ def plan(references: Sequence[Reference]) -> tuple[Step, ...]:
         at = (r.table, r.column)
         if r.outcome == "keep":
             continue
-        if at in NOT_BUILT:
-            uncovered.append(at)
-        elif at in carried:
+        if at in carried:
             named.add(carried[at].name)
         elif r.held in ("key", "bigint") and r.outcome in ("delete", "clear"):
             plain.append(_plain(r))
@@ -135,7 +139,7 @@ def plan(references: Sequence[Reference]) -> tuple[Step, ...]:
             uncovered.append(at)
     if uncovered:
         raise Uncovered(uncovered)
-    return (*(step for step in NAMED if step.name in named), *plain)
+    return (*(step for step in NAMED if step.name in named), *plain, END)
 
 
 def _plain(r: Reference) -> Step:

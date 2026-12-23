@@ -43,7 +43,8 @@ def test_the_shipped_policy_loads() -> None:
     {"removed_keep_days": 0}])
 def test_a_bad_policy_is_refused(change: dict[str, Any]) -> None:
     raw: dict[str, Any] = {"session_days": 30, "idle_days": 7, "touch_minutes": 10, "pending_minutes": 10,
-                           "max_pending": 1000, "unmapped_retention_days": 30, "removed_keep_days": 30, "press_window_seconds": 60,
+                           "max_pending": 1000, "unmapped_retention_days": 30, "removed_keep_days": 30, "erase_tick_s": 3600,
+                           "erase_warn_after_s": 172800, "press_window_seconds": 60,
                            "press_max": 30}
     assert policy.parse(raw) is not None
     raw.update(change)
