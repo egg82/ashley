@@ -604,7 +604,7 @@
     "/api/auth/callback": {
       "get": {
         "summary": "Finish Signin",
-        "description": "302 to the sign-in's `next` with a session cookie; 302 to `/?signin=failed` or `/?signin=unmapped` when\nrefused; 503 `unavailable`. Reads the provider's `state`, `code` and `error` from the query, undeclared, as\n`start_signin` does.",
+        "description": "302 to the sign-in's `next` with a session cookie; 302 to `/?signin=failed`, `/?signin=unmapped` or\n`/?signin=removed` when refused; 503 `unavailable`. Reads the provider's `state`, `code` and `error` from the query, undeclared, as\n`start_signin` does.",
         "operationId": "finish_signin",
         "responses": {
           "302": {

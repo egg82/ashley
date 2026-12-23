@@ -9,6 +9,7 @@ from psycopg import AsyncConnection
 
 from ..conversations.model import Channel
 from ..conversations.model import Kind as ConversationKind
+from ..db.removed import not_removed
 from ..hearing import MAY_HEAR
 from .model import Asker, Fact, Held, Kind, NewFact, Recalled, Replaced, Source, Visibility
 
@@ -65,13 +66,14 @@ _VISIBLE_TO_ASKER = f"""household_id = %(household)s
           AND {MAY_HEAR}"""
 _VOLUNTEERABLE = "(visibility = 'shared' OR coalesce(owner_id = %(speaker)s::bigint, false))"
 
-# Standing facts reach the reply through `profile`, so recall leaves them out.
+# Standing facts reach the reply through `profile`, so recall leaves them out, but for those about a removed person,
+# which `profile` does not carry.
 _RECALL = f"""{_HYBRID_HEAD}{_VOLUNTEERABLE} AS volunteerable
         FROM facts
-        WHERE {_VISIBLE_TO_ASKER} AND NOT standing{_HYBRID_TAIL}"""
+        WHERE {_VISIBLE_TO_ASKER} AND (NOT standing OR NOT {not_removed("about_id")}){_HYBRID_TAIL}"""
 
 _PROFILE = f"""SELECT {_COLUMNS}, {_VOLUNTEERABLE} AS volunteerable FROM facts
-        WHERE {_VISIBLE_TO_ASKER} AND standing ORDER BY id"""
+        WHERE {_VISIBLE_TO_ASKER} AND standing AND {not_removed("about_id")} ORDER BY id"""
 
 # The write job's candidates: every visibility, since nobody hears them.
 _SIMILAR = f"""{_HYBRID_HEAD}true AS volunteerable
@@ -117,7 +119,7 @@ async def recall(conn: Connection, asker: Asker, query: str, limit: int, vector_
 
 
 async def profile(conn: Connection, asker: Asker) -> tuple[Recalled, ...]:
-    """The household's current standing facts `asker` may hear, by id."""
+    """The household's current standing facts `asker` may hear, by id, none of them about a removed person."""
     cur = await conn.execute(_PROFILE, {"household": asker.household_id, "speaker": asker.speaker_id,
                                         "owner_only": asker.owner_only})
     return tuple(Recalled(_fact_from(r), r[12]) for r in await cur.fetchall())

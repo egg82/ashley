@@ -31,7 +31,8 @@ class Memory(Service):
         ones, the private ones only when `asker.owner_only`. Another person's private fact never comes back, and
         nothing crosses households.
 
-        Standing facts are never returned here; they come through `profile`.
+        Standing facts are not returned here, they come through `profile`; those about a removed person are, since
+        `profile` leaves them out.
 
         The matches are the facts sharing a word with `query`, best match first, and then the few facts whose meaning
         is nearest to it by embedding (a paraphrase shares no word), nearest first, each at most once. When the
@@ -43,7 +44,8 @@ class Memory(Service):
         """Every current standing fact of `asker.household_id`, oldest id first, filtered exactly as `recall` filters:
         an unknown speaker gets shared facts only; a known one gets everyone's shared and discreet facts and their
         own private ones, the private ones only when `asker.owner_only`. Another person's private fact never comes
-        back, and nothing crosses households. `may_volunteer` is as in `recall`. No query, no embedding. Logs
+        back, and nothing crosses households. A fact about a removed person (`people.removed_at`) is left out, whoever
+        owns it; `recall` returns it when it matches. `may_volunteer` is as in `recall`. No query, no embedding. Logs
         `memory.profile` with the household, how many facts and their ids."""
 
     @abstractmethod
