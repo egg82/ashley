@@ -465,8 +465,10 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   the study does not read, are lists of readings, each with its test standard, conditions, orientation (null where the sheet
   gives none) and URL; two sheets that differ are both kept, and a figure no source states is `value: null` with a note,
   never a number borrowed from another material. Prints are weaker across layers, which stack along Z as the print check
-  models them: the solve takes the along-layer stiffness and the safety factor is against the across-layer yield less its
-  stated tolerance (`low`) and at it (`high`). A study that cannot be answered (`too_large` past the run's node limit,
+  models them: the solve takes the along-layer stiffness and the safety factor is against the strength across layers.
+  The maker's sheets measure that two ways that disagree by about half: a pulled Z-axis bar (its yield, in the older
+  sheets) and interlayer adhesion by the maker's own undescribed method (in the newer). Which one a print fails at is not
+  known, so `low` is the lower of the two, each less its tolerance, and `high` the bar's yield. A study that cannot be answered (`too_large` past the run's node limit,
   `mesh_failed`, `not_solved` when the residual exceeds `1e-6`, `over_time`, `face_not_found`, `unknown_material`, or
   `not_asked`) carries a `skip_reason` and a `detail` and no number, and adds no check.
   A simulation run is one with a `sim.json` in the script's working folder, `{"profile": "fea", "max_nodes": n,

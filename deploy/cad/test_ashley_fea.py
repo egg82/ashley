@@ -59,7 +59,7 @@ class Cantilever(unittest.TestCase):
 
     def test_the_safety_factor_is_the_across_layer_range_over_the_peak(self) -> None:
         sf, peak = self.entry["safety_factor"], self.entry["peak_von_mises_mpa"]
-        self.assertAlmostEqual(sf["low"], 33.6 / peak, places=2)
+        self.assertAlmostEqual(sf["low"], 14.0 / peak, places=2)
         self.assertAlmostEqual(sf["high"], 37.6 / peak, places=2)
         self.assertEqual(self.entry["basis"]["assumed"], ["poisson_ratio"])
         self.assertIn("across", self.entry["basis"]["note"])

@@ -32,6 +32,14 @@ def faults(rows: dict[str, Any]) -> list[str]:
     return found
 
 
+def test_the_interlayer_adhesion_names_its_sheet() -> None:
+    rows = json.loads(MATERIALS.read_text(encoding="utf-8"))["materials"]
+    for name, row in rows.items():
+        adhesion = row["interlayer_adhesion_mpa"]
+        assert adhesion["value"] > adhesion["tolerance"] > 0, name
+        assert adhesion["source"].startswith("https://") and adhesion["sheet"], name
+
+
 def test_every_material_reading_is_sourced_or_null() -> None:
     rows = json.loads(MATERIALS.read_text(encoding="utf-8"))["materials"]
     assert rows
