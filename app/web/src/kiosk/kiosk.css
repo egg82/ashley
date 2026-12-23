@@ -44,8 +44,8 @@
 .k-day { display: grid; gap: 8px; align-content: start; overflow-y: auto; }
 .k-lately { display: grid; gap: 8px; align-content: start; }
 /* A scrolling child adds nothing to its grid row, so a board with rows states its height. */
-.k-p > .k-lately:has(.b-rows) { height: 260px; overflow-y: auto; }
-.k-lately .b-rows { list-style: none; margin: 0; padding: 0; }
+.k-p > .k-lately:has(.b-rows) { height: 260px; grid-template-rows: auto minmax(0, 1fr); }
+.k-lately .b-rows { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
 .k-lately .b-row { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 18px; }
 .k-lately .b-row::before { content: none; }
 .k-lately .b-row:first-child { padding-top: 0; }
