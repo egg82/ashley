@@ -13072,6 +13072,85 @@
         }
       }
     },
+    "/api/benches/{bench_id}/pieces/{piece_id}/print": {
+      "get": {
+        "summary": "Piece Print",
+        "description": "200 `PrintShown`, whatever the print service answered; 401 `unauthorized`; 404 `not_found`; 503 `unavailable`.",
+        "operationId": "piece_print",
+        "parameters": [
+          {
+            "name": "bench_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Bench Id"
+            }
+          },
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Piece Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintShown"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no print piece of this person's has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the bench cannot be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/files/{token}": {
       "get": {
         "summary": "Get File",
@@ -16306,6 +16385,7 @@
                   "bad_rows",
                   "bad_session",
                   "bad_camera",
+                  "bad_print",
                   "bad_link",
                   "already_linked",
                   "not_linked",
@@ -17209,6 +17289,7 @@
               "bad_rows",
               "bad_session",
               "bad_camera",
+              "bad_print",
               "bad_link",
               "already_linked",
               "not_linked",
@@ -21808,6 +21889,7 @@
                   "bad_rows",
                   "bad_session",
                   "bad_camera",
+                  "bad_print",
                   "bad_link",
                   "already_linked",
                   "not_linked",
@@ -24077,7 +24159,8 @@
               "controls",
               "job",
               "session",
-              "camera"
+              "camera",
+              "print"
             ],
             "title": "Format"
           },
@@ -24532,6 +24615,81 @@
         ],
         "title": "PortSwitchField",
         "description": "The ports of the connection's kind a person may switch off, as a list of port names from `ports`; a connection\nserves every port not listed."
+      },
+      "PrintShown": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "printing",
+              "finished",
+              "failed",
+              "cancelled",
+              "skipped",
+              "not_found",
+              "unreachable",
+              "refused"
+            ],
+            "title": "State"
+          },
+          "print_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print Name"
+          },
+          "printer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printer Name"
+          },
+          "printer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HousePrinter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "again_ms": {
+            "type": "integer",
+            "title": "Again Ms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "again_ms"
+        ],
+        "title": "PrintShown",
+        "description": "A print piece as it stands now. `state`: `queued` (waiting to be started), `printing`, `finished`, `failed`,\n`cancelled`, `skipped`, `not_found` (the print queue has no such entry), `unreachable` (the print service could not\nbe read) or `refused` (it turned the household's key away). `print_name` and `printer_name` are null when the service\ngives none. `printer` is the printer while it prints this entry, with how far along it is; null otherwise. `ended_at`\nis when the print ended, as the service states it. `again_ms`: how long the page waits before it asks again, 0 for a\nstate that will not change."
       },
       "ProtonAccount": {
         "properties": {
@@ -28072,6 +28230,7 @@
               "bad_rows",
               "bad_session",
               "bad_camera",
+              "bad_print",
               "bad_link",
               "already_linked",
               "not_linked",
@@ -28141,6 +28300,7 @@
               "bad_rows",
               "bad_session",
               "bad_camera",
+              "bad_print",
               "bad_link",
               "already_linked",
               "not_linked",

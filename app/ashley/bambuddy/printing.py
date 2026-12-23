@@ -3,18 +3,20 @@ units (`GET /api/v1/printers/` then `GET /api/v1/printers/:id/status` for each),
 each slot (`GET /api/v1/spoolman/inventory/slot-assignments/all`), the print library (`GET /api/v1/library/files`) and one
 file's filament needs (`GET /api/v1/library/files/:id/filament-requirements`), turned from `wire`'s shapes into the
 printing records; and its writes, a print put in the queue staged (`POST /api/v1/queue/`, `queueing`), that print
-cancelled while it waits (`POST /api/v1/queue/:id/cancel`) and a file added to the library (`POST /api/v1/library/files`). Every answered call moves the connection's `checked_at`. Nothing outside this module, `wire` and
+cancelled while it waits (`POST /api/v1/queue/:id/cancel`), one queue entry read back (`GET /api/v1/queue/:id`) and a file added to the library (`POST /api/v1/library/files`). Every answered call moves the connection's `checked_at`. Nothing outside this module, `wire` and
 `colour` knows Bambuddy's field names. A read that cannot say which spool is in a slot (Bambuddy has no Spoolman) logs
 `bambuddy.assignments_skipped` with the connection id and leaves `Slot.spool_id` None."""
 
 import asyncio
 import logging
+from datetime import UTC, datetime
 from urllib.parse import quote
 
 from .. import logs
 from ..connections.model import Opened
-from ..printing.model import (AmsUnit, Cancelled, Fault, NotConnected, Need, Page, PrintFile, Printer, PrintingFailed,
-                              PrintingUnavailable, QueueRequest, Queueing, Reason, Slot, Uploading)
+from ..printing.model import (AmsUnit, Cancelled, Fault, JobState, NotConnected, Need, Page, PrintFile, PrintJob,
+                              Printer, PrintingFailed, PrintingUnavailable, QueueRequest, Queueing, Reason, Slot,
+                              Uploading)
 from ..printing.printing import Printing
 from . import queueing, wire
 from .client import Reason as BambuddyReason
@@ -26,6 +28,8 @@ _REASON: dict[BambuddyReason, Reason] = {"refused": "refused", "unreachable": "u
                                          "not_bambuddy": "unrecognised", "not_found": "unrecognised",
                                          "rejected": "unrecognised"}
 _READER = Reader("printing", PrintingUnavailable, NotConnected, lambda r: PrintingFailed(_REASON[r]))
+_STATE: dict[str, JobState] = {"pending": "queued", "printing": "printing", "completed": "finished",
+                              "failed": "failed", "skipped": "skipped", "cancelled": "cancelled"}
 _Held = dict[tuple[int, int, int], str]
 """The spool id of each (printer, AMS unit, tray) the household has recorded."""
 
@@ -70,6 +74,13 @@ class BambuddyPrinting(Printing):
         got = await _READER.get(opened, f"/api/v1/library/files/{number}", {}, wire.File)
         return None if got is None else _file_from(got)
 
+    async def job(self, household_id: int, item_id: str) -> PrintJob | None:
+        opened = await _READER.need(household_id)
+        if (number := queueing.number(item_id)) is None:
+            return None
+        got = await _READER.get(opened, f"/api/v1/queue/{number}", {}, wire.QueueEntry)
+        return None if got is None else _job_from(got)
+
     async def queue(self, household_id: int, request: QueueRequest) -> Queueing:
         opened = await _READER.need(household_id)
         printer, file = queueing.number(request.printer_id), queueing.number(request.file_id)
@@ -86,7 +97,8 @@ class BambuddyPrinting(Printing):
                                  wire.QueueItem)
         if isinstance(put, str):
             return Queueing(put)
-        return Queueing("queued", str(put.id), put.position)
+        return Queueing("queued", str(put.id), put.position,
+                        None if put.created_at is None else _utc(put.created_at))
 
     async def cancel(self, household_id: int, item_id: str) -> Cancelled:
         """Bambuddy cancels only an entry still `pending` (400 otherwise) and answers 404 for one it does not have; both
@@ -133,8 +145,21 @@ def _printer_from(p: wire.Printer, s: wire.Status, held: _Held) -> Printer:
         id=str(p.id), name=p.name, model=p.model, online=s.connected, state=s.state, job=job or None,
         percent=s.progress if job else None, minutes_left=s.remaining_time if job else None,
         layer=s.layer_num if job else None, layers=s.total_layers if job else None,
+        run=None if s.current_archive_id is None else str(s.current_archive_id),
         faults=tuple(Fault(h.full_code or h.code, h.description) for h in s.hms_errors),
         ams=tuple(_unit_from(p.id, n, u, held) for n, u in enumerate(s.ams, 1)))
+
+
+def _utc(at: datetime) -> datetime:
+    return at.replace(tzinfo=UTC) if at.tzinfo is None else at.astimezone(UTC)
+
+
+def _job_from(e: wire.QueueEntry) -> PrintJob:
+    return PrintJob(id=str(e.id), queued_at=_utc(e.created_at), state=_STATE[e.status],
+                    name=e.library_file_name or e.archive_name,
+                    printer_id=None if e.printer_id is None else str(e.printer_id), printer_name=e.printer_name,
+                    run=None if e.archive_id is None else str(e.archive_id),
+                    ended_at=None if e.completed_at is None else _utc(e.completed_at))
 
 
 def _unit_from(printer_id: int, number: int, u: wire.Unit, held: _Held) -> AmsUnit:

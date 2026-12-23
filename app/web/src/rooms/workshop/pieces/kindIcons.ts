@@ -16,6 +16,7 @@ const PATHS: Record<string, string> = {
   video: 'M3 5h18v14H3zM10 9v6l5-3z',
   session: 'M3 4h18v16H3zM7 9l3 3-3 3M13 15h4',
   camera: 'M3 7h13v11H3zM16 11l5-3v9l-5-3z',
+  print: 'M7 8V3h10v5M7 17H4v-9h16v9h-3M7 14h10v7H7z',
   reader: 'M12 6v14M12 6q-4-3-9-2v14q5-1 9 2 4-3 9-2V4q-5-1-9 2',
   recipe: 'M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 11h20M9 7q-2-2 0-4M15 7q-2-2 0-4',
   image: 'M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M16 9h.01',

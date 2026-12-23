@@ -1,13 +1,13 @@
 """The Printing service (`ashley.services`): a household's printers, their AMS units, its print library and what a file
 needs, as neutral records (`model`), read from whichever manager runs them. It changes three things: a print put in the
 queue (`queue`, always staged), that print taken out again while it waits (`cancel`), and a file added to the library
-(`upload`). What a held print shows the person is read from `file` and `printers` (`ashley.tools.printing_queue`). Callers import this module and
+(`upload`). `job` reads one queue entry back. What a held print shows the person is read from `file` and `printers` (`ashley.tools.printing_queue`). Callers import this module and
 `model`; the adapter (for Bambuddy, `ashley.bambuddy.printing`) lives with its backend."""
 
 from abc import abstractmethod
 
 from ..services import Service
-from .model import Cancelled, NotConnected, Need, Page, PrintFile, Printer, QueueRequest, Queueing, Uploading
+from .model import Cancelled, NotConnected, Need, Page, PrintFile, PrintJob, Printer, QueueRequest, Queueing, Uploading
 
 
 class Printing(Service):
@@ -37,6 +37,11 @@ class Printing(Service):
     @abstractmethod
     async def file(self, household_id: int, file_id: str) -> PrintFile | None:
         """The library file `file_id`, None when the library has no such file. Raises PrintingFailed,
+        PrintingUnavailable, NotConnected."""
+
+    @abstractmethod
+    async def job(self, household_id: int, item_id: str) -> PrintJob | None:
+        """The queue entry `item_id` (`Queueing.item_id`), None when the queue has none. Raises PrintingFailed,
         PrintingUnavailable, NotConnected."""
 
     @abstractmethod
@@ -71,6 +76,9 @@ class NullPrinting(Printing):
         raise NotConnected
 
     async def file(self, household_id: int, file_id: str) -> PrintFile | None:
+        raise NotConnected
+
+    async def job(self, household_id: int, item_id: str) -> PrintJob | None:
         raise NotConnected
 
     async def queue(self, household_id: int, request: QueueRequest) -> Queueing:

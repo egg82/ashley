@@ -3,6 +3,7 @@ in printing terms. An adapter (for Bambuddy, `ashley.bambuddy.printing`) fills t
 outside it knows those shapes."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal
 
 Reason = Literal["refused", "unreachable", "unrecognised"]
@@ -50,7 +51,8 @@ class Printer:
     `FAILED`, as the printer says them), None when it says nothing. `job` is the name of the print it is on, `percent` how
     far along that print is (0 to 100), `minutes_left` the time it expects to need, `layer` and `layers` where it is in it;
     each None when there is no print or the printer does not say. `faults` are the problems it reports now, `ams` its
-    AMS units, empty for a printer with none."""
+    AMS units, empty for a printer with none. `run` is the backend's reference for the print it is on, the one
+    `PrintJob.run` holds for the queue entry that started it; None when the backend does not say."""
 
     id: str
     name: str
@@ -64,6 +66,7 @@ class Printer:
     layers: int | None
     faults: tuple[Fault, ...]
     ams: tuple[AmsUnit, ...]
+    run: str | None = None
 
 
 @dataclass(frozen=True)
@@ -123,12 +126,35 @@ accept)."""
 
 @dataclass(frozen=True)
 class Queueing:
-    """What `Printing.queue` did: the outcome, and the queue entry's `item_id` and `position` (from 1, None when the
-    manager does not say) when it is `queued`."""
+    """What `Printing.queue` did: the outcome, and the queue entry's `item_id`, `position` (from 1, None when the
+    manager does not say) and `queued_at`, when it was made (None when the manager does not say), when it is `queued`."""
 
     outcome: Queued
     item_id: str | None = None
     position: int | None = None
+    queued_at: datetime | None = None
+
+
+JobState = Literal["queued", "printing", "finished", "failed", "cancelled", "skipped"]
+"""Where a queue entry stands: `queued`, waiting to be started; `printing`; `finished`, printed; `failed`; `cancelled`,
+taken out or stopped by a person; `skipped`, the manager passed over it."""
+
+
+@dataclass(frozen=True)
+class PrintJob:
+    """One entry of the print queue, kept after its print ends until a person removes it. `id` with `queued_at` names it
+    for good: a manager may give a removed entry's id out again. `name` is the file's, `printer_id` and `printer_name`
+    the printer it is for (None for an entry given to no printer yet), `run` the reference `Printer.run` holds while this
+    entry is what the printer prints (None until it has started), `ended_at` when it ended."""
+
+    id: str
+    queued_at: datetime
+    state: JobState
+    name: str | None
+    printer_id: str | None
+    printer_name: str | None
+    run: str | None
+    ended_at: datetime | None
 
 
 Cancelled = Literal["cancelled", "gone"]
