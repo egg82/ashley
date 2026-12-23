@@ -29,7 +29,7 @@ class KioskHour(BaseModel):
 
 class KioskWeather(BaseModel):
     """The weather as it was read at `read_at`. `condition` is null when the source's word is none of these;
-    `temperature_unit` is null with no temperature; `hours` start with the one under way."""
+    `temperature_unit` is null with no temperature; `hours` are those yet to start."""
 
     temperature: float | None
     temperature_unit: Unit | None

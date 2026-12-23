@@ -1,7 +1,7 @@
 """The weather port over Home Assistant's adapter, against an in-memory house whose bodies are shaped as
 https://www.home-assistant.io/integrations/weather/ gives them: nothing is read until a person picks an entity; an
-unknown condition is unknown; a picked entity that cannot be read says so; and the glance shows the hours from the one
-under way on the household's clock, without a slow source holding back the rest."""
+unknown condition is unknown; a picked entity that cannot be read says so; and the glance shows the hours yet to start on
+the household's clock, without a slow source holding back the rest."""
 
 import asyncio
 from collections.abc import Generator, Mapping
@@ -88,7 +88,7 @@ def test_the_picked_entity_is_read_now_and_hour_by_hour_on_the_households_clock(
     sky = _sky()
     assert (sky.temperature, sky.temperature_unit, sky.condition) == (7.4, "°C", "partly_cloudy")
     assert before <= sky.read_at <= datetime.now(UTC)
-    assert sky.hours == (GlanceHour("13:00", 6.0, "cloudy", None), GlanceHour("14:00", 6.0, "rain", 60))
+    assert sky.hours == (GlanceHour("14:00", 6.0, "rain", 60),)
     assert house.done[0][2:] == ("weather.get_forecasts", (ENTITY,), {"type": "hourly"})
 
 
@@ -127,7 +127,7 @@ def test_a_picked_entity_that_cannot_be_read_says_so(house: MemoryHouse, break_i
     elif break_it == "gone":
         house.things = []
     elif break_it == "unavailable":
-        house.things = [state(ENTITY, "Yard", "unavailable")]
+        house.things = [state(ENTITY, "Yard", "unavailable", temperature=7, temperature_unit="°C")]
     elif break_it == "refused":
         house.refuse = "no"
     else:

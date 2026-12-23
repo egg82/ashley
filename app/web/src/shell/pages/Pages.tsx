@@ -50,6 +50,7 @@ export function HousePage() {
       </header>
       <div class="house-pair">
         {drawPart('home', SOURCES)}
+        {drawPart('weather', SOURCES)}
         {SOURCES.agenda.agenda.value?.connected !== false && drawPart('agenda', SOURCES)}
       </div>
       <div class="house-card house-attn">{drawPart('attention', SOURCES)}</div>

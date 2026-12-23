@@ -26,7 +26,7 @@ const dir = mkdtempSync(join(tmpdir(), 'parts-'));
 const outfile = join(dir, 'parts.mjs');
 await build({
   stdin: {
-    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Agenda.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Web.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx';",
+    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Agenda.tsx'; export * from './Weather.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Web.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx';",
     resolveDir: import.meta.dirname,
     loader: 'ts',
   },
@@ -72,6 +72,13 @@ test('a kiosk layout may place the agenda, which is drawn from its source', () =
   const list = find(tree, (n) => n.type === parts.AgendaList)[0]!;
   assert.match(textOf(parts.AgendaList(list.props)), /Bins out.*Today · All day/);
   assert.notEqual(parts.drawPart('agenda', { agenda, conversation: () => 'talk' }), 'talk');
+});
+
+test('a kiosk layout may place the weather, which draws nothing until a source is picked', () => {
+  assert.ok(KINDS.includes('weather'));
+  const picked = { weather: signal({ connected: true, reading: null }) };
+  assert.match(textOf(parts.Weather({ source: picked })), /Weather/);
+  assert.equal(parts.Weather({ source: { weather: signal({ connected: false, reading: null }) } }), null);
 });
 
 test('drawPart draws the conversation for a kind with no part', () => {

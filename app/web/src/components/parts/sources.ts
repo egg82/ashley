@@ -6,6 +6,7 @@ import type { BenchSummary, ErrandCard, FindResults, HouseAttention, HouseAway, 
 import type { AgendaRead } from './agendaView';
 import type { Answer, Tap } from '../../session/answers';
 import type { EnrolState } from './enrolView';
+import type { WeatherRead } from './weatherView';
 
 export type ControlState = 'running' | 'done' | 'failed' | 'busy';
 
@@ -27,6 +28,11 @@ export interface HomeSource {
 export interface AgendaSource {
   /** Today's and tomorrow's events: null when the read failed, undefined before it is. */
   agenda: ReadonlySignal<AgendaRead | null | undefined>;
+}
+
+export interface WeatherSource {
+  /** The household's weather: null or undefined when the glance it comes with is not read. */
+  weather: ReadonlySignal<WeatherRead | null | undefined>;
 }
 
 export interface AttentionSource {

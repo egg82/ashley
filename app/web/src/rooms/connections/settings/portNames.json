@@ -3,6 +3,7 @@
   "automations": { "name": "Automations", "sub": "Writing the house’s own setup: automations, scripts, helpers and the names of things." },
   "ledger": { "name": "Money", "sub": "Reading accounts and transactions, and changing a category or a note once you agree." },
   "printing": { "name": "3D printing", "sub": "Printers, what they are printing, AMS slots and library files." },
+  "weather": { "name": "Weather", "sub": "The temperature and forecast on the hallway screen, Home and the house page." },
   "todo": { "name": "To-do lists", "sub": "Reading the lists and their items, and adding, ticking off or removing items." },
   "camera": { "name": "Cameras", "sub": "Looking through the cameras you name below: one still at a time, when she is asked." },
   "stock": { "name": "Filament stock", "sub": "The spools in stock and how much is left." },

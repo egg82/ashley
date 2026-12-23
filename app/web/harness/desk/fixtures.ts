@@ -38,6 +38,8 @@ export function glanceOf(kind: string): HouseGlance {
     home: kind === 'unknown' ? null : ['Maya', 'Theo', 'Jonah'],
     away: kind === 'unknown' ? null : [{ name: 'Iris', place: 'School' }, { name: 'Sam', place: null }],
     needs_attention: ATTENTION[kind] ?? ATTENTION.needs!,
+    weather_connected: false,
+    weather: null,
     calendar_connected: true,
     calendar: [
       { title: 'Iris, climbing', day: 'today', time: '18:30' },
