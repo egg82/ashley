@@ -33,7 +33,8 @@ class Place:
 
 @dataclass(frozen=True)
 class By:
-    """Who made a change: a person (`person_id` set) or her (`person_id` None). `outside` is set on a change of hers made
+    """Who made a change: a person (`person_id` set), someone at a device's own screen (`device`, no person known: the
+    screen's sign-in is the only credential, and a voice heard there is not one) or her (neither, `hers`). `outside` is set on a change of hers made
     in a turn that had read outside words: the piece it adds or edits is then marked `outside` for good. It is not stored
     with the command. `runner` is set on the bench jobs' runner alone, whose command is logged with it. `turn` is the
     person's turn a change was made in, logged with the command: for hers, so the turn's changes can be undone together
@@ -44,13 +45,20 @@ class By:
     outside: bool = False
     runner: bool = False
     turn: int | None = None
+    device: bool = False
+
+    @property
+    def hers(self) -> bool:
+        return self.person_id is None and not self.device
 
     @property
     def author(self) -> Author:
-        return "ashley" if self.person_id is None else "person"
+        return "ashley" if self.hers else "person"
 
 
 HER = By(None)
+AT_SCREEN = By(None, device=True)
+"""Someone at the device whose screen it is."""
 RUNNER = By(None, runner=True)
 """The bench jobs' runner, the only author of a `by_code` kind's pieces (`rules.Kind.by_code`)."""
 

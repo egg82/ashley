@@ -8,5 +8,6 @@
   "present_s": 60,
   "feed_s": 120,
   "handback_s": 6,
-  "card_s": 120
+  "card_s": 120,
+  "arrange_idle_s": 60
 }
