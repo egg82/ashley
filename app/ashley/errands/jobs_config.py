@@ -4,7 +4,8 @@
 job fails; `max_group` jobs one hand-off may start; `group_timeout_min` a group may stay unsettled; per worker
 `max_running` jobs a person may have unfinished and `deadline_min` a job may take; `idle_nudge_s` a Claude Code
 session may sit idle without a `RESULT.md` before it is prompted, once, to finish; `max_pieces_in`, `max_bytes_in` and
-`brief_chars` a job is given at most; `max_looks` pictures an agent job may look at over all its attempts; `max_outputs` files and `result_chars` of summary taken back; `agent_max_tool_rounds`
+`brief_chars` a job is given at most; `max_looks` pictures an agent job may look at over all its attempts (every one
+stays in each later request, so this times `looks.json`'s `max_image_bytes` must fit a provider's request limit); `max_outputs` files and `result_chars` of summary taken back; `agent_max_tool_rounds`
 of an agent's loop and `tool_result_chars` of each tool result it reads; `max_runs_per_turn` bench runs her own turn makes before the next is handed off; `kind_extensions`, the file
 extension a text piece of each kind goes as (`txt` for a kind not listed), and `extensions`, the one of each media type
 a large piece's bytes may have (`bin` for one not listed)."""
