@@ -2,7 +2,7 @@
 // board's list is (`session/work.ts`), since an errand's checks publish no event of their own. Its actions go through the
 // board's own routes and words, and read the list again once they land. Where a tapped answer goes is the shell's (`ask`).
 import type { ActDone, ErrandSource } from '../components/parts/sources';
-import { refOf } from '../components/parts/errandView';
+import { liveCheck, refOf } from '../components/parts/errandView';
 import { undoAction } from '../api/board';
 import { ApiError, cancelReminder, confirmAssumed, getErrandCard } from '../api/client';
 import { undoResult, whyNot } from '../rooms/her/board/offers';
@@ -37,9 +37,7 @@ export const errandSource: Omit<ErrandSource, 'ask'> = {
   },
   moved: work,
   live(ref) {
-    const named = refOf(ref);
-    if (named?.kind !== 'open_errand') return null;
-    return work.value.find((i) => i.kind === 'open_errand' && i.errand_id === named.id)?.id ?? null;
+    return liveCheck(ref, work.value);
   },
   undo: (action) => acted(async () => undoResult((await undoAction(action)).how)),
   answers,
