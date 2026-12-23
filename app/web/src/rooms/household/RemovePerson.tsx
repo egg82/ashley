@@ -34,21 +34,21 @@ function Touches({ name, preview }: { name: string; preview: Asking['preview'] }
     return (
       <>
         <p class="unk">couldn't read what is theirs</p>
-        <p>You can still remove {name}. The list of removed people says until when they can be put back.</p>
+        <p>You can still remove {name}. The list of removed people shows how long you have to put them back.</p>
       </>
     );
   }
   const counted = theirs(preview);
   return (
     <>
-      {counted.length === 0 ? <p>Nothing is theirs alone.</p> : (
+      {counted.length === 0 ? <p>They have nothing of their own here.</p> : (
         <>
-          <p>Theirs alone, kept and out of everyone's reach while they are removed:</p>
+          <p>These are kept, but nobody can open them while {name} is removed:</p>
           <ul>{counted.map((line) => <li key={line}>{line}</li>)}</ul>
         </>
       )}
       {preview.automations === null && (
-        <p>They installed automations. Home Assistant couldn't be asked which it still has, so those couldn't be checked. Any it has keep running.</p>
+        <p>Couldn't ask Home Assistant which of their automations it still has. Any it has keep running.</p>
       )}
       {preview.automations !== null && preview.automations.length > 0 && (
         <>
@@ -110,7 +110,7 @@ function Gone({ p }: { p: RemovedPerson }) {
         <span class="meta">
           {day(new Date(p.removed_at))} · {p.removed_by ? `by ${p.removed_by.name}` : "who removed them wasn't recorded"}
           {p.expired
-            ? ` · it was possible to put them back until ${day(new Date(p.restorable_until))}; that has passed`
+            ? ` · could be put back until ${day(new Date(p.restorable_until))}`
             : ` · can be put back until ${day(new Date(p.restorable_until))}`}
         </span>
       </div>

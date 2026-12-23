@@ -9,13 +9,13 @@ import { differs, inForce } from './personaText';
 const SAID: Record<PersonaSaid, [string, 'ok' | 'bad']> = {
   saved: ['Saved. She talks this way from her next reply.', 'ok'],
   reverted: ['Brought back. She talks this way from her next reply.', 'ok'],
-  stale: ['Someone changed this section meanwhile, so nothing was saved. It now shows their version.', 'bad'],
-  unchanged: ['That is what she already uses, so nothing changed.', 'bad'],
+  stale: ["Someone else changed this section, so yours wasn't saved. Their version is shown now.", 'bad'],
+  unchanged: ['She already uses that text.', 'bad'],
   no_such_version: ['That version has no text to bring back.', 'bad'],
   bad_body: ['The text is empty or too long, so nothing was saved.', 'bad'],
-  bad_note: ['Say why in a line, so nothing was saved yet.', 'bad'],
-  locked: ['This part of her is not one a household changes.', 'bad'],
-  failed: ["That didn't go through. Nothing changed.", 'bad'],
+  bad_note: ['Add a line on why it changes, then save.', 'bad'],
+  locked: ["This part of her can't be changed here.", 'bad'],
+  failed: ["That didn't go through. Try again.", 'bad'],
 };
 
 function Said({ id }: { id: string }) {

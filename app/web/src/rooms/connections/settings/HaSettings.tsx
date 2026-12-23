@@ -22,7 +22,7 @@ export function HaSettings({ id }: { id: number }) {
       {read.state === 'loading' && <p class="meta">Asking the service what it has…</p>}
       {read.state === 'unavailable' && (
         <div class="dc-act">
-          <span class="unk">it isn’t answering, so names show as saved</span>
+          <span class="unk">couldn’t read what the service has; names show as saved</span>
           <button class="btn sm ghost" type="button" onClick={() => void loadHouse(id)}>Try again</button>
         </div>
       )}

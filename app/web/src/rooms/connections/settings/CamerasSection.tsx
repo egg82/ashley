@@ -20,13 +20,13 @@ export function CamerasSection({ house }: { house: House }) {
   return (
     <section class="panel cn-set">
       <div class="cn-set-head"><h2>Cameras she may look through</h2></div>
-      <p class="cn-blurb">A camera that is on here is one she can look through when someone asks: she takes one still, sees it and keeps it with the message. She never looks on her own, and a camera that is off is not even in her list. With none on she has no cameras.</p>
+      <p class="cn-blurb">She takes a still from these cameras only when someone asks, and keeps it with the message.</p>
       {lines.length === 0
         ? <p class="set-empty">No cameras found.</p>
         : (
           <ul class="set-rows">
             {lines.map((l) => (
-              <Row key={l.id} name={l.name} sub={l.sub} note={l.missing ? 'Not found there right now' : null}>
+              <Row key={l.id} name={l.name} sub={l.sub} note={l.missing ? 'Not found right now' : null}>
                 <Switch label="She may look through it" checked={l.only}
                   onChange={() => edit(withIds(draft.value, KEY, '', toggled(idsOf(draft.value, KEY), l.id)))} />
               </Row>

@@ -13,7 +13,7 @@ export function ScreenListSection({ house }: { house: House }) {
   return (
     <section class="panel cn-set">
       <div class="cn-set-head"><h2>A list on the hallway screen</h2></div>
-      <p class="cn-blurb">The list whose open items the tablet shows, such as the shopping. Anyone who stands in the hallway can read it, so pick one the household shares. With none picked the tablet shows no list.</p>
+      <p class="cn-blurb">The hallway tablet shows the open items on the list you pick. Anyone in the hallway can read them.</p>
       {lines.length === 0
         ? <p class="set-empty">The house has no to-do lists.</p>
         : (

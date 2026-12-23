@@ -68,6 +68,6 @@ test('labels go beside the nodes stacked on the outer sides and under the rest, 
 
 test('the household’s hub counts what it holds, and the person’s hub says whose chats', () => {
   const plan = planOf([conn(1, 'sure'), conn(2, 'x')], [kind('sure', ['household']), kind('x', ['household'])], NOW, 'Sam');
-  assert.equal(plan.hubs[0]!.sub, '2 held together');
-  assert.equal(plan.hubs[1]!.sub, 'chats that are Sam’s alone');
+  assert.equal(plan.hubs[0]!.sub, '2 shared');
+  assert.equal(plan.hubs[1]!.sub, 'only in Sam’s own chats');
 });

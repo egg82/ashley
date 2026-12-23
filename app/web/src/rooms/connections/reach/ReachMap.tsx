@@ -50,7 +50,7 @@ function Teeth({ n }: { n: MapNode }) {
 
 function label(n: MapNode): string {
   if (n.ghost) return `Add ${n.title}`;
-  return `${n.title}, answered ${n.age}${n.needs ? ', needs a person' : ''}. Open`;
+  return `${n.title}, answered ${n.age}${n.needs ? ', needs you' : ''}. Open`;
 }
 
 function Label({ n }: { n: MapNode }) {
@@ -84,7 +84,7 @@ function Node({ n, kinds }: { n: MapNode; kinds: readonly ConnectionKindInfo[] }
 
 function Graph({ plan, kinds }: { plan: MapPlan; kinds: readonly ConnectionKindInfo[] }) {
   return (
-    <svg class="rm-svg" viewBox={`0 0 ${plan.w} ${plan.h}`} role="group" aria-label="Where her reach goes">
+    <svg class="rm-svg" viewBox={`0 0 ${plan.w} ${plan.h}`} role="group" aria-label="Household and personal connections">
       {plan.hubs.map((h) => {
         const ring = plan.nodes.filter((n) => n.hub === h.id);
         return <g key={h.id}>{ring.map((n) => <Spoke key={n.key} hub={h} n={n} />)}{ring.map((n) => <Spark key={n.key} hub={h} n={n} />)}</g>;
@@ -102,13 +102,13 @@ function Graph({ plan, kinds }: { plan: MapPlan; kinds: readonly ConnectionKindI
   );
 }
 
-const LEGEND: [string, string][] = [['today', 'Answered today'], ['week', 'This week'], ['older', 'Longer ago'], ['needs', 'Needs a person'], ['ghost', 'Could be added']];
+const LEGEND: [string, string][] = [['today', 'Answered today'], ['week', 'This week'], ['older', 'Longer ago'], ['needs', 'Needs you'], ['ghost', 'Could be added']];
 
 export function ReachMap({ connections, kinds, person }: { connections: readonly HouseholdConnection[]; kinds: readonly ConnectionKindInfo[]; person: string }) {
   if (!useWide()) return null;
   const plan = planOf(connections, kinds, Date.now(), person);
   return (
-    <section class="rm" aria-label="Her reach">
+    <section class="rm" aria-label="Map of connections">
       <Graph plan={plan} kinds={kinds} />
       <ul class="rm-legend meta">{LEGEND.map(([k, t]) => <li key={k}><i class={`rm-key ${k}`} />{t}</li>)}</ul>
     </section>

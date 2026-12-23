@@ -42,7 +42,7 @@ function Row({ w }: { w: WaitingSignin }) {
     <div class={w.dismissed ? 'hh-wait dismissed' : 'hh-wait'}>
       <div class="hh-wait-t">
         <span><b>{who}</b>{w.dismissed ? ' was dismissed' : ' is waiting to be let in'}</span>
-        <span class="meta">sign-in provider · last tried {triedAgo(w.last_tried_at, now)} · no person has this sign-in</span>
+        <span class="meta">sign-in provider · last tried {triedAgo(w.last_tried_at, now)}</span>
       </div>
       {!w.dismissed && <Choose w={w} />}
       {w.dismissed && (
@@ -57,11 +57,11 @@ export function WaitingRows() {
     return (
       <div class="hh-waiting hatched" role="group" aria-label="Sign-ins waiting to be let in">
         <span class="label">Waiting to be let in</span>
-        <span class="meta">An admin sees who is waiting and lets them in. <AdminTag /></span>
+        <span class="meta">Only an admin can let people in. <AdminTag /></span>
       </div>
     );
   }
-  if (waiting.value.length === 0) return showDismissed.value ? <p class="meta hh-wait-none">Nothing is waiting or dismissed.</p> : null;
+  if (waiting.value.length === 0) return showDismissed.value ? <p class="meta hh-wait-none">Nobody is waiting or dismissed.</p> : null;
   return (
     <div class="hh-waiting" role="group" aria-label="Waiting to be let in">
       <span class="label">Waiting to be let in</span>

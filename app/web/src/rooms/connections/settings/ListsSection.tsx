@@ -31,7 +31,7 @@ export function ListsSection({ house }: { house: House }) {
             ))}
           </ul>
         )}
-      <p class="set-foot">If she adds to a list while she is taking care, she will not count on that list for a while.</p>
+      <p class="set-foot">If she adds to a list after reading something from outside, she stops trusting that list for a while.</p>
     </section>
   );
 }

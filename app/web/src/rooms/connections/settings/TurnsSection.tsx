@@ -16,9 +16,9 @@ function Turn({ line }: { line: TurnLine }) {
       </select>
       {line.device && (
         <>
-          <Switch label="Picture moves opposite to its left and right" checked={line.pan}
+          <Switch label="Left and right are reversed" checked={line.pan}
             onChange={() => edit(flippedAxis(draft.value, INVERT_PAN, line.id))} />
-          <Switch label="Picture moves opposite to its up and down" checked={line.tilt}
+          <Switch label="Up and down are reversed" checked={line.tilt}
             onChange={() => edit(flippedAxis(draft.value, INVERT_TILT, line.id))} />
         </>
       )}
@@ -38,7 +38,7 @@ export function TurnsSection({ house }: { house: House }) {
       {lines.length > 0 && (
         <ul class="set-rows">
           {lines.map((l) => (
-            <Row key={l.id} name={l.name} sub={l.sub} note={l.missing ? 'Not found there right now' : null}>
+            <Row key={l.id} name={l.name} sub={l.sub} note={l.missing ? 'Not found right now' : null}>
               <Turn line={l} />
             </Row>
           ))}

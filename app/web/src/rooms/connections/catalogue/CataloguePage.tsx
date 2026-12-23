@@ -9,10 +9,10 @@ import { cadence, connectedCount, orderProviders, when } from './format';
 import { ProviderFold } from './ProviderFold';
 import { loadCatalogue, overview } from './state';
 
-const WHY: Record<'denied' | 'unreachable' | 'failed', { head: string; line: string }> = {
-  denied: { head: 'Only the deployment’s admins can read this.', line: 'The catalogue prices every call for every household, so it is kept to them.' },
-  unreachable: { head: 'Can’t reach Ashley.', line: 'The catalogue isn’t known from here. Try again in a moment.' },
-  failed: { head: 'The catalogue didn’t load.', line: 'Nothing was changed. Try again in a moment.' },
+const WHY: Record<'denied' | 'unreachable' | 'failed', { head: string; line?: string }> = {
+  denied: { head: 'Only the deployment’s admins can read this.' },
+  unreachable: { head: 'Can’t reach Ashley.', line: 'Try again in a moment.' },
+  failed: { head: 'The catalogue didn’t load.', line: 'Try again in a moment.' },
 };
 
 function Fact({ label, children }: { label: string; children: preact.ComponentChildren }) {
@@ -50,7 +50,7 @@ function Providers({ c }: { c: ModelCatalogueResponse }) {
       {shown.length === 0
         ? <p class="set-empty">{c.catalogue_providers.length === 0 ? 'The catalogue lists no providers.' : 'No provider matches that.'}</p>
         : <div class="panel cc-providers">{shown.map((p) => <ProviderFold key={p.provider} provider={p} />)}</div>}
-      <p class="set-foot">Prices are USD per million tokens, as the catalogue lists them.</p>
+      <p class="set-foot">Prices are in USD per million tokens.</p>
     </section>
   );
 }
@@ -64,7 +64,7 @@ function Body() {
       <div class="rr-down" role="alert">
         <div class="rr-down-says">
           <h2>{why.head}</h2>
-          <p>{why.line}</p>
+          {why.line && <p>{why.line}</p>}
           {o.state !== 'denied' && <button class="btn primary" type="button" onClick={() => void loadCatalogue()}>Try again</button>}
         </div>
       </div>

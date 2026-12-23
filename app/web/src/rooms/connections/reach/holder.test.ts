@@ -15,8 +15,8 @@ test('a connection the payload lets move has no reason to stay', () => {
 });
 
 test('a kind with one possible holder says so', () => {
-  assert.equal(stayReason(conn({}), kind(['person'])), 'This kind is always one person’s.');
-  assert.equal(stayReason(conn({ personal: false }), kind(['household'])), 'This kind is always the household’s.');
+  assert.equal(stayReason(conn({}), kind(['person'])), 'It can’t be shared with the household.');
+  assert.equal(stayReason(conn({ personal: false }), kind(['household'])), 'It can only belong to the household.');
 });
 
 test('one that could move but cannot for this person says who can', () => {
@@ -25,6 +25,6 @@ test('one that could move but cannot for this person says who can', () => {
 });
 
 test('who may use it follows who holds it', () => {
-  assert.equal(holdsLine(conn({})), 'used only in chats that are Sam’s own');
+  assert.equal(holdsLine(conn({})), 'used only in Sam’s own chats');
   assert.equal(holdsLine(conn({ personal: false })), 'anyone at home can ask her to use it');
 });

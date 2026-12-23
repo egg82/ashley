@@ -22,7 +22,7 @@ export function HousePick({ id, admin }: { id: number; admin: boolean }) {
     setBusy(false);
     if (got !== 'ok') return setNote({ tone: 'bad', text: said(got) });
     setChosen('');
-    setNote({ tone: 'ok', text: 'Saved. Its token may hand in wakes now.' });
+    setNote({ tone: 'ok', text: 'Saved. Wakes can come in from it now.' });
     await load();
   };
   const devices = read.state === 'ready' ? read.devices : [];

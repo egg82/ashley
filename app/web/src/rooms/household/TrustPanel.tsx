@@ -34,7 +34,7 @@ export function TrustPanel() {
   const said = OWN.said.value;
   return (
     <section class="panel hh-trustp" aria-labelledby="hh-trust-h">
-      <div class="ph"><h3 id="hh-trust-h">What she may just do</h3></div>
+      <div class="ph"><h3 id="hh-trust-h">What she does without asking</h3></div>
       <div class="dc-body">
         <p class="hh-say-her">{RULE}</p>
         {state === 'loading' && <span class="meta">Reading what asks first…</span>}
@@ -46,7 +46,7 @@ export function TrustPanel() {
           <>
             <ul class="hh-tr-list">{t.rows.map((r) => <Row key={r.kind} row={r} busy={busy} />)}</ul>
             {said && <div class={said === 'saved' ? 'dc-note' : 'dc-note bad'} role={said === 'saved' ? 'status' : 'alert'}><span>{SAID[said]}</span></div>}
-            <p class="meta">Anything you ask her for, she does. Asks first puts it on your board with Agree.</p>
+            <p class="meta">If you asked for it, she does it either way. “Asks first” puts it on your board for you to agree.</p>
           </>
         )}
       </div>

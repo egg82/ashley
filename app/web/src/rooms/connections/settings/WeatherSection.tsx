@@ -13,9 +13,9 @@ export function WeatherSection({ house }: { house: House }) {
   return (
     <section class="panel cn-set">
       <div class="cn-set-head"><h2>Weather on screens</h2></div>
-      <p class="cn-blurb">Whose weather the hallway tablet, Home and the house page show: the temperature now and any rain coming. Pick one. With none picked there is no weather line.</p>
+      <p class="cn-blurb">Pick the weather that the hallway tablet, Home and the house page show: the temperature now and any rain on the way.</p>
       {lines.length === 0
-        ? <p class="set-empty">The house has no weather.</p>
+        ? <p class="set-empty">Home Assistant has no weather to show.</p>
         : (
           <ul class="set-rows">
             {lines.map((l) => (

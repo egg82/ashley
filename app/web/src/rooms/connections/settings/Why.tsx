@@ -2,13 +2,13 @@
 export function Why() {
   return (
     <section class="panel set-why">
-      <h2>Why these settings exist</h2>
+      <h2>After she reads something from outside</h2>
       <p>
-        Ashley reads things other people wrote: emails, web pages, calendar invites. Some of that could try to give her
-        orders. So once she has read something like that, she takes care. Lights and music still just happen. Locks, the
-        garage and scripts happen only if you asked for them yourself; anything else waits for your OK.
+        Emails, web pages and calendar invites can hold orders meant for her. Once she has read one, lights and music
+        still work as usual. Locks, the garage and scripts work only if you asked for them yourself. Anything else waits
+        for your OK.
       </p>
-      <p>These settings say which of your house’s things she can read without taking care, and which others deserve it.</p>
+      <p>Below, pick what she can read without that happening, and what else should need your word.</p>
     </section>
   );
 }
