@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PieceKind } from '../../api/types';
 import { ChartThumb } from '../workshop/pieces/ChartView';
+import { ChecklistThumb } from '../workshop/pieces/ChecklistThumb';
 import { drawDiagram } from '../workshop/pieces/DiagramView';
 import { KindIcon } from '../workshop/pieces/KindIcon';
 import { readText, type Shown } from '../workshop/pieces/textFile';
@@ -123,6 +124,7 @@ function TextFile({ url, shown, kind }: { url: string; shown: Shown; kind: Piece
 export function SavedThumb({ thumb, kind }: { thumb: Thumb; kind: PieceKind | undefined }) {
   if (thumb.is === 'model') return <Model key={thumb.runId} url={thumb.url} kind={kind} />;
   if (thumb.is === 'diagram') return <Diagram body={thumb.body} kind={kind} />;
+  if (thumb.is === 'checklist') return <span class="saved-thumb"><ChecklistThumb body={thumb.body} /></span>;
   if (thumb.is === 'chart') return <span class="saved-thumb"><ChartThumb body={thumb.body} /></span>;
   if (thumb.is === 'image') return <span class="saved-thumb image"><img src={thumb.url} alt="" loading="lazy" decoding="async" /></span>;
   if (thumb.is === 'file') return <TextFile key={thumb.key} url={thumb.url} shown={thumb.shown} kind={kind} />;

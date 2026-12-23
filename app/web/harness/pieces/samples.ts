@@ -74,6 +74,9 @@ export const SAMPLES: Sample[] = [
   of('full', 'wake', 'When the balcony is dry', { event: 'balcony_dry', brief: 'Say how long since it was watered, and offer to water it.', tools: ['house_state', 'house_act'] }, { wake: { senders: [{ bench_id: 1, piece_id: 4, title: 'Water when dry' }] } as BenchPiece['wake'] }),
   of('bars', 'chart', 'What the boards cost', JSON.stringify({ type: 'bar', x: { type: 'category', label: 'Board', unit: '' }, y: { label: 'Cost', unit: '£' },
     series: [{ name: 'Willow', points: [['Oak', 42], ['Birch', 31], ['Pine', 18]] }, { name: 'Ben', points: [['Oak', 48], ['Birch', null], ['Pine', 20]] }] })),
+  of('part done', 'checklist', 'Shelf shopping', { items: [
+    { id: 1, text: 'Borrow the long level', done: false }, { id: 2, text: 'Steel brackets', done: true, group: 'From the shop', how_much: '2' },
+    { id: 3, text: 'Hardwax oil', done: false, group: 'From the shop', how_much: '750 ml' }] }), of('empty', 'checklist', 'Nothing on it', ''),
   of('full', 'diagram', 'How the water gets there', 'flowchart LR\n  S[Soil sensor] --> A{Dry?}\n  A -->|yes| P[Pump, 40 s]\n  A -->|no| W[Wait 10 min]\n  P --> W'), of('broken', 'diagram', 'A diagram with a slip', 'flowchart LR\n  A[one --> B'),
   of('full', 'facts', 'The wall', FACTS), of('none', 'facts', 'The other wall', { items: [] }),
   of('framed', 'site', 'Bracket guide', 'https://example.org/shelf', { site: { frameable: null, title: '' } as BenchPiece['site'] }), of('refuses', 'site', 'Oak finish guide', 'https://example.org/oil', { site: { frameable: false, title: 'Hard wax oil, start to finish' } as BenchPiece['site'] }),

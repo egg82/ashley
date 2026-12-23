@@ -24,6 +24,7 @@ import '../../src/rooms/chat/chat.css';
 import '../../src/rooms/project/project.css';
 import '../../src/rooms/workshop/workshop.css';
 import '../../src/rooms/workshop/pieces/chart.css';
+import '../../src/rooms/workshop/pieces/checklist.css';
 import '../../src/highlight/highlight.css';
 import { benchOf, KINDS } from '../fixtures';
 import { bracketGlb } from '../shell/glb';

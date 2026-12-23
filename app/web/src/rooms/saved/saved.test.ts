@@ -103,6 +103,12 @@ test('a model with a kept GLB, a diagram, a chart and an image file each show th
   assert.deepEqual(shown({ file: { image: true, url: '/p.png' } }, { format: 'image' }), { is: 'image', url: '/p.png' });
 });
 
+test('a checklist shows its items, and one with none is the glyph tile', () => {
+  const body = '{"items":[{"id":1,"text":"Oil","done":false}]}';
+  assert.deepEqual(shown({ body }, { format: 'checklist' }), { is: 'checklist', body });
+  assert.deepEqual(shown({ body: '{"items":[]}' }, { format: 'checklist' }), { is: 'glyph' });
+});
+
 test('a piece with words shows the first of them', () => {
   const text = (lines: string[], mono = false) => ({ is: 'text', lines, mono });
   assert.deepEqual(shown({ body: '## Plan\n\nA **stiff** board\n- studs' }, { format: 'markdown' }), text(['Plan', 'A stiff board', 'studs']));
