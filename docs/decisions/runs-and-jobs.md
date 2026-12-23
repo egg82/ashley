@@ -406,10 +406,14 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   check costs nothing elsewhere.
 
 **A slow ask is an errand held for her next reply.** "Look into X" can take longer than a turn may run: a chat turn must
-answer by its `deadline_s`, and what goes on behind a held reply is that same turn. So it is an open-ended errand whose
-first check is due now, with the route `next_reply`, which `ashley.tools.look_into` sets. No turn offers that tool yet: a
-pod of a version without the route would push what a look says. Fits into: the errand above, whose lease, checkpoint,
-resume, card and Cancel it uses unchanged.
+answer by its `deadline_s`, and what goes on behind a held reply is that same turn. She calls `look_into`
+(`ashley.tools.look_into`) and says she is on it. It sets an open-ended errand whose first check is due now, with the route
+`next_reply`. Fits into: the errand above, whose lease, checkpoint, resume, card and Cancel it uses unchanged.
+
+- **Offered to a known speaker who is waiting** (`ashley.channels.turn_tools.look_into_of`), never on an unprompted
+  turn. A slow ask by voice from someone only a voice match names is not built: what a look finds is private and is told
+  only to a turn's known speaker (`ashley.channels.owed.untold`), so someone who only talks to her by voice would be told
+  she is on it and never hear the answer.
 
 - **It only reads.** It names no tools, so its checks have the reads alone and start tainted when the ask was. A change it
   finds worth making is said in what she found, and made only once the person says so.
