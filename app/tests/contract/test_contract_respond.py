@@ -121,7 +121,7 @@ def test_the_step_is_asked_with_the_persona_the_catalogue_and_reply(world: World
     (asked,) = world.inference.asked
     assert asked.task == "brainstorm"
     assert issubclass(asked.output, Reply)
-    assert set(Reply.model_fields) - set(asked.output.model_json_schema()["properties"]) == {"choices", "aloud", "escalate"}
+    assert set(Reply.model_fields) - set(asked.output.model_json_schema()["properties"]) == {"choices", "aloud", "escalate", "unmeasured"}
     assert asked.prompt.tool_choice == "auto"
     assert asked.prompt.tools == (SPEC, OTHER_SPEC)
     assert dict(asked.prompt.system) == dict(world.persona.prompts)
