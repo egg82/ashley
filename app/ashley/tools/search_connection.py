@@ -27,18 +27,18 @@ async def check(base: str, secret: str, person_id: int) -> Refusal | None:
 
 KIND = ConnectionKind(
     name=NAME, title="SearXNG", what="web search",
-    blurb="A SearXNG instance on your own network, which she searches the web through. It must serve JSON "
+    blurb="A SearXNG instance on your own network for her web searches. It must serve JSON "
           "(`json` among `search.formats` in its settings).",
-    connected="Connected. She searches the web through it from now on.",
-    removed="Removed. She does not search the web until one is connected.",
+    connected="Connected. She searches the web through it now.",
+    removed="Removed. She can’t search the web until one is connected.",
     holders=frozenset({"household"}), schemes=frozenset({"https", "http"}),
     address_placeholder="http://searxng:8080", secret_field="api_key",
     secret_label="Key (any text; SearXNG takes none)", secret_noun="key", check=check,
     ports=frozenset({"search"}), done_visibility="members", deployment=True,
-    refusals={"bad_url": "that is not an address SearXNG is reached at (https, or http on your own network)",
-              "key_refused": "that SearXNG does not serve JSON; add `json` to `search.formats` in its settings",
-              "unreachable": "nothing answered at that address in time",
-              "wrong_service": "what answered there is not SearXNG's JSON"})
+    refusals={"bad_url": "Enter SearXNG’s https address, or http if it is on your own network.",
+              "key_refused": "That SearXNG does not serve JSON. Add `json` to `search.formats` in its settings.",
+              "unreachable": "Nothing answered at that address in time.",
+              "wrong_service": "What answered at that address is not SearXNG’s JSON."})
 
 
 class ConnectedWebSearch(WebSearch):

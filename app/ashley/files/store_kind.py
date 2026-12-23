@@ -72,15 +72,15 @@ async def check(base: str, secret: str, person_id: int) -> Refusal | None:
 
 KIND = ConnectionKind(
     name=NAME, title="File storage", what="her file storage",
-    blurb="An S3-compatible bucket (MinIO, Garage, a NAS) where she keeps files and pictures. Give the endpoint of "
-          "each site, comma-separated with this site’s first; every one must hold the same bucket.",
-    connected="Connected. She keeps files here from now on.",
+    blurb="An S3-compatible bucket (MinIO, Garage, a NAS) where she keeps files and pictures. Enter each site’s "
+          "endpoint, separated by commas, this site’s first. They must all hold the same bucket.",
+    connected="Connected. She keeps files here now.",
     removed="Removed. She keeps no files unless the deployment’s own setup names a store.",
     holders=frozenset({"household"}), schemes=frozenset({"http", "https"}), address_placeholder="http://nas:9000",
     secret_field="token",
     secret_label='Bucket and keys as JSON: {"bucket": "…", "access_key": "…", "secret_key": "…"}',
     secret_noun="keys", check=check, ports=frozenset({"files"}), done_visibility="members", deployment=True, addresses=True,
-    refusals={"bad_url": "Each endpoint is an http or https address, comma-separated",
-              "key_refused": "The bucket and keys must be the JSON shown, and an endpoint turned the keys away",
-              "unreachable": "An endpoint did not answer in time; try again shortly",
-              "wrong_service": "An endpoint has no bucket of that name"})
+    refusals={"bad_url": "Enter each endpoint as an http or https address, separated by commas.",
+              "key_refused": "An endpoint turned the keys away, or they are not the JSON shown.",
+              "unreachable": "An endpoint did not answer in time. Try again shortly.",
+              "wrong_service": "An endpoint has no bucket of that name."})

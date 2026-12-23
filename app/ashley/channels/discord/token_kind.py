@@ -20,13 +20,13 @@ async def check(base: str, token: str, person_id: int) -> Refusal | None:
 
 KIND = ConnectionKind(
     name=NAME, title="Discord", what="her Discord bot",
-    blurb="The deployment’s Discord bot token. She answers DMs and mentions as that bot while it is connected.",
-    connected="Connected. She answers on Discord as this bot from now on.",
+    blurb="The deployment’s Discord bot token. She answers DMs and mentions as that bot.",
+    connected="Connected. She answers on Discord as this bot now.",
     removed="Removed. She is off Discord unless the deployment’s own setup has a token.",
     holders=frozenset({"household"}), schemes=frozenset({"https"}), address_placeholder="",
     secret_field="token", secret_label="Bot token, from the Discord developer portal", secret_noun="token",
     check=check, ports=frozenset({"chat"}), done_visibility="members", fixed_address=API, deployment=True,
-    refusals={"bad_url": "Discord is reached at its own address",
-              "key_refused": "Discord turned that token away; reset it in the developer portal and paste the new one",
-              "unreachable": "Discord did not answer in time; try again shortly",
-              "wrong_service": "what answered is not Discord’s API"})
+    refusals={"bad_url": "Discord’s address can’t be changed.",
+              "key_refused": "Discord turned that token away. Reset it in the developer portal and paste the new one.",
+              "unreachable": "Discord did not answer in time. Try again shortly.",
+              "wrong_service": "What answered is not Discord’s API."})

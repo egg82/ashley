@@ -39,18 +39,17 @@ SETTINGS = (Setting(LOOK_CAMERAS, EntityList((DOMAIN,)), "read"),)
 
 BAMBUDDY = ConnectionKind(
     name=NAME, title="Bambuddy", what="3D printing",
-    blurb="Let her see what the household’s printers are doing, what is loaded in each AMS slot, what filament is in "
-          "stock and what a model in the print library needs, and, once you agree, queue a print for you. A key that may "
-          "read status, the library and the inventory is enough to look; add permission to view cameras and read "
-          "archives for her to look through the printers you name and see their timelapses, and to queue and to manage "
-          "the library for her to queue, and never permission to control a printer.",
+    blurb="Let her see what the printers are doing, which filament is loaded and in stock, and what a model in the "
+          "library needs. She can also queue a print once you agree. The key needs to read status, the library and the "
+          "inventory. For cameras and timelapses, let it view cameras and read archives. For queueing, let it queue "
+          "and manage the library. She doesn’t need permission to control a printer.",
     connected="Connected. She can see the household’s printers and filament.",
     removed="Removed. She can’t see the printers now.",
     holders=frozenset({"household"}), schemes=frozenset({"http", "https"}), address_placeholder="https://bambuddy.example",
     secret_field="api_key", secret_label="API key, from Bambuddy’s settings", secret_noun="key", check=_check,
     ports=frozenset({"printing", "stock", "camera"}), done_visibility="members", settings=SETTINGS, catalogue=_catalogue,
-    refusals={"bad_url": "the address is an http or https address of Bambuddy, with nothing after it but a path",
-              "key_refused": "Bambuddy turned that key away; make one in Bambuddy's settings, with permission to read "
-                             "status, and paste it here",
-              "unreachable": "nothing answered at that address in time",
-              "wrong_service": "what answered at that address is not Bambuddy"})
+    refusals={"bad_url": "Enter Bambuddy’s http or https address, with nothing after it but a path.",
+              "key_refused": "Bambuddy turned that key away. Make one in Bambuddy’s settings with permission to read "
+                             "status, and paste it here.",
+              "unreachable": "Nothing answered at that address in time.",
+              "wrong_service": "What answered at that address is not Bambuddy."})

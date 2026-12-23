@@ -49,14 +49,14 @@ KIND = ConnectionKind(
     name=NAME, title="Wyoming speech to text", what="a speech-to-text server",
     blurb="A Wyoming speech-to-text server such as faster-whisper, on your own network. Spoken turns are transcribed "
           "by it where a route names `wyoming`.",
-    connected="Connected. Routes that name it reach it from now on.",
+    connected="Connected. Routes that name it use it now.",
     removed="Removed. Routes that name it are skipped.",
     holders=frozenset({"household"}), schemes=frozenset({"tcp"}), address_placeholder="tcp://whisper:10300",
     secret_field="api_key", secret_label="Key (any text; the server takes none)", secret_noun="key", check=check,
     ports=frozenset({"inference"}), done_visibility="members", deployment=True,
-    refusals={"bad_url": "that is not a Wyoming address; it looks like tcp://host:10300",
-              "key_refused": "the server turned the connection away",
-              "unreachable": "nothing answered at that address in time",
-              "wrong_service": "what answered there does not speak Wyoming"})
+    refusals={"bad_url": "Enter a Wyoming address, like tcp://host:10300.",
+              "key_refused": "The server turned the connection away.",
+              "unreachable": "Nothing answered at that address in time.",
+              "wrong_service": "What answered at that address does not speak Wyoming."})
 
 PROVIDER = AddressedProvider(KIND, frozenset({NAME}), build)

@@ -40,15 +40,15 @@ def build(key: KeyInForce) -> Built:
 KIND = ConnectionKind(
     name=NAME, title="OpenAI-compatible provider", what="a model provider",
     blurb="Any provider that speaks OpenAI’s Chat Completions: OpenRouter, Groq, Together, Mistral, DeepSeek, or a "
-          "server of your own such as Ollama or vLLM. Its name is what the routes call it.",
-    connected="Connected. Routes that name it reach it from now on.",
+          "server of your own such as Ollama or vLLM. Routes use the name you give it.",
+    connected="Connected. Routes that name it use it now.",
     removed="Removed. Routes that name it are skipped.",
     holders=frozenset({"household"}), schemes=frozenset({"https", "http"}),
     address_placeholder="https://openrouter.ai/api/v1", secret_field="api_key",
     secret_label="API key (any text, for a server that takes none)", secret_noun="key", check=_check,
     ports=frozenset({"inference"}), done_visibility="members", most=MOST, deployment=True, label_pattern=LABEL_PATTERN,
     reserved_labels=frozenset(spend_catalog.load().providers), picks_catalogue_provider=True,
-    refusals={"bad_url": "that is not an address a provider is reached at (https, or http on your own network)",
-              "key_refused": "the provider turned that key away",
-              "unreachable": "nothing answered at that address in time",
-              "wrong_service": "what answered there does not list models the way OpenAI’s API does"})
+    refusals={"bad_url": "Enter the provider’s https address, or http if it is on your own network.",
+              "key_refused": "The provider turned that key away.",
+              "unreachable": "Nothing answered at that address in time.",
+              "wrong_service": "What answered at that address does not list models the way OpenAI’s API does."})
