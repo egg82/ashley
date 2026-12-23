@@ -6,7 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FindResults, FoundRecord, PastConversation } from '../../api/types';
 import { FindBenches } from './FindBenches';
-import { benchRows, day, dayOf, destinationOf, findView, showsBenches, toggled, type BenchRows, type Scope } from './findView';
+import { benchRows, day, dayOf, destinationOf, findView, saidBy, showsBenches, toggled, type BenchRows, type Scope } from './findView';
 import type { Destination, FindSource } from './sources';
 
 /** The wait after the last keystroke before the box asks. */
@@ -44,7 +44,7 @@ export function FindRecords({ results, onFollow }: { results: FindResults; onFol
   );
 }
 
-function Conversation({ source, id, turn }: { source: FindSource; id: number; turn: number }) {
+export function Conversation({ source, id, turn }: { source: Pick<FindSource, 'conversation'>; id: number; turn: number }) {
   const [read, setRead] = useState<PastConversation | null | undefined>(undefined);
   const mark = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -60,7 +60,7 @@ function Conversation({ source, id, turn }: { source: FindSource; id: number; tu
     <div class="k-find-talk">
       {read.lines.map((t) => (
         <p key={t.id} ref={t.id === turn ? mark : undefined} class={t.id === turn ? 'k-find-turn here' : 'k-find-turn'}>
-          <span class="meta">{t.author === 'ashley' ? 'Ashley' : t.speaker ?? 'Someone'} · {day(t.at, null)}</span>
+          <span class="meta">{saidBy(t)} · {day(t.at, null)}</span>
           {t.text}
         </p>
       ))}

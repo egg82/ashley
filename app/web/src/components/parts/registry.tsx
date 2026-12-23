@@ -4,6 +4,7 @@
 import type { ComponentChildren } from 'preact';
 import { Agenda } from './Agenda';
 import { Attention } from './Attention';
+import { Cited } from './Cited';
 import { Clock } from './Clock';
 import { Controls } from './Controls';
 import { Errand } from './Errand';
@@ -17,7 +18,7 @@ import { Printer } from './Printer';
 import { Weather } from './Weather';
 import { Web, webOf } from './Web';
 import { printerView } from './printerView';
-import type { AgendaSource, AttentionSource, ControlsSource, ErrandSource, FactSource, FindSource, HomeSource, PersonSource, PrinterSource, WeatherSource } from './sources';
+import type { AgendaSource, AttentionSource, CitedSource, ControlsSource, ErrandSource, FactSource, FindSource, HomeSource, PersonSource, PrinterSource, WeatherSource } from './sources';
 
 /** What a shell hands the parts it draws. The conversation is each shell's own surface, so it supplies it. */
 export interface PartSources {
@@ -35,6 +36,8 @@ export interface PartSources {
   find?: FindSource;
   /** Only a signed-in person's screens have one; the kiosk draws no errand. */
   errand?: ErrandSource;
+  /** Only a signed-in person's screens have one; the kiosk draws no cited turn, bench or piece. */
+  cited?: CitedSource;
   conversation: () => ComponentChildren;
 }
 
@@ -75,6 +78,14 @@ export const PARTS: Record<PartKind, PartType> = {
       <details class="e-cited"><summary class="brought-chip">{chipOf(b.kind, s, b.ref)}</summary>{drawPart(b.kind, s, b.ref, b.title)}</details>
     ))} /> : null),
     chip: () => 'Errand',
+  },
+  turn: {
+    draw: (s, ref) => (s.cited ? <Cited source={s.cited} kind="turn" citedRef={ref ?? ''} /> : null),
+    chip: () => 'A past conversation',
+  },
+  bench: {
+    draw: (s, ref) => (s.cited ? <Cited source={s.cited} kind="bench" citedRef={ref ?? ''} /> : null),
+    chip: (_s, ref) => (ref.includes('/') ? 'A piece on a bench' : 'A bench'),
   },
   web: {
     draw: (_s, ref, title) => <Web url={ref} title={title} />,

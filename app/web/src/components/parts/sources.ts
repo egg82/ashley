@@ -1,7 +1,7 @@
 // What a part reads and does, handed in by the shell that draws it: a shell backs these with its own signals and routes,
 // so the same part serves the kiosk's cookie routes and a person's session alike.
 import type { ReadonlySignal } from '@preact/signals';
-import type { BenchSummary, ErrandCard, FindResults, HouseAttention, HouseAway, HouseFix, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
+import type { BenchDetail, BenchSummary, ErrandCard, FindResults, HouseAttention, HouseAway, HouseFix, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
 
 import type { AgendaRead } from './agendaView';
 import type { Answer, Tap } from '../../session/answers';
@@ -108,6 +108,12 @@ export interface FindSource {
   me(): string;
   /** Asks her in the same words, as an ordinary turn on the person's own thread. */
   ask(words: string): void;
+}
+
+/** What the card of a cited turn, bench or piece reads and follows. Each read rejects, with `status` 404 for a record
+ * that is not there or not the person's. */
+export interface CitedSource extends Pick<FindSource, 'conversation' | 'openBench'> {
+  bench(id: number): Promise<BenchDetail>;
 }
 
 /** What a pressed action on a card came to: a line to show under it, `alert` when it did not go through. */
