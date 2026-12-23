@@ -62,7 +62,7 @@ class CalendarTools(Tools):
         if query.calendar is not None and not found.calendars and not found.unread:
             return bench_results.failed(call, started, "bad_arguments",
                                         "calendar is not a calendar of the household; calendar_events lists them")
-        shown = calendar_render.agenda(found, zone, self._config.events_max)
+        shown = calendar_render.agenda(found, zone, self._config.events_max, start)
         return bench_results.ok(call, started, shown, rows=len(found.events))
 
     async def _zone(self) -> ZoneInfo:

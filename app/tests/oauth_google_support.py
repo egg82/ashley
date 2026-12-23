@@ -13,7 +13,8 @@ from ashley.google.oauth import App, GoogleOAuth
 
 REDIRECT = "https://ashley.test/api/connections/oauth/google/callback"
 EMAIL = "alana@gmail.test"
-SCOPES = "openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.modify"
+SCOPES = ("openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.modify "
+          "https://www.googleapis.com/auth/calendar.readonly")
 
 
 def s256(verifier: str) -> str:

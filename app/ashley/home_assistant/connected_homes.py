@@ -15,6 +15,7 @@ from .. import logs
 from ..connections import answered, ports
 from ..connections.connections import Connections, ConnectionsUnavailable
 from ..connections.model import Opened
+from .calendars import NAME
 from .client import HomeAssistant, connect as connect_client
 from .ha_house import HaHouse
 from .homes import Home, HomeAssistantFailed, Homes, HomesUnavailable
@@ -80,7 +81,8 @@ class ConnectedHomes(Homes):
         if not self._connections.can_open():
             return False
         try:
-            return await ports.opened(self._connections, "calendar", household_id) is not None
+            serving = await ports.opened_all(self._connections, "calendar", household_id)
+            return any(one.connection.kind == NAME for one in serving)
         except ConnectionsUnavailable as e:
             raise HomesUnavailable("the household's connections could not be read") from e
 

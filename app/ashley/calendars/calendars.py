@@ -24,7 +24,7 @@ class Calendars(Service):
     async def agenda(self, use: Use, start: datetime, end: datetime,
                      only: tuple[str, ...] | None = None) -> Agenda:
         """The calendars a turn of `use` may read, of every serving connection (those whose id is in `only` when given), and their events that
-        start in [`start`, `end`), both aware. A source that fails is named in `Agenda.unread`, not raised;
+        overlap [`start`, `end`), both aware (`ashley.calendars.source.EventSource.events`). A source that fails is named in `Agenda.unread`, not raised;
         one the turn may read nothing of is not asked, and is as if it were not connected. Raises
         NotConnected, CalendarsUnavailable. Logs `calendar.read` with counts and duration_ms, never a title."""
 

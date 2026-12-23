@@ -6010,7 +6010,8 @@ export interface components {
         };
         /**
          * KioskEvent
-         * @description One calendar event on the household's wall clock: `time` is `HH:MM`, null for an all-day event.
+         * @description One calendar event on the household's wall clock: `time` is `HH:MM`, null for an all-day event and for one that
+         *     began before today.
          */
         KioskEvent: {
             /** Title */

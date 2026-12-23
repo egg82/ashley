@@ -188,4 +188,5 @@ def test_a_connection_lists_the_scopes_its_person_unticked(client: TestClient, g
     assert [c.missing_scopes for c in listed(client).connections] == [[]]
     google.granted = "openid"
     assert connect(client, google, "main") == f"{DONE}connected"
-    assert [c.missing_scopes for c in listed(client).connections] == [["email", "https://www.googleapis.com/auth/gmail.modify"]]
+    assert [c.missing_scopes for c in listed(client).connections] == [["email", "https://www.googleapis.com/auth/gmail.modify",
+                                                         "https://www.googleapis.com/auth/calendar.readonly"]]

@@ -119,8 +119,7 @@ class GoogleCalendars(EventSource):
         return found
 
     def _parsed(self, items: Sequence[EventShape], calendar: str, start: datetime, end: datetime) -> list[Event]:
-        """The events of `items` that start in [`start`, `end`), the cancelled and the declined left out. Google's
-        `timeMin` is on an event's end, so one already running at `start` comes back too."""
+        """The events of `items` that overlap [`start`, `end`), the cancelled and the declined left out."""
         out: list[Event] = []
         for row in items:
             if row.status == "cancelled" or any(a.self and a.responseStatus == "declined" for a in row.attendees):
@@ -128,16 +127,21 @@ class GoogleCalendars(EventSource):
             first = _moment(row.start)
             if first is None:
                 raise CalendarsFailed("unrecognised")
-            at = first if isinstance(first, datetime) else datetime.combine(first, time.min, start.tzinfo)
-            if not start <= at < end:
-                continue
             last = None if row.endTimeUnspecified else _moment(row.end)
+            at = _instant(first, start)
+            if at >= end or (at < start if last is None else _instant(last, start) <= start):
+                continue
             out.append(Event(self._text(row.summary), first, last, not isinstance(first, datetime),
                              self._text(row.location), calendar))
         return out
 
     def _text(self, value: str | None) -> str | None:
         return None if value is None else value.strip()[:self._config.text_chars] or None
+
+
+def _instant(value: date | datetime, window: datetime) -> datetime:
+    """An all-day date is its midnight in the window's zone."""
+    return value if isinstance(value, datetime) else datetime.combine(value, time.min, window.tzinfo)
 
 
 def _moment(value: Moment | None) -> date | datetime | None:
