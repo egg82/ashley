@@ -31,8 +31,10 @@ class ToolReads(Service):
         """Whether this person can have a tool read for a watch."""
 
     @abstractmethod
-    async def read(self, household_id: int, person_id: int, tool: str, arguments: Mapping[str, object]) -> ToolRead:
-        """Run `tool` with `arguments` as the person's own turn would, and only when the tool reads. `ReadFailed`
+    async def read(self, household_id: int, person_id: int, tool: str, arguments: Mapping[str, object],
+                   acts: bool) -> ToolRead:
+        """Run `tool` with `arguments` as the person's own turn would, and only when the tool reads. `acts` is whether the turn
+        this read wakes may change things (`Watch.acts`): it is then told nothing it could not read itself. `ReadFailed`
         `refused` for a tool the person has no read of (unknown, or one that changes things), `bad_result` for an
         answer that is an error, `unreachable` when the tools cannot be listed. Never raises for what a tool did."""
 
@@ -43,5 +45,6 @@ class NullToolReads(ToolReads):
     async def available(self, household_id: int, person_id: int) -> bool:
         return False
 
-    async def read(self, household_id: int, person_id: int, tool: str, arguments: Mapping[str, object]) -> ToolRead:
+    async def read(self, household_id: int, person_id: int, tool: str, arguments: Mapping[str, object],
+                   acts: bool) -> ToolRead:
         return ReadFailed("unreachable")

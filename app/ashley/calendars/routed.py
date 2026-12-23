@@ -1,58 +1,91 @@
 """The Calendars port wired: every connection serving `calendar` (`ashley.connections.ports.opened_all`, which honours
 the household's switches) is read by the adapter of its kind, and what they hold is combined, each calendar labelled
-with its source. A connection of a kind with no adapter is skipped; a source that fails is `unread`, so one service
+with its source. A connection of a kind with no adapter is skipped.
+Where a kind's calendars are resources of the connection (`listed`), the resource gate says which of them the turn may read
+(`ashley.connections.ports.reached`), and nothing else is asked for or named; a source that fails is `unread`, so one service
 being down never hides the others, nor reads as an empty calendar."""
 
 import logging
 import time
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import datetime
 
 from .. import logs, services
 from ..connections import ports
 from ..connections.connections import Connections, ConnectionsUnavailable
-from ..connections.model import Opened
+from ..connections.model import Opened, Resource
+from ..connections.resources import Use
 from .calendars import Calendars
 from .model import Agenda, Calendar, CalendarsFailed, CalendarsUnavailable, Event, NotConnected
-from .source import CalendarSource
+from .source import CalendarSource, EventSource
 
 log = logging.getLogger("ashley.calendars")
 
 
-class RoutedCalendars(Calendars):
-    def __init__(self, adapters: Mapping[str, CalendarSource]) -> None:
-        self._adapters = dict(adapters)
+@dataclass(frozen=True)
+class _Serving:
+    """A connection to read: `calendars` are the ones the turn may read, None where its adapter names them."""
 
-    async def _serving(self, household_id: int) -> list[Opened]:
+    opened: Opened
+    calendars: tuple[Calendar, ...] | None
+
+
+def _calendar(opened: Opened, resource: Resource) -> Calendar:
+    connection = opened.connection
+    shared = resource.shared or connection.person_id is None
+    return Calendar(resource.ref, resource.name, connection.kind, connection.id, "shared" if shared else "private")
+
+
+class RoutedCalendars(Calendars):
+    def __init__(self, adapters: Mapping[str, CalendarSource], listed: Mapping[str, EventSource] | None = None) -> None:
+        """`adapters` and `listed` are by connection kind, a kind in one of them alone."""
+        self._adapters = dict(adapters)
+        self._listed = {} if listed is None else dict(listed)
+
+    async def _serving(self, use: Use) -> list[_Serving]:
+        connections = services.get(Connections)
         try:
-            found = await ports.opened_all(services.get(Connections), "calendar", household_id)
+            found = [_Serving(o, None) for o in await ports.opened_all(connections, "calendar", use.household_id)
+                     if o.connection.kind in self._adapters]
+            if self._listed:
+                found += [_Serving(r.opened, tuple(_calendar(r.opened, one) for one in r.resources))
+                          for r in await ports.reached(connections, "calendar", use, "calendar")
+                          if r.opened.connection.kind in self._listed]
         except ConnectionsUnavailable as e:
             raise CalendarsUnavailable from e
-        return [o for o in found if o.connection.kind in self._adapters]
+        return found
 
-    async def connected(self, household_id: int) -> bool:
-        return bool(await self._serving(household_id))
+    async def connected(self, use: Use) -> bool:
+        return bool(await self._serving(use))
 
-    async def agenda(self, household_id: int, start: datetime, end: datetime,
+    async def _read(self, one: _Serving, start: datetime, end: datetime,
+                    only: tuple[str, ...] | None) -> tuple[tuple[Calendar, ...], tuple[Event, ...]]:
+        kind = one.opened.connection.kind
+        found = await self._adapters[kind].calendars(one.opened) if one.calendars is None else one.calendars
+        chosen = tuple(c for c in found if only is None or c.id in only)
+        source = self._adapters[kind] if one.calendars is None else self._listed[kind]
+        return chosen, await source.events(one.opened, chosen, start, end) if chosen else ()
+
+    async def agenda(self, use: Use, start: datetime, end: datetime,
                      only: tuple[str, ...] | None = None) -> Agenda:
         began = time.monotonic()
-        serving = await self._serving(household_id)
+        serving = await self._serving(use)
         if not serving:
             raise NotConnected
         calendars: list[Calendar] = []
         events: list[Event] = []
         unread: list[str] = []
-        for opened in serving:
-            kind = opened.connection.kind
+        for one in serving:
+            kind = one.opened.connection.kind
             try:
-                found = await self._adapters[kind].calendars(opened)
-                chosen = tuple(c for c in found if only is None or c.id in only)
-                events.extend(await self._adapters[kind].events(opened, chosen, start, end) if chosen else ())
+                chosen, happening = await self._read(one, start, end, only)
             except CalendarsFailed as e:
-                logs.warning(log, "calendar.unread", source=kind, connection=opened.connection.id, reason=e.reason)
+                logs.warning(log, "calendar.unread", source=kind, connection=one.opened.connection.id, reason=e.reason)
                 unread.append(kind)
                 continue
             calendars.extend(chosen)
+            events.extend(happening)
         logs.info(log, "calendar.read", sources=len(serving), calendars=len(calendars), events=len(events),
                   unread=len(unread), duration_ms=int((time.monotonic() - began) * 1000))
         return Agenda(tuple(calendars), tuple(events), tuple(unread))

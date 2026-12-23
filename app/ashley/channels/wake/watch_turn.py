@@ -72,7 +72,7 @@ def inbound(wake_id: int, watch: Watch, wake: WatchWake, on_bench: bool, detail:
                            place=None, channel="device", remembers=False, later=True, later_by="outbox",
                            source=f"wake:{wake_id}", unprompted=True, author="household", note=note(watch, wake, detail),
                            tools_only=None if watch.armed_by == "handoff" else watch.tools,
-                           reads_only=watch.armed_by != "handoff" and watch.tools is None,
+                           reads_only=not watch.acts,
                            taint=_taint(watch), made_in=watch.made_in, quiet=quiet and not on_bench, method=watch.method,
                            seen=None if wake.what == "paused" else KINDS.get(watch.kind).seen(watch),
                            cause=Cause("watch", watch.id))
