@@ -1,4 +1,5 @@
 // The lines a conversation shows: the stored ones with what only one page knows laid over their end.
+import type { Named } from '../../components/parts/TapButtons';
 import type { BroughtUp, ChatAttachment, ChatConversationTurn, ChatLook, ChatRun, WireAgreed, WireReceipts } from '../../api/types';
 import { answered, owedAt, stillOn } from './owed.ts';
 
@@ -32,6 +33,8 @@ export interface Line {
   continuedOn?: number;
   /** Set on her answer whose held calls can still be agreed to: the held proposal's id (`ChatConversationTurn.agree`). */
   agree?: number;
+  /** Her names for its two buttons (`ChatConversationTurn.yes_label`, `no_label`). */
+  named?: Named;
   /** What code showed beside her words on this answer: the changes that ran and the calls waiting (`ChatConversationTurn.receipts`). */
   receipts?: WireReceipts;
   /** What became of the held calls the person's agreeing line carried out (`ChatConversationTurn.agreed`), shown beside it. */
@@ -52,7 +55,7 @@ export function continuedLabel(title: string): string {
 
 /** A stored turn as the line it shows. */
 export function storedLine(t: ChatConversationTurn): Line {
-  return { key: `t${t.id}`, author: t.author, text: t.text, at: t.at, turn: t.id, follows: t.follows, runs: t.runs, looks: t.looks, working: t.working, continuedOn: t.continued_on ?? undefined, attachment: t.attachment ?? undefined, agree: t.agree ?? undefined, receipts: t.receipts ?? undefined, agreed: t.agreed ?? undefined, broughtUp: t.brought_up.length ? t.brought_up : undefined, choices: t.answer_choices.length ? t.answer_choices : undefined };
+  return { key: `t${t.id}`, author: t.author, text: t.text, at: t.at, turn: t.id, follows: t.follows, runs: t.runs, looks: t.looks, working: t.working, continuedOn: t.continued_on ?? undefined, attachment: t.attachment ?? undefined, agree: t.agree ?? undefined, named: { yes_label: t.yes_label, no_label: t.no_label }, receipts: t.receipts ?? undefined, agreed: t.agreed ?? undefined, broughtUp: t.brought_up.length ? t.brought_up : undefined, choices: t.answer_choices.length ? t.answer_choices : undefined };
 }
 
 /** Whether one of the last `within` lines says what `one` says. */

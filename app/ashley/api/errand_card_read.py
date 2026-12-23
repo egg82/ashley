@@ -72,7 +72,8 @@ async def _answers(household_id: int, checks: tuple[Check, ...]) -> dict[int, Tu
 
 
 async def _for_you(me: PersonRecord, turns: set[int]) -> list[ErrandForYou]:
-    return [ErrandForYou(id=p.id, summary=p.summary, conversation_id=p.conversation_id, can_tap=p.tap)
+    return [ErrandForYou(id=p.id, summary=p.summary, conversation_id=p.conversation_id, can_tap=p.tap,
+                          yes_label=p.yes_label if p.tap else None, no_label=p.no_label if p.tap else None)
             for p in await board.pending(me.household_id, me.id) if p.turn_id in turns]
 
 

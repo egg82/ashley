@@ -4156,6 +4156,10 @@ export interface components {
             working: boolean;
             /** Agree */
             agree: number | null;
+            /** Yes Label */
+            yes_label?: string | null;
+            /** No Label */
+            no_label?: string | null;
             /** Voiced */
             voiced: boolean;
             receipts?: components["schemas"]["WireReceipts"] | null;
@@ -5169,7 +5173,8 @@ export interface components {
          * ErrandForYou
          * @description A proposal made in one of the errand's check turns that waits for the person's yes: `id` is the one
          *     `POST /api/chat/agree` takes, `summary` code's line for what agreeing would do, `conversation_id` where to answer it
-         *     when `can_tap` is false.
+         *     when `can_tap` is false. `yes_label` and `no_label` are her names for the two taps, null for the usual words and
+         *     wherever `can_tap` is false.
          */
         ErrandForYou: {
             /** Id */
@@ -5180,6 +5185,10 @@ export interface components {
             conversation_id: number;
             /** Can Tap */
             can_tap: boolean;
+            /** Yes Label */
+            yes_label?: string | null;
+            /** No Label */
+            no_label?: string | null;
         };
         /**
          * ErrandQuestion
@@ -9419,7 +9428,9 @@ export interface components {
          *     armed), a proposal's making, a `kept_quiet`'s newest entry. `until_local` is when an `open_errand` ends, as the household's wall clock
          *     (`YYYY-MM-DDTHH:MM`), null for any other kind, a `standing_errand` included. `conversation_id` is the conversation a
          *     proposal was made in, null for any other kind. `can_tap` is whether Agree and No thanks are taps (`POST /api/chat/agree`,
-         *     `POST /api/chat/decline`); a proposal without it is answered by replying to her in that conversation. `cause` is what started
+         *     `POST /api/chat/decline`); a proposal without it is answered by replying to her in that conversation. `yes_label` and
+         *     `no_label` are her names for those two taps, beside `title`, which says what would be done; null for the usual words,
+         *     and wherever `can_tap` is false. `cause` is what started
          *     the turn an `action` was made in and `undo` how it is taken back (None when it cannot be, and then no Undo is
          *     offered), both null for any other kind. `can_undo` is whether Undo is offered (`POST /api/work/actions/{id}/undo`):
          *     an `action` with an `undo` that was not taken. `undone` is that it was taken and how it stands, null for any other
@@ -9471,6 +9482,10 @@ export interface components {
              * @default false
              */
             can_tap: boolean;
+            /** Yes Label */
+            yes_label?: string | null;
+            /** No Label */
+            no_label?: string | null;
             cause?: components["schemas"]["ActionCause"] | null;
             undo?: components["schemas"]["ActionUndo"] | null;
             /**

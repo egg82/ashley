@@ -93,13 +93,13 @@ function assumed(card: ErrandCard, source: ErrandSource, now: Date) {
   );
 }
 
-function forYou(ref: string, held: Pick<ErrandForYou, 'id' | 'summary' | 'can_tap'>, source: ErrandSource) {
+function forYou(ref: string, held: Pick<ErrandForYou, 'id' | 'summary' | 'can_tap' | 'yes_label' | 'no_label'>, source: ErrandSource) {
   const said = source.answers.value.get(held.id);
   return step(`y${held.id}`, 'you', 'For you', <>
     <span class="e-t">{held.summary}</span>
     <span class="e-acts">
       {said?.settled ? null : held.can_tap
-        ? <TapButtons working={said?.working ?? null} answer={(tap) => source.answer(held.id, tap, { ref, summary: held.summary })} />
+        ? <TapButtons named={held} working={said?.working ?? null} answer={(tap) => source.answer(held.id, tap, { ref, summary: held.summary })} />
         : <span class="meta">Reply to her where she asked</span>}
       {said?.note && <span class={`e-note${said.alert ? ' alert' : ''}`} role={said.alert ? 'alert' : 'status'}>{said.note}</span>}
     </span>

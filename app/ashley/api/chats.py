@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse, Response
 
 from .. import logs, services
 from ..channels import chat_turns, pasted
-from ..channels.agree import waiting
+from ..channels.agree import Waiting, waiting
 from ..chats.chats import Bench, Chat, ChatNotFound, Chats, ChatsUnavailable, Cursor, UnknownBench
 from ..conversations.conversations import Conversations, ConversationsUnavailable
 from ..conversations.inflight import InFlightUnavailable
@@ -224,7 +224,7 @@ async def _pointing(owner: Owner, chat: Chat, body: ChatMessage) -> str | None:
 
 
 async def _past(household_id: int, person_id: int, chat: Chat, conversation_id: int,
-                held: tuple[int, int] | None) -> ChatPast | None:
+                held: Waiting | None) -> ChatPast | None:
     found = await services.get(Conversations).get(conversation_id)
     if found is None:
         return None

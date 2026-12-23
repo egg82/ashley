@@ -55,7 +55,7 @@ function Said({ line, name, conversation, later, offered, answer, readBack }: {
         <LineText hers={hers} text={line.text} />
         {hers && turn !== undefined && <VoiceMark turn={turn} />}
         {hers && line.receipts && <Changed receipts={line.receipts} />}
-        {hers && line.receipts && <Held receipts={line.receipts} agree={line.agree} readBack={readBack} />}
+        {hers && line.receipts && <Held receipts={line.receipts} agree={line.agree} named={line.named} readBack={readBack} />}
         {hers && line.receipts && <Facts receipts={line.receipts} />}
         {hers && line.broughtUp && <Brought items={line.broughtUp} folded={later} />}
         {answer && offered.length > 0 && <Choices labels={offered} answer={answer} />}

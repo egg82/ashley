@@ -131,6 +131,13 @@ test('what waits on the person shows Agree and No thanks when a tap can do it, a
   assert.deepEqual(calls, ['decline 90 on open_errand:41: Install the automation "Blinds up at 6:45"']);
 });
 
+test("a waiting line's buttons read her names where she gave them, and the usual words where not", () => {
+  const card = { ...CARD, for_you: [{ id: 90, summary: 'Water the ferns', conversation_id: 3, can_tap: true, yes_label: 'Aye', no_label: 'Nay' }] };
+  const [tap] = find(view(card), (n) => n.type === parts.TapButtons);
+  assert.match(textOf(parts.TapButtons(tap?.props)), /^\s*Aye\s+Nay\s*$/);
+  assert.match(textOf(parts.TapButtons({ working: null, answer: () => {} })), /^\s*Agree\s+No thanks\s*$/);
+});
+
 test('a line tapped on this card still says what came of it once the card no longer lists it', () => {
   const said = { working: null, note: 'Dropped', alert: false, settled: true, errand: { ref: 'open_errand:41', summary: 'Water the ferns' } };
   const source = { ...stub(), answers: signal(new Map([[95, said]])) };
