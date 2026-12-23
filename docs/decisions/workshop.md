@@ -185,7 +185,9 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   refuses her Move, Remove or Archive of a held piece, and her Undo that would move, remove, hold or release one,
   `held`. Her Move, Add, Remove or Archive of another piece renumbers only the free orders, so a held order never
   shifts, unless a removal leaves it past the last order (or on another held piece's): then it takes the last free
-  order, since orders stay 0 to n-1. Her tools offer no hold, and `screen_read` marks a held piece `held`. Rejected:
+  order, since orders stay 0 to n-1. Someone at the screen moves, pins and unpins through `POST /api/kiosk/layout/moves` as `By.device`: no
+  person (the screen's sign-in is the only credential, a voice there is a hint) and not hers. A signed-in member unpins
+  from the Devices room. An older pod reads a screen-made command as hers in the log and `last_changed_by` only. Her tools offer no hold, and `screen_read` marks a held piece `held`. Rejected:
   grid cells, which make every move a collision problem across screen widths that order-plus-size leaves to the
   client. The place is its own small value so that Surfaces ([#154](https://github.com/egg82/ashley/issues/154)) can
   own layout later.
