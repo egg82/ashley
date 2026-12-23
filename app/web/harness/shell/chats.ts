@@ -34,6 +34,7 @@ const KINDS = [
   { name: 'model', family: 'stored', label: '3D model', max_chars: 20000, format: 'code', language: 'build123d' },
   { name: 'site', family: 'stored', label: 'Site', max_chars: 2000, format: 'site', language: null },
   { name: 'video', family: 'stored', label: 'Video', max_chars: 2000, format: 'video', language: null },
+  { name: 'checklist', family: 'stored', label: 'Checklist', max_chars: 20000, format: 'checklist', language: null },
 ];
 const LINK_KINDS = [{ name: 'part_of', label: 'Part of' }, { name: 'depends_on', label: 'Depends on' }, { name: 'version_of', label: 'Version of' }];
 export const KINDS_BODY = { kinds: KINDS, link_kinds: LINK_KINDS, max_pieces: 40, title_max_chars: 80, run_languages: ['python'], run_max_chars: 20000, work_kinds: [], max_work_kinds: 3 };
@@ -58,7 +59,22 @@ const OUTPUT = {
   files: {}, files_left_out: [], artifacts: [{ name: 'out/model.glb', size_bytes: 1200, media_type: 'model/gltf-binary', url: '/harness/model.glb', expires_at: null }],
 };
 
+/** Checklist 48's items as `?list=` has them: part done, or `open`, `done` or `long`. */
+function listed(as: string | null): string {
+  const long = 'Brackets, the heavy steel ones with the curved rib, two of them plus a spare in case the first print of the plate warps';
+  const items = [
+    { id: 1, group: 'From the shop', text: as === 'long' ? long : 'Steel brackets', quantity: as === 'long' ? '2, and a spare if they are in stock' : '2', done: true },
+    { id: 2, group: 'From the shop', text: as === 'long' ? 'wall_anchor_sleeve_'.repeat(5) : 'Wall anchors', quantity: '8', done: false },
+    { id: 3, group: 'From the shop', text: 'Hardwax oil', quantity: '750 ml', done: false },
+    { id: 4, group: 'Before drilling', text: 'Find the studs', done: true },
+    { id: 5, group: 'Before drilling', text: 'Check for pipes and wires behind the wall', done: false },
+    { id: 6, text: 'Borrow the long level from Alana', done: false },
+  ];
+  return JSON.stringify({ items: items.map((i) => (as === 'open' || as === 'done' ? { ...i, done: as === 'done' } : i)) });
+}
+
 const PIECES = [
+  piece(48, 'checklist', 'Shelf shopping and steps', listed(new URLSearchParams(location.search).get('list'))),
   piece(41, 'document', 'Load notes',
     '## What a shelf this size carries\n\nWith an **8 mm plate** the bracket holds about 45 kg before it drops more than 1 mm.\n\n- Curved rib: 14 mm more clearance\n- Two anchors per bracket, into the stud\n- Keep the plate flat; the rib is the part that bends'),
   piece(42, 'model', 'Wall bracket', 'from build123d import *\nshow(Box(215, 154, 8))', {
@@ -98,7 +114,7 @@ export const PROJECT_BENCH = {
 const OLDER = {
   id: 52, state: 'closed', started_at: at(19, '16:00'), last_activity_at: at(19, '16:10'), turns: [
     turn(501, 'person', 'How much can a bracket this size hold on a shelf?', at(19, '16:00')),
-    turn(502, 'ashley', 'Around 45 kg before it sags past a millimetre, if the plate is 8 mm. I wrote the numbers down.', at(19, '16:02'), [41]),
+    turn(502, 'ashley', 'Around 45 kg before it sags past a millimetre, if the plate is 8 mm. I wrote the numbers down.', at(19, '16:02'), [41, 48]),
   ] };
 const NEWER = {
   id: 53, state: 'open', started_at: at(20, '10:10'), last_activity_at: at(20, '10:25'), turns: [
@@ -107,6 +123,16 @@ const NEWER = {
     turn(505, 'person', 'Good. I made the plate thicker, and I will print it tonight.', at(20, '10:25'), [44]),
     turn(506, 'ashley', 'That should hold. Tell me how the print comes out.', at(20, '10:26')),
   ] };
+
+/** A tick or an added item, applied to checklist 48 as command 20. */
+export function changeList(command: { type: string; item_id: number; done: boolean; text: string }): void {
+  const list = PIECES.find((p) => p.id === 48)!;
+  const { items } = JSON.parse(list.body) as { items: { id: number; text: string; done: boolean }[] };
+  if (command.type === 'add_item') items.push({ id: items.length + 1, text: command.text, done: false });
+  else items.find((i) => i.id === command.item_id)!.done = command.done;
+  list.body = JSON.stringify({ items });
+  list.changed_by = 20;
+}
 
 /** Every chat, as `/chat` pages them: `as` is `many` (two pages), `morefail` (the second fails), `none`, `down` or `long`
  * (a title, a last line and a title with no spaces too long for a row); anything else is one page of them all. */

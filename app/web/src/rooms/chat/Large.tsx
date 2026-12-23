@@ -71,7 +71,7 @@ export function LargeView({ piece, bench: at, closed, reread, from, close, tools
         <button class="btn sm" type="button" ref={shut} onClick={close}>Close</button>
       </header>
       <div class="chat-large-body">
-        <PieceBody bench={at} piece={piece} kind={kind} />
+        <PieceBody bench={at} piece={piece} kind={kind} closed={closed} reread={reread} />
         <ResultControls key={piece.id} bench={at} piece={piece} kind={kind} closed={closed} reread={reread} />
       </div>
     </div>

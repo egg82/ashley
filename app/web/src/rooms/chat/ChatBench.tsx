@@ -91,7 +91,7 @@ function Stage() {
         </header>
         <StageVersions piece={shown} lead={lead()} />
         <PartMarking.Provider value={marks}>
-          <PieceBody bench={at} piece={shown} kind={kind} />
+          <PieceBody bench={at} piece={shown} kind={kind} closed={benchClosed.value} reread={refresh} />
         </PartMarking.Provider>
         {marks && <p class="gb-hint">Tap a marker to say which part “this one” is.</p>}
         <ResultControls key={shown.id} bench={at} piece={shown} kind={kind} closed={benchClosed.value} reread={refresh} />
