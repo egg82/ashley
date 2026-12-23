@@ -22,6 +22,7 @@ import '../../src/rooms/her/chat.css';
 import '../../src/rooms/chat/chat.css';
 import '../../src/rooms/project/project.css';
 import '../../src/rooms/workshop/workshop.css';
+import '../../src/rooms/workshop/pieces/chart.css';
 import { benchOf, KINDS } from '../fixtures';
 import { bracketGlb } from '../shell/glb';
 import './gallery.css';
