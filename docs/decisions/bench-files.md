@@ -530,6 +530,20 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   between two faceted spheres takes a second or more a position, which is why it goes last. Not built: the app's half
   (the profile in `sims.json`, the readout of the `motion` section, the card, and her method for declaring one). The
   image is pinned (`CAD_IMAGE`) only after the app that writes `sim.json` is live on both sites.
+- **A tolerance fit runs the script again at each end of the ranges, holding the made part still.** A script says which
+  dimension is which: `measured(name)` is what a made part is designed from, `real(name)` the object's own size, for the
+  reference parts and the checks; the two are equal in every run but one whose `sim.json` is `{"profile": "tolerance",
+  "max_corners": n, "budget_s": n}`. There `show` runs the script at the middle, then once per corner of the ranged rows
+  read through `real`, and compares each check by name in the report's `tolerance` section; the design's files and checks
+  stay the middle run's. A check holds only if every corner was built and it held at each. None of these is a pass:
+  `nothing_ranged`, `too_many_corners` (none is run, never a sample), a corner `not_built` or `over_time`, a check absent
+  at a corner or new at one, and a ranged name read through `real` at a corner alone (`unvaried`). The corners run in
+  the script's own process with the helper's state, `__main__` and working folder fresh: a child process each costs the
+  CAD imports again (about 2 s) and a fork deadlocked. The print check is not compared, and no motion is swept. Under the
+  `build123d` profile's limits (on a workstation) a corner of a joined and bored STL took 0.5 to 1.2 s. Rejected:
+  rewriting `facts.json` per corner, which redesigns the part around the corner so it always fits; a list of varying
+  names on each check, which the built-in checks have no author to give. Not built: the app's half. The image is pinned
+  only after that, and her method names `real` only once the pinned image has it, since an older one fails the import.
 - **Her 3D method is the `3d` skill, and whether a model fits the real object is the bench turn's own judgement.** The
   seed `app/ashley/skills/seeds/3d.md` is the method: facts first, each with its source, the model built from
   them with `ashley_cad`, a `check` for every fit, the report read before anything is said, `bench_look` after, and an
