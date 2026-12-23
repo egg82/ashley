@@ -94,6 +94,7 @@ def test_a_file_in_chunks_is_stored_as_the_same_bytes_in_hand_are(sites: tuple[W
 @pytest.mark.parametrize("data, said, reason", [
     (b"", "", "empty"), (ELF + b"\0" * 5000, "", "type_not_allowed"), (PNG + b"\0" * 5000, "application/pdf", "type_mismatch"),
     (STL + b"\0", "", "type_not_allowed"), (b"a" * 5000 + b"\x00", "", "type_not_allowed"),
+    (b"a\x00" + b"a" * 5000, "", "type_not_allowed"),
     (b"a" * 5000 + "é".encode()[:1], "", "type_not_allowed")])
 def test_what_is_refused_in_hand_is_refused_in_chunks_and_leaves_nothing(sites: tuple[Watched, Watched], data: bytes, said: str, reason: str) -> None:
     for taking in (take_stream(1, arriving(data), "a", said, CONFIG), take(1, data, "a", said, CONFIG)):
@@ -284,6 +285,14 @@ async def test_a_mirror_counts_the_sites_that_took_a_streamed_value_and_fails_on
     for write in (NullStore().put_stream("k", lambda: chunks(DATA), len(DATA), SHA), NullStore().put_one("s", b"x")):
         with pytest.raises(StoreUnavailable):
             await write
+
+
+@pytest.mark.parametrize("sent", [DATA[:-1], DATA + b"x"])
+def test_s3_never_ends_a_request_whose_bytes_are_not_the_length_it_gave(sent: bytes) -> None:
+    fake = FakeS3()
+    with pytest.raises(StoreUnavailable):
+        asyncio.run(s3(fake).put_stream("bench/1/k", lambda: chunks(sent), len(DATA), SHA))
+    assert fake.signed == fake.unsigned == 0
 
 
 def mirrored(fake: FakeS3) -> MirroredStore:
