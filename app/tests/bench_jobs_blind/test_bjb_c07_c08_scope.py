@@ -9,7 +9,7 @@ from bjb_support import World, call, reason, row, scenario, scope
 from ashley.inference.model import ToolCall, ToolResult, ToolSpec
 from ashley.tools.tools import Catalogue, Tools
 
-ALLOWED = {"bench_read_piece", "bench_add", "bench_add_file", "bench_edit", "bench_run"}
+ALLOWED = {"bench_read_piece", "bench_look", "bench_add", "bench_add_file", "bench_edit", "bench_run"}
 FORBIDDEN = ["bench_read", "bench_remove", "bench_move", "bench_propose", "bench_archive", "bench_undo", "claude_start",
              "claude_prompt", "house_state", "mail_send", "look_up", "bench_tidy_point"]
 MADE = 777
@@ -43,7 +43,7 @@ async def scoped(w: World, named_ids: tuple[int, ...] = (), made: tuple[int, ...
     return scope(inner, job), inner, job
 
 
-def test_c08_the_agent_is_offered_exactly_the_five_tools(db_url: str) -> None:
+def test_c08_the_agent_is_offered_exactly_the_six_tools(db_url: str) -> None:
     async def body(w: World) -> None:
         tools, _, _ = await scoped(w)
         assert {s.name for s in (await tools.catalogue()).specs} == ALLOWED

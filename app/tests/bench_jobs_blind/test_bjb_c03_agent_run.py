@@ -11,7 +11,7 @@ from ashley.inference.model import Prompt, ToolCalls, ToolResults
 
 UNNAMED_T, UNNAMED_B = "UNNAMED-TITLE-aa11", "UNNAMED-BODY-bb22"
 SHELVED_T, OTHER_T = "SHELVED-TITLE-cc33", "OTHERBENCH-TITLE-dd44"
-ALLOWED = {"bench_read_piece", "bench_add", "bench_add_file", "bench_edit", "bench_run"}
+ALLOWED = {"bench_read_piece", "bench_look", "bench_add", "bench_add_file", "bench_edit", "bench_run"}
 
 
 async def with_pieces(w: World) -> dict[str, int]:
@@ -89,7 +89,7 @@ def test_c03_a_named_large_piece_is_shown_by_name_type_and_size_never_its_bytes(
     scenario(db_url, body)
 
 
-def test_c08_the_agents_tools_are_the_five_and_no_whole_bench_read(db_url: str) -> None:
+def test_c08_the_agents_tools_are_the_six_and_no_whole_bench_read(db_url: str) -> None:
     async def body(w: World) -> None:
         w.model.script = [finished()]
         await claimed_run(w, [])

@@ -4,7 +4,7 @@
 job fails; `max_group` jobs one hand-off may start; `group_timeout_min` a group may stay unsettled; per worker
 `max_running` jobs a person may have unfinished and `deadline_min` a job may take; `idle_nudge_s` a Claude Code
 session may sit idle without a `RESULT.md` before it is prompted, once, to finish; `max_pieces_in`, `max_bytes_in` and
-`brief_chars` a job is given at most; `max_outputs` files and `result_chars` of summary taken back; `agent_max_tool_rounds`
+`brief_chars` a job is given at most; `max_looks` pictures an agent job may look at over all its attempts; `max_outputs` files and `result_chars` of summary taken back; `agent_max_tool_rounds`
 of an agent's loop and `tool_result_chars` of each tool result it reads; `max_runs_per_turn` bench runs her own turn makes before the next is handed off; `kind_extensions`, the file
 extension a text piece of each kind goes as (`txt` for a kind not listed), and `extensions`, the one of each media type
 a large piece's bytes may have (`bin` for one not listed)."""
@@ -18,7 +18,7 @@ from typing import Any
 from .bench_job_model import WORKERS, Worker
 
 FILE = Path(__file__).with_name("jobs.json")
-_COUNTS = ("max_attempts", "max_group", "group_timeout_min", "max_pieces_in", "max_bytes_in", "max_outputs",
+_COUNTS = ("max_attempts", "max_group", "group_timeout_min", "max_pieces_in", "max_looks", "max_bytes_in", "max_outputs",
            "brief_chars", "result_chars", "agent_max_tool_rounds", "tool_result_chars", "max_runs_per_turn")
 
 
@@ -33,6 +33,7 @@ class JobsConfig:
     max_running: Mapping[Worker, int]
     deadline_min: Mapping[Worker, int]
     max_pieces_in: int
+    max_looks: int
     max_bytes_in: int
     max_outputs: int
     brief_chars: int
@@ -63,7 +64,7 @@ def parse(data: object) -> JobsConfig:
         _number("tick_s", raw["tick_s"]), _number("claim_s", raw["claim_s"]),
         _number("idle_nudge_s", raw["idle_nudge_s"]), c["max_attempts"], c["max_group"],
         c["group_timeout_min"], _workers("max_running", raw["max_running"]),
-        _workers("deadline_min", raw["deadline_min"]), c["max_pieces_in"], c["max_bytes_in"], c["max_outputs"],
+        _workers("deadline_min", raw["deadline_min"]), c["max_pieces_in"], c["max_looks"], c["max_bytes_in"], c["max_outputs"],
         c["brief_chars"], c["result_chars"], c["agent_max_tool_rounds"], c["tool_result_chars"],
         c["max_runs_per_turn"],
         _extensions("kind_extensions", raw["kind_extensions"]), _extensions("extensions", raw["extensions"]))

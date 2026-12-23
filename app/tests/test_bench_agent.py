@@ -40,8 +40,8 @@ def test_it_is_shown_only_the_pieces_named_and_has_only_the_job_tools(db_url: st
             text = shown(w)
             assert "named-body" in text and "brief" in text and SECRET not in text and "Other" not in text
             assert str(unnamed) not in text.split("Piece")[1] if "Piece" in text else True
-            assert {t.name for t in w.model.asked[0][1].tools} == {"bench_read_piece", "bench_add", "bench_add_file",
-                                                                   "bench_edit", "bench_run"}
+            assert {t.name for t in w.model.asked[0][1].tools} == {"bench_read_piece", "bench_look", "bench_add",
+                                                                   "bench_add_file", "bench_edit", "bench_run"}
             assert w.model.asked[0][0] == "bench_job" and out.state == "done"
     run(go())
 
