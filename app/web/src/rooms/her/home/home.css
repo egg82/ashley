@@ -17,6 +17,7 @@
 .home-capture .btn { min-height: 40px; }
 
 .home-lanes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; margin-top: 12px; }
+.home-yours { display: grid; align-content: start; gap: 24px; }
 .home-lane-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .home-lane h2, .home-glance h2, .home-talk h2 { font-size: 19px; display: flex; align-items: center; gap: 9px; }
 .home-lane .b-count { padding: 0 9px; border-radius: 12px; background: var(--card); border: 1px solid var(--edge); color: var(--ink); font-size: 14px; }

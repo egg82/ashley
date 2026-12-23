@@ -1,4 +1,5 @@
-// Home's two lanes from the board: what waits on the person, and what she is doing now. Rows are the board's own
+// Home's lanes from the board: what waits on the person with what she would like to do under it, and what she is doing
+// now. Rows are the board's own
 // (`board/BoardRow.tsx`), so what a row offers is the same here as on the board.
 import { loadWork, work, workState } from '../../../session/work';
 import { BoardRow } from '../board/BoardRow';
@@ -36,8 +37,10 @@ function Lane({ lane, title, link, empty, open }: { lane: string; title: string;
 export function Lanes({ open }: { open: number | null }) {
   return (
     <div class="home-lanes">
-      <Lane lane="waiting" title="Waiting on you" link="Full board" empty="Nothing waits on you." open={open} />
-      {lanes(work.value, ['would_like']).length > 0 && <Lane lane="would_like" title="Would like to" link="Full board" empty="" open={open} />}
+      <div class="home-yours">
+        <Lane lane="waiting" title="Waiting on you" link="Full board" empty="Nothing waits on you." open={open} />
+        {lanes(work.value, ['would_like']).length > 0 && <Lane lane="would_like" title="Would like to" link="Full board" empty="" open={open} />}
+      </div>
       <Lane lane="doing" title="She's doing now" link="Her board" empty="She isn't doing anything right now." open={open} />
     </div>
   );
