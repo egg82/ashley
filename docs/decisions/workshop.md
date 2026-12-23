@@ -27,7 +27,7 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
 
 - **A piece is work product with a kind**, and kinds are data (Type Object, `app/ashley/workshop/kinds.json`): a label,
   the longest body, a family, and a body format. `stored`: the body is the content, in Postgres (`document`, `note`).
-  `live`: the body is a reference to a source the client shows as it is now (`site`, `video` and `session`, below). The format is `markdown`, `plain`
+  `live`: the body is a reference to a source the client shows as it is now (`site`, `video`, `session` and `camera`, below). The format is `markdown`, `plain`
   (shown as typed) or `code` (source, with a `language`; only a code kind has one), and the client renders a body by
   it: a document is Markdown, a note is plain because it is a jotting, so a stray `*` or `#` stays as typed. The kinds and the bench's limits
   (`app/ashley/workshop/workshop.json`) are served at `GET /api/workshop/kinds`, so the client hard-codes neither.
@@ -349,6 +349,20 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   anyone is looking and still has each screen fetch the text; copying the screen into the body or a table, which stores
   what a session shows; reading the bench on every ask to find its owner, while the bench's owner is the only person
   who sees it and the bridge is theirs.
+- **A camera piece is one of the household's cameras, shown as it is now; only its reference is stored** (kind `camera`,
+  family `live`, `ashley.workshop.camera_piece`). Its body is `{"connection": <id>, "camera": "<id>"}`, never an
+  address, a token or a picture, so versions and undo carry the reference alone; an empty body is a draft. She puts one up
+  with the piece tools when asked, naming a camera as `cameras` returns it, and the person from "Add a link or camera" in
+  a chat. It is shown to the bench's own person, and every read asks the Cameras port whether the household still lets her
+  look through that camera (`look_cameras`), so a project is no way around that list. A camera taken away or switched off
+  reads as one that isn't there; a service that does not answer is said as unreachable. The page reads through
+  `ashley.api.camera_piece`, which takes the camera from the stored piece: a live feed where the camera gives one, asked
+  about again every `piece_check_s` while it is open and ended when it may not be shown, else a still every
+  `piece_still_s` (`app/ashley/live/live.json`). It reads only while the card is on screen, the page visible and the card
+  not under its own large view, so each such card holds one feed or one request and nothing else bounds them. A request
+  that fails in the page leaves a playing feed open. No frame is stored or logged. `bench_look` draws no camera: it
+  names it for `camera_look`. The kiosk draws none. Rejected: a stored frame as the piece's picture, which keeps what
+  the camera saw; the page naming the camera it reads, which is a second way past the list.
 - **A bench job's card shows the session its Claude Code job runs in**, asked for by the job:
   `GET /api/benches/{id}/jobs/{id}/screen` finds the session and machine on the person's own `bench_jobs` row and reads
   it as a session piece's screen is read, so the job piece's body names no session. Another person's job, one with no
