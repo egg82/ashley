@@ -1,0 +1,618 @@
+{
+ "passed": {
+  "name": "divider",
+  "done": true,
+  "not_done": [],
+  "erc_errors": 0,
+  "erc_warnings": 0,
+  "erc_rules": [],
+  "ignored": [
+   "footprint_filter",
+   "four_way_junction",
+   "lib_symbol_mismatch",
+   "simulation_model_issue",
+   "single_global_label"
+  ],
+  "nets": 1,
+  "only_in_script": 0,
+  "only_in_schematic": 0,
+  "bom": [
+   {
+    "references": [
+     "R1",
+     "R2"
+    ],
+    "value": "10k",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "part": "Device:R",
+    "quantity": 2
+   }
+  ],
+  "spice": null,
+  "board": {
+   "board_not_done": [],
+   "width_mm": 20.0,
+   "height_mm": 15.0,
+   "copper_layers": 2,
+   "track_mm": 0.2,
+   "stopped_by": null,
+   "stopped_detail": null,
+   "minimums": {
+    "min_clearance": 0.0,
+    "min_track_width": 0.2,
+    "min_via_diameter": 0.5,
+    "min_via_annular_width": 0.1,
+    "min_through_hole_diameter": 0.3,
+    "min_hole_clearance": 0.25,
+    "min_hole_to_hole": 0.25,
+    "min_copper_edge_clearance": 0.5
+   },
+   "lowered": [],
+   "design_rules": {
+    "error_count": 0,
+    "warning_count": 0,
+    "broken": [],
+    "not_run": [
+     "footprint_filters_mismatch",
+     "footprint_type_mismatch",
+     "missing_courtyard",
+     "track_not_centered_on_via",
+     "tuning_profile_track_geometries"
+    ]
+   },
+   "parity": {
+    "error_count": 0,
+    "warning_count": 2,
+    "broken": [
+     {
+      "rule": "footprint_symbol_field_mismatch",
+      "severity": "warning",
+      "count": 2,
+      "found_on": [
+       "Footprint R1",
+       "Footprint R2"
+      ]
+     }
+    ],
+    "not_run": [
+     "footprint_filters_mismatch",
+     "footprint_type_mismatch",
+     "missing_courtyard",
+     "track_not_centered_on_via",
+     "tuning_profile_track_geometries"
+    ]
+   },
+   "unrouted": 0,
+   "joined_nets": 1,
+   "schematic_only": 0,
+   "board_only": 0
+  }
+ },
+ "errors": {
+  "name": "divider",
+  "done": false,
+  "not_done": [
+   "board"
+  ],
+  "erc_errors": 0,
+  "erc_warnings": 0,
+  "erc_rules": [],
+  "ignored": [
+   "footprint_filter",
+   "four_way_junction",
+   "lib_symbol_mismatch",
+   "simulation_model_issue",
+   "single_global_label"
+  ],
+  "nets": 1,
+  "only_in_script": 0,
+  "only_in_schematic": 0,
+  "bom": [
+   {
+    "references": [
+     "R1",
+     "R2"
+    ],
+    "value": "10k",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "part": "Device:R",
+    "quantity": 2
+   }
+  ],
+  "spice": null,
+  "board": {
+   "board_not_done": [
+    "drc_errors"
+   ],
+   "width_mm": 20.0,
+   "height_mm": 15.0,
+   "copper_layers": 2,
+   "track_mm": 0.2,
+   "stopped_by": null,
+   "stopped_detail": null,
+   "minimums": {
+    "min_clearance": 0.0,
+    "min_track_width": 0.2,
+    "min_via_diameter": 0.5,
+    "min_via_annular_width": 0.1,
+    "min_through_hole_diameter": 0.3,
+    "min_hole_clearance": 0.25,
+    "min_hole_to_hole": 0.25,
+    "min_copper_edge_clearance": 0.5
+   },
+   "lowered": [],
+   "design_rules": {
+    "error_count": 3,
+    "warning_count": 5,
+    "broken": [
+     {
+      "rule": "courtyards_overlap",
+      "severity": "error",
+      "count": 1,
+      "found_on": [
+       "Footprint R1",
+       "Footprint R2"
+      ]
+     },
+     {
+      "rule": "shorting_items",
+      "severity": "error",
+      "count": 2,
+      "found_on": [
+       "Pad 1 [VOUT] of R2 on F.Cu",
+       "Pad 1 [VIN] of R1 on F.Cu",
+       "Pad 2 [VOUT] of R1 on F.Cu",
+       "Pad 2 [GND] of R2 on F.Cu"
+      ]
+     },
+     {
+      "rule": "silk_over_copper",
+      "severity": "warning",
+      "count": 4,
+      "found_on": [
+       "Segment of R1 on F.Silkscreen",
+       "Pad 1 [VOUT] of R2 on F.Cu",
+       "Segment of R1 on F.Silkscreen",
+       "Pad 1 [VOUT] of R2 on F.Cu",
+       "Segment of R2 on F.Silkscreen"
+      ]
+     },
+     {
+      "rule": "silk_overlap",
+      "severity": "warning",
+      "count": 1,
+      "found_on": [
+       "Reference field of R2",
+       "Reference field of R1"
+      ]
+     }
+    ],
+    "not_run": [
+     "footprint_filters_mismatch",
+     "footprint_type_mismatch",
+     "missing_courtyard",
+     "track_not_centered_on_via",
+     "tuning_profile_track_geometries"
+    ]
+   },
+   "parity": {
+    "error_count": 0,
+    "warning_count": 2,
+    "broken": [
+     {
+      "rule": "footprint_symbol_field_mismatch",
+      "severity": "warning",
+      "count": 2,
+      "found_on": [
+       "Footprint R1",
+       "Footprint R2"
+      ]
+     }
+    ],
+    "not_run": [
+     "footprint_filters_mismatch",
+     "footprint_type_mismatch",
+     "missing_courtyard",
+     "track_not_centered_on_via",
+     "tuning_profile_track_geometries"
+    ]
+   },
+   "unrouted": 0,
+   "joined_nets": 1,
+   "schematic_only": 0,
+   "board_only": 0
+  }
+ },
+ "unrouted": {
+  "name": "divider",
+  "done": false,
+  "not_done": [
+   "board"
+  ],
+  "erc_errors": 0,
+  "erc_warnings": 0,
+  "erc_rules": [],
+  "ignored": [
+   "footprint_filter",
+   "four_way_junction",
+   "lib_symbol_mismatch",
+   "simulation_model_issue",
+   "single_global_label"
+  ],
+  "nets": 1,
+  "only_in_script": 0,
+  "only_in_schematic": 0,
+  "bom": [
+   {
+    "references": [
+     "R1",
+     "R2"
+    ],
+    "value": "10k",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "part": "Device:R",
+    "quantity": 2
+   }
+  ],
+  "spice": null,
+  "board": {
+   "board_not_done": [
+    "unfinished",
+    "unrouted"
+   ],
+   "width_mm": 20.0,
+   "height_mm": 15.0,
+   "copper_layers": 2,
+   "track_mm": 0.2,
+   "stopped_by": "unrouted",
+   "stopped_detail": "1 connections have no track",
+   "minimums": {
+    "min_clearance": 0.0,
+    "min_track_width": 0.2,
+    "min_via_diameter": 0.5,
+    "min_via_annular_width": 0.1,
+    "min_through_hole_diameter": 0.3,
+    "min_hole_clearance": 0.25,
+    "min_hole_to_hole": 0.25,
+    "min_copper_edge_clearance": 0.5
+   },
+   "lowered": [],
+   "design_rules": {
+    "error_count": 0,
+    "warning_count": 0,
+    "broken": [],
+    "not_run": [
+     "footprint_filters_mismatch",
+     "footprint_type_mismatch",
+     "missing_courtyard",
+     "track_not_centered_on_via",
+     "tuning_profile_track_geometries"
+    ]
+   },
+   "parity": {
+    "error_count": 0,
+    "warning_count": 2,
+    "broken": [
+     {
+      "rule": "footprint_symbol_field_mismatch",
+      "severity": "warning",
+      "count": 2,
+      "found_on": [
+       "Footprint R1",
+       "Footprint R2"
+      ]
+     }
+    ],
+    "not_run": [
+     "footprint_filters_mismatch",
+     "footprint_type_mismatch",
+     "missing_courtyard",
+     "track_not_centered_on_via",
+     "tuning_profile_track_geometries"
+    ]
+   },
+   "unrouted": 1,
+   "joined_nets": 1,
+   "schematic_only": 0,
+   "board_only": 0
+  }
+ },
+ "lowered": {
+  "name": "board",
+  "done": true,
+  "not_done": [],
+  "erc_errors": 0,
+  "erc_warnings": 0,
+  "erc_rules": [],
+  "ignored": [
+   "footprint_filter",
+   "four_way_junction",
+   "lib_symbol_mismatch",
+   "simulation_model_issue",
+   "single_global_label"
+  ],
+  "nets": 4,
+  "only_in_script": 0,
+  "only_in_schematic": 0,
+  "bom": [
+   {
+    "references": [
+     "C1"
+    ],
+    "value": "10u",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "part": "Device:C",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "C2"
+    ],
+    "value": "22u",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "part": "Device:C",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "C3"
+    ],
+    "value": "100n",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "part": "Device:C",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "C4"
+    ],
+    "value": "1u",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "part": "Device:C",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "R1"
+    ],
+    "value": "10k",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "part": "Device:R",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "U1"
+    ],
+    "value": "AMS1117-3.3",
+    "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+    "part": "Regulator_Linear:AMS1117-3.3",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "U2"
+    ],
+    "value": "ESP32-WROOM-32E",
+    "footprint": "RF_Module:ESP32-WROOM-32",
+    "part": "RF_Module:ESP32-WROOM-32E",
+    "quantity": 1
+   }
+  ],
+  "spice": null,
+  "board": {
+   "board_not_done": [],
+   "width_mm": 56.0,
+   "height_mm": 40.0,
+   "copper_layers": 2,
+   "track_mm": 0.2,
+   "stopped_by": null,
+   "stopped_detail": null,
+   "minimums": {
+    "min_clearance": 0.0,
+    "min_track_width": 0.2,
+    "min_via_diameter": 0.5,
+    "min_via_annular_width": 0.1,
+    "min_through_hole_diameter": 0.2,
+    "min_hole_clearance": 0.25,
+    "min_hole_to_hole": 0.25,
+    "min_copper_edge_clearance": 0.5
+   },
+   "lowered": [
+    {
+     "rule": "min_through_hole_diameter",
+     "used_mm": 0.2,
+     "default_mm": 0.3
+    }
+   ],
+   "design_rules": {
+    "error_count": 0,
+    "warning_count": 1,
+    "broken": [
+     {
+      "rule": "silk_overlap",
+      "severity": "warning",
+      "count": 1,
+      "found_on": [
+       "Reference field of R1",
+       "Reference field of C4"
+      ]
+     }
+    ],
+    "not_run": [
+     "footprint_filters_mismatch",
+     "footprint_type_mismatch",
+     "missing_courtyard",
+     "track_not_centered_on_via",
+     "tuning_profile_track_geometries"
+    ]
+   },
+   "parity": {
+    "error_count": 0,
+    "warning_count": 7,
+    "broken": [
+     {
+      "rule": "footprint_symbol_field_mismatch",
+      "severity": "warning",
+      "count": 7,
+      "found_on": [
+       "Footprint C1",
+       "Footprint C2",
+       "Footprint C3",
+       "Footprint C4",
+       "Footprint R1"
+      ]
+     }
+    ],
+    "not_run": [
+     "footprint_filters_mismatch",
+     "footprint_type_mismatch",
+     "missing_courtyard",
+     "track_not_centered_on_via",
+     "tuning_profile_track_geometries"
+    ]
+   },
+   "unrouted": 0,
+   "joined_nets": 4,
+   "schematic_only": 0,
+   "board_only": 0
+  }
+ },
+ "no_room": {
+  "name": "divider",
+  "done": false,
+  "not_done": [
+   "board"
+  ],
+  "erc_errors": 0,
+  "erc_warnings": 0,
+  "erc_rules": [],
+  "ignored": [
+   "footprint_filter",
+   "four_way_junction",
+   "lib_symbol_mismatch",
+   "simulation_model_issue",
+   "single_global_label"
+  ],
+  "nets": 1,
+  "only_in_script": 0,
+  "only_in_schematic": 0,
+  "bom": [
+   {
+    "references": [
+     "R1",
+     "R2"
+    ],
+    "value": "10k",
+    "footprint": "Resistor_SMD:R_0603_1608Metric",
+    "part": "Device:R",
+    "quantity": 2
+   }
+  ],
+  "spice": null,
+  "board": {
+   "board_not_done": [
+    "unfinished"
+   ],
+   "width_mm": 3.0,
+   "height_mm": 3.0,
+   "copper_layers": 2,
+   "track_mm": 0.2,
+   "stopped_by": "no_room",
+   "stopped_detail": "R1 does not fit on the board beside the parts already placed",
+   "minimums": null,
+   "lowered": null,
+   "design_rules": null,
+   "parity": null,
+   "unrouted": null,
+   "joined_nets": null,
+   "schematic_only": null,
+   "board_only": null
+  }
+ },
+ "no_board": {
+  "name": "board",
+  "done": true,
+  "not_done": [],
+  "erc_errors": 0,
+  "erc_warnings": 0,
+  "erc_rules": [],
+  "ignored": [
+   "footprint_filter",
+   "four_way_junction",
+   "lib_symbol_mismatch",
+   "simulation_model_issue",
+   "single_global_label"
+  ],
+  "nets": 4,
+  "only_in_script": 0,
+  "only_in_schematic": 0,
+  "bom": [
+   {
+    "references": [
+     "C1"
+    ],
+    "value": "10u",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "part": "Device:C",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "C2"
+    ],
+    "value": "22u",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "part": "Device:C",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "C3"
+    ],
+    "value": "100n",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "part": "Device:C",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "C4"
+    ],
+    "value": "1u",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "part": "Device:C",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "R1"
+    ],
+    "value": "10k",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "part": "Device:R",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "U1"
+    ],
+    "value": "AMS1117-3.3",
+    "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+    "part": "Regulator_Linear:AMS1117-3.3",
+    "quantity": 1
+   },
+   {
+    "references": [
+     "U2"
+    ],
+    "value": "ESP32-WROOM-32E",
+    "footprint": "RF_Module:ESP32-WROOM-32",
+    "part": "RF_Module:ESP32-WROOM-32E",
+    "quantity": 1
+   }
+  ],
+  "spice": null,
+  "board": null
+ }
+}

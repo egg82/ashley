@@ -304,7 +304,8 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   command-line image, SKiDL, ngspice). `finish` writes the netlist, the KiCad schematic and project, the SVG and
   `out/report.json`: KiCad's ERC counted per rule and severity, a comparison of the drawn schematic's netlist with the
   script's, the BOM from KiCad, and each SPICE value asked for as a number. `ashley.workshop.circuit_report` reads it
-  and computes `done`: no ERC error, no net one side has that the other lacks, every SPICE value back; `not_done`
+  and computes `done`: no ERC error, no net one side has that the other lacks, every SPICE value back, and the board, when
+  the run asked for one, passed (below); `not_done`
   names what failed and warnings never stop it. Her `bench_run` carries it as `circuit` and the wire as
   `RunOutput.circuit`; a run in another language that leaves the same file gets none, so a Python script cannot claim
   a clean circuit. Her method is the `electronics` seed skill, which says what needs a person (layout past simple
@@ -315,7 +316,7 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   - **`lib_symbol_mismatch` is off in the project**: SKiDL writes its own copy of each symbol, so the rule fired on every
     part of every schematic. The readout lists it under `ignored`.
   - **A circuit run's files come back as a model run's meshes do** (above): the profile's `artifact_suffixes` are
-    `.svg`, `.net`, `.kicad_sch` and `.kicad_pro`, within 8 MiB, errors or not. The piece's card draws each sheet, lists
+    `.svg`, `.net`, `.kicad_sch` and `.kicad_pro`, and a board's `.kicad_pcb`, `.glb`, `.zip` and `.csv`, within 8 MiB, errors or not. The piece's card draws each sheet, lists
     the parts from the readout's BOM and offers the files as downloads; no image, facts or file piece is made of them.
     A run starts without the last run's files of those suffixes, so it hands back only what it made. The
     `sym-lib-table` stays a text file of the run: it names only KiCad's stock libraries, which an install already lists.
@@ -330,15 +331,26 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     `ac.spice`; the app never guesses one from a name or an expression). A run with no readout, or one that can't be
     read, says so. The SVG leaves out KiCad's drawing sheet and is cut to what is drawn, so it reads on a phone;
     a drawing the helper can't measure keeps KiCad's page.
-  - **The image can lay the circuit out as a two-layer board; the app does not read it yet.** A script asks with
+  - **The image can lay the circuit out as a two-layer board, and the app judges it.** A script asks with
     `finish(name, board=ac.board(width, height, place={...}, rules={...}))`; one that doesn't gets the files and readout
     it always got. The outline is a rectangle. Parts she places stay exactly where she put them, code places the rest,
     Freerouting (its native command line, pinned by hash, with its analytics off) routes, and KiCad's design rules check
     judges what came out. The readout's `board` section holds the rules broken per rule and severity, the rules KiCad
     ignored, KiCad's comparison with the schematic (`parity`), the connections left unrouted, the nets the board and the
     schematic disagree on, the minimums checked against, and the versions. A `reason` says why a board is not routed and
-    checked, and what was not found out is null, never 0. Until the app reads the section, its `done` speaks for the
-    schematic alone.
+    checked, and what was not found out is null, never 0.
+    - **The verdict is the app's** (`ashley.workshop.board_report`): a board has not passed while it has a `reason`, a design
+      rule error, an error in KiCad's comparison with the schematic, an unrouted connection, or a net the two disagree on.
+      A section of another shape, a total that disagrees with its rules, or a null in a board said to be finished is no
+      readout at all. A run that asked for no board is judged on its schematic alone.
+    - **A minimum below KiCad's own is named with both numbers**, to her (`lowered`) and on the card, since a script can lower
+      one until the check passes. KiCad's defaults are data (`app/ashley/workshop/board_minimums.json`), read from the pinned
+      image with pcbnew. A test compares the image that file names with the circuit image's Containerfile, so moving KiCad
+      fails until they are read again. A readout from another KiCad version says the comparison is not known.
+    - **The card draws the board in the 3D view beside the schematic** and says it in words, with no parts shown. The fab zip
+      and the pick-and-place table are downloads only, and under a board that did not pass the card says not to send it.
+    - **The circuit image with the board is pinned only once this app runs on both sites.** An older pod drops the section and
+      calls the run done on its schematic alone.
     - **Nothing is moved, rerouted or excused after the check.** The minimums are KiCad's defaults unless the script sets
       them, and the readout lists every one, so a looser rule shows: KiCad's own ESP32 module footprint has 0.2 mm holes,
       which its default minimum of 0.3 mm refuses until the script says the fab drills 0.2.
