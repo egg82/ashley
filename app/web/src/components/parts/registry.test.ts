@@ -366,14 +366,14 @@ test('a cited web page shows its title and address as text, links only https wit
 test('a cited card\'s gone and unread lines differ, and neither shows the record', () => {
   const place = { to: 'bench', bench: 4, piece: 9 };
   const card = (read: unknown) => textOf(parts.CitedView({ read, place, opened: false, onFollow: () => {}, retry: () => {} }));
-  assert.match(card('gone'), /piece .*is gone/);
-  assert.match(card('failed'), /couldn't read that .*piece/);
+  assert.match(card('gone'), /result .*is gone/);
+  assert.match(card('failed'), /couldn't read that .*result/);
   assert.doesNotMatch(card('failed'), /gone/);
-  assert.match(card({ what: 'A piece on a bench', words: 'Wiring notes', from: 'Shed light', day: 'Dec 1' }), /Wiring notes.*Shed light.*Dec 1.*Open.*piece/);
+  assert.match(card({ what: 'A result', words: 'Wiring notes', from: 'Shed light', day: 'Dec 1' }), /Wiring notes.*Shed light.*Dec 1.*Open.*result/);
 });
 
 test('a screen with no source for them draws no cited turn or bench', () => {
   assert.equal(parts.drawPart('turn', {}, '3/30'), null);
   assert.equal(parts.drawPart('bench', {}, '4'), null);
-  assert.equal(parts.chipOf('bench', {}, '4/9'), 'A piece on a bench');
+  assert.equal(parts.chipOf('bench', {}, '4/9'), 'A result');
 });

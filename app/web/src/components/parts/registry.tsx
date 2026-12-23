@@ -85,7 +85,7 @@ export const PARTS: Record<PartKind, PartType> = {
   },
   bench: {
     draw: (s, ref) => (s.cited ? <Cited source={s.cited} kind="bench" citedRef={ref ?? ''} /> : null),
-    chip: (_s, ref) => (ref.includes('/') ? 'A piece on a bench' : 'A bench'),
+    chip: (_s, ref) => (ref.includes('/') ? 'A result' : 'A project'),
   },
   web: {
     draw: (_s, ref, title) => <Web url={ref} title={title} />,
