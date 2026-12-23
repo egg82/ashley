@@ -3,7 +3,7 @@ next reply to the person who asked, told once. Run through the `wakes` runner an
 
 import asyncio
 import json
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from functools import partial
@@ -20,6 +20,7 @@ from ashley.channels.owed import GAVE_UP
 from ashley.channels.storing import NOTHING
 from ashley.channels.tool_loop import Progress
 from ashley.channels.wake import reminder_turn, runner
+from ashley.conversations.model import Kind
 from ashley.db.pool import PoolDatabase
 from ashley.errands.errands import Errands
 from ashley.errands.postgres import PostgresErrands
@@ -249,8 +250,10 @@ def test_only_a_looks_checkpoint_names_the_field_a_version_before_refuses(world:
 async def held_reply_dies(world: World, s: Any, monkeypatch: pytest.MonkeyPatch) -> int:
     """A look's finding given to a reply on the first pod, which dies before answering; the errand's id. Every prompt's
     system text carries what it was given to tell."""
-    monkeypatch.setattr(persona, "system",
-                        lambda kind, context: {"default": SystemPrompt(f"tell {context.while_away}")})
+    def built(kind: Kind, context: persona.Context) -> Mapping[str, SystemPrompt]:
+        return {"default": SystemPrompt(f"tell {context.while_away}")}
+
+    monkeypatch.setattr(persona, "system", built)
     await s.wakes.schedule(look(s))
     await runner.sweep()
     world.first.inference.script = [HANG]
