@@ -24,6 +24,7 @@ from .model import Author, Bench, By, Change, Match, Owner, Piece
 from .proposals import Proposal
 from .reactions import Unseen
 from .code_lines import Lines
+from .picture_region import Region
 from .reader import Passage
 from .saves import SavedPiece
 from .turn_reads import TurnReads
@@ -48,14 +49,15 @@ class Logged:
 
 @dataclass(frozen=True)
 class Pointer:
-    """The highlight of a reader piece, `passage`, or of a code piece, `lines`, or the part of a model piece pointed at,
-    `part`: one of the three, put up by command `seq` against the piece's `version`. A screen shows it only while the piece is still at that version."""
+    """The highlight of a reader piece, `passage`, or of a code piece, `lines`, or of an image, `region`, or the part of a
+    model piece pointed at, `part`: one of the four, put up by command `seq` against the piece's `version`. A screen shows it only while the piece is still at that version."""
 
     seq: int
     version: int
     passage: Passage | None
     part: str | None = None
     lines: Lines | None = None
+    region: Region | None = None
 
 
 @dataclass(frozen=True)
