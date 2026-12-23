@@ -11,6 +11,7 @@ import '../../src/shell/motion';
 import '../../src/styles/fonts';
 import '../../src/styles/tokens.css';
 import '../../src/shell/shell.css';
+import '../../src/shell/frame/frame.css';
 import '../../src/rooms/rooms.css';
 import '../../src/rooms/her/chat.css';
 import '../../src/kiosk/kiosk.css';
@@ -129,9 +130,11 @@ status.value = 'signed-in';
 
 render(
   <LocationProvider>
-    <div id="field" />
-    <header class="topbar"><div class="spacer" /></header>
-    <section class="room on" data-room="her" aria-label="Ashley"><HerRoom /></section>
+    <div class="frame">
+      <div class="frame-main">
+        <section class="room on" data-room="her" aria-label="Ashley"><HerRoom /></section>
+      </div>
+    </div>
   </LocationProvider>,
   document.getElementById('app')!,
 );

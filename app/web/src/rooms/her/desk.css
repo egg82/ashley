@@ -102,7 +102,6 @@ button.b-opens:hover, button.b-opens[aria-expanded="true"] { color: var(--blue-h
 .one-piece { display: flex; flex-direction: column; gap: 8px; }
 .one-piece > * { flex: none; }
 .one-back { min-height: 44px; justify-self: start; align-self: flex-start; }
-.one-piece .piece { border-color: var(--brass); }
 .one-piece .piece header { touch-action: auto; }
 .one-about { margin: 0 4px; }
 .one-card { display: flex; flex-direction: column; gap: 8px; }
