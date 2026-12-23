@@ -8,7 +8,7 @@ reach the database's notifications; `pending_size`, the events one process may h
 `present_s`, how long after its last heartbeat a person's open screen still counts as open (`ashley.live.screens`);
 `feed_s`, how long a camera's live feed stays on a screen before it leaves on its own; `piece_still_s`, how long a
 camera piece that shows stills waits before the next one; `piece_check_s`, how often a camera piece's live feed is asked
-for again, and how often an open one checks its camera may still be shown; `handback_s`, how long the kiosk's
+for again (and a print piece's queue entry), and how often an open one checks its camera may still be shown; `handback_s`, how long the kiosk's
 takeover stays up after the feed is quiet before it hands the screen back; `card_s`, how long a card beside her words
 stays open on the kiosk before it folds to a chip."""
 

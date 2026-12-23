@@ -11,7 +11,8 @@ naming the earlier file when the same bytes came before. The document does not s
 which types an upload does; the fake turns away a file in `unsliced` (422) and an upload whose name ends `.exe` (415).
 `POST /api/v1/queue/:id/cancel` is as Bambuddy's source (`backend/app/api/routes/print_queue.py`, `cancel_queue_item`)
 gives it, read 2026-11-27: 404 for an entry it does not have, 400 unless the entry is `pending`, else the entry becomes
-`cancelled` and it answers `{"message"}`. `states` holds each queued entry's status by id.
+`cancelled` and it answers `{"message"}`. `states` holds each queued entry's status by id and `entries` the rest of
+it; `GET /api/v1/queue/:id` answers both as a `PrintQueueItemResponse`, 404 for an entry it does not have.
 
 The camera routes are as its source (`backend/app/api/routes/camera.py`, `archives.py`) and a live read of v1.3.1 give them, with
 Bambuddy's login on: `POST /api/v1/printers/camera/stream-token` answers `{"token"}`, and
@@ -129,6 +130,7 @@ class FakeBambuddy:
     uploaded: list[tuple[str, bytes]] = field(default_factory=list[tuple[str, bytes]])
     unsliced: set[int] = field(default_factory=set[int])
     states: dict[int, str] = field(default_factory=dict[int, str])
+    entries: dict[int, dict[str, object]] = field(default_factory=dict[int, dict[str, object]])
     archives: list[dict[str, object]] = field(default_factory=list[dict[str, object]])
     frames: dict[int, list[bytes]] = field(default_factory=dict[int, list[bytes]])
     dark: set[int] = field(default_factory=set[int])
@@ -151,6 +153,10 @@ class FakeBambuddy:
         taken = self.camera(path, request)
         if taken is not None:
             return taken
+        entry = re.fullmatch(r"/api/v1/queue/(\d+)", path)
+        if entry is not None and int(entry.group(1)) in self.states:
+            number = int(entry.group(1))
+            return httpx2.Response(200, json={**self.entries[number], "id": number, "status": self.states[number]})
         body = self.answers.get(path)
         if body is None or path in self.missing:
             return httpx2.Response(404, json={"detail": "Not Found"})
@@ -210,9 +216,12 @@ class FakeBambuddy:
         if file in self.unsliced:
             return httpx2.Response(422, json={"detail": "Only sliced files can be queued"})
         self.queued.append(sent)
-        self.states[100 + len(self.queued)] = "pending"
-        return httpx2.Response(200, json={**sent, "id": 100 + len(self.queued), "position": len(self.queued),
-                                          "status": "pending", "waiting_reason": None, "created_at": "2026-11-20T00:00:00"})
+        number = 100 + len(self.queued)
+        self.states[number] = "pending"
+        self.entries[number] = {**sent, "position": len(self.queued), "waiting_reason": None,
+                                "created_at": "2026-11-20T00:00:00", "completed_at": None, "archive_id": None,
+                                "printer_name": "Workshop P1S", "library_file_name": "bracket.gcode.3mf"}
+        return httpx2.Response(200, json={**self.entries[number], "id": number, "status": "pending"})
 
     def add_file(self, request: httpx2.Request) -> httpx2.Response:
         named = re.search(rb'filename="([^"]+)"', request.content)

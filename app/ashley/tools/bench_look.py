@@ -115,6 +115,10 @@ class BenchLookTools(Tools):
         if shown_camera is not None:
             raise Cannot("live_camera", "that piece is a live camera, which bench_look does not draw; look through it "
                          f'with camera_look, camera "{shown_camera.camera}", or say you cannot see it')
+        if piece is not None and piece.kind == "print":
+            raise Cannot("live_print", "that piece is a live print, which bench_look does not draw; printing_printers "
+                         "says what each printer is doing now. No tool reads how this queued print stands or ended: the "
+                         "card shows the person that")
         over = await self._over(call.id)
         if over is not None:
             return bench_results.failed(call, started, "limit", over, bench=self._bench, piece=piece_id)
