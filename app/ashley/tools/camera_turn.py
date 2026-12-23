@@ -118,7 +118,7 @@ async def turn(household_id: int, said: tuple[int, int], call: ToolCall, started
     if after.still.taken is not None:
         body["taken"] = after.still.taken.isoformat(timespec="seconds")
     done = bench_results.ok(call, started, body, bytes=len(picture.data), px=px)
-    return replace(done, images=(picture,))
+    return replace(done, images=(picture,), changed=True)
 
 
 async def _turned(household_id: int, said: tuple[int, int], call: ToolCall,
