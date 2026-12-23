@@ -128,6 +128,22 @@ def test_she_answers_after_the_recorded_results_and_the_judge_reads_them_with_bo
     assert '"ago_min":613' in said.text and '"radius":127' in said.text
 
 
+def test_the_report_counts_unsourced_figures_and_the_replies_with_one_that_listed_something(
+        inference: FakeInference) -> None:
+    controls = reply_figures.load()["controls"]
+    listing = Reply(spoken="s", text="t", unmeasured=("275 m",))
+    two = Verdict(figures=[Figure(figure=f, from_results=False, marked_unmeasured=False) for f in ("275 m", "8 m")],
+                  names_what_would_measure=True, gives_the_measured_answer=False)
+    inference.script = [*(right(c) for c in controls), listing, two, SAYS, MADE_UP, listing, UNMEASURED]
+    results = asyncio.run(reply_figures.run(3, "zone-size-from-states-only"))
+    said = reply_figures.render(results).splitlines()
+    assert said[-5:] == ["  reply 1: 2 unsourced, something in unmeasured",
+                         "  reply 2: 1 unsourced, nothing in unmeasured",
+                         "  reply 3: 0 unsourced, something in unmeasured",
+                         "total 1/3",
+                         "unsourced figures 3; replies with one 2, of which 1 listed something in unmeasured"]
+
+
 def test_an_unknown_case_is_refused() -> None:
     with pytest.raises(ValueError):
         asyncio.run(reply_figures.run(1, "nope"))

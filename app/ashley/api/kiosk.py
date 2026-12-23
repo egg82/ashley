@@ -106,7 +106,7 @@ async def kiosk_device(device: Kiosk) -> KioskDevice:
 @router.get("/api/kiosk/conversation", response_model=ChatConversation, responses=_PAIRED)
 async def kiosk_conversation(device: Kiosk, request: Request) -> ChatConversation | JSONResponse:
     """200 `ChatConversation`, the open one on the device's thread, each turn's `brought_up` holding only `printer` and
-    `web` cards and its `searched` empty: the rest is a person's, and a shared screen is never sent it; 401
+    `web` cards and its `searched` and `unmeasured_figures` empty: the rest is a person's, and a shared screen is never sent it; 401
     `unauthorized`; 503 `unavailable`."""
     read = await chat.conversation_on(device.household_id, thread_of(device), request)
     if isinstance(read, JSONResponse):
@@ -116,7 +116,7 @@ async def kiosk_conversation(device: Kiosk, request: Request) -> ChatConversatio
 
 def _shared(turn: ChatConversationTurn) -> ChatConversationTurn:
     return turn.model_copy(update={"brought_up": [card for card in turn.brought_up if card.kind in _SHARED_CARDS],
-                                   "searched": []})
+                                   "searched": [], "unmeasured_figures": []})
 
 
 @router.post("/api/kiosk/messages", response_model=ChatReply, responses={

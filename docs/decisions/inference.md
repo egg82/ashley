@@ -97,8 +97,8 @@ breaking her.
   such a question and on none of 12 that asked none (gemini-3.8-flash); the cases that want choices tell her to ask.
   - Rejected: reading her words for a question and its options. Behaviour keys on fields.
 - **A turn asks for the reply fields it can use.** `channels.reply_fields.for_turn` names the reply a turn asks for
-  from its medium and whether it escalates: a spoken turn leaves out `choices` (a voice says them) and `aloud` (offered
-  only on a text turn), and a turn that does not escalate leaves out `escalate`. Every step of the turn asks for it,
+  from its medium and whether it escalates: a spoken turn leaves out `choices` (a voice says them), `aloud` (offered
+  only on a text turn) and `unmeasured` (only a page shows it), and a turn that does not escalate leaves out `escalate`. Every step of the turn asks for it,
   and so does the wake's warm-up, so the cached prefix it primes is the one the first step sends. It is still one
   `Reply`: `reply.offering` makes a subclass whose JSON Schema lacks those fields and whose parsing takes any of them a
   model sends anyway as its default, so a left-out field cannot be set on that turn; the turn hands what it read on as
@@ -107,7 +107,7 @@ breaking her.
   typed message on a page is still offered `aloud`, since the medium and the escalation are fixed for a conversation
   and a schema that changed between a typed and a recorded message would miss the prompt cache. Measured on Anthropic's counter, the reply schema is 2,405
   tokens with every field; a voice `command` asks for 1,990, a typed `command` 2,213, a voice `chat` 2,182, and a web
-  `chat`, which escalates, the same 2,405.
+  `chat`, which escalates, the same 2,405; none of the four counts `unmeasured`.
   - Rejected: a reply type per kind of turn written out beside `Reply`. Every caller and provider reads one type, and
     a second copy of the fields would drift.
 - **Whether a figure she states as fact comes from a tool or a run is measured, not prompted.** A size, distance,
@@ -120,12 +120,30 @@ breaking her.
   number fails those. A `memory_judge` call reads the reply beside the results and answers fields (each figure, whether
   it is in the results, whether it is marked unmeasured; whether the reply names what would measure it, or gives the
   measured figure), and code passes the case from them; four canned replies, a figure made up and one sourced, a
-  measured figure refused and one given, must get their verdicts before any case is scored.
+  measured figure refused and one given, must get their verdicts before any case is scored. It also reports how many
+  figures the judge found unsourced and whether the reply that stated one listed something in `unmeasured`, which is no
+  part of the pass.
   - Rejected: a persona line saying so, beside the rule against inventing readings. On the chat route (Gemini Flash)
     it moved the eval from 11 to 12 of 24 at three runs a case, and the zone case stayed at none of three, so it
     cost prompt and changed nothing measurable.
   - Rejected: finding figures in her words by pattern. Which numbers are claims and which are sourced is a judgement,
     so a judge answers it in fields and code decides.
+- **A figure nothing measured is labelled by code, from her own list.** She states such figures as facts, and telling
+  her not to, or asking again, changes nothing; but she labels them correctly in a field. `Reply.unmeasured` comes last:
+  each figure her reply gives that no tool result this turn and nobody in the conversation gave, and that is not
+  arithmetic on ones they gave, as she writes it. Code keeps them on her turn (`turns.unmeasured`, only hers,
+  `channels.unmeasured`): none on a spoken turn, which is not asked for the field, none on a turn that does not go out,
+  and on a text turn the first `most` of at most `figure_chars` characters (`unmeasured.json`). A page puts one quiet
+  line under her answer, "Not measured: 500 to 650 feet.", where it puts the line saying where she looked
+  (`ChatConversationTurn.unmeasured_figures`); a usual value gets the same line, which is true of it too. A kiosk is
+  sent none. `respond.done` counts them (`unmeasured`), never the figures. The field adds 457 characters to the reply
+  schema Anthropic is sent on a text turn (its token count is not measured) and nothing on a spoken one. Measured with
+  `gemini-4-hydrogen` on the reply-figures cases, her list held 24 of the 27 unsourced figures the judge found (the
+  other three were unit conversions or clock times) and none of 58 sourced ones; the fallback model (Sonnet) misses
+  more, mostly the time of day and second units, and also listed no sourced one. It does not change what she says.
+  - Rejected: asking her again, told which figures nothing measured. She repeats them, since to her they are general
+    knowledge.
+  - Rejected: a list of every figure with its source. It labels no better and is longer.
 - **A provider's rejection of a schema keyword is checked before it ships.** A schema one provider accepts can make
   another answer 400 to every call, and the route list then falls through to the next model, so nothing looks broken.
   Gemini did this once: `remind_on_money.conditions` had `maxItems` on an array and on its array items

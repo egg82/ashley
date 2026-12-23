@@ -125,6 +125,7 @@ def test_a_turn_on_the_wire_carries_nothing_of_memory() -> None:
     assert set(ChatConversationTurn.model_fields) == {"id", "author", "text", "at", "follows", "continued_on",
                                                       "attachment", "runs", "looks", "working", "agree", "voiced", "receipts",
                                                       "agreed", "piece_ids", "brought_up", "searched", "answer_choices",
+                                                      "unmeasured_figures",
                                                       "yes_label", "no_label"}
 
 

@@ -302,23 +302,22 @@ class ChatTurn(BaseModel):
 
 
 class ChatConversationTurn(ChatTurn):
-    """A turn of a conversation a web thread carries. `runs` are the scripts she ran to answer, in the order they ran,
-    on her turn that is the final answer to the person's message that asked for them (not on a held line before it);
-    empty on every other turn. `looks` are the pictures of a bench she was given, placed the same way. `working` is
-    true on the person's turn still owed its answer while her work on it is in flight (a runner has it, or a resumed
-    one will), so a page shows her still on it rather than the message missed; false on every other turn. `agree` is
-    the id of the held proposal (`POST /api/chat/agree`) on her turn whose receipts hold it, while the person
-    reading can still agree to it; null on every other turn, and on a read of neither the person's own thread nor
-    their chat. `voiced` is true on her turn that has a voice stored (`Turn.spoken`). `receipts` is what code
-    stored beside her words on that turn, whether or not `agree` is still offered. `agreed` is what became of the held
-    calls a person's agreeing turn carried out, shown beside that turn; null on every other turn. `piece_ids` is, on a bench's
-    talk, the sorted ids of the pieces her commands touched in answering the person's message, on her turn that is the
-    final answer to it (as `runs` are); empty on every other turn and on every other conversation. `brought_up` is
-    what her tools brought up on her turn, each once, in the order brought up (code sets it from what a tool read or
-    put up, never from her words); empty on every other turn. `searched` is where her searches on that turn looked, one
-    entry per source asked; empty on a turn that searched nothing and on every other turn. `answer_choices` are the answers her turn offered to its own
-    question, in her order, which a page draws as buttons while it is the conversation's latest turn, a tap sending the
-    label as the person's message; empty on every other turn."""
+    """A turn of a conversation a web thread carries. `runs` are the scripts she ran to answer, in the order they ran, on
+    the final answer to the person's message that asked for them (not on a held line before it); empty on every other
+    turn. `looks` are the pictures of a bench she was given, placed the same way. `working` is true on the person's turn
+    still owed its answer while her work on it is in flight (a runner has it, or a resumed one will), so a page shows her
+    still on it rather than the message missed; false on every other turn. `agree` is the id of the held proposal (`POST
+    /api/chat/agree`) on her turn whose receipts hold it, while the person reading can still agree to it; null on every
+    other turn, and on a read of neither the person's own thread nor their chat. `voiced` is true on her turn that has a
+    voice stored (`Turn.spoken`). `receipts` is what code stored beside her words on that turn, whether or not `agree` is
+    still offered. `agreed` is what became of the held calls a person's agreeing turn carried out, shown beside that
+    turn; null on every other turn. `piece_ids` is, on a bench's talk, the sorted ids of the pieces her commands touched
+    in answering the person's message, placed as `runs` are; empty on every other turn and conversation. `brought_up` is
+    what her tools brought up on her turn, each once, in the order brought up (code sets it from what a tool read or put
+    up, never from her words). `searched` is where her searches on that turn looked, one entry per source asked.
+    `answer_choices` are the answers her turn offered to its own question, in her order, which a page draws as buttons
+    while it is the conversation's latest turn, a tap sending the label as the person's message. `unmeasured_figures` are
+    the figures on that turn that she says nothing measured and nobody gave, which a page lists under her line."""
 
     runs: list[ChatRun]
     looks: list[ChatLook]
@@ -333,6 +332,7 @@ class ChatConversationTurn(ChatTurn):
     brought_up: list[BroughtUp] = []
     searched: list[SearchedSource] = []
     answer_choices: list[str] = []
+    unmeasured_figures: list[str] = []
 
 
 class ChatConversation(BaseModel):
