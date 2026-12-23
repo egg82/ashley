@@ -214,10 +214,10 @@ class Refusals(unittest.TestCase):
     def test_an_unknown_measurement_names_the_known_ones(self) -> None:
         self.fails("measured('nope')", "['board_width', 'hole']")
 
-    def test_the_older_file_name_is_still_read(self) -> None:
+    def test_a_file_of_another_name_is_not_the_facts(self) -> None:
         done, _ = run("from ashley_cad import *\nprint(measured('board_width'))", facts_file="measurements.json")
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(float(done.stdout), FACTS["items"][0]["value"])
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("no facts piece", done.stderr)
 
     def test_no_facts_piece_is_said_plainly(self) -> None:
         self.fails("measured('x')", "no facts piece", facts=None)
