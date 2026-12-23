@@ -39,3 +39,9 @@ test('a message carries the tap only while it is still this one', () => {
   assert.equal(pointingOf(tap, new Map()), null);
   assert.equal(pointingOf(null, new Map([[4, piece]])), null);
 });
+
+test('on a code piece this one is the lines she pointed at', () => {
+  const code = (line_pointer: unknown) => ({ id: 6, last_run: null, part_pointer: null, line_pointer }) as unknown as BenchPiece;
+  assert.deepEqual(markedOn(code({ seq: 3, first: 12, last: 18 }), null), { part: 'lines 12 to 18', by: 'ashley' });
+  assert.equal(markedOn(code(null), null), null);
+});

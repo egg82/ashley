@@ -41,7 +41,7 @@ export const KINDS_BODY = { kinds: KINDS, link_kinds: LINK_KINDS, max_pieces: 40
 
 const piece = (id: number, kind: string, title: string, body: string, extra: object = {}) => ({
   id, kind, title, body, piece_version: 1, placement: { order: id }, changed_by: id, changed_at: at(20, '10:20'), changed_author: 'ashley',
-  changed_person_id: null, last_run: null, automation: null, video: null, reader: null, pointer: null, part_pointer: null, file: null, site: null,
+  changed_person_id: null, last_run: null, automation: null, video: null, reader: null, pointer: null, line_pointer: null, part_pointer: null, file: null, site: null,
   recipe: null, wake: null, version_number: 1, version_of: null, ...extra,
 });
 
@@ -73,6 +73,14 @@ function listed(as: string | null): string {
   return JSON.stringify({ items: items.map((i) => (as === 'open' || as === 'done' ? { ...i, done: as === 'done' } : i)) });
 }
 
+/** Piece 43 with `?lines=12-18` highlighted: a script longer than its card, line 3 wider than a phone. */
+function scripted(as: string | null) {
+  const [first, last] = (as ?? '').split('-').map(Number);
+  const lines = Array.from({ length: 60 }, (_, i) => `load_${i + 1} = drop_mm(${i + 1})`);
+  lines[2] = '# The plate is the part that bends first: doubling the load doubles the drop, but two more millimetres of plate roughly halve it.';
+  return as === null ? {} : { body: lines.join('\n'), line_pointer: { seq: 8, first, last: last ?? first } };
+}
+
 const PIECES = [
   piece(48, 'checklist', 'Shelf shopping and steps', listed(new URLSearchParams(location.search).get('list'))),
   piece(41, 'document', 'Load notes',
@@ -82,7 +90,7 @@ const PIECES = [
     part_pointer: { seq: 7, part: 'rib' } }),
   piece(44, 'model', 'Wall bracket', 'from build123d import *\nshow(Box(215, 154, 10))', { version_number: 2, version_of: 42, changed_author: 'person', changed_person_id: 1 }),
   piece(43, 'code', 'Drop at 45 kg',
-    'def drop_mm(load_kg, plate_mm=8, rib=True):\n    stiff = plate_mm ** 3 * (1.35 if rib else 1.0)\n    return load_kg * 120 / stiff\n\nprint(round(drop_mm(45), 2))'),
+    'def drop_mm(load_kg, plate_mm=8, rib=True):\n    stiff = plate_mm ** 3 * (1.35 if rib else 1.0)\n    return load_kg * 120 / stiff\n\nprint(round(drop_mm(45), 2))', scripted(new URLSearchParams(location.search).get('lines'))),
 ];
 
 const save = (id: number, bench_id: number, piece_id: number, newest_id: number, day: number) => (
