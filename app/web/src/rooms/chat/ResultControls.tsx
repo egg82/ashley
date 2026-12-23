@@ -10,7 +10,6 @@ import { moment } from '../memory/facts';
 import { rules, unreachable } from '../workshop/model/benches';
 import { whyNot } from '../workshop/pieces/why';
 import { ended, installControls, installSays, proposalSays, runControls, type InstallControls, type RunControls } from './controls';
-import { bench, refresh } from './openChat';
 
 /** The pieces this page has asked to run and not yet heard back about, so a result shown twice is busy in both. */
 const running = signal<ReadonlySet<number>>(new Set());
@@ -25,11 +24,11 @@ function mark(piece: number, on: boolean): void {
 /** A run is the one command here sent against a version of the piece, so it alone is refused as stale. */
 const STALE_RUN = 'Nothing ran. This changed since it was shown here. Try again.';
 
-/** Sends one command; why it did not go through, or null. */
-async function attempt(call: () => Promise<object | CommandRefused>): Promise<string | null> {
+/** Sends one command and reads the page back; why it did not go through, or null. */
+async function attempt(reread: () => Promise<void>, call: () => Promise<object | CommandRefused>): Promise<string | null> {
   try {
     const got = await call();
-    await refresh();
+    await reread();
     if (!('reason' in got)) return null;
     return got.reason === 'stale_base' ? STALE_RUN : whyNot(got.reason);
   } catch (error) {
@@ -176,23 +175,32 @@ function Install({ piece, shown, closed, busy, send }: { piece: BenchPiece; show
   );
 }
 
-export function ResultControls({ bench: at, piece, kind }: { bench: number; piece: BenchPiece; kind: PieceKind | undefined }) {
+interface Props {
+  bench: number;
+  piece: BenchPiece;
+  kind: PieceKind | undefined;
+  /** The bench is closed, so it takes no command. */
+  closed: boolean;
+  /** Reads the page these are on back. */
+  reread: () => Promise<void>;
+}
+
+export function ResultControls({ bench: at, piece, kind, closed, reread }: Props) {
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
-  const closed = (bench.value?.bench.closed_at ?? null) !== null;
   const runs = runControls(piece, kind, rules.value, closed);
   const install = installControls(piece, kind, closed);
   if (!runs && !install) return null;
   const run = async (language: string) => {
     setSaid(null);
     mark(piece.id, true);
-    setSaid(await attempt(() => runPiece(at, { piece_id: piece.id, base_version: piece.piece_version, run_language: language })));
+    setSaid(await attempt(reread, () => runPiece(at, { piece_id: piece.id, base_version: piece.piece_version, run_language: language })));
     mark(piece.id, false);
   };
   const send = async (command: CommandRequest) => {
     setSaid(null);
     setBusy(true);
-    setSaid(await attempt(() => applyCommand(at, command)));
+    setSaid(await attempt(reread, () => applyCommand(at, command)));
     setBusy(false);
   };
   return (

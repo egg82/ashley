@@ -1,4 +1,4 @@
-/* A project's page: a heading with its actions, the chats and method on the left, what was saved on the right; one column on a phone. */
+/* A project's page: a heading with its actions, the chats and what was saved, every result across the page, then the method and the archive; one column on a phone. */
 .pj { position: absolute; inset: 0; overflow: auto; }
 .pj.dropping { outline: 2px dashed var(--blue-hi); outline-offset: -4px; }
 .pj-page { width: min(100% - 64px, 1000px); margin: 0 auto; padding: 36px 0 60px; }
@@ -14,7 +14,10 @@
 .pj-acts .compose-note { order: 1; flex-basis: 100%; contain: inline-size; margin: 0; }
 .pj-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
 .pj-grid h2 { margin: 0 0 6px; font: 600 20px/1.3 var(--display); }
-.pj-method-h { margin-top: 36px !important; }
+.pj-made { margin: 36px 0; }
+.pj-made h2 { margin: 0 0 12px; font: 600 20px/1.3 var(--display); }
+.pj-results { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 20px; }
+.pj-result { width: 100%; align-content: start; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 .pj-chats { list-style: none; margin: 0; padding: 0; }
 .pj-chat { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
 .pj-chat:hover b { color: var(--blue); }
@@ -54,6 +57,7 @@
 }
 /* The row of buttons wraps here, so the menu opens under the row and not leftwards from its own button, off the screen. */
 @media (max-width: 600px) {
+  .pj-results { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
   .pj-acts { position: relative; }
   .pj-acts .chat-menu { position: static; }
   .pj-acts .chat-pop { left: 0; right: auto; }

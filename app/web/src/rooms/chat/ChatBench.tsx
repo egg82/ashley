@@ -18,7 +18,7 @@ import { glyphOf, PieceBody } from '../workshop/pieces/renderers';
 import { BenchCaption } from './BenchCaption';
 import { ResultControls } from './ResultControls';
 import { SaveToggle } from './Results';
-import { bench, enterChat, leaveChat, loadChat, loadState, piecesById, send, sending, summary, talking, talks } from './openChat';
+import { bench, benchClosed, enterChat, leaveChat, loadChat, loadState, piecesById, refresh, send, sending, summary, talking, talks } from './openChat';
 import { StageVersions } from './StageVersions';
 import { isModel } from '../workshop/pieces/modelFacts';
 import { chipVersion, chosen, newest, pickOf, resultsOf, staged } from './stage';
@@ -93,7 +93,7 @@ function Stage() {
           <PieceBody bench={at} piece={shown} kind={kind} />
         </PartMarking.Provider>
         {marks && <p class="gb-hint">Tap a marker to say which part “this one” is.</p>}
-        <ResultControls key={shown.id} bench={at} piece={shown} kind={kind} />
+        <ResultControls key={shown.id} bench={at} piece={shown} kind={kind} closed={benchClosed.value} reread={refresh} />
       </section>
       <Chips picked={shown.id} />
     </>

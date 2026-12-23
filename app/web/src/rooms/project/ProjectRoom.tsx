@@ -1,6 +1,6 @@
 // A project, at `/project/<id>`: its title, its chats newest first (each with its last line, how many results it made and
-// when it last moved) and a way to start one in it, what was saved in it, what was archived from it (with Restore), and how
-// she works on it (its kinds of work and method, `workshop/bench/Method.tsx`). Files dropped on an open project, or chosen
+// when it last moved) and a way to start one in it, what was saved in it, every result on it (`ProjectResults.tsx`),
+// what was archived from it (with Restore), and how she works on it (its kinds of work and method, `workshop/bench/Method.tsx`). Files dropped on an open project, or chosen
 // with Add a file, start a chat in it holding them. Its Log (`ProjectLog.tsx`) lists the latest changes. An open project is
 // renamed in place at its title and closed from its menu; a closed one reopens here.
 import { useLocation } from 'preact-iso';
@@ -23,6 +23,7 @@ import { glyphOf } from '../workshop/pieces/renderers';
 import { ChatRows } from '../chat/ChatRows';
 import { chatPath } from '../chat/chats';
 import { ProjectLog } from './ProjectLog';
+import { ProjectLarge, ProjectResults, useLarge } from './ProjectResults';
 import { chatInstead, chatsRead, projectChats, renameProject, startChatIn, watchProjectChats } from './projects';
 import { useProjectDrops } from './useProjectDrops';
 
@@ -142,6 +143,7 @@ function Page({ id }: { id: number }) {
   const leaving = useOwnChat(id, bench?.bench.bench_listed === false);
   const closed = bench !== null && bench.bench.closed_at !== null;
   const drops = useProjectDrops(id, closed);
+  const large = useLarge();
   if (leaving) return <Reading />;
   if (!bench) {
     const state = benchState.value;
@@ -154,6 +156,7 @@ function Page({ id }: { id: number }) {
     if (to !== null) route(to);
   };
   return (
+    <>
     <div class={drops.over ? 'pj dropping' : 'pj'} {...drops.handlers}>
       <div class="pj-page">
         <header class="pj-head">
@@ -171,20 +174,32 @@ function Page({ id }: { id: number }) {
           <section aria-labelledby="pj-chats-h">
             <h2 id="pj-chats-h">Chats</h2>
             <Chats id={id} />
-            <h2 class="pj-method-h">How she works on this</h2>
-            <Method bench={bench} rules={rules.value} />
           </section>
           <section aria-labelledby="pj-saved-h">
             <h2 id="pj-saved-h">Saved</h2>
             {kept.value.length
               ? <SavedList rows={kept.value} here={false} off={() => undefined} anchored />
               : <p class="pj-none meta">{read.value ? 'Save a result in one of its chats to keep its latest version here.' : 'Reading…'}</p>}
-            <h2 class="pj-method-h">Archive</h2>
+          </section>
+        </div>
+        <section class="pj-made" aria-labelledby="pj-made-h">
+          <h2 id="pj-made-h">Results</h2>
+          <ProjectResults bench={bench} open={large.open} />
+        </section>
+        <div class="pj-grid">
+          <section aria-labelledby="pj-method-h">
+            <h2 id="pj-method-h">How she works on this</h2>
+            <Method bench={bench} rules={rules.value} />
+          </section>
+          <section aria-labelledby="pj-archive-h">
+            <h2 id="pj-archive-h">Archive</h2>
             <Archive bench={bench} />
           </section>
         </div>
       </div>
     </div>
+    <ProjectLarge bench={bench} at={large.at} from={large.from} close={large.close} />
+    </>
   );
 }
 
