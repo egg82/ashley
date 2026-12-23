@@ -49,9 +49,10 @@ export function takenOut(thread: string, file: File): void {
   set(thread, trayOn(thread).filter((h) => h.file !== file));
 }
 
-/** `file` was not kept, for `why`: it stays in `thread`'s tray. */
-export function refusedIn(thread: string, file: File, why: string): void {
+/** `file` was not kept, for `why`: it stays in `thread`'s tray, saying so; whether that tray holds it. */
+export function refusedIn(thread: string, file: File, why: string): boolean {
   marked(thread, [file], why);
+  return trayOn(thread).some((h) => h.file === file);
 }
 
 /** `files` are being sent again, so what was said of them no longer holds. */

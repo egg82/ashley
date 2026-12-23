@@ -202,6 +202,7 @@ test('a kept file leaves the chat tray and a refused one stays with why', async 
   g.answers = [{ status: 415 }, kept];
   await dropInChat([cat, dog]);
   assert.deepEqual(held('chat:5'), [['cat.jpg', 'Not added']]);
+  assert.equal(dropped.value.said, null);
 });
 
 test('a wholly refused new chat leaves the files in the tray they were in', async () => {
@@ -210,6 +211,15 @@ test('a wholly refused new chat leaves the files in the tray they were in', asyn
   await dropInNewChat('person:1:web', [cat]);
   assert.equal(held('person:1:web').length, 1);
   assert.notEqual(held('person:1:web')[0]![1], null);
+  assert.deepEqual([dropped.value.said, dropped.value.left], [null, null]);
+});
+
+test('an empty chat that cannot be deleted is still said when the chips give the reasons', async () => {
+  addedTo('person:1:web', [cat]);
+  g.answers = [{ status: 413 }];
+  g.deleteFails = true;
+  await dropInNewChat('person:1:web', [cat]);
+  assert.equal(dropped.value.said, 'The empty chat it made is still there.');
 });
 
 test('a partly refused new chat takes its refused files to that chat', async () => {
