@@ -35,7 +35,7 @@ Object.assign(globalThis, {
 
 const turn = (id: number, author: string, voiced = false) => ({
   id, author, text: 't', at: '2026-12-01T10:00:00Z', follows: false, continued_on: null, attachment: null, runs: [], looks: [],
-  working: false, agree: null, voiced, piece_ids: [], brought_up: [], answer_choices: [],
+  working: false, agree: null, voiced, piece_ids: [], brought_up: [], searched: [], answer_choices: [],
 });
 let turns = [turn(1, 'person'), turn(2, 'ashley', true)];
 /** A message posted to the chat stores her voiced answer, so the next read lists it. */

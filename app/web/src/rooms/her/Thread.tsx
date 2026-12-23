@@ -17,6 +17,7 @@ import { AgreeButton } from './AgreeButton';
 import { Agreed, Changed, Held } from './Receipts';
 import { Facts } from './Facts';
 import { Brought } from './Brought';
+import { Trail } from './Trail';
 import { Choices } from './Choices';
 import { MissedNote } from './MissedNote';
 import { choicesOn } from './choicesView';
@@ -58,12 +59,13 @@ function Said({ line, name, conversation, later, offered, answer, readBack }: {
         {hers && line.receipts && <Held receipts={line.receipts} agree={line.agree} named={line.named} readBack={readBack} />}
         {hers && line.receipts && <Facts receipts={line.receipts} />}
         {hers && line.broughtUp && <Brought items={line.broughtUp} folded={later} />}
+        {hers && line.searched && !later && <Trail searched={line.searched} />}
         {answer && offered.length > 0 && <Choices labels={offered} answer={answer} />}
         {hers && !line.receipts && line.agree !== undefined && <AgreeButton proposal={line.agree} readBack={readBack} />}
         {!hers && line.agreed && <Agreed agreed={line.agreed} />}
         {line.attachment && <Paste attachment={line.attachment} />}
         {line.runs?.map((r) => <RunDetails key={r.id} run={r} />)}
-        {hers && <Fold receipts={line.receipts} looks={line.looks} />}
+        {hers && <Fold receipts={line.receipts} looks={line.looks} searched={later ? line.searched : undefined} />}
         {line.missed && <MissedNote missed={line.missed} />}
       </div>
     </div>

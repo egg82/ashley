@@ -16,7 +16,7 @@ export const GROUPS: readonly { kind: Kind; heading: string }[] = [
 ];
 
 /** What each source is called in "Couldn't reach the ledger". */
-const SOURCE: Record<Kind, string> = {
+export const SOURCE: Record<Kind, string> = {
   memory: 'what she knows', conversation: 'your conversations', workshop: 'the workshop', print: 'the print library', transaction: 'the ledger',
 };
 

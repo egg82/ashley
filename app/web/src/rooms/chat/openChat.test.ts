@@ -15,7 +15,7 @@ Object.assign(globalThis, {
 
 const turn = (id: number, author: string, text: string, piece_ids: number[] = []) => ({
   id, author, text, at: '2026-12-01T10:00:00Z', follows: false, continued_on: null, attachment: null, runs: [], looks: [],
-  working: false, agree: null, voiced: false, piece_ids, brought_up: [], answer_choices: [],
+  working: false, agree: null, voiced: false, piece_ids, brought_up: [], searched: [], answer_choices: [],
 });
 const piece = (id: number) => ({ id, kind: 'document', title: `Piece ${id}`, body: 'x', changed_author: 'ashley', changed_at: '2026-12-01T10:00:00Z' });
 const talksPage = [
