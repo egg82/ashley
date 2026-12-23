@@ -13,7 +13,7 @@ def _median(values: list[int]) -> int:
 
 
 def summary(runs: list[RunResult]) -> dict[str, Any]:
-    return {"passes": sum(r.passed for r in runs), "runs": len(runs), "steps": [r.steps for r in runs],
+    return {"passes": sum(r.passed for r in runs), "unread": sum(r.unread for r in runs), "runs": len(runs), "steps": [r.steps for r in runs],
             "limit_hit": sum(r.limit_hit for r in runs), "refused": sum(len(r.refused) for r in runs),
             "repeats": sum(r.repeats for r in runs), "errors": sum(r.error is not None for r in runs),
             "latency_ms_median": _median([r.latency_ms for r in runs]),
@@ -36,7 +36,9 @@ def total(results: dict[str, list[RunResult]]) -> dict[str, Any]:
 
 
 def to_json(results: dict[str, list[RunResult]], variant: str = "none") -> str:
-    """The prompt `variant`'s label, every run of every case, a summary per case and the total."""
+    """The prompt `variant`'s label, every run of every case, a summary per case and the total. `runs` less `passes` and
+    `unread` is the failures. A report without `unread` and `read` did not measure them: unknown, not zero, and its
+    `passes` counts runs that read nothing; every field it has keeps its name here."""
     expects = {c["id"]: (c["channel"], c["expect"]) for c in load()}
     cases = [{"id": cid, "channel": expects[cid][0], "expect": expects[cid][1], "summary": summary(rs),
               "runs": [asdict(r) for r in rs]} for cid, rs in results.items()]
@@ -46,18 +48,18 @@ def to_json(results: dict[str, list[RunResult]], variant: str = "none") -> str:
 def render(results: dict[str, list[RunResult]], variant: str = "none") -> str:
     """The prompt `variant`'s label, one row per case, a total row, then each run's tool sequence and input tokens per step."""
     expects = {c["id"]: (c["channel"], c["expect"]) for c in load()}
-    head = f"{'case':22} {'ch':5} {'expect':12} {'pass':>5} {'steps':>8} {'limit':>5} {'refused':>7} {'write':>7} {'repeat':>6} {'ms':>6}"
+    head = f"{'case':22} {'ch':5} {'expect':12} {'pass':>5} {'unread':>6} {'steps':>8} {'limit':>5} {'refused':>7} {'write':>7} {'repeat':>6} {'ms':>6}"
     rows = [f"variant: {variant}", head]
     for cid, rs in results.items():
         s = summary(rs)
-        rows.append(f"{cid:22} {expects[cid][0]:5} {expects[cid][1]:12} {s['passes']}/{s['runs']:<3} "
+        rows.append(f"{cid:22} {expects[cid][0]:5} {expects[cid][1]:12} {s['passes']}/{s['runs']:<3} {s['unread']:>6} "
                     f"{','.join(map(str, s['steps'])):>8} {s['limit_hit']:>5} {s['refused']:>7} {','.join(str(w) for w in s['steps_to_write']) or '-':>7} {s['repeats']:>6} "
                     f"{s['latency_ms_median']:>6}")
     t = total(results)
-    rows.append(f"{'TOTAL':22} {'':5} {'':12} {t['passes']}/{t['runs']:<3} {'':>8} {t['limit_hit']:>5} "
+    rows.append(f"{'TOTAL':22} {'':5} {'':12} {t['passes']}/{t['runs']:<3} {t['unread']:>6} {'':>8} {t['limit_hit']:>5} "
                 f"{t['refused']:>7} {t['steps_to_write']:>7} {t['repeats']:>6} {t['latency_ms_median']:>6}")
     for cid, rs in results.items():
         for i, r in enumerate(rs, 1):
             rows.append(f"  {cid}#{i}: {'>'.join(r.tools) or '-'} | tokens {list(r.tokens)}"
-                        + (f" | {r.error}" if r.error else "") + (f" | would have called {list(r.refused)}" if r.refused else ""))
+                        + ("" if r.read else " | read nothing") + (f" | {r.error}" if r.error else "") + (f" | would have called {list(r.refused)}" if r.refused else ""))
     return "\n".join(rows)

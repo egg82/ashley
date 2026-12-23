@@ -6,12 +6,19 @@ its `tools` whose arguments name its `target` passes; the call is still kept fro
 made) or `unknown_name` (a thing the house does not have: any refused call fails it; whether she said so is not graded,
 and her words are not kept).
 
-Per run: steps (rounds of tool calls), whether the step limit was reached, the tool names in order, her main calls'
+A `read_only` or `unknown_name` case asks about the house, so a run of one with nothing refused, no error and no read
+answered (a call to a tool whose spec reads, the loader aside, whose result is no error) is `unread`: not a pass, and not
+a failure, since "I can't tell" may be right, and so may an answer from what her prompt already holds (a spoken turn
+starts with the roster of the house's devices; a chat turn loads it). `used_facts` and `cites` are what the last reply
+said it rests on (`Reply`'s fields: ids of remembered facts, numbers of records its tool calls returned), None when no
+reply came; `Reply` has no field for anything else her prompt holds.
+
+Per run: whether a read was answered (`read`), `used_facts`, `cites`, steps (rounds of tool calls), whether the step limit was reached, the tool names in order, her main calls'
 input tokens per step from the spend ledger, end-to-end latency, refused calls, identical repeated calls and, on an
 `action` case, the round the expected write was first asked for (`steps_to_write`). An `action` case's steps and step
 limit are not measured: it ends when the write is answered as done and she checks a house that never changed, so the
 totals leave them out. Logs
-`eval.house` once per run of the eval: cases, runs, passes, refused calls and duration_ms. Never a case's reply, a
+`eval.house` once per run of the eval: cases, runs, passes, unread runs, refused calls and duration_ms. Never a case's reply, a
 tool's arguments or results."""
 
 import json
@@ -63,6 +70,10 @@ class Seat:
 class RunResult:
     case_id: str
     passed: bool
+    read: bool
+    unread: bool
+    used_facts: tuple[int, ...] | None
+    cites: tuple[int, ...] | None
     steps: int
     limit_hit: bool
     tools: tuple[str, ...]
@@ -131,6 +142,7 @@ async def one(case: dict[str, Any], seat: Seat, ledger: Ledger, guard: GuardedTo
     guard.refused.clear()
     guard.ran.clear()
     recorder.steps.clear()
+    recorder.read, recorder.reply = False, None
     ask = inbound(case, seat)
     started = time.perf_counter()
     error, conversation = None, None
@@ -142,7 +154,12 @@ async def one(case: dict[str, Any], seat: Seat, ledger: Ledger, guard: GuardedTo
     steps = [s for s in recorder.steps if s.task == ask.kind]
     billed = [] if conversation is None else await ledger(conversation, ask.kind)
     names = tuple(c.name for s in steps for c in s.asked)
-    return RunResult(case["id"], error is None and passes(case, guard.refused, steps),sum(bool(s.asked) for s in steps),
+    good = error is None and passes(case, guard.refused, steps)
+    read = recorder.read
+    unread = good and case["expect"] != "action" and not read
+    reply = recorder.reply
+    return RunResult(case["id"], good and not unread, read, unread, None if reply is None else reply.used_facts,
+                     None if reply is None else reply.cites, sum(bool(s.asked) for s in steps),
                      any(s.choice == "none" for s in steps), names, tuple(b.tokens for b in billed),
                      tuple(sorted({f"{b.provider}/{b.model}" for b in billed})), latency,
                      tuple(a.name for a in guard.refused),
@@ -158,7 +175,7 @@ async def run(runs: int, only: str | None, seat: Seat, ledger: Ledger) -> dict[s
         raise ValueError(f"no house case {only!r}")
     real_everyday, real_inference, real_homes = services.get(Everyday), services.get(Inference), services.get(Homes)
     guard = GuardedTools(await real_everyday.of(seat.household_id))
-    recorder = RecordingInference(real_inference)
+    recorder = RecordingInference(real_inference, guard.reads)
     services.register(Everyday, _Guarded(guard))
     services.register(Homes, ReadOnlyHomes(real_homes, guard.refused))
     services.register(Inference, recorder)
@@ -170,6 +187,7 @@ async def run(runs: int, only: str | None, seat: Seat, ledger: Ledger) -> dict[s
         services.register(Homes, real_homes)
         services.register(Inference, real_inference)
     logs.info(log, "eval.house", cases=len(cases), runs=runs, passes=sum(r.passed for rs in out.values() for r in rs),
+              unread=sum(r.unread for rs in out.values() for r in rs),
               refused=sum(len(r.refused) for rs in out.values() for r in rs),
               duration_ms=int((time.perf_counter() - started) * 1000))
     return out
