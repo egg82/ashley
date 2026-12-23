@@ -43,7 +43,7 @@ def _unavailable() -> JSONResponse:
 
 async def _words(household_id: int, entries: tuple[Entry, ...]) -> list[LexiconWord]:
     found = await services.get(People).household(household_id)
-    named = {p.id: wire_person(p) for p in (found.people if found is not None else ())}
+    named = {p.id: wire_person(p) for p in (found.ever if found is not None else ())}
     return [LexiconWord(real=e.real, spoken=e.spoken, updated_at=e.updated_at,
                         edited_by=None if e.updated_by is None else named.get(e.updated_by)) for e in entries]
 

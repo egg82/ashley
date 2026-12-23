@@ -99,6 +99,24 @@ they work.
   the provider's group only granting, beside grants made here, which left anyone taken out of the group an admin for
   good.
 
+## A removed person is kept only to name what they left
+
+A person with `people.removed_at` set is not of the household, though their row stays. No route sets it yet.
+
+- **`People` leaves them out** of `Household.people`, `person_for` and `accounts`, so no turn is theirs, no reminder for
+  them fires, a Discord message from their account is a stranger's, and they are not counted as home.
+- **They are not signed in.** `Sessions` finds no session of theirs and opens none.
+- **Their voice is an unknown speaker's.** `Voices.prints` leaves out the same people `People` does: a match naming
+  someone outside the household would fail the turn (`ashley.channels.speaker.who`).
+- **An admin always remains among the people who are not removed.** `Admins` counts, picks, grants and revokes among
+  those only.
+- **`Household.past` names them where an old line is shown**, and nowhere else: a turn, a fact, a reminder, or who set a
+  shared setting. A reader that shows who something was by or about looks in `Household.ever` (`people`, then
+  `past`); one that decides who may act, be chosen or be spoken to looks in `people`.
+- **A reminder they set for someone else still fires**, naming them as who asked.
+- Rejected: marking them on `Household.people`. Every reader that takes those for the household would then have to
+  remember to check.
+
 ## A person links their own Discord account
 
 A signed-in person links their Discord account in the connections room through Discord's OAuth2, scope `identify` only,

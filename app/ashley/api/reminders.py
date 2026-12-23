@@ -63,7 +63,7 @@ async def list_reminders(signed_in: Person) -> RemindersResponse | JSONResponse:
     except (PeopleUnavailable, WakesUnavailable):
         return _error(503, "unavailable", "reminders are unavailable right now; try again shortly")
     people = {} if household is None else {p.id: wire_person(p)
-                                           for p in household.people}
+                                           for p in household.ever}
     zone = ZoneInfo("UTC" if household is None else household.timezone)
     items = [_wire(s, people, zone) for s in found if s.reminder.person_id in people and s.reminder.made_by in people]
     logs.info(log, "reminders.listed", household=me.household_id, count=len(items))
@@ -93,7 +93,7 @@ async def create_reminder(signed_in: Person, body: ReminderRequest) -> Reminder 
     except (PeopleUnavailable, WakesUnavailable, SkillsUnavailable):
         return _error(503, "unavailable", "reminders are unavailable right now; try again shortly")
     logs.info(log, "reminders.created", wake=made, standing=int(method is not None))
-    return _wire(scheduled, {p.id: wire_person(p) for p in household.people}, zone)
+    return _wire(scheduled, {p.id: wire_person(p) for p in household.ever}, zone)
 
 
 @router.patch("/api/reminders/{reminder_id}", response_model=Reminder, responses={
@@ -122,7 +122,7 @@ async def set_reminder_method(signed_in: Person, reminder_id: _Id, body: Reminde
     except (PeopleUnavailable, WakesUnavailable, SkillsUnavailable):
         return _error(503, "unavailable", "reminders are unavailable right now; try again shortly")
     logs.info(log, "reminders.method", wake=reminder_id, standing=int(method is not None))
-    return _wire(changed, {p.id: wire_person(p) for p in household.people}, ZoneInfo(household.timezone))
+    return _wire(changed, {p.id: wire_person(p) for p in household.ever}, ZoneInfo(household.timezone))
 
 
 @router.delete("/api/reminders/{reminder_id}", response_model=ReminderCancelled, responses={

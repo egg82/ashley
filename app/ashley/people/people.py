@@ -21,17 +21,18 @@ class People(Service):
 
     @abstractmethod
     async def household(self, household_id: int) -> Household | None:
-        """The household with everyone in it; None when no household has that id."""
+        """The household with everyone in it, those removed from it apart (`Household.past`); None when no household
+        has that id."""
 
     @abstractmethod
     async def person_for(self, system: str, external_id: str) -> Person | None:
         """The person an account on `system` belongs to; None when no account maps that id (an unknown account is never
-        guessed to be anyone)."""
+        guessed to be anyone) or its person was removed."""
 
     @abstractmethod
     async def accounts(self, household_id: int, system: str) -> tuple[Account, ...]:
-        """Every account on `system` of the people in that household, ordered by id; empty when there are none or no
-        such household."""
+        """Every account on `system` of the people in that household, ordered by id, a removed person's left
+        out; empty when there are none or no such household."""
 
 
 class NullPeople(People):

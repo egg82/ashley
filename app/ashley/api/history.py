@@ -135,7 +135,7 @@ def heard_by(turn: Turn, person_id: int) -> bool:
 
 def _wire(found: Conversation, household: Household | None, who: PersonRecord,
           chat: tuple[int | None, bool]) -> PastConversation:
-    names = {} if household is None else {p.id: p.name for p in household.people}
+    names = {} if household is None else {p.id: p.name for p in household.ever}
     turns = [PastTurn(id=t.id, author=t.author, text=t.text, at=t.at, follows=t.follows,
                       continued_on=t.continued_on, attachment=wire_attachment(t.attachment),
                       speaker=_speaker(t, names, household))

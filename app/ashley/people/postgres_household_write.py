@@ -8,7 +8,7 @@ from .. import logs
 from ..db.database import Database
 from .household_write import HouseholdWriter
 from .model import Household, HouseholdEdit, QuietHours
-from .postgres import QUIET_COLUMNS, person_of, translated
+from .postgres import members, translated
 
 log = logging.getLogger("ashley.people")
 _FIELDS = tuple(f.name for f in fields(HouseholdEdit))
@@ -32,15 +32,12 @@ class PostgresHouseholdWriter(HouseholdWriter):
                 row = await (await conn.execute(_PUT, {**args, "id": household_id})).fetchone()
                 if row is None:
                     return None
-                cur = await conn.execute(
-                    f"SELECT p.id, p.household_id, p.name, false, {QUIET_COLUMNS} FROM people p WHERE p.household_id = %s "
-                    "ORDER BY p.id", (household_id,))
-                people = tuple(person_of(r) for r in await cur.fetchall())
+                people, past = await members(conn, household_id, "false")
         changed = [f for i, f in enumerate(_FIELDS) if row[2 * i] != row[2 * i + 1]]
         logs.info(log, "people.household.changed", household=household_id, person=person_id, fields=len(changed),
                   changed=",".join(changed))
         return Household(household_id, edit.name, edit.timezone, edit.profile, people, edit.locale, edit.unit_system,
-                         edit.clock, edit.latitude, edit.longitude)
+                         edit.clock, edit.latitude, edit.longitude, past)
 
     async def put_quiet(self, household_id: int, person_id: int, quiet: QuietHours | None) -> bool:
         window = (None, None, None) if quiet is None else (quiet.start, quiet.end, quiet.timezone)

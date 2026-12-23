@@ -108,7 +108,7 @@ async def _person(household_id: int, person_id: int | None) -> WirePerson | None
     if person_id is None:
         return None
     found = await services.get(People).household(household_id)
-    person = None if found is None else next((p for p in found.people if p.id == person_id), None)
+    person = None if found is None else next((p for p in found.ever if p.id == person_id), None)
     return None if person is None else wire_person(person)
 
 

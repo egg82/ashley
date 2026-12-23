@@ -34,6 +34,17 @@ def person_of(row: tuple[Any, ...]) -> Person:
     return Person(row[0], row[1], row[2], row[3], quiet)
 
 
+async def members(conn: psycopg.AsyncConnection[tuple[Any, ...]], household_id: int,
+                  admin: LiteralString) -> tuple[tuple[Person, ...], tuple[Person, ...]]:
+    """The household's people and those removed from it, each by id. `admin` is the SQL that says whether `p` is an
+    admin; a removed person never is."""
+    cur = await conn.execute(
+        f"SELECT p.id, p.household_id, p.name, p.removed_at IS NULL AND {admin}, {QUIET_COLUMNS}, p.removed_at IS NULL "
+        "FROM people p WHERE p.household_id = %s ORDER BY p.id", (household_id,))
+    rows = await cur.fetchall()
+    return tuple(person_of(r) for r in rows if r[7]), tuple(person_of(r) for r in rows if not r[7])
+
+
 _APP_ADMIN = "p.admin"
 _PROVIDER_ADMIN = (
     "EXISTS (SELECT 1 FROM sessions s JOIN accounts a ON a.id = s.account_id "
@@ -59,11 +70,8 @@ class PostgresPeople(People):
                 row = await cur.fetchone()
                 if row is None:
                     return None
-                cur = await conn.execute(
-                    f"SELECT p.id, p.household_id, p.name, {self._admin}, {QUIET_COLUMNS} FROM people p "
-                    "WHERE p.household_id = %s ORDER BY p.id", (household_id,))
-                people = tuple(person_of(r) for r in await cur.fetchall())
-        return Household(row[0], row[1], row[2], row[3], people, row[4], row[5], row[6], row[7], row[8])
+                people, past = await members(conn, household_id, self._admin)
+        return Household(row[0], row[1], row[2], row[3], people, row[4], row[5], row[6], row[7], row[8], past)
 
     async def person_for(self, system: str, external_id: str) -> Person | None:
         with translated():
@@ -71,7 +79,7 @@ class PostgresPeople(People):
                 cur = await conn.execute(
                     f"SELECT p.id, p.household_id, p.name, false, {QUIET_COLUMNS} FROM accounts a "
                     "JOIN people p ON p.id = a.person_id AND p.household_id = a.household_id "
-                    "WHERE a.system = %s AND a.external_id = %s",
+                    "WHERE a.system = %s AND a.external_id = %s AND p.removed_at IS NULL",
                     (system, external_id),
                 )
                 row = await cur.fetchone()
@@ -81,8 +89,9 @@ class PostgresPeople(People):
         with translated():
             async with self._database.connection() as conn:
                 cur = await conn.execute(
-                    "SELECT id, household_id, person_id, system, external_id FROM accounts "
-                    "WHERE household_id = %s AND system = %s ORDER BY id",
+                    "SELECT a.id, a.household_id, a.person_id, a.system, a.external_id FROM accounts a "
+                    "JOIN people p ON p.id = a.person_id "
+                    "WHERE a.household_id = %s AND a.system = %s AND p.removed_at IS NULL ORDER BY a.id",
                     (household_id, system),
                 )
                 rows = await cur.fetchall()

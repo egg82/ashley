@@ -49,8 +49,8 @@ class Voices(Service):
 
     @abstractmethod
     async def prints(self, household_id: int, model: str) -> tuple[PersonPrints, ...]:
-        """Every person in that household with at least one print made by `model`, ordered by person id; empty when
-        none. Raises VoicesUnavailable."""
+        """Every person in that household, none removed from it, with at least one print made by `model`, ordered by
+        person id; empty when none. A print never names someone `People.household` leaves out of `people`. Raises VoicesUnavailable."""
 
     @abstractmethod
     async def own(self, person_id: int) -> tuple[OwnPrint, ...]:

@@ -66,7 +66,7 @@ def _unavailable() -> JSONResponse:
 
 async def _people(household_id: int) -> dict[int, PersonModel]:
     household = await services.get(People).household(household_id)
-    people = household.people if household is not None else ()
+    people = household.ever if household is not None else ()
     return {p.id: wire_person(p) for p in people}
 
 

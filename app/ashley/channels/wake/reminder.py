@@ -16,8 +16,8 @@ from . import reminder_device, reminder_turn
 
 
 async def fired(wake_id: int, reminder: Reminder) -> tuple[Outcome, datetime | None]:
-    """What came of it (`turn`, `failed` when the model refused, `no_person` when whom it is for or who asked is no
-    longer of the household) and its next occurrence, or None for a one-off. Its turn is on the device its route names
+    """What came of it (`turn`, `failed` when the model refused, `no_person` when whom it is for is no
+    longer of the household; who asked may since have been removed from it) and its next occurrence, or None for a one-off. Its turn is on the device its route names
     when that device still fits (`reminder_device.of`), else the phone's. Raises PeopleUnavailable, DevicesUnavailable
     and RespondUnavailable, which leave it due."""
     household = await services.get(People).household(reminder.household_id)
@@ -25,8 +25,8 @@ async def fired(wake_id: int, reminder: Reminder) -> tuple[Outcome, datetime | N
         return "no_person", None
     zone = ZoneInfo(household.timezone)
     nxt = None if reminder.repeat is None else next_after(reminder.repeat, max(datetime.now(UTC), reminder.due_at), zone)
-    people = {p.id: p for p in household.people}
-    person, made_by = people.get(reminder.person_id), people.get(reminder.made_by)
+    person = next((p for p in household.people if p.id == reminder.person_id), None)
+    made_by = next((p for p in household.ever if p.id == reminder.made_by), None)
     if person is None or made_by is None:
         return "no_person", nxt
     try:

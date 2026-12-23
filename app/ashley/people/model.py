@@ -36,7 +36,8 @@ class Household:
     """`name` is what the household is called, empty when it has no name. `timezone` is an IANA name (`America/Denver`): the household's local time, for anything said about the time of
     day. `profile` is what she always knows about the household, as prose for the system prompt (who lives there,
     pronouns, pets, how calendars and lists are named); empty when none is set. Standing facts in memory replace
-    it. `people` are ordered by id. `locale` is a BCP 47 tag (`en-US`) for how dates and numbers are written,
+    it. `people` are who is of it now, ordered by id; `past` are those removed from it, ordered by id, read only to name
+    whoever an old line is by or about (`ever`). `locale` is a BCP 47 tag (`en-US`) for how dates and numbers are written,
     `unit_system` the units she speaks in, and `clock` whether times are written on a 12- or 24-hour clock; a
     household starts at `en-US`, `imperial` and `24h`. `latitude` and `longitude` are the house's own location in degrees,
     both set or both None; people's data, never logged."""
@@ -51,6 +52,13 @@ class Household:
     clock: Clock = "24h"
     latitude: float | None = None
     longitude: float | None = None
+    past: tuple[Person, ...] = ()
+
+    @property
+    def ever(self) -> tuple[Person, ...]:
+        """Everyone an old turn, fact, reminder or setting may name: `people`, then `past`. Never who may act, be
+        chosen or be spoken to; that is `people`."""
+        return (*self.people, *self.past)
 
 
 @dataclass(frozen=True)

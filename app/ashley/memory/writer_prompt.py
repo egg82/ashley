@@ -23,7 +23,7 @@ def prompt(conversation: Conversation, known: Sequence[Fact], household: Househo
     with its id and speaker: a person's name and id, `unknown speaker`, or `assistant`. The household's profile, when set,
     carries what the facts' wording needs, such as pronouns. `now` is shown in the household's local time, so a
     relative date can be made absolute."""
-    names = {p.id: p.name for p in household.people}
+    names = {p.id: p.name for p in household.ever}
     local = now.astimezone(ZoneInfo(household.timezone))
     parts = [
         f"Now: {local:%A %Y-%m-%d %H:%M}",

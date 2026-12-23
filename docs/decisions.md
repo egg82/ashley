@@ -51,6 +51,7 @@ mention of `decisions.md`: the title is an entry below, or a `###` heading or bo
 
 - [People sign in through OIDC](decisions/people.md): anything of hers with a login uses OIDC with the household's SSO, each account mapped explicitly to a person.
 - [An admin changes what the deployment shares](decisions/people.md): state that is the whole deployment's, such as a model provider's key, only an admin changes; `ADMIN_GROUP` chooses who is one.
+- [A removed person is kept only to name what they left](decisions/people.md): `people.removed_at` puts a person outside the household for sign-in, voice and admin, and old lines still name them.
 - [A person links their own Discord account](decisions/people.md): a signed-in person links Discord in the connections room through Discord's OAuth2, scope `identify` only.
 
 ## Memory
