@@ -406,13 +406,13 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   check costs nothing elsewhere.
 
 **A slow ask is an errand held for her next reply.** "Look into X" can take longer than a turn may run: a chat turn must
-answer by its `deadline_s`, and what goes on behind a held reply is that same turn. She calls `look_into`
-(`ashley.tools.look_into`) and says she is on it. It sets an open-ended errand whose first check is due now, with the route
-`next_reply`. Fits into: the errand above, whose lease, checkpoint, resume, card and Cancel it uses unchanged.
+answer by its `deadline_s`, and what goes on behind a held reply is that same turn. So it is an open-ended errand whose
+first check is due now, with the route `next_reply`, which `ashley.tools.look_into` sets. No turn offers that tool yet: a
+pod of a version without the route would push what a look says. Fits into: the errand above, whose lease, checkpoint,
+resume, card and Cancel it uses unchanged.
 
 - **It only reads.** It names no tools, so its checks have the reads alone and start tainted when the ask was. A change it
-  finds worth making is said in what she found, and made only once the person says so. On a voice channel that names no
-  one it is offered for the person a voice match names, who alone is told.
+  finds worth making is said in what she found, and made only once the person says so.
 - **Its last words are held, whatever her `says`** (`Inbound.tells_next`, `ashley.channels.storing.held`), in the
   transaction that stores her turn (`ashley.errands.postgres.HOLD_LOOK`, source `look`), and nothing is pushed. A check
   that set a next one holds nothing, nor does a cancelled one. A look that ended with no words, was refused at its last
