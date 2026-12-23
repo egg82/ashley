@@ -64,7 +64,7 @@ async def simulate(owner: Owner, bench: int, call: ToolCall, started: float, *, 
     output, studies = done.output, studies_of(done.output)
     report = report_of(output, done.inputs)
     note = UNREAD if studies is None else None if studies else NO_STUDY
-    body = {"seq": applied.seq, "piece_id": piece, "version": version, "profile": profile, "run_id": done.run_id,
+    body: dict[str, object] = {"seq": applied.seq, "piece_id": piece, "version": version, "profile": profile, "run_id": done.run_id,
             "outcome": output.outcome, "exit_code": output.exit_code, "stdout": output.stdout, "stderr": output.stderr,
             "output_cut": output.cut,
             "studies": None if studies is None else [s.model_dump(mode="json") for s in studies],

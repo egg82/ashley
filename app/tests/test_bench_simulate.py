@@ -40,7 +40,7 @@ SOLVED: dict[str, Any] = {
     "view": "stress_arm.glb"}
 SKIPPED = {"part": "peg", "material": "PLA", "skip_reason": "too_large", "detail": "too many nodes"}
 UNASKED = {"part": "arm", "material": "PLA", "skip_reason": "not_asked", "detail": "d"}
-FIT = {"name": "fit", "actual": 1.0, "op": ">=", "target": 2.0, "tolerance": 0.0, "rests_on": []}
+FIT: dict[str, Any] = {"name": "fit", "actual": 1.0, "op": ">=", "target": 2.0, "tolerance": 0.0, "rests_on": []}
 
 
 def reported(*roles: str, studies: list[dict[str, Any]] | None = None) -> Output:
@@ -67,7 +67,7 @@ class Bench:
     async def designed(self, language: str = "build123d") -> None:
         assert (await run_piece(self.owner, self.id, Run(By(None), 1, 1, language))).finished is not None
 
-    async def simulate(self, turn: tuple[int, int] | None = None, **args: object) -> tuple[bool, str]:
+    async def simulate(self, *, turn: tuple[int, int] | None = None, **args: object) -> tuple[bool, str]:
         given = {"piece_id": 1, "base_version": 1, "profile": "fea", **args}
         got = await self.tools(turn).call(ToolCall("s", "bench_simulate", given))
         return got.is_error, got.content
@@ -144,7 +144,7 @@ def test_a_design_run_never_starts_with_a_sim_json_an_older_run_left(db_url: str
     ((), {}, True),
 ])
 def test_refused_as_a_mismatch_only_when_every_role_is_known_and_none_suits(
-        db_url: str, roles: tuple[str, ...], args: dict[str, object], runs: bool) -> None:
+        db_url: str, roles: tuple[str, ...], args: dict[str, Any], runs: bool) -> None:
     async def scenario() -> None:
         async with bench(db_url, reported(*roles)) as b:
             await b.designed()
@@ -179,7 +179,7 @@ def test_a_piece_that_last_ran_in_another_language_is_not_simulated(db_url: str)
 
 
 @pytest.mark.parametrize("args", [{"profile": "cfd"}, {"profile": 1}, {"despite_mismatch": "yes"}, {"base_version": "1"}])
-def test_bad_arguments_run_nothing(db_url: str, args: dict[str, object]) -> None:
+def test_bad_arguments_run_nothing(db_url: str, args: dict[str, Any]) -> None:
     async def scenario() -> None:
         async with bench(db_url, reported("structural")) as b:
             await b.designed()
@@ -198,8 +198,8 @@ def test_it_counts_and_is_refused_under_the_turns_run_cap(db_url: str) -> None:
                                       "VALUES (%s, %s, 'person', 't') RETURNING id", (talk, b.owner.household_id)))
             await b.designed()
             for _ in range(JOBS.max_runs_per_turn):
-                assert not (await b.simulate((talk, turn)))[0]
-            error, content = await b.simulate((talk, turn))
+                assert not (await b.simulate(turn=(talk, turn)))[0]
+            error, content = await b.simulate(turn=(talk, turn))
             assert error and content.startswith("hand_off:") and len(b.box.jobs) == 1 + JOBS.max_runs_per_turn
 
     run(scenario())

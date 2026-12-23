@@ -7,6 +7,7 @@ import json
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from pathlib import Path
+from typing import get_args
 
 from ..runs import config as runs_config
 from ..runs.loose import as_list, as_object
@@ -32,14 +33,18 @@ def load(path: Path = FILE) -> Mapping[str, Sim]:
         raise ValueError(f"sims.json holds profiles by name, none of them {DESIGN!r}")
     languages = runs_config.load().languages
     roles = as_list(json.loads(print_file.FILE.read_text(encoding="utf-8"))["roles"]) or []
-    return {name: _sim(name, value, tuple(languages), roles) for name, value in raw.items()}
+    return {name: _sim(name, value, list(languages), roles) for name, value in raw.items()}
 
 
-def _sim(name: str, raw: object, languages: tuple[Language, ...], roles: list[object]) -> Sim:
+def _sim(name: str, raw: object, languages: list[str], roles: list[object]) -> Sim:
     found = as_object(raw)
     if found is None or set(found) != {f.name for f in fields(Sim)}:
         raise ValueError(f"simulation {name!r}: give exactly {[f.name for f in fields(Sim)]}")
-    language = next((known for known in languages if known == found["language"]), None)
+    known: tuple[Language, ...] = get_args(Language)
+    language: Language | None = None
+    for one in known:
+        if str(one) == found["language"] and str(one) in languages:
+            language = one
     if language is None:
         raise ValueError(f"simulation {name!r}: runs.json has no language {found['language']!r}")
     limits = found["max_nodes"], found["budget_s"]
