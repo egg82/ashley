@@ -17,7 +17,7 @@ import { Toast } from '../chat/Toast';
 import { moment } from '../memory/facts';
 import { watchKept, kept, read } from '../saved/saved';
 import { Method } from '../workshop/bench/Method';
-import { benchState, detail, enterBench, leaveBench, loadBench, refresh } from '../workshop/model/bench';
+import { benchState, detail, enterBench, leaveBench, loadBench, refresh, type BenchLoad } from '../workshop/model/bench';
 import { close, loadRules, reopen, rules } from '../workshop/model/benches';
 import { glyphOf } from '../workshop/pieces/renderers';
 import { ChatRows } from '../chat/ChatRows';
@@ -98,7 +98,9 @@ function Menu({ id, rename }: { id: number; rename: () => void }) {
   );
 }
 
-function Down({ missing }: { missing: boolean }) {
+/** A project with nothing to show because its read ended: one still being read is `Reading`, and does not type here. */
+function Down({ why }: { why: Exclude<BenchLoad, 'loading' | 'ready'> }) {
+  const missing = why === 'missing';
   return (
     <div class="panel mem-down ws-down" role={missing ? undefined : 'alert'}>
       <div class="mem-down-says">
@@ -126,6 +128,10 @@ function useOwnChat(id: number, unlisted: boolean): boolean {
   return unlisted && !stays;
 }
 
+function Reading() {
+  return <div class="pj"><p class="pj-none meta">Reading…</p></div>;
+}
+
 function Page({ id }: { id: number }) {
   const { route } = useLocation();
   const [failed, setFailed] = useState(false);
@@ -136,8 +142,12 @@ function Page({ id }: { id: number }) {
   const leaving = useOwnChat(id, bench?.bench.bench_listed === false);
   const closed = bench !== null && bench.bench.closed_at !== null;
   const drops = useProjectDrops(id, closed);
-  if (leaving) return <div class="pj"><p class="pj-none meta">Reading…</p></div>;
-  if (!bench) return <div class="pj"><Down missing={benchState.value === 'missing'} /></div>;
+  if (leaving) return <Reading />;
+  if (!bench) {
+    const state = benchState.value;
+    // `ready` here is the project shown before this one: this one's read has not started
+    return state === 'loading' || state === 'ready' ? <Reading /> : <div class="pj"><Down why={state} /></div>;
+  }
   const start = async () => {
     const to = await startChatIn(id);
     setFailed(to === null);
@@ -189,7 +199,7 @@ export function ProjectRoom() {
   }, [id]);
   return (
     <>
-      {id === null ? <div class="pj"><Down missing /></div> : <Page key={id} id={id} />}
+      {id === null ? <div class="pj"><Down why="missing" /></div> : <Page key={id} id={id} />}
       <Toast />
     </>
   );
