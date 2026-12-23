@@ -114,6 +114,17 @@
 .saved-thumb > canvas { visibility: hidden; }
 .saved-thumb.image > img { object-fit: cover; }
 .saved-thumb.diagram > svg { max-width: 100% !important; box-sizing: border-box; padding: 6px; }
+/* the first of what a result says: cut by the tile's edges, faded there */
+.saved-thumb > .saved-peek { position: absolute; inset: 0; overflow: hidden; padding: 7px 8px; font-size: 13px; line-height: 1.4; text-align: left; color: var(--text-2); overflow-wrap: anywhere;
+  -webkit-mask-image: linear-gradient(#000 62%, transparent 98%); mask-image: linear-gradient(#000 62%, transparent 98%); }
+.saved-peek > span { display: block; white-space: pre-wrap; }
+.saved-peek > span:first-child { color: var(--text); }
+.saved-peek.mono { font-family: var(--f-mono); }
+.saved-peek.mono, .saved-peek:has(table) { -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent); mask-image: linear-gradient(90deg, #000 80%, transparent); }
+.saved-peek.mono > span { white-space: pre; overflow-wrap: normal; }
+.saved-peek table { border-collapse: collapse; white-space: nowrap; }
+.saved-peek th, .saved-peek td { max-width: 9em; overflow: hidden; text-overflow: ellipsis; padding: 1px 8px 1px 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--line); }
+.saved-peek thead th { color: var(--text); font-weight: 600; }
 .saved-glyph { display: grid; color: var(--muted); }
 .saved-glyph .ico { width: 37px; height: 37px; stroke-width: 1.3; }
 .saved-none { margin: 0; padding: 16px 20px; }

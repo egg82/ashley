@@ -103,18 +103,39 @@ test('a model with a kept GLB, a diagram, a chart and an image file each show th
   assert.deepEqual(shown({ file: { image: true, url: '/p.png' } }, { format: 'image' }), { is: 'image', url: '/p.png' });
 });
 
-test('anything else, and a picture with nothing to show, is the glyph tile', () => {
+test('a piece with words shows the first of them', () => {
+  const text = (lines: string[], mono = false) => ({ is: 'text', lines, mono });
+  assert.deepEqual(shown({ body: '## Plan\n\nA **stiff** board\n- studs' }, { format: 'markdown' }), text(['Plan', 'A stiff board', 'studs']));
+  assert.deepEqual(shown({ body: 'a\n\n  b\n1\n2\n3\n4\n5' }, { format: 'code' }), text(['a', '  b', '1', '2', '3', '4'], true));
+  assert.deepEqual(shown({ body: JSON.stringify({ triggers: [{ trigger: 'sun', event: 'sunset' }] }) }, { format: 'automation' }), text(['At sunset']));
+  assert.deepEqual(shown({ body: '{"event":"balcony_dry"}' }, { format: 'wake' }), text(['When the house sends balcony dry']));
+  assert.deepEqual(shown({ recipe: { name: 'Soup', ingredients: [1, 2] } }, { format: 'recipe' }), text(['Soup', '2 ingredients']));
+  assert.deepEqual(shown({ body: 'https://example.org/a', site: { title: 'Oil' } }, { format: 'site' }), text(['Oil']));
+  assert.deepEqual(shown({ body: 'https://example.org/a', site: { title: '' } }, { format: 'site' }), text(['example.org/a']));
+  const items = [{ name: 'rear_gap', value: 15, unit: 'mm', source: 'stated' }];
+  assert.deepEqual(shown({ body: JSON.stringify({ items }) }, { format: 'facts' }), { is: 'table', head: null, rows: [['Rear gap', '15 mm']] });
+});
+
+test('a kept text file is read for its tile', () => {
+  const file = { image: false, url: '/f', name: 'a.py', media_type: 'text/plain' };
+  assert.deepEqual(shown({ id: 4, piece_version: 2, file }, { format: 'file' }),
+    { is: 'file', url: '/f', shown: { as: 'code', language: 'python' }, key: '4:2' });
+});
+
+test('a picture or a preview with nothing to show is the glyph tile', () => {
   const tiles = [
-    shown({}, { format: 'markdown' }),
     shown({}, undefined),
-    shown({}, { format: 'code', language: 'python' }),
+    shown({ body: ' ' }, { format: 'markdown' }),
+    shown({ body: '{}' }, { format: 'automation' }),
+    shown({ body: '{"items":[]}' }, { format: 'facts' }),
+    shown({}, { format: 'job' }),
     shown({}, MODEL),
     shown(run([]), MODEL),
     shown(run([{ ...glb, url: null }]), MODEL),
     shown({ body: ' ' }, { format: 'diagram' }),
     shown({ body: 'xychart-beta' }, { format: 'chart' }),
-    shown({ file: { image: true, url: null } }, { format: 'image' }),
-    shown({ file: { image: false, url: '/a.pdf' } }, { format: 'file' }),
+    shown({ file: { image: true, url: null, name: 'a.png', media_type: 'image/png' } }, { format: 'image' }),
+    shown({ file: { image: false, url: '/a.pdf', name: 'a.pdf', media_type: 'application/pdf' } }, { format: 'file' }),
   ];
   assert.deepEqual(tiles, tiles.map(() => ({ is: 'glyph' })));
 });
