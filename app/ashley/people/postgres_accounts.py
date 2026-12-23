@@ -8,7 +8,7 @@ from .postgres import translated
 
 _LINK = (
     "WITH made AS (INSERT INTO accounts (household_id, person_id, system, external_id, handle) "
-    "SELECT household_id, id, %(system)s, %(external_id)s, %(handle)s FROM people WHERE id = %(person)s "
+    "SELECT household_id, id, %(system)s, %(external_id)s, %(handle)s FROM people WHERE id = %(person)s AND removed_at IS NULL "
     "ON CONFLICT (system, external_id) DO UPDATE SET handle = excluded.handle "
     "WHERE accounts.person_id = excluded.person_id RETURNING id) "
     "SELECT count(*) FROM made"

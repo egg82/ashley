@@ -5,6 +5,7 @@ from typing import LiteralString
 import psycopg
 
 from ...db.database import Database, DatabaseUnavailable
+from ...db.removed import not_removed
 from .subscriptions import Browser, Subscription, Subscriptions, SubscriptionsUnavailable
 
 _DOWN = (DatabaseUnavailable, psycopg.Error)
@@ -42,7 +43,7 @@ class PostgresSubscriptions(Subscriptions):
             async with self._database.connection() as conn:
                 cur = await conn.execute(
                     "SELECT id, endpoint, p256dh, auth FROM push_subscriptions "
-                    "WHERE household_id = %s AND person_id = %s ORDER BY id", (household_id, person_id))
+                    f"WHERE household_id = %s AND person_id = %s AND {not_removed('person_id')} ORDER BY id", (household_id, person_id))
                 rows = await cur.fetchall()
         except _DOWN as e:
             raise SubscriptionsUnavailable("database unreachable") from e

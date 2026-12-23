@@ -6,6 +6,7 @@ from collections.abc import Collection, Mapping
 
 from .. import logs
 from ..db.database import Database
+from ..db.removed import not_removed
 from .kinds import Kinds, Value, load
 from .postgres import OWNER, args_of, translated, value_of
 from .scope import Scope
@@ -14,8 +15,9 @@ from .trust_write import RETAIN_DAYS, NotAllowed, TrustWriter, VersionConflict
 
 log = logging.getLogger("ashley.trust")
 
-PERSON = "SELECT 1 FROM people WHERE id = %(person)s AND household_id = %(household)s FOR KEY SHARE"
-CONNECTION = "SELECT 1 FROM connections WHERE id = %(connection)s AND household_id = %(household)s FOR KEY SHARE"
+PERSON = "SELECT 1 FROM people WHERE id = %(person)s AND household_id = %(household)s AND removed_at IS NULL FOR KEY SHARE"
+CONNECTION = ("SELECT 1 FROM connections WHERE id = %(connection)s AND household_id = %(household)s "
+              f"AND {not_removed('person_id')} FOR KEY SHARE")
 MADE = ("INSERT INTO trust_revisions (household_id, person_id, connection_id, version) "
         "VALUES (%(household)s, %(person)s, %(connection)s, 0) ON CONFLICT DO NOTHING")
 LOCK = f"SELECT version FROM trust_revisions WHERE {OWNER} FOR UPDATE"

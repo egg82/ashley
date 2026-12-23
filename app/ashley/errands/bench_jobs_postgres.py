@@ -7,6 +7,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from ..db.database import Database, DatabaseUnavailable
+from ..db.removed import not_removed
 from .bench_job_model import Counts, Job, Named, NewJob, Outcome, State, Worker
 from .bench_jobs import BenchJobs, JobsUnavailable
 from .jobs_config import CONFIG, JobsConfig
@@ -17,6 +18,7 @@ _COLUMNS: Final = ("id, household_id, person_id, bench_id, conversation_id, turn
             "estimate_minutes")
 _FINAL: Final = "('done', 'failed', 'timed_out', 'cancelled')"
 _LIVE: Final = "state IN ('waiting', 'starting', 'running', 'blocked')"
+_STANDS: Final = not_removed("person_id")
 _AT: Final = "id = %(id)s AND attempts = %(attempt)s"
 
 _INSERT = """
@@ -31,15 +33,15 @@ _CLAIM = f"""
 UPDATE bench_jobs SET state = CASE worker WHEN 'claude_code' THEN 'starting' ELSE 'running' END,
     attempts = attempts + 1, claimed_at = now(),
     deadline_at = coalesce(deadline_at, now() + make_interval(mins => %(mins)s))
-WHERE id = (SELECT id FROM bench_jobs WHERE state = 'due' AND worker = %(worker)s ORDER BY created_at, id LIMIT 1
+WHERE id = (SELECT id FROM bench_jobs WHERE state = 'due' AND worker = %(worker)s AND {_STANDS} ORDER BY created_at, id LIMIT 1
             FOR UPDATE SKIP LOCKED)
 RETURNING {_COLUMNS}"""
 
-_LAPSED = """
+_LAPSED = f"""
 WITH lapsed AS (
     SELECT id, attempts FROM bench_jobs
     WHERE ((worker = 'agent' AND state = 'running') OR state = 'starting')
-      AND claimed_at < coalesce(%(now)s::timestamptz, now()) - make_interval(secs => %(claim)s) FOR UPDATE),
+      AND claimed_at < coalesce(%(now)s::timestamptz, now()) - make_interval(secs => %(claim)s) AND {_STANDS} FOR UPDATE),
 retaken AS (
     UPDATE bench_jobs j SET state = 'due', claimed_at = NULL FROM lapsed
     WHERE j.id = lapsed.id AND lapsed.attempts < %(max)s RETURNING 1),
@@ -50,7 +52,7 @@ SELECT (SELECT count(*) FROM retaken), (SELECT count(*) FROM failed)"""
 
 _TIMED_OUT = f"""
 UPDATE bench_jobs SET state = 'timed_out', reason = 'group_timeout', finished_at = now()
-WHERE state NOT IN {_FINAL}
+WHERE state NOT IN {_FINAL} AND {_STANDS}
   AND group_id IN (SELECT group_id FROM bench_jobs GROUP BY group_id
                    HAVING min(created_at) < coalesce(%(now)s::timestamptz, now()) - make_interval(mins => %(mins)s))"""
 
@@ -100,12 +102,13 @@ class PostgresBenchJobs(BenchJobs):
         return _job(rows[0]) if rows else None
 
     async def active(self, worker: Worker) -> tuple[Job, ...]:
-        rows = await self._run(f"SELECT {_COLUMNS} FROM bench_jobs WHERE worker = %s AND {_LIVE} ORDER BY created_at, id",
+        rows = await self._run(f"SELECT {_COLUMNS} FROM bench_jobs WHERE worker = %s AND {_LIVE} AND {_STANDS} ORDER BY created_at, id",
                                (worker,))
         return tuple(_job(r) for r in rows)
 
     async def unfinished(self) -> tuple[Job, ...]:
-        rows = await self._run(f"SELECT {_COLUMNS} FROM bench_jobs WHERE state NOT IN {_FINAL} ORDER BY created_at, id", ())
+        rows = await self._run(f"SELECT {_COLUMNS} FROM bench_jobs WHERE state NOT IN {_FINAL} AND {_STANDS} "
+                               "ORDER BY created_at, id", ())
         return tuple(_job(r) for r in rows)
 
     async def unfinished_of(self, household_id: int, person_id: int) -> tuple[Job, ...]:
@@ -165,7 +168,7 @@ class PostgresBenchJobs(BenchJobs):
 
     async def due_closes(self) -> tuple[Job, ...]:
         rows = await self._run(f"SELECT {_COLUMNS} FROM bench_jobs WHERE state IN {_FINAL} AND worker = 'claude_code' "
-                               "AND session_id IS NOT NULL AND closed_at IS NULL ORDER BY id", ())
+                               f"AND session_id IS NOT NULL AND closed_at IS NULL AND {_STANDS} ORDER BY id", ())
         return tuple(_job(r) for r in rows)
 
     async def closed(self, job_id: int) -> None:

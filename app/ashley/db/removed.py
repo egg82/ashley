@@ -1,0 +1,11 @@
+"""The one condition for "not a removed person's", for a statement over rows that name a person and that no read of
+`People` stands in front of. It is here because every package that needs it may import `db` and few may import `people`."""
+
+from typing import LiteralString
+
+
+def not_removed(person: LiteralString) -> LiteralString:
+    """SQL that is true unless `person` (a column or scalar subquery giving a person's id) is someone whose
+    `people.removed_at` is set. True for NULL: a row that names nobody is the household's. Never pass a bare `id`, which
+    the subquery would read as its own."""
+    return f"NOT EXISTS (SELECT 1 FROM people removed WHERE removed.id = {person} AND removed.removed_at IS NOT NULL)"

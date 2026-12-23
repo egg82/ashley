@@ -1,6 +1,6 @@
 """`python -m ashley.people <command>`: add households, people and their accounts, and set a household's profile.
 Run where DATABASE_URL is set (`kubectl exec deploy/app`). Each add prints the new id; `list` prints a household's
-people with their accounts, for the admin's own terminal."""
+people with their accounts, a removed one marked `removed`, for the admin's own terminal."""
 
 import argparse
 import sys
@@ -46,8 +46,8 @@ def execute(conn: psycopg.Connection, args: argparse.Namespace) -> str:
         case "add-account":
             return str(admin.add_account(conn, args.person_id, args.system, args.external_id))
         case _:
-            return "\n".join(f"{i}\t{name}\t{system or '-'}\t{external or '-'}"
-                             for i, name, system, external in admin.listing(conn, args.household_id))
+            return "\n".join(f"{i}\t{name}\t{system or '-'}\t{external or '-'}" + ("\tremoved" if removed else "")
+                             for i, name, system, external, removed in admin.listing(conn, args.household_id))
 
 
 def main(argv: list[str]) -> int:

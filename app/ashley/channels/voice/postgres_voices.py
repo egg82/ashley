@@ -5,6 +5,7 @@ from datetime import datetime
 import psycopg
 
 from ...db.database import Database, DatabaseUnavailable
+from ...db.removed import not_removed
 from ...inference.voiceprint import Voiceprint
 from .voices import Enrolled, OwnPrint, PersonPrints, UnknownEnrolee, Voices, VoicesUnavailable
 
@@ -12,16 +13,16 @@ _ARM = """
     INSERT INTO voice_enrolments (device_id, household_id, person_id, remaining, until)
     SELECT d.id, d.household_id, p.id, %(wakes)s, %(until)s FROM devices d
     JOIN people p ON p.household_id = d.household_id
-    WHERE d.id = %(device)s AND p.id = %(person)s AND d.revoked_at IS NULL
+    WHERE d.id = %(device)s AND p.id = %(person)s AND d.revoked_at IS NULL AND p.removed_at IS NULL
     ON CONFLICT (device_id) DO UPDATE SET household_id = excluded.household_id, person_id = excluded.person_id,
         remaining = excluded.remaining, until = excluded.until, created_at = now()
     RETURNING device_id"""
 
 # Under READ COMMITTED a second wake's UPDATE waits on the first's row lock and re-checks `remaining > 0`, so the last
 # wake is taken once.
-_TAKE = """
+_TAKE = f"""
     UPDATE voice_enrolments SET remaining = remaining - 1
-    WHERE device_id = %s AND remaining > 0 AND until > now()
+    WHERE device_id = %s AND remaining > 0 AND until > now() AND {not_removed("person_id")}
     RETURNING household_id, person_id, remaining"""
 
 

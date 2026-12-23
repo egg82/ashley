@@ -20,7 +20,7 @@ async def device_is_live(conn: Conn, household_id: int, device_id: int, lock: bo
 
 
 async def person_is_of(conn: Conn, household_id: int, person_id: int) -> bool:
-    cur = await conn.execute("SELECT 1 FROM people WHERE id = %s AND household_id = %s", (person_id, household_id))
+    cur = await conn.execute("SELECT 1 FROM people WHERE id = %s AND household_id = %s AND removed_at IS NULL", (person_id, household_id))
     return await cur.fetchone() is not None
 
 
