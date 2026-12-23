@@ -120,7 +120,6 @@ export interface ErrandSource {
   live(ref: string): number | null;
   /** Takes back step `action` (`POST /api/work/actions/{id}/undo`). */
   undo(action: number): Promise<ActDone>;
-  /** Agrees to the held proposal `proposal`. */
   /** What each tapped proposal is doing and came to. */
   answers: ReadonlySignal<ReadonlyMap<number, Answer>>;
   /** Agrees to or declines the proposal on errand `errand`'s line. */

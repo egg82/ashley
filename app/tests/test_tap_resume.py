@@ -74,7 +74,7 @@ def test_a_no_stopped_before_the_proposal_is_taken_is_dropped_and_recorded_by_th
             assert left(db_url) == (1, 1)
             assert await resume.sweep() == 1
             assert left(db_url) == (0, 0)
-            assert said(db_url)[-1][:2] == ["person", "Not now."]
+            assert said(db_url)[-1][:2] == ["person", "No thanks."]
             assert [c["status"] for c in said(db_url)[-1][2]["calls"]] == ["declined"]
             assert said(db_url)[-1][2]["interrupted"] is False
             assert w.tools.ran == [] and await reminders(w) == [] and w.model.prompts == []
@@ -92,7 +92,7 @@ def test_a_no_stopped_after_the_take_runs_nothing_and_leaves_the_turn_with_no_ou
             assert left(db_url) == (0, 1)
             assert await resume.sweep() == 1
             assert left(db_url) == (0, 0)
-            assert said(db_url) == [["person", "could you", None], ["person", "Not now.", None]]
+            assert said(db_url) == [["person", "could you", None], ["person", "No thanks.", None]]
             assert w.tools.ran == [] and await reminders(w) == [] and w.model.prompts == []
     run(go())
 
