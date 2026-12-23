@@ -16,7 +16,7 @@
 .e-notes { flex-basis: 100%; margin: 0; color: var(--text-2); border-left: 2px solid var(--brass-dim); padding-left: 8px; overflow-wrap: anywhere; }
 .e-acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .e-acts .btn.sm { height: 24px; padding: 0 9px; }
-.e-agree { padding: 2px 10px; font-size: 13px; }
+.e-acts .agree-btn { padding: 2px 10px; font-size: 13px; }
 .e-note { font-size: 13px; color: var(--text-2); }
 .e-note.alert { color: var(--warn); }
 .e-quiet summary { cursor: pointer; color: var(--text-2); }
@@ -29,7 +29,7 @@
 .e-cited[open] > summary::after { content: "\25BE"; }
 .e-foot { padding-top: 6px; border-top: 1px solid var(--line); }
 .e-down { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.pocket .e-acts .btn.sm, .pocket .e-agree { min-height: 44px; }
+.pocket .e-acts .btn.sm, .pocket .e-acts .agree-btn { min-height: 44px; }
 .pocket .e-quiet summary { padding: 12px 0; }
 .pocket .e-foot a { display: inline-flex; align-items: center; min-height: 44px; }
 /* New here: what she assumed, hatched with the design's --unk-hatch (its .unk "next week = Mon 30 Nov – Fri 4 Dec")

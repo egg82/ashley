@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { ChatConversationTurn, WireAgreed } from '../../api/types';
 import { storedLine } from './overlay.ts';
 import { copy } from './receiptCopy.ts';
-import { agreedLines } from './receipts.ts';
+import { agreedLines, outcomeLine } from './receipts.ts';
 
 const agreed: WireAgreed = {
   interrupted: false,
@@ -37,4 +37,14 @@ test("the person's agreeing turn carries its outcome to the line it shows, and e
   assert.deepEqual(storedLine(turn).agreed, agreed);
   assert.equal(storedLine({ ...turn, agreed: null }).agreed, undefined);
   assert.equal(storedLine({ ...turn, agreed: undefined }).agreed, undefined);
+});
+
+test('a no reads as dropped, and a row says one word unless the calls came to different things', () => {
+  const carried = (...statuses: ('ran' | 'failed' | 'declined')[]) => ({ interrupted: false, carried: statuses.map((status, i) => ({ summary: `Thing ${i}`, status })) });
+  assert.deepEqual(agreedLines(carried('declined')), ['Dropped: Thing 0']);
+  assert.equal(outcomeLine(carried('declined', 'declined')), 'Dropped');
+  assert.equal(outcomeLine(carried('ran')), 'Done');
+  assert.equal(outcomeLine(carried('failed')), "Didn't work");
+  assert.equal(outcomeLine(carried('ran', 'failed')), "Done: Thing 0 \u00b7 Didn't work: Thing 1");
+  assert.equal(outcomeLine({ interrupted: true, carried: [] }), copy.interrupted);
 });

@@ -1,5 +1,5 @@
-// What a board row offers, by the item's kind and state: pure, so it is tested without a page. A proposal is agreed by a
-// tap when it holds calls (`can_tap`), else by answering her in the conversation it was made in; a live watch can be
+// What a board row offers, by the item's kind and state: pure, so it is tested without a page. A proposal is agreed to or
+// declined by a tap while `can_tap`, else by answering her in the conversation it was made in; a live watch can be
 // paused or cancelled and an on-hold one resumed or cancelled; an open errand is cancelled at its live check, a reminder still to fire can be cancelled, and one that fired
 // and did not reach the person dismissed; a repeating one can be given a method (or lose it); something she did on her own can
 // be undone only while the server offers it (`can_undo`), and a print she queued is offered as Cancel (`stop`), which takes
@@ -10,7 +10,7 @@ import { SETUP_KINDS, setupKind } from '../../../shell/setup/needs.ts';
 type UndoHow = ActionUndone['how'];
 
 export type Offer =
-  | { kind: 'agree'; proposal: number }
+  | { kind: 'answer'; proposal: number }
   | { kind: 'reply'; here: boolean }
   | { kind: 'pause'; watch: number }
   | { kind: 'resume'; watch: number }
@@ -31,7 +31,7 @@ export function offers(item: WorkItem, open: number | null): Offer[] {
   const setup = setupKind(item.kind);
   if (setup) return [{ kind: 'open', path: SETUP_KINDS[setup].path, act: SETUP_KINDS[setup].act }];
   if (item.kind === 'proposal') {
-    if (item.can_tap) return [{ kind: 'agree', proposal: item.id }];
+    if (item.can_tap) return [{ kind: 'answer', proposal: item.id }];
     if (item.conversation_id != null) return [{ kind: 'reply', here: item.conversation_id === open }];
     return [];
   }

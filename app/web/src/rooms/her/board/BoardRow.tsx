@@ -3,16 +3,16 @@
 // part (an errand's card) opens it under the row, or wherever the board's screen says (`openPart`).
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { agreeTo } from '../../../api/agree';
 import { cancelWatch, pauseWatch, resumeWatch, undoAction } from '../../../api/board';
 import { ApiError, cancelReminder } from '../../../api/client';
 import { drawPart } from '../../../components/parts/registry';
 import { readGlance } from '../../../session/house';
+import { TapButtons } from '../../../components/parts/TapButtons';
+import { answers, answerTap, type Tap } from '../../../session/answers';
 import { PERSON_SOURCES } from '../../../session/parts';
 import { load as reloadSession } from '../../../session/session';
 import { moment } from '../../memory/facts';
-import { whyNotAgreed } from '../agreeWhy';
-import { loadWork } from '../../../session/work';
+import { loadWork, work as listed } from '../../../session/work';
 import { KIND_WORD, where } from '../workRows';
 import type { WorkItem } from '../../../api/types';
 import { offers, undoneWord, undoResult, whyNot, type Offer } from './offers';
@@ -23,7 +23,7 @@ type Done = { note: string | null; alert: boolean };
 
 function useAct() {
   const [state, setState] = useState<Done & { working: boolean }>({ working: false, note: null, alert: false });
-  const run = async (work: () => Promise<string | null>, why: (status?: number, code?: string) => string = whyNot) => {
+  const run = async (work: () => Promise<string | null>) => {
     setState({ working: true, note: null, alert: false });
     try {
       setState({ working: false, note: await work(), alert: false });
@@ -32,7 +32,7 @@ function useAct() {
     } catch (error) {
       const status = error instanceof ApiError ? error.status : undefined;
       if (status === 401) void reloadSession();
-      setState({ working: false, note: why(status, error instanceof ApiError ? error.code : undefined), alert: true });
+      setState({ working: false, note: whyNot(status, error instanceof ApiError ? error.code : undefined), alert: true });
       if (status === 404 || status === 409) void loadWork();
     }
   };
@@ -43,14 +43,9 @@ function focusComposer(): void {
   document.querySelector<HTMLTextAreaElement>('.her-room .compose textarea')?.focus();
 }
 
-function Action({ offer, act, onOpen }: { offer: Offer; act: ReturnType<typeof useAct>; onOpen: () => void }) {
+function Action({ offer, act, onOpen }: { offer: Exclude<Offer, { kind: 'answer' }>; act: ReturnType<typeof useAct>; onOpen: () => void }) {
   const busy = act.working;
   switch (offer.kind) {
-    case 'agree':
-      return <button class="agree-btn b-agree" type="button" disabled={busy} onClick={() => void act.run(async () => {
-        await agreeTo({ proposal_id: offer.proposal });
-        return null;
-      }, whyNotAgreed)}>{busy ? 'Agreeing…' : 'Agree'}</button>;
     case 'reply':
       return offer.here ? <button class="btn sm ghost" type="button" onClick={focusComposer}>Reply</button> : null;
     case 'pause':
@@ -84,6 +79,16 @@ function Action({ offer, act, onOpen }: { offer: Offer; act: ReturnType<typeof u
       return <button class="btn sm ghost" type="button" disabled={busy} onClick={() => void act.run(async () =>
         undoResult((await undoAction(offer.action)).how, true))}>{busy ? 'Cancelling…' : 'Cancel'}</button>;
   }
+}
+
+/** Agree and No thanks on a proposal's row; the list is read again once the tap is taken or refused. */
+function Answering({ item, proposal }: { item: WorkItem; proposal: number }) {
+  const press = async (tap: Tap) => {
+    const at = listed.value.findIndex((i) => i.kind === item.kind && i.id === item.id);
+    await answerTap(proposal, tap, { row: { item, at } });
+    await loadWork();
+  };
+  return <TapButtons working={answers.value.get(proposal)?.working ?? null} answer={(tap) => void press(tap)} />;
 }
 
 function Sub({ item }: { item: WorkItem }) {
@@ -120,7 +125,8 @@ export function BoardRow({ item, cause, open, extra, openPart, tile }: { item: W
   const [opened, setOpened] = useState<Offer['kind'] | 'part' | null>(null);
   const place = where(item);
   const part = place && 'part' in place ? place : null;
-  const shown = offers(item, open);
+  const said = item.kind === 'proposal' ? answers.value.get(item.id) : undefined;
+  const shown = said?.settled ? [] : offers(item, open);
   return (
     <li class={`b-row${item.undone && item.undone.how !== 'waiting_on_you' ? ' undone' : ''}`}>
       <div class="b-top">
@@ -131,12 +137,15 @@ export function BoardRow({ item, cause, open, extra, openPart, tile }: { item: W
           <Sub item={item} />
           {shown.some((o) => o.kind === 'reply' && !o.here) && <div class="meta b-elsewhere">Reply to her where she asked</div>}
         </div>
-        {shown.some((o) => o.kind !== 'reply' || o.here) && <div class="b-acts">{shown.map((o) => <Action key={o.kind} offer={o} act={act} onOpen={() => setOpened(opened === o.kind ? null : o.kind)} />)}</div>}
+        {shown.some((o) => o.kind !== 'reply' || o.here) && <div class="b-acts">{shown.map((o) => (o.kind === 'answer'
+          ? <Answering key={o.kind} item={item} proposal={o.proposal} />
+          : <Action key={o.kind} offer={o} act={act} onOpen={() => setOpened(opened === o.kind ? null : o.kind)} />))}</div>}
       </div>
       {opened === 'method' && <MethodForm id={item.id} current={item.method ?? null} onDone={() => setOpened(null)} />}
       {opened === 'part' && part && <div class="b-part">{drawPart(part.part, PERSON_SOURCES, part.ref)}</div>}
       {extra}
       {act.note && <p class={`b-note${act.alert ? ' alert' : ''}`} role={act.alert ? 'alert' : 'status'}>{act.note}</p>}
+      {said?.note && <p class={`b-note${said.alert ? ' alert' : ''}`} role={said.alert ? 'alert' : 'status'}>{said.note}</p>}
     </li>
   );
 }

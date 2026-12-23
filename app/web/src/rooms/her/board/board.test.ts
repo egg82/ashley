@@ -52,8 +52,8 @@ test('a lane the client does not know still shows, after the known ones, under a
   assert.equal(laneName(''), 'Other');
 });
 
-test('a tappable proposal offers Agree; any other proposal a reply where it was made', () => {
-  assert.deepEqual(offers(item({ kind: 'proposal', id: 7, can_tap: true, conversation_id: 3 }), 3), [{ kind: 'agree', proposal: 7 }]);
+test('a tappable proposal offers the tap; any other proposal a reply where it was made', () => {
+  assert.deepEqual(offers(item({ kind: 'proposal', id: 7, can_tap: true, conversation_id: 3 }), 3), [{ kind: 'answer', proposal: 7 }]);
   assert.deepEqual(offers(item({ kind: 'proposal', conversation_id: 3 }), 3), [{ kind: 'reply', here: true }]);
   assert.deepEqual(offers(item({ kind: 'proposal', conversation_id: 4 }), 3), [{ kind: 'reply', here: false }]);
   assert.deepEqual(offers(item({ kind: 'proposal', conversation_id: null }), 3), []);

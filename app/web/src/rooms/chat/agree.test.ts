@@ -16,8 +16,10 @@ const calls: string[] = [];
 /** What her held turn and anything after it are read back as; a test may put an agreement after it. */
 let after: object[] = [];
 let waits: number | null = 4;
+let refuse: { status: number; code: string } | null = null;
 globalThis.fetch = (async (input: string, init?: { method?: string }) => {
   calls.push(`${init?.method ?? 'GET'} ${input}`);
+  if (refuse && init?.method === 'POST') return new Response(JSON.stringify({ code: refuse.code }), { status: refuse.status });
   const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
   const held = { id: 2, author: 'ashley', text: 'Shall I?', at: '2026-12-01T10:00:00Z', follows: false, continued_on: null,
     attachment: null, runs: [], looks: [], working: false, agree: waits, voiced: false, piece_ids: [], brought_up: [], answer_choices: [] };
@@ -25,7 +27,7 @@ globalThis.fetch = (async (input: string, init?: { method?: string }) => {
   if (input.startsWith('/api/chats/5/conversations')) {
     return ok({ talks: [{ id: 21, state: 'open', started_at: held.at, last_activity_at: held.at, turns: [held, ...after.map((more) => ({ ...held, ...more }))] }], next: null });
   }
-  return ok({});
+  return ok({ conversation_id: 21, agreed: { interrupted: false, carried: [{ summary: 'Lamp', status: 'ran' }] } });
 }) as unknown as typeof fetch;
 
 // The chat's two pages are bundled with the real chat store and no renderer: the hooks hold nothing and run nothing.
@@ -52,36 +54,62 @@ const page = (await import(`data:text/javascript;base64,${Buffer.from(built.outp
 const settled = () => new Promise((r) => setTimeout(r, 30));
 
 type Node = VNode<Record<string, unknown>>;
-const DRAWN = new Set(['Turns', 'Thread', 'Said', 'Held', 'AgreeButton', 'BenchCaption']);
+const DRAWN = new Set(['Turns', 'Thread', 'Said', 'Held', 'AgreeButton', 'TapButtons', 'BenchCaption']);
 
-/** The Agree button under `node`, drawing the components on the way to it. */
-function agreeIn(node: unknown): Node | null {
-  if (Array.isArray(node)) return node.map(agreeIn).find((n) => n) ?? null;
-  if (!node || typeof node !== 'object') return null;
+/** The buttons under `node` by what they say, drawing the components on the way to them. */
+function buttonsIn(node: unknown): Node[] {
+  if (Array.isArray(node)) return node.flatMap(buttonsIn);
+  if (!node || typeof node !== 'object') return [];
   const { type, props } = node as Node;
-  if (typeof type === 'function' && DRAWN.has(type.name)) return agreeIn((type as (p: unknown) => unknown)(props));
-  if (props.class === 'agree-btn') return node as Node;
-  return agreeIn(props.children);
+  if (typeof type === 'function' && DRAWN.has(type.name)) return buttonsIn((type as (p: unknown) => unknown)(props));
+  if (type === 'button') return [node as Node];
+  return buttonsIn(props.children);
 }
+const tapIn = (node: unknown, label: string) => buttonsIn(node).find((b) => [b.props.children].flat().includes(label));
 
+/** Each tap answers a proposal of its own, since an answered one draws no buttons. */
+let next = 10;
 for (const [name, draw] of [
   ['the chat', () => page.ChatRoom()],
   ["the chat's bench view", () => page.BenchCaption({ mark: null })],
 ] as const) {
-  test(`Agree on ${name} reads that chat back, not her own conversation`, async (t) => {
-    page.enterChat(5);
-    // Left even when an assertion fails, or the chat's read-back timer keeps the run alive.
-    t.after(() => page.leaveChat());
-    await settled();
-    const button = agreeIn(draw());
-    assert.ok(button, 'the held line draws Agree');
-    calls.length = 0;
-    (button.props.onClick as () => void)();
-    await settled();
-    assert.ok(calls.includes('POST /api/chat/agree'), calls.join());
-    assert.ok(calls.includes('GET /api/chats/5'), calls.join());
-    assert.ok(!calls.includes('GET /api/chat/conversation'), calls.join());
-  });
+  for (const [label, route] of [['Agree', 'agree'], ['No thanks', 'decline']] as const) {
+    test(`${label} on ${name} posts its own route and reads that chat back, not her own conversation`, async (t) => {
+      waits = next++;
+      page.enterChat(5);
+      // Left even when an assertion fails, or the chat's read-back timer keeps the run alive.
+      t.after(() => { waits = 4; page.leaveChat(); });
+      await settled();
+      const button = tapIn(draw(), label);
+      assert.ok(button, `the held line draws ${label}`);
+      calls.length = 0;
+      (button.props.onClick as () => void)();
+      assert.deepEqual(buttonsIn(draw()).filter((b) => b.props.disabled).length, 2, 'both are off while one works');
+      await settled();
+      assert.ok(calls.includes(`POST /api/chat/${route}`), calls.join());
+      assert.ok(calls.includes('GET /api/chats/5'), calls.join());
+      assert.ok(!calls.includes('GET /api/chat/conversation'), calls.join());
+    });
+  }
+
+  for (const [status, code, words, left] of [
+    [409, 'gone', /Nothing is waiting/, 0],
+    [409, 'expired', /too long ago/, 0],
+    [409, 'not_yours', /wasn't asked of you/, 0],
+    [503, 'unavailable', /didn't go through/, 2],
+  ] as const) {
+    test(`a tap on ${name} refused ${code} says so where the buttons were`, async (t) => {
+      waits = next++;
+      refuse = { status, code };
+      page.enterChat(5);
+      t.after(() => { waits = 4; refuse = null; page.leaveChat(); });
+      await settled();
+      (tapIn(draw(), 'Agree')!.props.onClick as () => void)();
+      await settled();
+      assert.match(drawn(draw()), words);
+      assert.equal(buttonsIn(draw()).filter((b) => ['Agree', 'No thanks'].some((l) => [b.props.children].flat().includes(l))).length, left);
+    });
+  }
 }
 
 /** What `node` draws, as text, its own components drawn too: an element's class or a component's name, then its children. */
@@ -90,7 +118,7 @@ function drawn(node: unknown): string {
   if (typeof node === 'string') return node;
   if (!node || typeof node !== 'object') return '';
   const { type, props } = node as Node;
-  if (typeof type === 'function' && type.name === 'Agreed') return drawn((type as (p: unknown) => unknown)(props));
+  if (typeof type === 'function' && (DRAWN.has(type.name) || type.name === 'Agreed')) return drawn((type as (p: unknown) => unknown)(props));
   if (typeof type === 'function') return `<${type.name}> ${String(props.text ?? '')} ${drawn(props.children)}`;
   return `${String(props.class ?? '')} ${drawn(props.children)}`;
 }

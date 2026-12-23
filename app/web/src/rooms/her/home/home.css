@@ -25,7 +25,7 @@
 .home-lane .b-row { padding: 12px 0 14px 14px; font-size: 15px; }
 .home-lane .b-top { flex-wrap: wrap; }
 .home-lane .b-acts { max-width: none; justify-content: flex-start; flex-basis: 100%; }
-.home-lane .b-acts .btn.sm, .home-lane .b-agree { height: auto; min-height: 36px; padding: 4px 14px; font-size: 14px; }
+.home-lane .b-acts .btn.sm, .home-lane .b-acts .agree-btn { height: auto; min-height: 36px; padding: 4px 14px; font-size: 14px; }
 .link { color: var(--blue); font-size: 14px; text-decoration: none; white-space: nowrap; }
 .link:hover { text-decoration: underline; }
 

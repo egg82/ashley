@@ -9,5 +9,6 @@ export const copy = {
   why: 'Why',
   failed: "Didn't work",
   notRun: "Can't be done from here",
+  dropped: 'Dropped',
   interrupted: 'This was interrupted, so it may or may not have happened. Check before asking again.',
 } as const;

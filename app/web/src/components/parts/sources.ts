@@ -4,6 +4,7 @@ import type { ReadonlySignal } from '@preact/signals';
 import type { BenchSummary, ErrandCard, FindResults, HouseAttention, HouseAway, HouseFix, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
 
 import type { AgendaRead } from './agendaView';
+import type { Answer, Tap } from '../../session/answers';
 import type { EnrolState } from './enrolView';
 
 export type ControlState = 'running' | 'done' | 'failed' | 'busy';
@@ -120,7 +121,10 @@ export interface ErrandSource {
   /** Takes back step `action` (`POST /api/work/actions/{id}/undo`). */
   undo(action: number): Promise<ActDone>;
   /** Agrees to the held proposal `proposal`. */
-  agree(proposal: number): Promise<ActDone>;
+  /** What each tapped proposal is doing and came to. */
+  answers: ReadonlySignal<ReadonlyMap<number, Answer>>;
+  /** Agrees to or declines the proposal on errand `errand`'s line. */
+  answer(proposal: number, tap: Tap, errand: { ref: string; summary: string }): void;
   /** Ends the errand at its live check `check`, with no confirm: it can be asked again. */
   cancel(check: number): Promise<ActDone>;
   /** Says what she assumed on the open-ended errand whose first check is `errand` is right. */
