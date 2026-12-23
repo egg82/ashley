@@ -42,7 +42,7 @@ class BomLine:
 @dataclass(frozen=True)
 class SpiceResult:
     """The SPICE values asked for after `analysis`: each that came back as one finite number, each that did not with
-    why (`no_value`, `not_one_number`), and `skipped` (`unmodelled_parts`, naming them) when nothing was simulated
+    why (`no_value`, `not_one_number`), the unit the script gave each in `units`, and `skipped` (`unmodelled_parts`, naming them) when nothing was simulated
     because the schematic holds parts with no model. `errors` are ngspice's first error lines."""
 
     analysis: str
@@ -51,6 +51,7 @@ class SpiceResult:
     skipped: str | None
     unmodelled: tuple[str, ...]
     errors: tuple[str, ...]
+    units: Mapping[str, str]
 
 
 @dataclass(frozen=True)
@@ -177,13 +178,15 @@ def _spice(raw: object) -> SpiceResult | Literal[False]:
     fields = object_of(raw)
     values = None if fields is None else object_of(fields.get("values"))
     failed = None if fields is None else object_of(fields.get("failed"))
-    if fields is None or values is None or failed is None:
+    units = None if fields is None else object_of(fields.get("units", {}))
+    if fields is None or values is None or failed is None or units is None:
         return False
     analysis, skipped = fields.get("analysis"), fields.get("skipped")
     unmodelled, errors = _strings(fields.get("unmodelled")), _strings(fields.get("errors"))
     numbers = {k: n for k, n in ((k, _number(v)) for k, v in values.items()) if n is not None}
     if (not isinstance(analysis, str) or skipped not in (None, "unmodelled_parts") or unmodelled is None
-            or errors is None or len(numbers) != len(values) or not all(isinstance(v, str) for v in failed.values())):
+            or errors is None or len(numbers) != len(values) or not all(isinstance(v, str) for v in (*failed.values(), *units.values()))):
         return False
     return SpiceResult(analysis, numbers,
-                       {k: str(v) for k, v in failed.items()}, None if skipped is None else str(skipped), unmodelled, errors)
+                       {k: str(v) for k, v in failed.items()}, None if skipped is None else str(skipped), unmodelled, errors,
+                       {k: str(v) for k, v in units.items()})

@@ -30,7 +30,7 @@ class CircuitBomLine(BaseModel):
 
 class CircuitSpice(BaseModel):
     """The SPICE values asked for after `analysis`, by name as `numbers`; `failed` names each that did not come back and
-    why; `skip_reason` is `unmodelled_parts` (naming them in `unmodelled`) when nothing was simulated."""
+    why; `units` holds the unit the script gave a value, by name; `skip_reason` is `unmodelled_parts` (naming them in `unmodelled`) when nothing was simulated."""
 
     analysis: str
     numbers: dict[str, float]
@@ -38,6 +38,7 @@ class CircuitSpice(BaseModel):
     skip_reason: str | None
     unmodelled: list[str]
     errors: list[str]
+    units: dict[str, str]
 
 
 class RunCircuit(BaseModel):
@@ -72,4 +73,5 @@ def circuit_of_wire(found: CircuitReadout) -> RunCircuit:
                             quantity=b.quantity) for b in found.bom],
         spice=None if spice is None else CircuitSpice(analysis=spice.analysis, numbers=dict(spice.values),
                                                        failed=dict(spice.failed), skip_reason=spice.skipped,
-                                                       unmodelled=list(spice.unmodelled), errors=list(spice.errors)))
+                                                       unmodelled=list(spice.unmodelled), errors=list(spice.errors),
+                                                       units=dict(spice.units)))

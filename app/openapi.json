@@ -15563,6 +15563,13 @@
             },
             "type": "array",
             "title": "Errors"
+          },
+          "units": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Units"
           }
         },
         "type": "object",
@@ -15572,10 +15579,11 @@
           "failed",
           "skip_reason",
           "unmodelled",
-          "errors"
+          "errors",
+          "units"
         ],
         "title": "CircuitSpice",
-        "description": "The SPICE values asked for after `analysis`, by name as `numbers`; `failed` names each that did not come back and\nwhy; `skip_reason` is `unmodelled_parts` (naming them in `unmodelled`) when nothing was simulated."
+        "description": "The SPICE values asked for after `analysis`, by name as `numbers`; `failed` names each that did not come back and\nwhy; `units` holds the unit the script gave a value, by name; `skip_reason` is `unmodelled_parts` (naming them in `unmodelled`) when nothing was simulated."
       },
       "ClearHighlightRequest": {
         "properties": {

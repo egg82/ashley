@@ -1,9 +1,10 @@
-// A circuit piece (a code piece in `circuit`): the schematic its latest run drew, the parts list, the source folded under
-// them and the run's files at the foot. The drawing is made from the piece's own script, so it is only ever an image:
+// A circuit piece (a code piece in `circuit`): the schematic its latest run drew, its checks, the parts list, the source
+// folded under them and the run's files at the foot. The drawing is made from the piece's own script, so it is only ever an image:
 // an SVG put into the page could run script there.
 import type { BenchPiece, CircuitBomLine, PieceKind } from '../../../api/types';
 import { CodeBlock } from '../../../highlight/CodeBlock';
 import { languageNamed } from '../../../highlight/languages';
+import { CircuitChecks } from './CircuitChecks';
 import { footprintName, keptFiles, noSchematicText, type Kept } from './circuitFacts';
 import { outputOf } from './modelFacts';
 import { Foot } from './Status';
@@ -44,6 +45,7 @@ export function CircuitView({ piece, kind }: { piece: BenchPiece; kind: PieceKin
         ? sheets.map((s) => <img key={s.file} class="pschematic" src={s.url} alt={`Schematic of ${piece.title}, ${s.file}`} />)
         : <p class="mview-none meta">{noSchematicText(piece.last_run !== null, out)}</p>}
       <div class="ppad">
+        {piece.last_run && <CircuitChecks out={out} />}
         {out?.circuit && <Parts lines={out.circuit.bom} />}
         <details class="pfold">
           <summary class="meta">Source</summary>
