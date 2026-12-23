@@ -48,7 +48,7 @@ export function Pocket({ open, head, thread, composer }: { open: number | null; 
         <Attach disabled={composer.disabled} from={composer.thread} onFiles={(files) => void drops.files(files)} />
         <div class="pocket-thread">{thread}</div>
         <section class="pocket-board" aria-label="Board">
-          <Board open={open} only={full ? undefined : SHORT_LANES} extra={extra} openPart={(part, ref) => setCard({ part, ref })} />
+          <Board open={open} only={full ? undefined : [...SHORT_LANES, 'would_like']} extra={extra} openPart={(part, ref) => setCard({ part, ref })} />
           <button class="btn pocket-more" type="button" aria-expanded={full} onClick={() => setFull(!full)}>
             {full ? 'Short list' : 'Full board'}
           </button>
