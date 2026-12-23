@@ -20722,6 +20722,26 @@
           "weather_connected": {
             "type": "boolean",
             "title": "Weather Connected"
+          },
+          "shared_list": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KioskList"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shared_list_state": {
+            "type": "string",
+            "enum": [
+              "shown",
+              "not_picked",
+              "not_connected",
+              "unknown"
+            ],
+            "title": "Shared List State"
           }
         },
         "type": "object",
@@ -20732,10 +20752,12 @@
           "clock",
           "calendar",
           "weather",
-          "weather_connected"
+          "weather_connected",
+          "shared_list",
+          "shared_list_state"
         ],
         "title": "KioskGlance",
-        "description": "What the kiosk shows at a glance, shared things only. `home` is the first names of the household's people who\nare home: empty when everyone known is away, null when it cannot be known. `not_connected` names the glance's\nsources that have nothing behind them yet, which the page shows as not connected, never with sample data.\n`locale` (BCP 47) and `clock` are how the household writes dates and times, null when the household could not be\nread; the time itself is the tablet's own. `calendar` is today's and tomorrow's events of the calendars the household\nlisted, in order, title and time only; empty when there are none, null when they could not be read or `calendar` is\nin `not_connected`. `weather_connected` is false when the household has picked no weather source; `weather` is\nnull then, and also when the one it picked could not be read."
+        "description": "What the kiosk shows at a glance, shared things only. `home` is the first names of the household's people who\nare home: empty when everyone known is away, null when it cannot be known. `not_connected` names the glance's\nsources that have nothing behind them yet, which the page shows as not connected, never with sample data.\n`locale` (BCP 47) and `clock` are how the household writes dates and times, null when the household could not be\nread; the time itself is the tablet's own. `calendar` is today's and tomorrow's events of the calendars the household\nlisted, in order, title and time only; empty when there are none, null when they could not be read or `calendar` is\nin `not_connected`. `weather_connected` is false when the household has picked no weather source; `weather` is\nnull then, and also when the one it picked could not be read. `shared_list` is null unless `shared_list_state` is\n`shown`: `not_picked` until a person picks a list, `not_connected` with no to-do source, `unknown` when the picked\none could not be read."
       },
       "KioskHour": {
         "properties": {
@@ -20833,6 +20855,33 @@
         ],
         "title": "KioskLayout",
         "description": "The device's screen as it is laid out. `laid_out` is false while nothing has changed it, and the page then shows its\nfixed layout; `seq` is the last change's number, 0 when not laid out; `placed` are the pieces in order;\n`arrange_idle_s` is how long the page stays in Arrange with nothing touched."
+      },
+      "KioskList": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "open_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Open Items"
+          },
+          "more_open": {
+            "type": "integer",
+            "title": "More Open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "open_items",
+          "more_open"
+        ],
+        "title": "KioskList",
+        "description": "The to-do list a person picked for the tablet: its name, the text of its first open items, written by whoever may\nadd to it, and `more_open`, how many open ones are left out."
       },
       "KioskMessage": {
         "properties": {
@@ -20960,7 +21009,7 @@
           "pinned_here"
         ],
         "title": "KioskPiece",
-        "description": "One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`, `board`),\n`order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,\n`medium` a half, `large` three quarters, `full` the row), `pinned` whether a person holds its order and size, so she\nleaves it, and `pinned_here` whether that was done at this screen."
+        "description": "One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`, `board`, `todo`),\n`order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,\n`medium` a half, `large` three quarters, `full` the row), `pinned` whether a person holds its order and size, so she\nleaves it, and `pinned_here` whether that was done at this screen."
       },
       "KioskWeather": {
         "properties": {

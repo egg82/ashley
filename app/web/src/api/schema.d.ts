@@ -6423,7 +6423,9 @@ export interface components {
          *     read; the time itself is the tablet's own. `calendar` is today's and tomorrow's events of the calendars the household
          *     listed, in order, title and time only; empty when there are none, null when they could not be read or `calendar` is
          *     in `not_connected`. `weather_connected` is false when the household has picked no weather source; `weather` is
-         *     null then, and also when the one it picked could not be read.
+         *     null then, and also when the one it picked could not be read. `shared_list` is null unless `shared_list_state` is
+         *     `shown`: `not_picked` until a person picks a list, `not_connected` with no to-do source, `unknown` when the picked
+         *     one could not be read.
          */
         KioskGlance: {
             /** Home */
@@ -6439,6 +6441,12 @@ export interface components {
             weather: components["schemas"]["KioskWeather"] | null;
             /** Weather Connected */
             weather_connected: boolean;
+            shared_list: components["schemas"]["KioskList"] | null;
+            /**
+             * Shared List State
+             * @enum {string}
+             */
+            shared_list_state: "shown" | "not_picked" | "not_connected" | "unknown";
         };
         /**
          * KioskHour
@@ -6470,6 +6478,19 @@ export interface components {
             placed: components["schemas"]["KioskPiece"][];
             /** Arrange Idle S */
             arrange_idle_s: number;
+        };
+        /**
+         * KioskList
+         * @description The to-do list a person picked for the tablet: its name, the text of its first open items, written by whoever may
+         *     add to it, and `more_open`, how many open ones are left out.
+         */
+        KioskList: {
+            /** Title */
+            title: string;
+            /** Open Items */
+            open_items: string[];
+            /** More Open */
+            more_open: number;
         };
         /**
          * KioskMessage
@@ -6513,7 +6534,7 @@ export interface components {
         };
         /**
          * KioskPiece
-         * @description One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`, `board`),
+         * @description One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`, `board`, `todo`),
          *     `order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,
          *     `medium` a half, `large` three quarters, `full` the row), `pinned` whether a person holds its order and size, so she
          *     leaves it, and `pinned_here` whether that was done at this screen.
