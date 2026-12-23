@@ -20,7 +20,7 @@ function Page({ title, sub, children }: { title: string; sub: string; children: 
 }
 
 export function FindPage() {
-  return <Page title="Find" sub="Across everything she holds: records, chats and projects.">{drawPart('find', SOURCES)}</Page>;
+  return <Page title="Find" sub="Search her records, chats and projects.">{drawPart('find', SOURCES)}</Page>;
 }
 
 function Printers() {
@@ -42,7 +42,7 @@ export function HousePage() {
   return (
     <div class="page house-page">
       <header class="page-head page-bar">
-        <div><h1>The house</h1><p class="meta">Who’s home, what needs attention, and control without asking her.</p></div>
+        <div><h1>The house</h1><p class="meta">Who’s home, what needs attention, and controls you use yourself.</p></div>
         <div class="page-tools">
           <a class="btn" href="/kiosk" target="_blank" rel="noopener">Hallway tablet view</a>
           <a class="btn" href="/settings/devices">Devices &amp; kiosks</a>

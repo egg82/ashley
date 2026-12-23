@@ -3,7 +3,7 @@ import { NAV } from '../rooms';
 import { followHer, stayHere, elsewhere, type Elsewhere } from './moves';
 
 export function said(to: Elsewhere): string {
-  if (to.kind === 'working') return to.title ? `Ashley is working on “${to.title}”` : 'Ashley is working on something';
+  if (to.kind === 'working') return to.title ? `Ashley is working on “${to.title}”` : 'Ashley is working on a project';
   return `Ashley went ${wentTo(to)}`;
 }
 

@@ -87,9 +87,9 @@ function Dialog({ bench, close }: { bench: BenchDetail; close: () => void }) {
         <button class="btn sm ghost" type="button" aria-label="Close" onClick={close}>✕</button>
       </div>
       <div class="cn-dbody pj-log">
-        {!entries.length && <p class="meta">{full ? 'No changes among the latest commands.' : 'Nothing has changed yet.'}</p>}
+        {!entries.length && <p class="meta">{full ? 'No recent changes.' : 'Nothing has changed yet.'}</p>}
         <ul>{entries.map((e) => <Entry key={e.rows[e.rows.length - 1]!.seq} bench={bench.bench.id} entry={e} go={(p) => void go(p)} />)}</ul>
-        {full && <p class="meta">Only the latest changes are listed. Older ones aren't shown.</p>}
+        {full && <p class="meta">Older changes aren't shown.</p>}
       </div>
       <Toast />
     </dialog>
