@@ -2,8 +2,10 @@
 next reply to the person who asked, told once. Run through the `wakes` runner and the real turn loop."""
 
 import asyncio
+import json
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from functools import partial
 from typing import Any
 from uuid import uuid4
@@ -11,10 +13,12 @@ from uuid import uuid4
 import pytest
 from ashley import services
 from ashley.channels import resume
+from ashley.channels.checkpoint import Checkpoint, dumps, loads
 from ashley.channels.inflight_config import CONFIG as INFLIGHT
 from ashley.channels.owed import GAVE_UP
 from ashley.channels.storing import NOTHING
-from ashley.channels.wake import runner
+from ashley.channels.tool_loop import Progress
+from ashley.channels.wake import reminder_turn, runner
 from ashley.db.pool import PoolDatabase
 from ashley.errands.errands import Errands
 from ashley.errands.postgres import PostgresErrands
@@ -73,7 +77,7 @@ def test_a_look_starts_at_once_and_its_last_words_alone_are_held_and_sent_nowher
             assert await runner.sweep() == 1
             assert await untold(world.url, s.alana) == [FOUND.text]
             assert await s.pushes() == []
-            assert await s.wakes.undelivered(5, 0, 3600) == ()
+            assert scalar(world.url, "SELECT count(*) FROM wakes WHERE delivery IS NOT NULL") == 0
 
     run(go())
 
@@ -224,5 +228,17 @@ def test_of_two_sites_the_one_holding_the_lease_looks_and_the_other_goes_on_when
             await asyncio.gather(other, return_exceptions=True)
             assert model.by[2] != first
             assert await untold(world.url, s.alana) == [FOUND.text]
+
+    run(go())
+
+
+def test_only_a_looks_checkpoint_names_the_field_a_version_before_refuses(world: World) -> None:
+    async def go() -> None:
+        async with stack(world) as s:
+            turn = reminder_turn.inbound(1, look(s), world.who, world.who)
+            for inbound in (turn, replace(turn, tells_next=False)):
+                text = dumps(Checkpoint(inbound, 1, 1, None, {}, Progress((), 0, 0)))
+                assert ("tells_next" in json.loads(text)["inbound"]) is inbound.tells_next
+                assert loads(text).inbound.tells_next is inbound.tells_next
 
     run(go())
