@@ -150,7 +150,8 @@ and still names their row, which is never deleted.
 
 An admin removes a person of their own household (`DELETE /api/people/{id}`), which sets `people.removed_at`, and may put
 them back (`POST /api/people/{id}/restore`) for `removed_keep_days` (`app/ashley/signin/signin.json`, 30), by the
-database's clock. No panel offers either yet, and nothing is erased when the period ends.
+database's clock. The People panel in Settings offers both to an admin. Nothing is erased when the period ends, so the
+panel promises no erasure.
 
 - **Only a person does it, through the web route.** `Removal` is its own service, as `Admins` is, and a boundary test keeps
   her tools and channels from importing it. Another household's person is 404.

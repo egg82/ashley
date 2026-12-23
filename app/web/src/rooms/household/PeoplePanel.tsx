@@ -5,6 +5,8 @@ import { person as me } from '../../session/session';
 import { AddPerson } from './AddPerson';
 import { PersonAdmin } from './PersonAdmin';
 import { opened, said } from './theirTools';
+import { forgetRemoval } from './removal';
+import { RemoveDialog, RemovedRows, RemovePerson } from './RemovePerson';
 import { AdminTag } from '../../components/AdminTag';
 import { adminsFrom, loadPeople, mayGrant, people, peopleSaid, peopleState, setAdmin } from './people';
 import { loadWaiting, setShowDismissed, showDismissed } from './waiting';
@@ -57,6 +59,7 @@ function List() {
                 </button>
               )}
               {grants && p.admin && onlyAdmin && <span class="meta hh-last">Someone has to stay an admin</span>}
+              <RemovePerson p={p} />
               <PersonAdmin p={p} />
             </div>
           ))}
@@ -75,6 +78,7 @@ export function PeoplePanel() {
       opened.value = null;
       said.value = null;
       showDismissed.value = false;
+      forgetRemoval();
     };
   }, []);
   return (
@@ -91,6 +95,7 @@ export function PeoplePanel() {
           <span class="meta">Show dismissed</span>
           {!me.value?.admin && <AdminTag />}
         </label>
+        <RemovedRows />
         {peopleState.value === 'ready' && (
           <p class="meta">
             {adminsFrom.value === 'provider'
@@ -99,6 +104,7 @@ export function PeoplePanel() {
           </p>
         )}
       </div>
+      <RemoveDialog />
     </section>
   );
 }
