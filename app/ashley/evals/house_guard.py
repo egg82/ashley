@@ -1,18 +1,20 @@
 """What makes the house eval safe and measurable: `GuardedTools`, which lets a call reach its service only when the spec a
 catalogue offered for it says it only reads (`ToolSpec.reads`) and answers every other call as done without reaching it, and
 `RecordingInference`, which notes each model step of a reply so the harness can count rounds and see whether the step limit
-was reached."""
+was reached, and whether a read was answered."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import Sequence, Set as AbstractSet
 from dataclasses import dataclass, field
 from typing import TypeVar
 
 from pydantic import BaseModel
 
+from ..channels.on_demand import LOADER
 from ..inference.embedding import EmbedRole, Embedded, EmbedTask
 from ..inference.inference import Inference
-from ..inference.model import Prompt, Task, ToolCall, ToolCalls, ToolResult
+from ..inference.model import Prompt, Task, ToolCall, ToolCalls, ToolResult, ToolResults
+from ..inference.reply import Reply
 from ..inference.speech import AudioFormat, Heard, Speech, SpeechTask, Transcript
 from ..inference.voiceprint import Voiceprint, VoiceprintTask
 from ..tools.tools import Catalogue, Tools
@@ -66,16 +68,34 @@ class Step:
     asked: tuple[ToolCall, ...]
 
 
+def answered_a_read(prompt: Prompt, known: AbstractSet[str] = frozenset()) -> bool:
+    """Whether `prompt` carries the result, not an error, of a call to a tool it offers as a read or that `known` names
+    as one; the loader (`LOADER`) reads nothing."""
+    reads = (known | {t.name for t in prompt.tools if t.reads}) - {LOADER}
+    return any(call.name in reads and not result.is_error
+               for asked, got in zip(prompt.messages, prompt.messages[1:])
+               if isinstance(asked, ToolCalls) and isinstance(got, ToolResults)
+               for call, result in zip(asked.calls, got.results, strict=True))
+
+
 @dataclass
 class RecordingInference(Inference):
-    """`inner` unchanged, every `step` noted in `steps`."""
+    """`inner` unchanged (`known` is the names of reads its prompts may not offer: a turn runs a held-back tool she names),
+    every `step` noted in `steps`; `read` is whether a step's prompt carried an answered read, noted before the step is
+    asked, so one that raises still counts, and `reply` the last `Reply` a step gave."""
 
     inner: Inference
+    known: set[str] = field(default_factory=set[str])
     steps: list[Step] = field(default_factory=list[Step])
+    read: bool = False
+    reply: Reply | None = None
 
     async def step(self, task: Task, prompt: Prompt, output: type[T], *,
                    conversation_id: int | None = None) -> T | ToolCalls:
+        self.read = self.read or answered_a_read(prompt, self.known)
         got = await self.inner.step(task, prompt, output, conversation_id=conversation_id)
+        if isinstance(got, Reply):
+            self.reply = got
         self.steps.append(Step(task, prompt.tool_choice, conversation_id, got.calls if isinstance(got, ToolCalls) else ()))
         return got
 

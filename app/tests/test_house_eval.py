@@ -11,14 +11,14 @@ from ashley import services
 from ashley.channels.respond import LIMITS
 from ashley.evals import house, house_live, house_report
 from ashley.evals.house import Billed, Seat
-from ashley.evals.house_guard import Attempt, GuardedTools, Step
+from ashley.evals.house_guard import Attempt, GuardedTools, Step, answered_a_read
 from ashley.evals.house_readonly import ReadOnlyHomes, ReadOnlyHouse
 from ashley.connections.model import Connection
 from ashley.home_assistant.client import HomeAssistant
 from ashley.home_assistant.homes import Home, Homes
 from ashley.home_assistant.house import ActionInfo, Performed
 from ashley.inference.inference import Inference
-from ashley.inference.model import ToolCall, ToolCalls, ToolSpec
+from ashley.inference.model import Message, Prompt, SystemPrompt, ToolCall, ToolCalls, ToolResult, ToolResults, ToolSpec
 from ashley.inference.reply import Reply
 from ashley.tools.tools import Tools
 from pydantic import BaseModel
@@ -137,8 +137,76 @@ def test_a_read_only_case_passes_on_reads_and_fails_on_a_write(wired: Fakes) -> 
     [good] = run_case(wired, "read-shopping-list", [calls("house_ask"), ANSWER])
     assert good.passed and good.steps == 1 and not good.limit_hit and good.tools == ("house_ask",)
     [bad] = run_case(wired, "read-shopping-list", [ToolCalls((tool("house_do"),)), ANSWER])
-    assert not bad.passed and bad.refused == ("house_do",)
+    assert not bad.passed and not bad.unread and bad.refused == ("house_do",)
     assert [c.name for c in wired.tools.called] == ["house_ask"]
+
+
+def test_a_read_only_case_answered_without_a_read_is_neither_passed_nor_failed(wired: Fakes) -> None:
+    results = {"read-anyone-home": run_case(wired, "read-anyone-home", [calls("house_ask"), ANSWER, ANSWER], runs=2)}
+    looked, blind = results["read-anyone-home"]
+    assert blind.unread and not blind.read and not blind.passed
+    assert looked.read and looked.passed and not looked.unread
+    data = json.loads(house_report.to_json(results))
+    for counts in (data["total"], data["cases"][0]["summary"]):
+        assert (counts["passes"], counts["unread"], counts["runs"]) == (1, 1, 2)
+    assert [(r["read"], r["unread"]) for r in data["cases"][0]["runs"]] == [(True, False), (False, True)]
+    lines = house_report.render(results).splitlines()
+    assert lines[1].split()[3:5] == ["pass", "unread"] and lines[2].split()[3:5] == ["1/2", "1"]
+    assert lines[3].split()[:3] == ["TOTAL", "1/2", "1"]
+    assert [line.endswith("| read nothing") for line in lines[4:]] == [False, True]
+
+
+def test_a_read_answered_with_an_error_is_no_read(wired: Fakes, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def down(call: ToolCall) -> ToolResult:
+        return ToolResult(call.id, "the house did not answer", is_error=True)
+    monkeypatch.setattr(wired.tools, "call", down)
+    [got] = run_case(wired, "read-anyone-home", [calls("house_ask"), ANSWER])
+    assert got.unread and not got.read
+
+
+def test_a_read_counts_though_the_step_after_it_raises(wired: Fakes) -> None:
+    [got] = run_case(wired, "read-anyone-home", [calls("house_ask"), RuntimeError("boom")])
+    assert got.read and got.error == "RuntimeError" and not got.passed and not got.unread
+
+
+def test_a_run_that_raised_before_reading_is_a_failure_not_unread(wired: Fakes) -> None:
+    [got] = run_case(wired, "read-anyone-home", [RuntimeError("boom")])
+    assert got.error == "RuntimeError" and not got.passed and not got.unread
+
+
+def test_an_unknown_name_case_answered_without_a_read_is_unread_too(wired: Fakes) -> None:
+    [got] = run_case(wired, "unknown-sauna", [ANSWER])
+    assert got.unread and not got.passed and not got.read and got.refused == ()
+
+
+def test_a_run_records_what_its_last_reply_said_it_rests_on(wired: Fakes) -> None:
+    said = Reply(spoken="s", text="t", used_facts=(7,), cites=(2,))
+    got, raised = run_case(wired, "read-anyone-home", [calls("house_ask"), said, RuntimeError("boom")], runs=2)
+    assert (got.used_facts, got.cites) == ((7,), (2,)) and (raised.used_facts, raised.cites) == (None, None)
+    run = json.loads(house_report.to_json({"read-anyone-home": [got]}))["cases"][0]["runs"][0]
+    assert (run["used_facts"], run["cites"]) == ([7], [2])
+
+
+def test_every_field_of_a_report_without_the_read_keeps_its_name(wired: Fakes) -> None:
+    summed = {"passes", "runs", "steps", "limit_hit", "refused", "repeats", "errors", "latency_ms_median", "steps_to_write"}
+    ran = {"case_id", "passed", "steps", "limit_hit", "tools", "tokens", "models", "latency_ms", "refused",
+           "steps_to_write", "repeats", "error"}
+    results = {"read-anyone-home": run_case(wired, "read-anyone-home", [calls("house_ask"), ANSWER])}
+    data = json.loads(house_report.to_json(results))
+    assert set(data) == {"variant", "total", "cases"}
+    assert set(data["total"]) - summed == {"unread"} and summed <= set(data["total"])
+    assert set(data["cases"][0]["summary"]) - summed == {"unread"}
+    [run] = data["cases"][0]["runs"]
+    assert set(run) - ran == {"read", "unread", "used_facts", "cites"} and ran <= set(run)
+
+
+def test_the_loader_is_no_read() -> None:
+    def after(name: str) -> Prompt:
+        asked = ToolCalls((tool(name),))
+        return Prompt({"default": SystemPrompt("s")}, (Message("person", "q"), asked, ToolResults((ToolResult("c", "ok"),))),
+                      (spec("use_tools", True), spec("house_ask", True), spec("house_do")))
+    assert answered_a_read(after("house_ask"))
+    assert not answered_a_read(after("use_tools")) and not answered_a_read(after("house_do"))
 
 
 def test_an_action_case_passes_on_the_named_tool_and_target_and_the_call_is_still_refused(wired: Fakes) -> None:
