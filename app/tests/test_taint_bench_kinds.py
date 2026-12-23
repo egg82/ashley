@@ -17,7 +17,7 @@ from ashley.workshop.workshop import Workshop
 from bench_tools_support import FakeWorkshop
 
 KINDS = json.loads((Path(workshop_rules.__file__).with_name("kinds.json")).read_text())
-OUTSIDE = {"file", "site", "reader", "recipe", "video", "clip", "audio", "image"}
+OUTSIDE = {"file", "capture", "site", "reader", "recipe", "video", "clip", "audio", "image"}
 RULES = Rules({"note": Kind("note", "stored", "Note", 4000), "reader": Kind("reader", "stored", "Reader", 9000, "reader",
                                                                           None, True)},
               max_pieces=10, title_max_chars=40, recent_commands=5, undo_window=100)
