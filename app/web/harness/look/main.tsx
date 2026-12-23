@@ -12,6 +12,7 @@ import '../../src/rooms/rooms.css';
 import '../../src/rooms/her/chat.css';
 import '../../src/rooms/chat/chat.css';
 import '../../src/rooms/workshop/workshop.css';
+import '../../src/rooms/workshop/pieces/chart.css';
 import type { BenchPiece } from '../../src/api/types';
 import { benchOf, KINDS, modelPiece } from '../fixtures';
 import { bracketGlb } from '../shell/glb';

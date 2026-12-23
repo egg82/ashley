@@ -17,6 +17,7 @@ import '../../src/kiosk/kiosk.css';
 import '../../src/rooms/her/desk.css';
 import '../../src/rooms/her/home/home.css';
 import '../../src/rooms/workshop/workshop.css';
+import '../../src/rooms/workshop/pieces/chart.css';
 import '../../src/rooms/memory/memory.css';
 import '../../src/components/parts/person.css';
 import '../../src/components/parts/errand.css';
