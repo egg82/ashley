@@ -13,6 +13,7 @@ import { housePrinters } from './printers';
 const find = findSource((words) => void send(words));
 
 export const PERSON_SOURCES: PartSources = {
+  signedIn: true,
   controls: houseControls, home: houseHome, attention: houseAttention, printer: housePrinters, agenda: houseAgenda, weather: houseWeather, person: personSource, fact: householdFacts,
   find,
   cited: { conversation: find.conversation, openBench: find.openBench, bench: getBench },

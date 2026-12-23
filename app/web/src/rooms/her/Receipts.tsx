@@ -31,13 +31,13 @@ export function Done({ receipts }: { receipts: WireReceipts }) {
 }
 
 /** What her turn's own calls changed, each a line under her reply and never folded away, so a claim of hers with no
- * line under it is one no tool backs; a change on a bench links to it. */
-export function Changed({ receipts }: { receipts: WireReceipts }) {
+ * line under it is one no tool backs; with `links`, a change on a bench links to it. */
+export function Changed({ receipts, links }: { receipts: WireReceipts; links: boolean }) {
   if (!receipts.changed.length) return null;
   return (
     <ul class="receipt receipt-changed" aria-label={copy.changed}>
       {receipts.changed.map((r, i) => {
-        const place = placeOf(r);
+        const place = links ? placeOf(r) : null;
         return (
           <li key={i}>
             {place ? <a href={place}>{r.headline}</a> : <span>{r.headline}</span>}

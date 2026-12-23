@@ -1,5 +1,7 @@
 // The kiosk's data sources for the shared parts, backed by its signals and its cookie routes.
+// `KIOSK_SOURCES` is every one of them, for whatever draws a part here; the conversation's drawer adds its own.
 import { computed, signal } from '@preact/signals';
+import type { PartSources } from '../components/parts/registry';
 import type { AgendaSource, AttentionSource, ControlsSource, HomeSource, PrinterSource, WeatherSource } from '../components/parts/sources';
 import { controls, controlStates, glance, press } from './state';
 
@@ -21,3 +23,8 @@ export const kioskWeather: WeatherSource = {
 export const kioskAttention: AttentionSource = { attention: signal(null) };
 /** The device's routes read no printers, so a kiosk shows a printer as unknown. */
 export const kioskPrinter: PrinterSource = { printers: signal(null), watch: () => () => undefined };
+
+export const KIOSK_SOURCES: PartSources = {
+  controls: kioskControls, home: kioskHome, attention: kioskAttention, printer: kioskPrinter, agenda: kioskAgenda, weather: kioskWeather,
+  unread: ['attention', 'printer'], conversation: () => null,
+};
