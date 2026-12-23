@@ -4,7 +4,7 @@ exactly the columns marked so made null. The person erased has another of their
 household and one of another household beside them, each with the same rows."""
 
 import asyncio
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 import psycopg
@@ -26,7 +26,7 @@ from people_erase_support import Failing, Failure, erasure, opened, seed
 from psycopg import sql
 from removal_support import KEEP_DAYS, once
 
-SPLIT = 8
+SPLIT = 24
 """How many tests share out the connections of one erasure, each to be lost once."""
 
 
