@@ -115,7 +115,8 @@ def test_each_kind_says_how_its_body_is_written(wired: Fakes) -> None:
         "automation": ("automation", None), "wake": ("wake", None), "diagram": ("diagram", None), "chart": ("chart", None), "facts": ("facts", None),
         "checklist": ("checklist", None), "site": ("site", None),
         "video": ("video", None), "reader": ("reader", None), "recipe": ("recipe", None), "image": ("image", None), "file": ("file", None),
-        "clip": ("clip", None), "audio": ("audio", None), "job": ("job", None), "session": ("session", None)}
+        "clip": ("clip", None), "audio": ("audio", None), "job": ("job", None), "session": ("session", None),
+        "camera": ("camera", None)}
 
 
 def test_the_list_carries_each_benchs_piece_count_and_last_change(signed_in: As, wired: Fakes) -> None:
