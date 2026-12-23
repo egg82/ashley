@@ -52,6 +52,13 @@ export function Talk() {
     const el = thread.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [shown, thinking]);
+  // The glance and the controls can be read after the conversation, and resize the box it was scrolled in.
+  useLayoutEffect(() => {
+    const el = thread.current!;
+    const sized = new ResizeObserver(() => { el.scrollTop = el.scrollHeight; });
+    sized.observe(el);
+    return () => sized.disconnect();
+  }, []);
   return (
     <section class="k-talk" aria-label="Conversation">
       <h2 class="label">Talk to her</h2>

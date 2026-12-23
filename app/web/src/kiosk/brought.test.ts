@@ -45,8 +45,17 @@ class Node_ {
   }
 }
 
+const resized = new Map<Node_, () => void>();
+class Sizes {
+  run: () => void;
+  constructor(run: () => void) { this.run = run; }
+  observe(el: Node_) { resized.set(el, this.run); }
+  disconnect() { resized.forEach((run, el) => { if (run === this.run) resized.delete(el); }); }
+}
+
 const requests: string[] = [];
 Object.assign(globalThis, {
+  ResizeObserver: Sizes,
   matchMedia: () => ({ matches: false, addEventListener: () => undefined }),
   location: { search: '', pathname: '/kiosk', hash: '', origin: 'https://ashley.test' },
   document: {
@@ -67,10 +76,12 @@ const built = await build({
       import { Thread } from '../rooms/her/Thread.tsx';
       import { PERSON_SOURCES } from '../session/parts.ts';
       import { KIOSK_SOURCES } from './sources.ts';
+      import { Talk } from './Talk.tsx';
       import { controls } from './state.ts';
       options.requestAnimationFrame = (run) => setTimeout(run, 0);
       export { KIOSK_SOURCES, PERSON_SOURCES, controls };
       export const unmount = (from) => render(null, from);
+      export const mountTalk = (into) => render(h(Talk, null), into);
       export const mountPart = (into, kind, sources, ref) => render(h(Fragment, null, drawPart(kind, sources, ref)), into);
       export const mountThread = (into, props) => render(h(Thread, { name: 'Hallway', thinking: false, conversation: null,
         readBack: async () => {}, answer: () => {}, ...props }), into);`,
@@ -175,4 +186,15 @@ test('a signed-in person\'s thread keeps its link and its Agree', async () => {
   await wait();
   assert.match(root.html, /href="https:\/\/example\.org\/x"/);
   assert.match(root.html, /Agree/);
+});
+
+test('the thread stays at its end when its box changes size after the talk was read', async () => {
+  const root = place();
+  page.mountTalk(root);
+  const thread = root.all('div').find((el) => el.attributes.class === 'thread') as Node_ & { scrollTop: number; scrollHeight: number };
+  Object.assign(thread, { scrollTop: 0, scrollHeight: 325 });
+  resized.get(thread)?.();
+  assert.equal(thread.scrollTop, 325);
+  page.unmount(root);
+  assert.equal(resized.size, 0);
 });
