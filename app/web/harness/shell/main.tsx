@@ -2,7 +2,7 @@
 // harness's fixtures, so any path (`/`, `/board`, `/house`, `/you`, `/settings/household`, `/workshop`) can be opened and
 // looked at. Query: `att` needs (default), zero or unknown for the house glance; `away=1` has her working at a bench the
 // page is not on (the presence pill and the Follow and Stay bar). `/chat/5` is a chat with a document, a 3D model and a code piece
-// under its turns, three saves in the panel, one with a newer version (`long=1` gives it a long title); `/chat/6` is one with nothing yet; `/chat?all=…` lists them
+// under its turns, three saves in the panel, one with a newer version (`long=1` gives it a long title); `?offered=none` empties the board's Would like to lane; `/chat/6` is one with nothing yet; `/chat?all=…` lists them
 // all (`everyChat`). Chat 5 has a checklist: `?list=open|done|long` sets what is ticked, `?tickfail=1` refuses a tick and `?shut=1` closes its bench; `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`. `/?signin=failed|unmapped|removed` is the sign-in page of a sign-in that came back refused.
 // Built by `node harness/shell/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
@@ -81,6 +81,11 @@ const MORE: WorkItem[] = [
   { kind: 'standing_errand', id: 62, title: 'Put the bins out', state: 'running', lane: 'doing', at: day(19, 0), repeats: true, method: 'check_calendar', ...flags },
   { kind: 'reminder', id: 63, title: 'Parcel arrived', state: 'waiting_on_you', lane: 'waiting', at: day(15, 0), repeats: false, ...flags },
   { kind: 'signin_waiting', id: 64, title: 'Jo is asking to sign in', state: 'waiting_on_you', lane: 'waiting', at: day(9, 0), repeats: false, ...flags },
+];
+const OFFERED: WorkItem[] = [
+  { kind: 'proposal', id: 65, title: 'Remind you to descale the kettle on Sunday', state: 'waiting_on_you', lane: 'would_like', at: day(9, 30), conversation_id: CONVERSATION.conversation_id, repeats: false, can_tap: true, can_undo: false },
+  { kind: 'proposal', id: 66, title: 'Watch for the seed catalogue to open its spring orders', state: 'waiting_on_you', lane: 'would_like', at: day(8, 40), conversation_id: CONVERSATION.conversation_id, repeats: false, can_tap: false, can_undo: false },
+  { kind: 'proposal', id: 67, title: 'Turn the porch and hallway lights off at midnight on weeknights whenever nobody has come in or gone out for more than an hour, and leave them alone at weekends', state: 'waiting_on_you', lane: 'would_like', at: day(8, 5), conversation_id: 7, repeats: false, can_tap: false, can_undo: false },
 ];
 const TRUST = {
   connection_id: null, revision: 3, updated_at: null,
@@ -180,7 +185,7 @@ function answer(path: string, method: string, search = '', init?: RequestInit): 
   if (path === '/api/workshop/kinds') return json(KINDS_BODY);
   const stream = streamAnswer(path, method);
   if (stream) return stream;
-  if (path === '/api/work') return json({ entries: [...WORK, ...MORE] });
+  if (path === '/api/work') return json({ entries: [...WORK, ...MORE, ...(q.get('offered') === 'none' ? [] : OFFERED)] });
   if (path === '/api/memory/facts') return json({ items: FACTS });
   if (path === '/api/memory/voice') return json({ prints: PRINTS });
   if (path === '/api/house/glance') return json(glanceOf(q.get('att') ?? 'needs'));
