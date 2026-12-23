@@ -15,6 +15,7 @@ class Answer:
     is_error: bool = False
     fields: Mapping[str, str | int | bool] = field(default_factory=dict[str, str | int | bool])
     outside: bool | None = None
+    household_line: str | None = None
 
 
 def dumps(body: object) -> str:
