@@ -132,7 +132,7 @@ class BenchPiece(BaseModel):
     sits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command
     that added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null
     for hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest
-    run, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it (weak points, motion),
+    run, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it (weak points, motion, tolerance),
     which `last_run` never is (empty for a piece never simulated). `automation` is an automation piece's installing into Home
     Assistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and
     for a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for

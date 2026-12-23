@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PieceRun, PieceSimulation } from '../../../api/types.ts';
-import { anySolved, motionText, motionVerdictOf, noResultText, studyText, verdictOf, type Motion, type Study } from './simFacts.ts';
+import {
+  anySolved, fitCheckText, motionText, motionVerdictOf, noResultText, rangeText, shortfallText, studyText, verdictOf,
+  type FitCheck, type FitRun, type Motion, type Study,
+} from './simFacts.ts';
 
 const solved: Study = {
   part: 'bracket', material: 'PETG', safety_factor_low: 1.78, safety_factor_high: 2.136, min_safety_factor: 2,
@@ -82,4 +85,77 @@ test('only a solved study or a swept motion counts', () => {
   assert.equal(anySolved([fea([skipped('too_large')]), fea(null)]), false);
   assert.equal(anySolved([moved([{ motion: 'open', skip_reason: 'over_time', detail: '' }])]), false);
   assert.equal(anySolved([moved([swept([])])]), true);
+});
+
+const size = (name: string, at_value: number) => ({ name, at_value, unit: 'mm' });
+const range = (name: string, guessed = false) => ({ name, low: 9.8, high: 10.2, unit: 'mm', guessed });
+const tried = (over: Partial<FitRun> = {}): FitRun => ({
+  ranges: [range('shaft_d')], unvaried: [], corners: 2, built: 2, not_built_total: 0, over_time_total: 0, fit_checks: [], ...over,
+});
+const checked = (over: Partial<FitCheck>): FitCheck => ({
+  check: 'parts_apart:sleeve:shaft', fit_verdict: 'fail', fails_middle: false, fails_at: [], fails_total: 0, ...over,
+});
+const two = tried({ ranges: [range('a'), range('b')], corners: 4, built: 4 });
+const failsAt = (fails_at: ReturnType<typeof size>[][], fails_total = fails_at.length) =>
+  checked({ check: 'wall_left', fails_at, fails_total });
+
+test('a failing check says which measurement at which end', () => {
+  assert.equal(fitCheckText(checked({ fails_at: [[size('shaft_d', 10.2)]], fails_total: 1 }), tried()),
+    'sleeve and shaft: overlap when shaft d is 10.2 mm');
+  assert.equal(fitCheckText(failsAt([[size('a', 1.1), size('b', 1.8)], [size('a', 1.1), size('b', 2.2)]]), two),
+    'wall left: fails when a is 1.1 mm');
+  assert.equal(fitCheckText(failsAt([[size('a', 1.1), size('b', 2.2)]]), two), 'wall left: fails when a is 1.1 mm and b is 2.2 mm');
+});
+
+test('a measurement is named alone only when it alone decides it', () => {
+  assert.equal(fitCheckText(failsAt([[size('a', 1.1), size('b', 1.8)], [size('a', 0.9), size('b', 2.2)]]), two),
+    'wall left: fails when a is 1.1 mm and b is 1.8 mm, and at 1 more');
+  assert.equal(fitCheckText(failsAt([[size('a', 1.1), size('b', 1.8)], [size('a', 1.1), size('b', 2.2)]], 3), two),
+    'wall left: fails when a is 1.1 mm and b is 1.8 mm, and at 2 more');
+  assert.equal(fitCheckText(failsAt([[size('shaft_d', 9.8)], [size('shaft_d', 10.2)]]), tried()), 'wall left: fails at every end tried');
+  const cut = failsAt([[size('a', 1.1), size('b', 1.8)], [size('a', 1.1), size('b', 2.2)]], 4);
+  assert.equal(fitCheckText(cut, tried({ ranges: [range('a'), range('b'), range('c')] })),
+    'wall left: fails when a is 1.1 mm and b is 1.8 mm, and at 3 more');
+});
+
+test('a failure at the middle sizes is said as one', () => {
+  assert.equal(fitCheckText(checked({ fails_middle: true }), tried()), 'sleeve and shaft: overlap at the middle sizes');
+  assert.equal(fitCheckText(checked({ fails_middle: true, fails_at: [[size('shaft_d', 10.2)]], fails_total: 1 }), tried()),
+    'sleeve and shaft: overlap at the middle sizes, and when shaft d is 10.2 mm');
+});
+
+test('a check that did not fail says whether it was shown to hold', () => {
+  const say = (fit_verdict: FitCheck['fit_verdict']) => fitCheckText(checked({ check: 'room', fit_verdict }), tried());
+  assert.equal(say('pass'), 'room: holds at every end tried');
+  assert.equal(say('unconfirmed'), 'room: holds at every end tried, but this rests on a guess');
+  assert.equal(say('unfinished'), 'room: not shown to hold at every end');
+});
+
+test('a guessed range is marked', () => {
+  assert.equal(rangeText(tried({ ranges: [range('shaft_d', true), range('b')] })),
+    'shaft d 9.8 to 10.2 mm (a guess) · b 9.8 to 10.2 mm');
+});
+
+test('each shortfall of a fit is said', () => {
+  const whole = tried({ fit_checks: [checked({})] });
+  assert.deepEqual(shortfallText(whole), []);
+  assert.deepEqual(shortfallText({ ...whole, corners: 4, not_built_total: 1, over_time_total: 2, unvaried: ['plate_t'] }), [
+    '1 of 4 combinations of sizes could not be built.',
+    'The time ran out before 2 of 4 combinations of sizes.',
+    'Not tried at its ends, being read at some sizes only: plate t.',
+  ]);
+  assert.deepEqual(shortfallText(tried()), ['No check was compared, so nothing here says it fits.']);
+});
+
+const fitting = (fit: Extract<PieceSimulation, { profile: 'tolerance' }>['fit']): PieceSimulation => ({ profile: 'tolerance', run: ran(), fit });
+
+test('a fit with no answer says why, and counts as nothing solved', () => {
+  const nothing = fitting({ skip_reason: 'nothing_ranged', corners: 0, ranges: [] });
+  const many = fitting({ skip_reason: 'too_many_corners', corners: 64, ranges: [range('a'), range('plate_t')] });
+  assert.equal(noResultText(nothing), 'Fit not checked: no measurement with a ± was tried at its ends.');
+  assert.equal(noResultText(many), 'Fit not checked: a and plate t have 64 combinations of ends, too many to run here.');
+  assert.equal(noResultText(fitting(null)), 'The simulation’s results could not be read.');
+  assert.equal(noResultText(fitting(tried())), null);
+  assert.equal(anySolved([nothing, many, fitting(null), fitting(tried())]), false);
+  assert.equal(anySolved([fitting(tried({ fit_checks: [checked({})] }))]), true);
 });
