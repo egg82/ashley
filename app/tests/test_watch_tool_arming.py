@@ -142,7 +142,7 @@ class Board(Tools):
 def read_through(board: Board, tool: str) -> ToolRead:
     services.register(Tools, board)
     try:
-        return asyncio.run(ChannelToolReads().read(1, 7, tool, {}))
+        return asyncio.run(ChannelToolReads().read(1, 7, tool, {}, False))
     finally:
         services.unregister(Tools)
 

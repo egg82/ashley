@@ -49,7 +49,7 @@ def local(moment: datetime, zone: ZoneInfo) -> str:
 
 async def read(call: ToolCall, started: float, ask: Ask, now: datetime) -> Seen | ToolResult:
     """The target read once, or the error result for a read that failed or a target that is not there."""
-    seen = await arming.look(ask.household_id, ask.person_id, ask.kind, ask.target, now)
+    seen = await arming.look(ask.household_id, ask.person_id, ask.kind, ask.target, now, tools=ask.tools)
     if isinstance(seen, ReadFailed):
         return bench_results.failed(call, started, seen.reason, HINTS[seen.reason])
     if seen is None:

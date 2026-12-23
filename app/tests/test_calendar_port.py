@@ -17,6 +17,7 @@ from ashley.channels.model import Inbound
 from ashley.channels.turn_tools import sources
 from ashley.connections.connections import Connections
 from ashley.connections.model import Port
+from ashley.connections.resources import Use
 from ashley.connections.settings import SettingValues
 from ashley.connections.settings_read import NullSettingsReader, SettingsReader
 from ashley.home_assistant.calendars import HaCalendars, NAME
@@ -70,7 +71,7 @@ def house() -> Iterator[MemoryHouse]:
 
 
 def tools(household: int = HOME.id) -> CalendarTools:
-    return CalendarTools(household, CONFIG, lambda: NOW)
+    return CalendarTools(Use(household, 1, False), CONFIG, lambda: NOW)
 
 
 def call(arguments: dict[str, object] | None = None, household: int = HOME.id) -> ToolResult:

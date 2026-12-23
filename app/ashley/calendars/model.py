@@ -17,7 +17,8 @@ or a server error; `unrecognised`, the answer is not the service's own shape."""
 class Calendar:
     """One calendar: `id` is the service's own, `title` what it is called there, `source` the kind of connection that
     holds it and `connection_id` which one. `visibility` is how freely she may speak of its events
-    (`ashley.hearing.Visibility`): `shared`, or `discreet` for one the household marked so."""
+    (`ashley.hearing.Visibility`): `shared`, `discreet` for one the household marked so, or `private` for one its owner
+    keeps, which is only read for them alone."""
 
     id: str
     title: str
@@ -29,10 +30,10 @@ class Calendar:
 @dataclass(frozen=True)
 class Event:
     """One event of the calendar `calendar_id`. A timed event's `start` and `end` are moments, aware when the service
-    gave an offset; an all-day event (`all_day`) has dates, `end` the day it ends on as the service says it. `end` and
-    `location` are None when the service gives none. `title` and `location` can be written by whoever sent an invite."""
+    gave an offset; an all-day event (`all_day`) has dates, `end` the day after its last. `title`, `end`
+    and `location` are None when the service gives none. `title` and `location` can be written by whoever sent an invite."""
 
-    title: str
+    title: str | None
     start: date | datetime
     end: date | datetime | None
     all_day: bool
@@ -43,7 +44,8 @@ class Event:
 @dataclass(frozen=True)
 class Agenda:
     """What the household's calendars hold in a window: the `calendars` read, their `events` in no particular order,
-    and the `unread` sources (connection kinds) that could not be read now, whose calendars and events are missing."""
+    and the `unread` sources (connection kinds) that could not be read now, whose calendars and events are missing. A
+    calendar the turn may not read is in none of them."""
 
     calendars: tuple[Calendar, ...]
     events: tuple[Event, ...]

@@ -63,7 +63,7 @@ from ..tools.watches import WatchTools
 from ..workshop.model import Owner
 from . import said_links, standing
 from .chat_bench import ChatBenchTools
-from .audience import owner_alone, use_of
+from .audience import calendar_use_of, owner_alone, use_of
 from .limits import load as load_limits, smallest_result_chars
 from .devices_tool import DeviceTools
 from .find_tool import FindTools
@@ -271,7 +271,7 @@ def sources(inbound: Inbound, arrival: Arrival | None = None, conversation_id: i
         found["printing"] = PrintingTools(household, _PRINTING)
         found["show"] = ShowCardTools(household, _PRINTING, person)
         found["stock"] = StockTools(household, _PRINTING)
-        found["calendar"] = CalendarTools(household, _CALENDAR)
+        found["calendar"] = CalendarTools(calendar_use_of(inbound), _CALENDAR)
         found["todo"] = TodoTools(household)
         if turn is not None:
             found["camera"] = CameraTools(household, *turn)

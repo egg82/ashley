@@ -60,6 +60,7 @@ async def _read(watch: Watch) -> Read:
         spec = parse(watch.target)
     except ValueError:
         return ReadFailed("bad_result")
-    got = await services.get(ToolReads).read(watch.household_id, watch.person_id, spec.tool, spec.arguments)
+    got = await services.get(ToolReads).read(watch.household_id, watch.person_id, spec.tool, spec.arguments,
+                                               watch.acts)
     return got if isinstance(got, ReadFailed) else items_of(got.text, spec)
 
