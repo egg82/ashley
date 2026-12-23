@@ -34,6 +34,14 @@ test('a level not known yet is not drawn, and unknown and undriven are drawn apa
   assert.deepEqual([2, 5, 7, 9].map((t) => readingAt(c, t, { start: 0, end: 10 })), ['not known yet', 'unknown', 'undriven', '1']);
 });
 
+test('a reading is rounded to what its channel covers, not told with the digits of noise', () => {
+  const spread = (at_time: number, lowest: number, highest: number) => ({ at_time, lowest, highest, first_value: lowest, last_value: highest });
+  const c = channel({ sort: 'value', unit: 'V', lowest: -10, highest: 10, spreads: [spread(1, -1.71451e-14, -1.71451e-14), spread(2, 1.61314159, 1.63456789)] });
+  assert.deepEqual([1, 2].map((t) => readingAt(c, t, { start: 0, end: 10 })), ['0 V', '1.613 to 1.635 V']);
+  const flat = channel({ sort: 'value', unit: 'V', lowest: 3.123456, highest: 3.123456, spreads: [spread(1, 3.123456, 3.123456)] });
+  assert.equal(readingAt(flat, 1, { start: 0, end: 10 }), '3.123456 V');
+});
+
 test('a missing sample breaks the line and is marked, and a spike reaches its height', () => {
   const x = across({ start: 0, end: 10 }, 0, 100);
   const one = (at_time: number, v: number | null) => ({ at_time, lowest: v, highest: v, first_value: v, last_value: v });

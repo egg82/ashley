@@ -53,7 +53,7 @@ function useWidth(sized: (width: number) => void) {
 function Name({ row, left, width, reading, on }: { row: Row; left: number; width: number; reading: string | null; on: boolean }) {
   const { channel } = row;
   return (
-    <div class={`cap-name${on ? ' on' : ''}`} style={{ top: row.top, width: left - 6 }}>
+    <div class={`cap-name${on ? ' on' : ''}${channel.sort === 'value' ? ' tall' : ''}`} style={{ top: row.top, width: left - 6 }}>
       <span title={channel.label ? `${channel.label} (${channel.name})` : channel.name}>{nameOf(channel)}</span>
       {reading !== null && <b>{reading}</b>}
       {channel.sort === 'value' && <span class="cap-said" style={{ left, width }}>{valueSaid(channel)}</span>}
