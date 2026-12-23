@@ -13,8 +13,8 @@ import { correct, forget, move, remove, selected, type Outcome } from './memory'
 type Phase = 'idle' | 'editing' | 'saving' | 'forgetting' | 'gone';
 
 const FAILED: Record<Exclude<Outcome, 'ok' | 'gone'>, string> = {
-  unreachable: "Can't reach her. Nothing changed.",
-  failed: "That didn't go through. Nothing changed.",
+  unreachable: "Can't reach her right now. Try again.",
+  failed: "That didn't go through. Try again.",
 };
 
 /** Greys and shrinks (CSS, `--t-panel`), then folds its height away; reduced motion skips the fold. */

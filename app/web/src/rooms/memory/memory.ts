@@ -97,7 +97,7 @@ export async function move(id: number, to: 'household' | 'mine'): Promise<Outcom
 export async function forget(id: number): Promise<Outcome> {
   try {
     await forgetFact(id);
-    note.value = { text: "Forgotten for good, with its history. She can't get it back.", forgot: true };
+    note.value = { text: 'Forgotten for good, with its history.', forgot: true };
     return 'ok';
   } catch (error) {
     const outcome = outcomeOf(error);

@@ -36,6 +36,6 @@ export async function forgetPrints(): Promise<Outcome> {
     return outcomeOf(error);
   }
   prints.value = [];
-  note.value = { text: 'Done. She no longer knows your voice.', forgot: true };
+  note.value = { text: 'She no longer knows your voice.', forgot: true };
   return 'ok';
 }
