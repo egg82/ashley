@@ -7,6 +7,7 @@ import { Attention } from './Attention';
 import { Cited } from './Cited';
 import { Clock } from './Clock';
 import { Controls } from './Controls';
+import { Done } from './Done';
 import { Errand } from './Errand';
 import { refOf } from './errandView';
 import { Fact, factOf } from './Fact';
@@ -18,7 +19,7 @@ import { Printer } from './Printer';
 import { Weather } from './Weather';
 import { Web, webOf } from './Web';
 import { printerView } from './printerView';
-import type { AgendaSource, AttentionSource, CitedSource, ControlsSource, ErrandSource, FactSource, FindSource, HomeSource, PersonSource, PrinterSource, WeatherSource } from './sources';
+import type { AgendaSource, AttentionSource, CitedSource, ControlsSource, DoneSource, ErrandSource, FactSource, FindSource, HomeSource, PersonSource, PrinterSource, WeatherSource } from './sources';
 
 /** What a shell hands the parts it draws. The conversation is each shell's own surface, so it supplies it. */
 export interface PartSources {
@@ -28,6 +29,8 @@ export interface PartSources {
   printer: PrinterSource;
   agenda: AgendaSource;
   weather: WeatherSource;
+  /** Only the kiosk has one; a person's board is their own screen. */
+  board?: DoneSource;
   /** Only a signed-in person's screens have one; the kiosk draws no person part. */
   person?: PersonSource;
   /** Only a signed-in person's screens have one; the kiosk draws no fact part. */
@@ -58,6 +61,7 @@ export const PARTS: Record<PartKind, PartType> = {
   clock: { draw: () => <Clock /> },
   agenda: { draw: (s) => <Agenda source={s.agenda} /> },
   weather: { draw: (s) => <Weather source={s.weather} /> },
+  board: { draw: (s) => (s.board ? <Done source={s.board} /> : null) },
   home: { draw: (s) => <Home source={s.home} /> },
   controls: { draw: (s) => <Controls source={s.controls} /> },
   attention: { draw: (s) => <Attention source={s.attention} /> },
