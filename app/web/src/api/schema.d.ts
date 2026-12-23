@@ -1146,6 +1146,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/devices/{device_id}/pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Pins
+         * @description 200 `DevicePins`; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error; 503 `unavailable`.
+         */
+        get: operations["read_pins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/devices/{device_id}/pins/{piece_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unpin
+         * @description 200 `DevicePins` as they are now, unchanged for a piece that was not pinned; 401 `unauthorized`; 403
+         *     `forbidden`; 404 `not_found`: no such device, or no such piece on its screen; 409 `stale`; 422 FastAPI's validation
+         *     error; 503 `unavailable`.
+         */
+        delete: operations["unpin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/devices/{device_id}": {
         parameters: {
             query?: never;
@@ -2494,6 +2536,27 @@ export interface paths {
         get: operations["kiosk_layout"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kiosk/layout/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kiosk Move
+         * @description 200 `KioskLayout` after the move; 401 `unauthorized`; 403 `forbidden`; 409 `CommandRefused`; 422 FastAPI's
+         *     validation error; 429 `rate_limited`; 503 `unavailable`.
+         */
+        post: operations["kiosk_move"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4986,6 +5049,27 @@ export interface components {
             domains: string[];
         };
         /**
+         * DevicePin
+         * @description A pinned piece of a device's screen: `piece_id` names it, `label` is its title, and `pinned_here` is true when it
+         *     was pinned at that screen.
+         */
+        DevicePin: {
+            /** Piece Id */
+            piece_id: number;
+            /** Label */
+            label: string;
+            /** Pinned Here */
+            pinned_here: boolean;
+        };
+        /**
+         * DevicePins
+         * @description The pinned pieces of a device's screen, in their order there.
+         */
+        DevicePins: {
+            /** Pins */
+            pins: components["schemas"]["DevicePin"][];
+        };
+        /**
          * DevicesResponse
          * @description The signed-in person's household's unrevoked devices, oldest first.
          */
@@ -6132,7 +6216,8 @@ export interface components {
         /**
          * KioskLayout
          * @description The device's screen as it is laid out. `laid_out` is false while nothing has changed it, and the page then shows its
-         *     fixed layout; `seq` is the last change's number, 0 when not laid out; `placed` are the pieces in order.
+         *     fixed layout; `seq` is the last change's number, 0 when not laid out; `placed` are the pieces in order;
+         *     `arrange_idle_s` is how long the page stays in Arrange with nothing touched.
          */
         KioskLayout: {
             /** Laid Out */
@@ -6141,6 +6226,8 @@ export interface components {
             seq: number;
             /** Placed */
             placed: components["schemas"]["KioskPiece"][];
+            /** Arrange Idle S */
+            arrange_idle_s: number;
         };
         /**
          * KioskMessage
@@ -6157,6 +6244,24 @@ export interface components {
             said_aloud: boolean;
         };
         /**
+         * KioskMove
+         * @description A move made at the screen: put piece `piece_id` at `order` among the pieces as they stand (the unpinned others
+         *     shift), at `size`; `pinned` pins it, unpins it (false) or, null, leaves that as it is.
+         */
+        KioskMove: {
+            /** Piece Id */
+            piece_id: number;
+            /** Order */
+            order: number;
+            /**
+             * Size
+             * @enum {string}
+             */
+            size: "small" | "medium" | "large" | "full";
+            /** Pinned */
+            pinned?: boolean | null;
+        };
+        /**
          * KioskPairRequest
          * @description A device token from `python -m ashley.channels.devices add`, pasted once on the tablet to pair it.
          */
@@ -6168,7 +6273,8 @@ export interface components {
          * KioskPiece
          * @description One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`),
          *     `order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,
-         *     `medium` a half, `large` three quarters, `full` the row).
+         *     `medium` a half, `large` three quarters, `full` the row), `pinned` whether a person holds its order and size, so she
+         *     leaves it, and `pinned_here` whether that was done at this screen.
          */
         KioskPiece: {
             /** Id */
@@ -6182,6 +6288,10 @@ export interface components {
              * @enum {string}
              */
             size: "small" | "medium" | "large" | "full";
+            /** Pinned */
+            pinned: boolean;
+            /** Pinned Here */
+            pinned_here: boolean;
         };
         /**
          * KioskWeather
@@ -13421,6 +13531,141 @@ export interface operations {
             };
         };
     };
+    read_pins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePins"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: the household has no such device */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a device id outside its bounds gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database or the house could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unpin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: number;
+                piece_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevicePins"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: the request came from another site */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: the household has no such device */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `stale`: the screen changed meanwhile; nothing was stored */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a device id outside its bounds gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the database or the house could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     revoke_device: {
         parameters: {
             query?: never;
@@ -17715,6 +17960,82 @@ export interface operations {
             };
             /** @description `unauthorized`: not paired, a revoked device, or from the public internet */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: a system it needs could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    kiosk_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KioskLayout"];
+                };
+            };
+            /** @description `unauthorized`: not paired, a revoked device, or from the public internet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: from another site, or not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refused`, with the reason; logged as the screen's next seq */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandRefused"];
+                };
+            };
+            /** @description FastAPI's validation error: a body outside `KioskMove` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `rate_limited`: the device is over its rate */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

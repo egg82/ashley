@@ -56,3 +56,18 @@ class ControlsRefused(BaseModel):
 
     reason: Refusal
     detail: str
+
+
+class DevicePin(BaseModel):
+    """A pinned piece of a device's screen: `piece_id` names it, `label` is its title, and `pinned_here` is true when it
+    was pinned at that screen."""
+
+    piece_id: int
+    label: str
+    pinned_here: bool
+
+
+class DevicePins(BaseModel):
+    """The pinned pieces of a device's screen, in their order there."""
+
+    pins: list[DevicePin]

@@ -10,9 +10,10 @@ from sb_rig import HALL, NIGHT, PORCH, Rig
 from sb_support import CONTROLS, benches_of, put_rows
 from sb_support import HALL as HALL_ROW
 
-SEED = [{"id": 1, "kind": "clock", "order": 0, "size": "small"}, {"id": 2, "kind": "home", "order": 1, "size": "small"},
-        {"id": 3, "kind": "controls", "order": 2, "size": "medium"},
-        {"id": 4, "kind": "conversation", "order": 3, "size": "full"}]
+FREE = {"pinned": False, "pinned_here": False}
+SEED = [{"id": 1, "kind": "clock", "order": 0, "size": "small", **FREE}, {"id": 2, "kind": "home", "order": 1, "size": "small", **FREE},
+        {"id": 3, "kind": "controls", "order": 2, "size": "medium", **FREE},
+        {"id": 4, "kind": "conversation", "order": 3, "size": "full", **FREE}]
 
 
 def screen_of(app: Rig, device: int) -> ScreenView:
@@ -41,7 +42,7 @@ def test_k16_an_unlaid_screen_is_served_as_its_seed_and_nothing_is_written(app: 
     device, token = app.tablet()
     got = app.kiosk("/api/kiosk/layout", token)
     assert got.status_code == 200, got.text
-    assert got.json() == {"laid_out": False, "seq": 0, "placed": SEED}
+    assert got.json() == {"laid_out": False, "seq": 0, "placed": SEED, "arrange_idle_s": 60.0}
     assert benches_of(app.url, device) == [] and app.live.published == []
 
 
@@ -51,7 +52,8 @@ def test_k16_a_laid_out_screen_is_served_as_the_workshops_view(app: Rig) -> None
     view = screen_of(app, device)
     got = app.kiosk("/api/kiosk/layout", token).json()
     assert got["laid_out"] is True and got["seq"] == view.seq == 5
-    assert got["placed"] == [{"id": p.id, "kind": p.kind, "order": p.place.order, "size": p.place.size} for p in view.pieces]
+    assert got["placed"] == [{"id": p.id, "kind": p.kind, "order": p.place.order, "size": p.place.size, **FREE}
+                             for p in view.pieces]
 
 
 def test_k16_each_tablet_reads_its_own_screen(app: Rig) -> None:

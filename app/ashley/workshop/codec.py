@@ -19,9 +19,11 @@ Json = dict[str, Any]
 
 
 def encode_command(command: Command) -> Json:
-    """The command as JSON; the runner's carries `runner`, since `decide` judges a `by_code` kind by it, and a change made in a turn
+    """The command as JSON; the runner's carries `runner`, since `decide` judges a `by_code` kind by it, one made at a
+    device's screen carries `device`, since its row names no person and is not hers, and a change made in a turn
     carries `turn`."""
     return {**_encode(command), **({"runner": True} if command.by.runner else {}),
+            **({"device": True} if command.by.device else {}),
             **({"turn": command.by.turn} if command.by.turn is not None else {})}
 
 
@@ -63,6 +65,7 @@ def _encode(command: Command) -> Json:
 def decode_command(raw: Json, by: By) -> Command:
     turn = raw.get("turn")
     by = replace(by, runner=True) if raw.get("runner") is True else by
+    by = replace(by, device=True) if raw.get("device") is True else by
     return _decode(raw, by if not isinstance(turn, int) else replace(by, turn=turn))
 
 

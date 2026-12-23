@@ -104,7 +104,7 @@ class ScreenView:
     `undo_next` the `seq` the next Undo should name, None when not laid out or when there is none (the commands that
     laid the screen out are not offered). `last_changed_by` is,
     for each piece id, whether a person or she made the command it last changed by (the seed is hers); two views are equal
-    by the rest."""
+    by the rest. `pinned_here` is the held pieces whose hold was set at the screen itself."""
 
     device_id: int
     laid_out: bool
@@ -112,6 +112,7 @@ class ScreenView:
     pieces: tuple[Piece, ...]
     undo_next: int | None
     last_changed_by: Mapping[int, Author] = field(default_factory=lambda: dict[int, Author](), compare=False)
+    pinned_here: frozenset[int] = field(default=frozenset[int](), compare=False)
 
 
 @dataclass(frozen=True)
