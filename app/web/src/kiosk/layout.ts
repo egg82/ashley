@@ -3,7 +3,8 @@
 import type { KioskLayout, PieceSize } from '../api/types';
 import { LAYOUT_KINDS } from '../components/parts/kinds.ts';
 
-export type Layout = KioskLayout;
+/** `arrange_idle_s` is null from a server that takes no moves from the screen, and the page then offers none. */
+export type Layout = Omit<KioskLayout, 'arrange_idle_s'> & { arrange_idle_s: number | null };
 
 export const SIZES: readonly PieceSize[] = ['small', 'medium', 'large', 'full'];
 /** The pieces this page can draw. */
@@ -29,11 +30,13 @@ export function validLayout(raw: unknown): Layout | null {
     const piece = record(item);
     if (!piece || !whole(piece.id) || !whole(piece.order) || typeof piece.kind !== 'string' || typeof piece.size !== 'string') return null;
     if (!KINDS.includes(piece.kind) || !(SIZES as readonly string[]).includes(piece.size)) return null;
-    pieces.push({ id: piece.id, kind: piece.kind, order: piece.order, size: piece.size as PieceSize });
+    pieces.push({ id: piece.id, kind: piece.kind, order: piece.order, size: piece.size as PieceSize,
+      pinned: piece.pinned === true, pinned_here: piece.pinned_here === true });
   }
   pieces.sort((a, b) => a.order - b.order);
   if (new Set(pieces.map((p) => p.id)).size !== pieces.length) return null;
   if (!pieces.every((p, i) => p.order === i)) return null;
   if (!pieces.some((p) => p.kind === 'conversation')) return null;
-  return { laid_out: true, seq: top.seq, placed: pieces };
+  return { laid_out: true, seq: top.seq, placed: pieces,
+    arrange_idle_s: typeof top.arrange_idle_s === 'number' && top.arrange_idle_s > 0 ? top.arrange_idle_s : null };
 }

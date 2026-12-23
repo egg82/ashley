@@ -144,6 +144,8 @@ export type BroughtUp = components['schemas']['BroughtUp'];
 export type SearchedSource = components['schemas']['SearchedSource'];
 export type KioskLayout = components['schemas']['KioskLayout'];
 export type KioskPiece = components['schemas']['KioskPiece'];
+export type KioskMove = components['schemas']['KioskMove'];
+export type DevicePins = components['schemas']['DevicePins'];
 /** A device screen's size class: the share of the row a piece takes. */
 export type PieceSize = KioskPiece['size'];
 export type WorkshopKinds = components['schemas']['WorkshopKinds'];

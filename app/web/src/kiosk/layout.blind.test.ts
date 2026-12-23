@@ -10,10 +10,11 @@ interface Piece {
   size: string;
 }
 
-const CLOCK: Piece = { id: 1, kind: 'clock', order: 0, size: 'small' };
-const HOME: Piece = { id: 2, kind: 'home', order: 1, size: 'small' };
-const CONTROLS: Piece = { id: 3, kind: 'controls', order: 2, size: 'medium' };
-const CONVERSATION: Piece = { id: 4, kind: 'conversation', order: 3, size: 'full' };
+const FREE = { pinned: false, pinned_here: false };
+const CLOCK: Piece = { id: 1, kind: 'clock', order: 0, size: 'small', ...FREE };
+const HOME: Piece = { id: 2, kind: 'home', order: 1, size: 'small', ...FREE };
+const CONTROLS: Piece = { id: 3, kind: 'controls', order: 2, size: 'medium', ...FREE };
+const CONVERSATION: Piece = { id: 4, kind: 'conversation', order: 3, size: 'full', ...FREE };
 const SEED = [CLOCK, HOME, CONTROLS, CONVERSATION];
 
 function layout(pieces: unknown, extra: Record<string, unknown> = {}): unknown {
