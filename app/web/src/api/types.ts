@@ -141,6 +141,7 @@ export type HouseFix = components['schemas']['HouseFix'];
 export type HouseAttention = components['schemas']['HouseAttention'];
 export type HousePrinter = components['schemas']['HousePrinter'];
 export type BroughtUp = components['schemas']['BroughtUp'];
+export type SearchedSource = components['schemas']['SearchedSource'];
 export type KioskLayout = components['schemas']['KioskLayout'];
 export type KioskPiece = components['schemas']['KioskPiece'];
 /** A device screen's size class: the share of the row a piece takes. */

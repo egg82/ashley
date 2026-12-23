@@ -1,6 +1,6 @@
 // The lines a conversation shows: the stored ones with what only one page knows laid over their end.
 import type { Named } from '../../components/parts/TapButtons';
-import type { BroughtUp, ChatAttachment, ChatConversationTurn, ChatLook, ChatRun, WireAgreed, WireReceipts } from '../../api/types';
+import type { BroughtUp, SearchedSource, ChatAttachment, ChatConversationTurn, ChatLook, ChatRun, WireAgreed, WireReceipts } from '../../api/types';
 import { answered, owedAt, stillOn } from './owed.ts';
 
 /** Why a message of the person's got no reply. */
@@ -43,6 +43,8 @@ export interface Line {
   attachment?: ChatAttachment;
   /** What her tools brought up on this answer, each drawn as a card under her words (`ChatConversationTurn.brought_up`). */
   broughtUp?: readonly BroughtUp[];
+  /** Where her searches on this answer looked (`ChatConversationTurn.searched`), one quiet line. */
+  searched?: readonly SearchedSource[];
   /** The answers her line offered to its own question (`ChatConversationTurn.answer_choices`), drawn as buttons while it is the latest line. */
   choices?: readonly string[];
 }
@@ -55,7 +57,7 @@ export function continuedLabel(title: string): string {
 
 /** A stored turn as the line it shows. */
 export function storedLine(t: ChatConversationTurn): Line {
-  return { key: `t${t.id}`, author: t.author, text: t.text, at: t.at, turn: t.id, follows: t.follows, runs: t.runs, looks: t.looks, working: t.working, continuedOn: t.continued_on ?? undefined, attachment: t.attachment ?? undefined, agree: t.agree ?? undefined, named: { yes_label: t.yes_label, no_label: t.no_label }, receipts: t.receipts ?? undefined, agreed: t.agreed ?? undefined, broughtUp: t.brought_up.length ? t.brought_up : undefined, choices: t.answer_choices.length ? t.answer_choices : undefined };
+  return { key: `t${t.id}`, author: t.author, text: t.text, at: t.at, turn: t.id, follows: t.follows, runs: t.runs, looks: t.looks, working: t.working, continuedOn: t.continued_on ?? undefined, attachment: t.attachment ?? undefined, agree: t.agree ?? undefined, named: { yes_label: t.yes_label, no_label: t.no_label }, receipts: t.receipts ?? undefined, agreed: t.agreed ?? undefined, broughtUp: t.brought_up.length ? t.brought_up : undefined, searched: t.searched?.length ? t.searched : undefined, choices: t.answer_choices.length ? t.answer_choices : undefined };
 }
 
 /** Whether one of the last `within` lines says what `one` says. */

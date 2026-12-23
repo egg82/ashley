@@ -4126,7 +4126,8 @@ export interface components {
          *     talk, the sorted ids of the pieces her commands touched in answering the person's message, on her turn that is the
          *     final answer to it (as `runs` are); empty on every other turn and on every other conversation. `brought_up` is
          *     what her tools brought up on her turn, each once, in the order brought up (code sets it from what a tool read or
-         *     put up, never from her words); empty on every other turn. `answer_choices` are the answers her turn offered to its own
+         *     put up, never from her words); empty on every other turn. `searched` is where her searches on that turn looked, one
+         *     entry per source asked; empty on a turn that searched nothing and on every other turn. `answer_choices` are the answers her turn offered to its own
          *     question, in her order, which a page draws as buttons while it is the conversation's latest turn, a tap sending the
          *     label as the person's message; empty on every other turn.
          */
@@ -4176,6 +4177,11 @@ export interface components {
              * @default []
              */
             brought_up: components["schemas"]["BroughtUp"][];
+            /**
+             * Searched
+             * @default []
+             */
+            searched: components["schemas"]["SearchedSource"][];
             /**
              * Answer Choices
              * @default []
@@ -8406,6 +8412,23 @@ export interface components {
             screen: string;
             /** Visible */
             visible: boolean;
+        };
+        /**
+         * SearchedSource
+         * @description What her searches on a turn made of one source (`find`). `found_count` is the most records any one of them got
+         *     from it, never a sum; null when it could not be reached and no search got a record from it, which is not the same as
+         *     0, found nothing. `missed` is true when at least one search could not reach it. No query, title or id.
+         */
+        SearchedSource: {
+            /**
+             * Find Source
+             * @enum {string}
+             */
+            find_source: "memory" | "conversation" | "print" | "transaction" | "workshop";
+            /** Found Count */
+            found_count: number | null;
+            /** Missed */
+            missed: boolean;
         };
         /**
          * SessionScreen
