@@ -6,7 +6,7 @@ from collections.abc import Collection
 from ..inference.model import ToolSpec
 from ..watches.model import MAX_TARGET
 from ..watches.tool_watch import NAME as TOOL
-from . import watch_conditions, watch_read, watch_sort
+from . import unasked, watch_conditions, watch_read, watch_sort
 from .reminder_shape import TOOLS
 
 WATCH, UNWATCH, WATCHES = "watch", "unwatch", "watches"
@@ -51,7 +51,7 @@ def watch(kinds: Collection[str], tracked: Collection[str], max_hours: float, ac
                             "hours": {"type": "number", "minimum": 1, "maximum": max_hours,
                                       "description": "how long to watch at most; the kind's usual time if left out"},
                             **watch_sort.PROPERTIES,
-                            **({"tools": TOOLS} if acting else {}),
+                            **({"tools": TOOLS, unasked.ARGUMENT: unasked.PROPERTY} if acting else {}),
                             "method": {"type": "string", "maxLength": 40,
                                        "description": "make each wake a round of a standing errand: the household's "
                                                       "kind of work whose method you follow then"},

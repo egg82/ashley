@@ -109,6 +109,15 @@ def test_a_pending_proposal_waits_on_the_person_titled_from_its_payload(world: W
         house: ("remove the automation Porch", "waiting", "waiting_on_you", False, 3)}
 
 
+def test_only_a_proposal_stored_as_unasked_is_would_like_and_unknown_or_asked_waits(
+        world: World, client: TestClient) -> None:
+    offered, asked, unknown = (propose(world, world.alana, reminder(world, world.alana), conversation=c) for c in (3, 4, 5))
+    scalar(world.url, "UPDATE proposals SET unasked = (id = %s) WHERE id IN (%s, %s) RETURNING 1", (offered, offered, asked))
+    assert [(i.id, i.lane, i.state) for i in sorted(listed(client), key=lambda i: i.id)] == [
+        (offered, "would_like", "waiting_on_you"), (asked, "waiting", "waiting_on_you"),
+        (unknown, "waiting", "waiting_on_you")]
+
+
 def test_another_persons_another_households_and_a_lapsed_proposal_are_not_listed(world: World, client: TestClient) -> None:
     propose(world, world.sam, HeldCalls((CALL,)))
     propose(world, world.stranger, HeldCalls((CALL,)), home=world.other_home)

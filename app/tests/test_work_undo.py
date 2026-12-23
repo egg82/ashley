@@ -271,6 +271,7 @@ def test_their_yes_after_the_household_s_line_carries_the_delete_out_through_hou
     assert isinstance(conversation, int)
     proposed = int(scalar(world.url, "SELECT turn_id FROM proposals WHERE conversation_id = %s", (conversation,)))
     assert scalar(world.url, "SELECT author FROM turns WHERE id = %s", (proposed,)) == "household"
+    assert scalar(world.url, "SELECT unasked FROM proposals WHERE turn_id = %s", (proposed,)) is False
     yes = int(scalar(world.url, "INSERT INTO turns (conversation_id, household_id, author, speaker_id, text, visibility, "
                                 "owner_id) VALUES (%s, %s, 'person', %s, 'yes, delete it', 'private', %s) RETURNING id",
                      (conversation, world.home, world.alana, world.alana)))

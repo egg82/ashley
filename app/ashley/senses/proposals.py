@@ -22,7 +22,8 @@ class Proposal[P: Payload]:
     """`payload` proposed to the person `made_by` in the person turn `turn_id` of `conversation_id` at `proposed_at`, for
     `household_id`. `id` is the stored row's, set on a proposal read back and None on one about to be proposed; it is not part of a
     proposal's equality. `resurfaced` says it was brought up again after lapsing (`Proposals.resurface`): `conversation_id`,
-    `turn_id` and `proposed_at` are then that second raising's, so it is taken as a fresh one is."""
+    `turn_id` and `proposed_at` are then that second raising's, so it is taken as a fresh one is. `unasked` says nobody
+    asked for what it would do (`ashley.tools.unasked`), None when that is unknown."""
 
     household_id: int
     made_by: int
@@ -32,6 +33,7 @@ class Proposal[P: Payload]:
     payload: P
     id: int | None = field(default=None, compare=False)
     resurfaced: bool = field(default=False, compare=False)
+    unasked: bool | None = None
 
 
 class ProposalRefused(Exception):
