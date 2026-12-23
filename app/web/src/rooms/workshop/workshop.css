@@ -34,6 +34,8 @@
 /* something to look at goes edge to edge; what is said about it is padded beneath (.ppad) */
 .pbody.pbody.bleed { padding: 0; }
 .ppad { display: grid; gap: 10px; padding: 12px 14px; min-width: 0; }
+/* KiCad draws in dark ink on nothing, so a schematic keeps a paper of its own in either theme */
+.pschematic { display: block; width: 100%; height: auto; background: #fff; }
 .gb-stage .ppad { padding: 14px 16px; }
 .pstack { display: grid; gap: 10px; }
 .pstack p { margin: 0; }
