@@ -22,11 +22,20 @@ const motionStub: Plugin = {
   },
 };
 
+// The list of brought-up items draws from the signed-in page's sources, which read the browser as they load.
+const sessionStub: Plugin = {
+  name: 'session-stub',
+  setup(b) {
+    b.onResolve({ filter: /session\/parts$/ }, () => ({ path: 'session', namespace: 'session' }));
+    b.onLoad({ filter: /.*/, namespace: 'session' }, () => ({ contents: 'export const PERSON_SOURCES = {};', loader: 'js' }));
+  },
+};
+
 const dir = mkdtempSync(join(tmpdir(), 'parts-'));
 const outfile = join(dir, 'parts.mjs');
 await build({
   stdin: {
-    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Agenda.tsx'; export * from './Weather.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Web.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx';",
+    contents: "export * from './registry.tsx'; export * from './Controls.tsx'; export * from './Home.tsx'; export * from './Attention.tsx'; export * from './Printer.tsx'; export * from './Agenda.tsx'; export * from './Weather.tsx'; export * from './Person.tsx'; export * from './Fact.tsx'; export * from './Web.tsx'; export * from './Enrol.tsx'; export * from './PersonFoot.tsx'; export { Forget } from '../../rooms/memory/VoiceTab.tsx'; export * from '../../rooms/her/Brought.tsx';",
     resolveDir: import.meta.dirname,
     loader: 'ts',
   },
@@ -36,7 +45,7 @@ await build({
   jsx: 'automatic',
   jsxImportSource: 'preact',
   logLevel: 'silent',
-  plugins: [motionStub],
+  plugins: [motionStub, sessionStub],
 });
 const parts = await import(pathToFileURL(outfile).href);
 
@@ -193,6 +202,19 @@ test('a printer that cannot be read, or is not in the read, is unknown and never
   assert.match(silent, /unknown/);
   assert.doesNotMatch(silent, /Idle/);
   assert.match(textOf(parts.PrinterCard({ source: stubPrinter(undefined), printerId: '01P' })), /Reading/);
+});
+
+test('a brought-up item of a kind with no part draws nothing, neither card nor chip', () => {
+  const newer = { kind: 'not_a_kind_yet', ref: '9' };
+  const printer = { kind: 'printer', ref: '01P' };
+  for (const folded of [false, true]) {
+    assert.equal(parts.Brought({ items: [newer], folded }), null);
+    const drawn = find(parts.Brought({ items: [newer, printer], folded }), (n) => typeof n.props?.class === 'string' && n.props.class.split(' ')[0] === 'brought');
+    assert.equal((drawn[0]?.props?.children as unknown[]).length, 1);
+  }
+  const sources = { errand: {}, conversation: () => 'talk' };
+  const { brought } = (parts.drawPart('errand', sources, 'errand:1') as { props: { brought: (item: unknown) => unknown[] } }).props;
+  assert.deepEqual(brought(newer), []);
 });
 
 test('a brought-up printer folds to a chip named for it, or for its kind when its name is unknown', () => {

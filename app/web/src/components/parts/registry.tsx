@@ -71,9 +71,9 @@ export const PARTS: Record<PartKind, PartType> = {
   },
   find: { draw: (s) => (s.find ? <Find source={s.find} card={(ref) => drawPart('person', s, ref)} /> : null) },
   errand: {
-    draw: (s, ref) => (s.errand && refOf(ref) ? <Errand source={s.errand} errandRef={ref!} brought={(b) => (
+    draw: (s, ref) => (s.errand && refOf(ref) ? <Errand source={s.errand} errandRef={ref!} brought={(item) => knownParts([item]).map((b) => (
       <details class="e-cited"><summary class="brought-chip">{chipOf(b.kind, s, b.ref)}</summary>{drawPart(b.kind, s, b.ref, b.title)}</details>
-    )} /> : null),
+    ))} /> : null),
     chip: () => 'Errand',
   },
   web: {
@@ -85,6 +85,11 @@ export const PARTS: Record<PartKind, PartType> = {
 
 function typeOf(kind: string): PartType {
   return (PARTS as Record<string, PartType | undefined>)[kind] ?? PARTS.conversation;
+}
+
+/** The items brought up beside her words that this page has a part for: a newer server's kind draws nothing. */
+export function knownParts<T extends { kind: string }>(items: readonly T[]): T[] {
+  return items.filter((item) => Object.hasOwn(PARTS, item.kind));
 }
 
 /** The part of `kind`, showing `ref` when it names one; a kind with no part draws the conversation. */
