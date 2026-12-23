@@ -13,6 +13,7 @@ from contract.conversations_support import run
 from proposals_blind_support import BRIEF, TTL, Store, clock, edit, house_change, money, proposal, reminder, schedule, store
 from ashley.senses.proposal_payloads import MoneyRule, ReminderSchedule
 from ashley.senses.proposals import Proposals
+from contract.memory_support import second_chance_spent
 
 
 async def round_trip[P: Payload](s: Store, payload: P, topic: Topic[P]) -> None:
@@ -223,6 +224,7 @@ def test_propose_drops_the_older_than_ttl_proposals_of_its_own_topic_only(db_url
             await s.store.propose(proposal(schedule(s.house, s.sam), s.house, s.sam, 5, at=old), 7200 * 3)
             await s.store.propose(proposal(schedule(s.house, s.alana), s.house, s.alana, 6, at=old), 7200 * 3)
             await s.store.propose(proposal(house_change(), s.house, s.sam, 5, at=old), 7200 * 3)
+            second_chance_spent(db_url)
             await s.store.propose(proposal(schedule(s.house, s.alana), s.house, s.alana, 1), TTL)
             assert await s.store.pending(s.sam, 5, REMINDERS) is None
             assert await s.store.pending(s.alana, 6, REMINDERS) is None
@@ -250,6 +252,7 @@ def test_the_house_topic_purges_only_house_proposals(db_url: str) -> None:
             old = clock() - timedelta(hours=2)
             await s.store.propose(proposal(schedule(s.house, s.sam), s.house, s.sam, 5, at=old), 7200 * 3)
             await s.store.propose(proposal(house_change(), s.house, s.sam, 5, at=old), 7200 * 3)
+            second_chance_spent(db_url)
             await s.store.propose(proposal(house_change(), s.house, s.alana, 1), TTL)
             assert await s.store.pending(s.sam, 5, HOUSE) is None
             assert await s.store.pending(s.sam, 5, REMINDERS) is not None

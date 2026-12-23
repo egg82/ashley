@@ -10,6 +10,7 @@ from ashley.senses.proposal_payloads import HOUSE, HouseChange
 from ashley.senses.proposals import NullProposals, Proposal, ProposalRefused, Proposals, ProposalsUnavailable
 from contract.conversations_support import footprint, run, scalar
 from hag_world_support import World, world
+from contract.memory_support import second_chance_spent
 
 TTL = 3600.0
 
@@ -168,6 +169,7 @@ def test_proposing_drops_what_is_older_than_the_limit(db_url: str) -> None:
             await w.proposals.propose(proposal(w, conversation=7), 86400.0)
             age_all(db_url, 3)
             assert await w.proposals.pending(w.alana, 7, HOUSE) is not None
+            second_chance_spent(db_url)
             await w.proposals.propose(proposal(w, conversation=8), TTL)
             assert await w.proposals.pending(w.alana, 7, HOUSE) is None
             assert await w.proposals.pending(w.alana, 8, HOUSE) is not None

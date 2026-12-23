@@ -23,7 +23,7 @@ from ashley.senses.postgres_proposals import PostgresProposals
 from ashley.senses.proposal_payloads import REMINDERS, MoneyRule, ReminderSchedule
 from ashley.senses.proposals import Proposal, ProposalRefused, Proposals
 from ashley.senses.wakes import Reminder
-from contract.conversations_support import aexecute, ascalar, db_url as db_url, events, household
+from contract.conversations_support import aexecute, ascalar, db_url as db_url, household
 from contract.conversations_support import migrated_template as migrated_template, person, run
 from contract.memory_support import conversation
 

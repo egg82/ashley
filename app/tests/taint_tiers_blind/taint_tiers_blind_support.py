@@ -352,6 +352,12 @@ class Memory(Proposals):
     async def of(self, made_by: int) -> tuple[Proposal[Payload], ...]:
         raise AssertionError("not used")
 
+    async def resurface(self, proposal: Proposal[Payload], conversation_id: int, turn_id: int) -> bool:
+        raise AssertionError("not used")
+
+    async def retire(self, proposal: Proposal[Payload]) -> bool:
+        raise AssertionError("not used")
+
     async def find[P: Payload](self, proposal_id: int, topic: Topic[P]) -> Proposal[P] | None:
         raise AssertionError("not used")
 

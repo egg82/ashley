@@ -17,6 +17,7 @@ from contract.conversations_support import db_url as db_url, migrated_template a
 from contract.conversations_support import person, run, scalar
 from deposit_support import House, house
 from money_support import CHECKING
+from contract.memory_support import second_chance_spent
 
 NOW = datetime(2026, 11, 3, 15, tzinfo=UTC)
 ARGS: dict[str, object] = {"for": "Alana", "direction": "in", "account_id": CHECKING, "account": "Checking",
@@ -151,6 +152,7 @@ def test_proposing_drops_proposals_older_than_the_ttl_and_keeps_the_younger(db_u
                            "WHERE conversation_id = 1 RETURNING 1) SELECT count(*) FROM u")
             scalar(db_url, "WITH u AS (UPDATE proposals SET created_at = now() - interval '12 hours' "
                            "WHERE conversation_id = 2 RETURNING 1) SELECT count(*) FROM u")
+            second_chance_spent(db_url)
             await tool(h, h.alana, 3, 5, specs.ON_MONEY, ARGS)
             assert scalar(db_url, "SELECT array_agg(conversation_id ORDER BY conversation_id) FROM proposals") == [2, 3]
     run(go())
