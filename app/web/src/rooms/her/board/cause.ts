@@ -20,7 +20,7 @@ const KIND_WORDS: Record<Cause['kind'], string> = {
   errand: 'an errand you asked for',
   watch: 'a watch',
   bench: 'a change to your pieces',
-  turn: 'your message, which read words from outside the household',
+  turn: 'your message, where she read text from outside the household',
 };
 
 /** An errand's cause names its errand (`errand_id`); every other cause names the item's own id. */

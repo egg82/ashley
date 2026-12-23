@@ -51,7 +51,7 @@ export function Board({ open, only, extra, openPart, page }: { open: number | nu
   }
   if (!items.length) return <div class="board"><p class="meta b-quiet">Nothing open.</p>{!page && <AddReminder />}</div>;
   const draw: Draw = { items, open, extra, openPart };
-  const stale = (state === 'unreachable' || state === 'failed') && <p class="meta b-stale" role="status">Couldn't read it again. This is how it last stood.</p>;
+  const stale = (state === 'unreachable' || state === 'failed') && <p class="meta b-stale" role="status">Couldn't reload the board. This is how it last looked.</p>;
   if (page) {
     const cols = columns(items, page.short);
     return (

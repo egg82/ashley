@@ -14,7 +14,7 @@ function TrustDialog({ onClose }: { onClose: () => void }) {
     return () => document.removeEventListener('keydown', esc);
   }, [onClose]);
   return (
-    <dialog open ref={box} class="b-trust" tabIndex={-1} aria-label="What she may just do">
+    <dialog open ref={box} class="b-trust" tabIndex={-1} aria-label="What she does without asking">
       <button class="btn sm ghost b-trust-x" type="button" onClick={onClose}>Close</button>
       <TrustPanel />
     </dialog>
@@ -33,7 +33,7 @@ export function BoardPage() {
         <h1>Her board</h1>
         <div class="b-tools">
           <button class="btn" type="button" aria-expanded={adding} onClick={() => setAdding(!adding)}>+ Reminder</button>
-          <button class="btn" type="button" ref={opener} aria-expanded={trust} onClick={() => (trust ? closeTrust() : setTrust(true))}>What she may just do</button>
+          <button class="btn" type="button" ref={opener} aria-expanded={trust} onClick={() => (trust ? closeTrust() : setTrust(true))}>What she does without asking</button>
         </div>
       </header>
       {trust && <TrustDialog onClose={closeTrust} />}

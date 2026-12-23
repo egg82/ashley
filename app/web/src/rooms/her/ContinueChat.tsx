@@ -19,7 +19,7 @@ export function ContinueChat({ conversation, standing, lines, busy }: {
       {shows !== 'offer' ? <a class="linkish" href={shows.chat}>Open the chat</a> : (
         <>
           <button class="linkish" type="button" disabled={continuing.value.has(conversation)} onClick={press}>Continue as a chat</button>
-          {failed.value.has(conversation) && <span class="meta" role="alert">That didn't become a chat. Nothing changed.</span>}
+          {failed.value.has(conversation) && <span class="meta" role="alert">Couldn't continue this as a chat. Try again.</span>}
         </>
       )}
     </p>

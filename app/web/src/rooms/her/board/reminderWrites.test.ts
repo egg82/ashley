@@ -57,7 +57,7 @@ test('a refused write is named refused, reads nothing again, and the forms word 
   assert.equal(await writes.setMethod(7, 'research'), 'refused');
   assert.equal(await writes.create(body), 'refused');
   assert.equal(g.reads, before);
-  assert.match(forms.said('refused'), /can't be set/);
+  assert.match(forms.said('refused'), /needs a repeat/);
   assert.match(forms.said('unreachable'), /Can't reach her/);
   g.answer = new g.ApiError!(404);
   assert.equal(await writes.setMethod(7, null), 'gone');

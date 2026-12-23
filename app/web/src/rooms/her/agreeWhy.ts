@@ -7,5 +7,5 @@ const REFUSED: Record<string, string> = {
 
 export function whyNotAgreed(status: number | undefined, code: string | undefined): string {
   if (status === 409 && code !== undefined && code in REFUSED) return REFUSED[code]!;
-  return "That didn't go through. Try again.";
+  return "Your answer didn't go through. Try again.";
 }
