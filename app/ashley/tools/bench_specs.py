@@ -29,6 +29,9 @@ INSTRUCTIONS = (
     '{"type": "line"|"bar"|"scatter", "x": {"type": "number"|"time"|"category", "label", "unit"}, "y": {"label", '
     '"unit"}, "series": [{"name", "points": [[x, y]]}], "note", "source"}; a bar chart takes category x, and a '
     "missing y is null. "
+    "A list the person works through (shopping, packing, steps) is a checklist piece (kind checklist): its body is JSON "
+    '{"items": [{"id": 1, "text": "Flour", "done": false, "group": "Dry", "quantity": "500 g"}]}, group and quantity '
+    "optional, an item's id a positive integer it keeps; they tick items on their screen, and you tick by editing done. "
     "To show a web page or a video "
     "that is not yours to rewrite (a reference for what the bench is about, say, one specific page or video, never a search page), ask look_up for it "
     "and add a site piece or a video piece with `result`, the number of the search result as look_up's references give "

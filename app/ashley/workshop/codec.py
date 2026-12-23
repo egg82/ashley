@@ -9,6 +9,7 @@ from .commands import (Add, Added, Archive, Archived, Command, Cue, CueAction, C
                        Installed, KEEP, Keep, Link, Linked, Move, Moved, Point, Pointed, Propose, Proposed, Ran, Remove, Removed, Rename,
                        Renamed, Restore, Restored, Run, Save, Saved, Shown, ShownRow, Surfaced, Undo, Uninstalled, Unlink, Unlinked,
                        Unsave, Unsaved, type_of)
+from .checklist import AddItem, Item, ItemAdded, ItemDropped, Tick, Ticked
 from .filing import FiledFrom
 from .links import PieceLink
 from .model import SIZES, By, Piece, Place, Size, Text
@@ -35,6 +36,10 @@ def _encode(command: Command) -> Json:
     if isinstance(command, (Link, Unlink)):
         return {**out, **_link(command.link)}
     out["piece_id"] = command.piece_id
+    if isinstance(command, Tick):
+        return {**out, "item_id": command.item_id, "done": command.done}
+    if isinstance(command, AddItem):
+        return {**out, "text": command.text, "group": command.group, "quantity": command.quantity}
     if isinstance(command, Cue):
         return {**out, "action": command.action, "seconds": command.seconds}
     if isinstance(command, Point):
@@ -84,6 +89,10 @@ def _decode(raw: Json, by: By) -> Command:
         return Point(by, int(raw["piece_id"]), int(raw["base_version"]), _passage_of(raw["passage"]), _maybe(raw.get("part")))
     if kind == "surfaced":
         return Surfaced(by, int(raw["piece_id"]), _rows_of(raw["rows"]))
+    if kind == "tick":
+        return Tick(by, int(raw["piece_id"]), int(raw["item_id"]), bool(raw["done"]))
+    if kind == "add_item":
+        return AddItem(by, int(raw["piece_id"]), str(raw["text"]), _maybe(raw["group"]), _maybe(raw["quantity"]))
     if kind == "archive":
         return Archive(by, int(raw["piece_id"]))
     if kind == "restore":
@@ -143,6 +152,12 @@ def encode_effect(effect: Effect) -> Json:
     if isinstance(effect, Uninstalled):
         return {"type": "uninstalled", "piece_id": effect.piece_id, "install": effect.install,
                 "automation_id": effect.automation_id}
+    if isinstance(effect, Ticked):
+        return {"type": "ticked", "piece_id": effect.piece_id, "item_id": effect.item_id, "text": effect.text,
+                "done": effect.done}
+    if isinstance(effect, (ItemAdded, ItemDropped)):
+        return {"type": "item_added" if isinstance(effect, ItemAdded) else "item_dropped",
+                "piece_id": effect.piece_id, "item": _item(effect.item)}
     return {"type": "moved", "piece_id": effect.piece_id, "before": _place(effect.before),
             "after": _place(effect.after)}
 
@@ -185,9 +200,21 @@ def decode_effect(raw: Json) -> Effect:
                          _maybe(raw["turn_off"]), int(raw["proposal"]), bool(raw.get("shadow", False)))
     if kind == "uninstalled":
         return Uninstalled(int(raw["piece_id"]), int(raw["install"]), str(raw["automation_id"]))
+    if kind == "ticked":
+        return Ticked(int(raw["piece_id"]), int(raw["item_id"]), str(raw["text"]), bool(raw["done"]))
+    if kind in ("item_added", "item_dropped"):
+        return (ItemAdded if kind == "item_added" else ItemDropped)(int(raw["piece_id"]), _item_of(raw["item"]))
     if kind == "moved":
         return Moved(int(raw["piece_id"]), _place_of(raw["before"]), _place_of(raw["after"]))
     raise ValueError(f"unknown effect type {kind!r}")
+
+
+def _item(item: Item) -> Json:
+    return {"id": item.id, "text": item.text, "done": item.done, "group": item.group, "quantity": item.quantity}
+
+
+def _item_of(raw: Json) -> Item:
+    return Item(int(raw["id"]), str(raw["text"]), bool(raw["done"]), _maybe(raw["group"]), _maybe(raw["quantity"]))
 
 
 def _action(raw: object) -> CueAction:

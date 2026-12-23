@@ -7,7 +7,8 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
                  "not_installable", "incomplete", "no_proposal", "needs_person", "bad_wake", "not_video", "bad_cue",
                  "bad_reader", "not_reader", "not_model", "bad_passage", "bad_file", "bad_facts", "bad_chart", "bad_controls",
                  "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body", "bad_citation", "bad_rows",
-                 "bad_session", "bad_link", "already_linked", "not_linked", "held", "already_saved", "not_saved"]
+                 "bad_session", "bad_link", "already_linked", "not_linked", "held", "already_saved", "not_saved",
+                 "not_checklist", "bad_checklist", "no_such_item", "already_ticked"]
 """Why a command was refused:
 - `unknown_kind`: an Add of a kind `kinds.json` does not have.
 - `bad_title`: a title (a piece's, or a Rename's) empty, only whitespace, or longer than `title_max_chars`.
@@ -32,6 +33,11 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
 - `not_linked`: an Unlink of a link the bench does not hold.
 - `already_saved`: a Save of a piece already saved.
 - `not_saved`: an Unsave of a piece not saved.
+- `not_checklist`: a Tick or AddItem at a piece that is not a checklist.
+- `bad_checklist`: an Add or Edit of a checklist piece whose body is not empty and not a list of items
+  (`workshop.checklist`), or an AddItem of a text, group or quantity out of its bounds.
+- `no_such_item`: a Tick naming no item the checklist holds.
+- `already_ticked`: a Tick of an item that is already done, or not done, as it asks.
 - `not_runnable`: a Run of a piece whose kind's format is not `code`.
 - `bad_automation`: an Add or Edit of an automation piece whose body is not empty and not an automation config
   (`workshop.automation_config`).
@@ -83,4 +89,5 @@ REASONS: tuple[Reason, ...] = ("unknown_kind", "bad_title", "too_long", "full", 
                                "bad_wake", "not_video", "bad_cue", "bad_reader", "not_reader", "not_model", "bad_passage", "bad_file", "bad_facts",
                                "bad_chart", "bad_controls", "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body",
                                "bad_citation", "bad_rows", "bad_session", "bad_link", "already_linked", "not_linked", "held",
-                               "already_saved", "not_saved")
+                               "already_saved", "not_saved", "not_checklist", "bad_checklist", "no_such_item",
+                               "already_ticked")

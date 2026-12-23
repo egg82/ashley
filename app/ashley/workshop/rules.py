@@ -13,8 +13,8 @@ and the bench's limits (`workshop.json`). Both files sit beside this module.
 - `format` is how the body is written: `markdown`, `plain` (text shown as typed), `code` (source, which names its
   `language`; only a code kind has one), `automation` (Home Assistant's automation config as JSON,
   `automation_config`), `wake` (a rule for one wake from the house as JSON, `wake_rule`), `facts` (named values with unit and
-  source as JSON, `facts`), `diagram` (Mermaid source, drawn by the client), `chart` (axes and series of
-  numbers as JSON, drawn by the client, `chart`), `site` (one https URL) or
+  source as JSON, `facts`), `checklist` (items a person ticks, as JSON, `checklist`), `diagram` (Mermaid source, drawn by
+  the client), `chart` (axes and series of numbers as JSON, drawn by the client, `chart`), `site` (one https URL) or
   `video` (a JSON object of a url and a start; both in `embed`), `screen` (a piece of a device's screen drawn by the
   client from its own sources, whose body is empty) or `controls` (a screen's touch buttons as JSON,
   `screen_controls`) or `reader` (a page's text and where it came from as
@@ -47,7 +47,7 @@ MODEL_LANGUAGE = "build123d"
 """The language of a model piece: build123d code whose run draws a model."""
 
 Family = Literal["stored", "live", "large", "screen"]
-BodyFormat = Literal["markdown", "plain", "code", "automation", "wake", "facts", "diagram", "chart", "site", "video", "reader", "recipe", "image", "file", "clip", "audio", "screen", "controls", "job", "session"]
+BodyFormat = Literal["markdown", "plain", "code", "automation", "wake", "facts", "checklist", "diagram", "chart", "site", "video", "reader", "recipe", "image", "file", "clip", "audio", "screen", "controls", "job", "session"]
 
 
 @dataclass(frozen=True)

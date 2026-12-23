@@ -29,6 +29,8 @@ const WORDS: Record<LoggedCommand['type'], Words | null> = {
   cue: null,
   point: null,
   surfaced: null,
+  tick: ['changed a tick on', 'changed a tick'],
+  add_item: ['added an item to', 'added an item'],
 };
 const UNKNOWN: Words = ['made a change to', 'made a change'];
 

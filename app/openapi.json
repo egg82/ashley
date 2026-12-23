@@ -13524,6 +13524,60 @@
         "title": "AddDeviceRequest",
         "description": "A device to sign in, shared by the household or by whoever is there. `kind` is the conversation it opens;\n`takes_controls` is only for a text screen; `remembered` false keeps its conversations out of memory."
       },
+      "AddItemRequest": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "add_item",
+            "title": "Type"
+          },
+          "piece_id": {
+            "type": "integer",
+            "title": "Piece Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "piece_id",
+          "text"
+        ],
+        "title": "AddItemRequest",
+        "description": "Add an item, not done, last in checklist piece `piece_id`, under `group`. Refused `not_checklist`,\n`bad_checklist` (only whitespace) or `too_long`."
+      },
       "AddPersonRequest": {
         "properties": {
           "name": {
@@ -14735,7 +14789,11 @@
                   "not_linked",
                   "held",
                   "already_saved",
-                  "not_saved"
+                  "not_saved",
+                  "not_checklist",
+                  "bad_checklist",
+                  "no_such_item",
+                  "already_ticked"
                 ]
               },
               {
@@ -15625,7 +15683,11 @@
               "not_linked",
               "held",
               "already_saved",
-              "not_saved"
+              "not_saved",
+              "not_checklist",
+              "bad_checklist",
+              "no_such_item",
+              "already_ticked"
             ],
             "title": "Reason"
           },
@@ -15691,6 +15753,12 @@
           },
           {
             "$ref": "#/components/schemas/RenameBenchRequest"
+          },
+          {
+            "$ref": "#/components/schemas/TickRequest"
+          },
+          {
+            "$ref": "#/components/schemas/AddItemRequest"
           }
         ],
         "title": "CommandRequest",
@@ -15699,6 +15767,7 @@
           "propertyName": "type",
           "mapping": {
             "add": "#/components/schemas/AddPieceRequest",
+            "add_item": "#/components/schemas/AddItemRequest",
             "archive": "#/components/schemas/ArchivePieceRequest",
             "clear_point": "#/components/schemas/ClearHighlightRequest",
             "edit": "#/components/schemas/EditPieceRequest",
@@ -15709,6 +15778,7 @@
             "rename": "#/components/schemas/RenameBenchRequest",
             "restore": "#/components/schemas/RestorePieceRequest",
             "save": "#/components/schemas/SaveRequest",
+            "tick": "#/components/schemas/TickRequest",
             "undo": "#/components/schemas/UndoRequest",
             "unlink": "#/components/schemas/UnlinkRequest",
             "unsave": "#/components/schemas/UnsaveRequest"
@@ -19547,7 +19617,9 @@
               "link",
               "unlink",
               "save",
-              "unsave"
+              "unsave",
+              "tick",
+              "add_item"
             ],
             "title": "Type"
           },
@@ -19601,7 +19673,11 @@
                   "not_linked",
                   "held",
                   "already_saved",
-                  "not_saved"
+                  "not_saved",
+                  "not_checklist",
+                  "bad_checklist",
+                  "no_such_item",
+                  "already_ticked"
                 ]
               }
             ],
@@ -21846,6 +21922,7 @@
               "automation",
               "wake",
               "facts",
+              "checklist",
               "diagram",
               "chart",
               "site",
@@ -25269,6 +25346,37 @@
         "title": "TaskRoutes",
         "description": "One task. `household`: whether this household may choose its model; false for `action_judge`, which is shown so a\nperson can see which model judges a change, and only the operator moves. `routes`: the deployment's routes, in the\norder a call tries them. `chosen`: the household's choice, tried before `routes`; null when it has none.\n`options`: what it may choose now (the deployment's routes for its chat-facing tasks whose provider is wired), in\norder; empty when `household` is false."
       },
+      "TickRequest": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tick",
+            "title": "Type"
+          },
+          "piece_id": {
+            "type": "integer",
+            "title": "Piece Id"
+          },
+          "item_id": {
+            "type": "integer",
+            "title": "Item Id"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "piece_id",
+          "item_id",
+          "done"
+        ],
+        "title": "TickRequest",
+        "description": "Set item `item_id` of checklist piece `piece_id` done, or not done. Refused `not_checklist`, `no_such_item`, or\n`already_ticked` when the item is so already."
+      },
       "TokenConnectionRequest": {
         "properties": {
           "base_url": {
@@ -25603,7 +25711,11 @@
               "not_linked",
               "held",
               "already_saved",
-              "not_saved"
+              "not_saved",
+              "not_checklist",
+              "bad_checklist",
+              "no_such_item",
+              "already_ticked"
             ],
             "title": "Reason"
           }
@@ -25667,7 +25779,11 @@
               "not_linked",
               "held",
               "already_saved",
-              "not_saved"
+              "not_saved",
+              "not_checklist",
+              "bad_checklist",
+              "no_such_item",
+              "already_ticked"
             ],
             "title": "Reason"
           },
