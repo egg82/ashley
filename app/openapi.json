@@ -14734,7 +14734,9 @@
               "person",
               "fact",
               "web",
-              "errand"
+              "errand",
+              "turn",
+              "bench"
             ],
             "title": "Kind"
           },
@@ -14760,7 +14762,7 @@
           "ref"
         ],
         "title": "BroughtUp",
-        "description": "One thing her turn brought up beside her words, which a page draws as a card of that `kind`: `ref` is the id the\nkind's own read names it by (for `printer`, `HousePrinter.printer_id` in `GET /api/house/printers`; for `person`, the\nsigned-in person's own id; for `fact`, a `MemoryFact.id` in `GET /api/memory/facts`, a fact her reply cited from what\n`find` returned; for `web`, the page's own address, as a search of this turn returned it; for `errand`, `errand:<id>`\nor `open_errand:<first check>`, the card `GET /api/work/errands/{kind}/{id}` reads, for the person it is for).\n`title` is set for `web` alone: the title the search gave the page, absent when it gave none. It is text written by\nstrangers, to be shown as text."
+        "description": "One thing her turn brought up beside her words, which a page draws as a card of that `kind`: `ref` is the id the\nkind's own read names it by (for `printer`, `HousePrinter.printer_id` in `GET /api/house/printers`; for `person`, the\nsigned-in person's own id; for `fact`, a `MemoryFact.id` in `GET /api/memory/facts`, a fact her reply cited from what\n`find` returned; for `web`, the page's own address, as a search of this turn returned it; for `errand`, `errand:<id>`\nor `open_errand:<first check>`, the card `GET /api/work/errands/{kind}/{id}` reads, for the person it is for; for\n`turn`, `<conversation id>/<turn id>`, a line of `GET /api/chat/conversations/{id}`; for `bench`, a bench's id, or\n`<bench id>/<piece id>` for a piece on it, read by `GET /api/benches/{id}`).\n`title` is set for `web` alone: the title the search gave the page, absent when it gave none. It is text written by\nstrangers, to be shown as text."
       },
       "CatalogueActionInfo": {
         "properties": {
