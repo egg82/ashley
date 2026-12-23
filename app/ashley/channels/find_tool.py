@@ -2,7 +2,8 @@
 the hearer of her turn: `owner_alone` decides whether the answer reaches the speaker alone, so a shared screen gets no
 ledger and no conversations. Each record carries a number from the turn's count (`tools.results`) that her reply cites
 (`Reply.cites`); code keeps which numbers it gave on the result (`ToolResult.citable`). The result is also the trail:
-which sources answered, how many records each gave, and which were unreachable. Logs `tools.call` with the counts."""
+which sources answered, how many records each gave, and which were unreachable, kept on her turn for the page
+(`receipts.searched`; counts alone, never the query or a record). Logs `tools.call` with the counts."""
 
 import time
 from collections import Counter
@@ -13,7 +14,7 @@ from ..find.find import Source, find
 from ..find.model import Found, Kind
 from ..find.sources import everyday
 from ..inference.model import ToolCall, ToolResult, ToolSpec
-from ..receipts import Citable, Shown, ShownKind
+from ..receipts import Citable, Shown, ShownKind, searched
 from ..tools import bench_results, results
 from ..tools.tools import Catalogue, Tools
 
@@ -52,12 +53,14 @@ class FindTools(Tools):
         findings = await find(self._sources, self._hearer, query.strip(), PER_SOURCE)
         numbered = [(results.current().number(), f) for f in findings.found]
         counts = Counter(f.kind for f in findings.found)
+        answered = {k: counts[k] for k in findings.answered}
         body: dict[str, object] = {
             "records": [_record(n, f) for n, f in numbered], "answered": list(findings.answered),
-            "counts": {k: counts[k] for k in findings.answered}, "unreachable": list(findings.unreachable)}
+            "counts": answered, "unreachable": list(findings.unreachable)}
         got = bench_results.ok(call, started, body, outside=any(f.kind in _OUTSIDE for f in findings.found),
                                records=len(numbered), unreachable=len(findings.unreachable))
-        return replace(got, citable=tuple(Citable(n, _shown(f)) for n, f in numbered))
+        return replace(got, citable=tuple(Citable(n, _shown(f)) for n, f in numbered),
+                       shown=searched(answered, findings.unreachable))
 
 
 def _record(n: int, found: Found) -> dict[str, object]:

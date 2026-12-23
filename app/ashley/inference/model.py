@@ -140,7 +140,7 @@ class ToolResult:
     narrows the tool's `ToolSpec.outside` for this result: None leaves the spec's say, a boolean replaces it. `undo` is
     how the change the call made is taken back, set by a tool whose change has an inverse; None for every other result.
     It is code's alone: the model never reads it. `shown` is what the result brings up beside her words, set only by a
-    tool whose whole purpose is to put a card up (`show_card`); code's alone too. `citable` is each record a read
+    tool whose whole purpose is to put a card up (`show_card`), and by `find` for its trail; code's alone too. `citable` is each record a read
     numbered for her reply to cite (`Reply.cites`), whose card goes up only if she cites it, set by `find` and the
     printers reads; code's alone, though the numbers are in `content`. `changed` is set by a tool whose call changed
     something the person can go and see (a reminder set, the house changed, a list item, a print queued); a bench's

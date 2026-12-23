@@ -16,7 +16,7 @@ from .chat_models import ChatAttachment
 from .chat_models import ChatRequest as ChatRequest
 from .look_models import ChatLook
 from .people_models import MeResponse as MeResponse, Person as Person, wire_person as wire_person
-from .receipt_models import BroughtUp, WireAgreed, WireReceipts
+from .receipt_models import BroughtUp, SearchedSource, WireAgreed, WireReceipts
 from .run_models import ChatRun
 
 
@@ -314,7 +314,8 @@ class ChatConversationTurn(ChatTurn):
     talk, the sorted ids of the pieces her commands touched in answering the person's message, on her turn that is the
     final answer to it (as `runs` are); empty on every other turn and on every other conversation. `brought_up` is
     what her tools brought up on her turn, each once, in the order brought up (code sets it from what a tool read or
-    put up, never from her words); empty on every other turn. `answer_choices` are the answers her turn offered to its own
+    put up, never from her words); empty on every other turn. `searched` is where her searches on that turn looked, one
+    entry per source asked; empty on a turn that searched nothing and on every other turn. `answer_choices` are the answers her turn offered to its own
     question, in her order, which a page draws as buttons while it is the conversation's latest turn, a tap sending the
     label as the person's message; empty on every other turn."""
 
@@ -329,6 +330,7 @@ class ChatConversationTurn(ChatTurn):
     agreed: WireAgreed | None = None
     piece_ids: list[int] = []
     brought_up: list[BroughtUp] = []
+    searched: list[SearchedSource] = []
     answer_choices: list[str] = []
 
 
