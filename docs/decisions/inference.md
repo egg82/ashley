@@ -256,7 +256,19 @@ breaking her.
   | gemini-4-carbon | 25 / 10 | 0.076 | 11.9 / 43 s |
   | gpt-6.2-sol medium | 21 / 0 | 0.140 | 3.1 / 14 s |
 
-  `bench_job` has no eval of its own; it takes the brainstorm pair. `command` keeps Sonnet, then gpt-6-luna: hydrogen was
+  Opus 5.6 took over from Opus 5.5 at the same price, at effort `low`, over the bench-act eval's 10 cases, 5 runs each:
+
+  | brainstorm, bench-act | passed, of 50 | $ for the 50 | model steps |
+  |---|---|---|---|
+  | Opus 5.5 medium | 41 | 4.55 | 175 |
+  | Opus 5.6 low | 45 | 5.14 | 224 |
+  | Opus 5.6 medium | 46 | 6.35 | 251 |
+
+  Five runs a case is a small sample, so read it as no worse and probably better. Neither changes the captured model when
+  asked to (0 and 1 of 5). Sonnet 5.6 was no better than 5.5 at `memory_write` (87% against 90% of the written cases) at
+  37% more, so Sonnet 5.5 stays.
+
+  `bench_job` has no eval of its own, so it keeps Opus 5.5 medium, then hydrogen. `command` keeps Sonnet, then gpt-6-luna: hydrogen was
   wittier and as good at the work, but 6 of its 112 voice turns hit the 10 s timeout; terra did the work best and was
   less witty (2.49 against 3.15).
   - Rejected: judging wit on replies made at night. At 4 a.m. Sonnet joked about the hour in 41 of 48 voice replies,

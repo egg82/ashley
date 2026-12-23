@@ -45,12 +45,12 @@ def test_the_shipped_household_flags_change_no_route_any_task_walks() -> None:
 def test_a_household_with_no_choices_gets_exactly_the_routes_it_got_before() -> None:
     shipped = routes.deployment()
     before = routes.without_fallback(routes.parse(plain(shipped), {}))
-    choices = Choices({2: {"chat": Choice("anthropic", "claude-opus-5-5")}}, {10: 1, 20: 2})
+    choices = Choices({2: {"chat": Choice("anthropic", "claude-opus-5-6")}}, {10: 1, 20: 2})
     got = layered(choices, frozenset({"anthropic", "gemini", "openai"}), source=shipped)
     for conversation in (None, 10, 99):
         walked = settle(got.for_call(conversation))
         assert walked.by_task == before.by_task and walked == got.deployment()
-    assert settle(got.for_call(20)).by_task["chat"][0].model == "claude-opus-5-5"
+    assert settle(got.for_call(20)).by_task["chat"][0].model == "claude-opus-5-6"
 
 
 def test_with_nothing_stored_no_conversation_is_looked_up() -> None:
