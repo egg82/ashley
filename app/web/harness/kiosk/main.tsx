@@ -1,6 +1,6 @@
 // The kiosk with no server behind it, for looking at its parts: `fetch` answers the device routes from the fixtures
 // below and the live feed is a stub that never speaks. Query: `laid=1` answers a layout she arranged (clock, home,
-// controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `sky` its weather (`../weather.ts`), laid out too; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read. Built by
+// controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `sky` its weather (`../weather.ts`), laid out too; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read; `card` the seconds a card stays open (120); `talk` a conversation with cards beside her words (`TALKS`). Built by
 // `node harness/kiosk/build.mjs <outdir>`, never into the app's bundle. It imports only what main's kiosk has, so the same
 // file renders an older checkout for comparison.
 import { render } from 'preact';
@@ -20,7 +20,7 @@ const at = (h: number, m = 0) => new Date(Date.UTC(2026, 10, 27, h, m)).toISOStr
 const turn = (id: number, author: 'person' | 'ashley', text: string, m: number) =>
   ({ id, author, text, at: at(9, m), follows: false, continued_on: null, attachment: null, runs: [], looks: [], working: false, agree: null, voiced: false, receipts: null, agreed: null, piece_ids: [], brought_up: [], searched: [], answer_choices: [] });
 
-const DEVICE = { id: 3, name: 'Hall tablet', place: 'hallway' };
+const DEVICE = { id: 3, name: 'Hall tablet', place: 'hallway', card_s: Number(q.get('card') ?? 120) };
 const GLANCE = {
   home: ['Maya', 'Theo'], not_connected: [], locale: 'en-GB', clock: '24h',
   calendar: [{ title: 'Dentist', day: 'today', time: '15:30', until_time: null }, { title: "Jonah's party", day: 'tomorrow', time: '14:00', until_time: null }],
@@ -35,6 +35,23 @@ const CONVERSATION = { thread: 'device:3', conversation_id: 8, started_at: at(9,
   turn(1, 'person', 'Is it going to rain Saturday?', 50),
   turn(2, 'ashley', "Dry until about 4. Jonah's party starts at 2, so outside is fine.", 51),
 ] };
+// Cards beside her words: `web` among kinds only a person's screen may draw, `person` those kinds alone, `later` a line
+// after the cards, `long` a page with a very long title and address at the end of a long talk.
+const PERSONS = [['errand', 'open_errand:38'], ['turn', '902/22'], ['bench', '1'], ['fact', '4'], ['person', '1'], ['find', 'bracket'], ['printer', '1'], ['attention', '']].map(([kind, ref]) => ({ kind, ref }));
+const WEB = { kind: 'web', ref: 'https://example.org/events/saturday-market', title: 'Saturday market: opening times and what to bring' };
+const LONG_WEB = { kind: 'web', ref: `https://example.org/events/${'saturday-market-and-autumn-fair/'.repeat(8)}programme?${'q'.repeat(120)}`,
+  title: `The autumn fair ${'and Saturday market, with every stall, opening time and road closure '.repeat(4)}${'Herbstjahrmarktsprogramm'.repeat(4)}` };
+const cited = (id: number, m: number, brought: object[]) => ({ ...turn(id, 'ashley', 'Dry until about 4, and the market opens at 9.', m), brought_up: brought });
+const ASKED = turn(3, 'person', 'Anything on Saturday morning?', 52);
+const THANKS = turn(5, 'person', 'Thanks.', 54);
+const EARLIER = Array.from({ length: 14 }, (_, i) => turn(10 + i, i % 2 ? 'ashley' : 'person', i % 2 ? 'Yes, both are on the list for the morning.' : 'And the bread, and the library books?', 20 + i));
+const TALKS: Record<string, unknown[]> = {
+  web: [ASKED, cited(4, 53, [PERSONS[0]!, WEB, ...PERSONS.slice(1)])],
+  person: [ASKED, cited(4, 53, PERSONS)],
+  later: [ASKED, cited(4, 53, [WEB, ...PERSONS]), THANKS],
+  long: [...EARLIER, cited(40, 45, [LONG_WEB]), ASKED, cited(4, 53, [LONG_WEB])],
+};
+
 const LAYOUT = { laid_out: true, seq: 4, placed: [
   { id: 1, kind: 'clock', order: 0, size: 'small' }, { id: 2, kind: 'home', order: 1, size: 'medium' },
   { id: 3, kind: 'controls', order: 2, size: 'medium' }, { id: 4, kind: 'conversation', order: 3, size: 'full' },
@@ -66,7 +83,10 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
     const cal = CALENDARS[q.get('cal') ?? ''];
     return json({ ...GLANCE, ...skyOf(q.get('sky')), ...(cal && { calendar: cal.events, not_connected: cal.connected ? ['reminders'] : ['calendar', 'reminders'] }) });
   }
-  if (path === '/api/kiosk/conversation') return json(CONVERSATION);
+  if (path === '/api/kiosk/conversation') {
+    const talk = TALKS[q.get('talk') ?? ''];
+    return json(talk ? { ...CONVERSATION, turns: [...CONVERSATION.turns, ...talk] } : CONVERSATION);
+  }
   if (path === '/api/kiosk/layout') return json(q.get('laid') ? (q.get('sky') ? WITH_WEATHER : q.get('cal') ? WITH_AGENDA : LAYOUT) : { laid_out: false, seq: 0, placed: [] });
   if (path === '/api/kiosk/controls') return json({ controls: CONTROLS });
   if (path.startsWith('/api/kiosk/controls/') && init?.method === 'POST') return json({ done: !path.endsWith('all-off') });
