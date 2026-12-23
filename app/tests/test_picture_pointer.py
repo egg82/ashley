@@ -11,6 +11,7 @@ from ashley.workshop.stored_file import StoredFile, body_of
 
 RULES = Rules({"image": Kind("image", "large", "Image", 500, "image", None),
                "file": Kind("file", "large", "File", 500, "file", None),
+               "code": Kind("code", "stored", "Code", 500, "code", "text"),
                "note": Kind("note", "stored", "Note", 100)},
               max_pieces=5, title_max_chars=20, recent_commands=10, undo_window=100)
 PICTURE = body_of(StoredFile("a" * 64, 1, "image/png", "p.png"))
@@ -34,7 +35,8 @@ def test_a_region_is_pointed_at_only_on_an_image_and_only_inside_it() -> None:
     for bad in (Region(-0.1, 0, 0.5, 0.5), Region(0, -0.1, 0.5, 0.5), Region(0, 0, 0, 0.5), Region(0, 0, 0.5, 0),
                 Region(0.6, 0, 0.5, 0.5), Region(0, 0.6, 0.5, 0.5)):
         assert _reason("image", bad) == "bad_passage", bad
-    assert _reason("note", PART, "words") == "not_reader"
+    for kind in ("note", "code"):
+        assert _reason(kind, PART, "words") == "not_reader", kind
     text_file = body_of(StoredFile("a" * 64, 1, "text/plain", "p.txt"))
     assert _reason("file", PART, text_file) == "not_reader"
 
