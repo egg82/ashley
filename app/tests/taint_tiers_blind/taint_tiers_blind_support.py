@@ -346,7 +346,7 @@ class Memory(Proposals):
         return self.rows.get((made_by, topic.name, None if topic.scope == "person" else conversation_id))
 
     async def take[P: Payload](self, made_by: int, conversation_id: int, topic: Topic[P], turn_id: int,
-                               ttl_s: float) -> Proposal[P]:
+                               ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         raise ProposalRefused("none")
 
     async def of(self, made_by: int) -> tuple[Proposal[Payload], ...]:
@@ -362,5 +362,5 @@ class Memory(Proposals):
         raise AssertionError("not used")
 
     async def take_by_id[P: Payload](self, proposal_id: int, topic: Topic[P], made_by: int, turn_id: int,
-                                     ttl_s: float) -> Proposal[P]:
+                                     ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         raise AssertionError("not used")

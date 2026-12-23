@@ -31,6 +31,7 @@ from zoneinfo import ZoneInfo
 
 from ...people.model import Person
 from ...people.quiet import held
+from ...senses.asked import Asked
 from ...senses.deposit_rule import Landed, money
 from ...senses.outside_record import Cause
 from ...senses.repeat import LOCAL_FORMAT
@@ -40,16 +41,17 @@ from .on_device import moved
 
 
 def inbound(wake_id: int, reminder: Reminder, person: Person, made_by: Person, device: Device | None = None,
-            zone: ZoneInfo | None = None) -> Inbound:
+            zone: ZoneInfo | None = None, asked: tuple[Asked, ...] = ()) -> Inbound:
     """The turn; `device` is the satellite or screen its route names (`reminder_device.of`), None for the phone.
-    `zone` is the household's, which an errand's end is shown in (UTC when None)."""
+    `zone` is the household's, which an errand's end is shown in (UTC when None); `asked` what its earlier checks asked
+    the person's OK for, which she is told the answers to."""
     errand = reminder.ends_at is not None
     standing = reminder.method is not None
     phone = Inbound(household_id=reminder.household_id, thread=f"push:{person.id}",
                     text=shown(reminder, person, device), kind="chat", medium="text", audience="owner",
                     speaker_id=person.id, shared=False, place=None, channel="device", remembers=False, later=True,
                     later_by="turn", source=f"wake:{wake_id}", unprompted=True, author="household",
-                    note=said(reminder, person, made_by, device, zone),
+                    note=said(reminder, person, made_by, device, zone, asked),
                     promised=not _judged(reminder) and not errand and not standing,
                     tools_only=reminder.tools, reads_only=reminder.tools is None,
                     taint=None if reminder.taint is None else "inherited", made_in=reminder.made_in,
@@ -75,20 +77,20 @@ def _judged(reminder: Reminder) -> bool:
 
 
 def said(reminder: Reminder, person: Person, made_by: Person, device: Device | None = None,
-         zone: ZoneInfo | None = None) -> str:
+         zone: ZoneInfo | None = None, asked: tuple[Asked, ...] = ()) -> str:
     """The reminder as she reads it."""
-    asked = "they asked" if made_by.id == person.id else f"{made_by.name} asked"
+    by = "they asked" if made_by.id == person.id else f"{made_by.name} asked"
     if reminder.ends_at is not None:
-        return _errand(reminder, person, asked, reminder.ends_at.astimezone(zone or UTC).strftime(LOCAL_FORMAT),
-                       _where(reminder, device))
+        return _errand(reminder, person, by, reminder.ends_at.astimezone(zone or UTC).strftime(LOCAL_FORMAT),
+                       _where(reminder, device), _answers(asked, person))
     if reminder.method is not None:
-        return _standing(reminder, person, asked, _where(reminder, device))
-    return (f"[A reminder you set, not words anyone said: for {person.name}; {asked} you to remind them.]\n"
+        return _standing(reminder, person, by, _where(reminder, device))
+    return (f"[A reminder you set, not words anyone said: for {person.name}; {by} you to remind them.]\n"
             f"What to remind them of: {reminder.brief}\n"
             f"{_landed(reminder.landed)}{_what_to_do(reminder, person, _where(reminder, device))}")
 
 
-def _errand(reminder: Reminder, person: Person, asked: str, ends: str, where: str) -> str:
+def _errand(reminder: Reminder, person: Person, asked: str, ends: str, where: str, answers: str) -> str:
     noted = ("This is its first check." if reminder.plan is None
              else f"What you noted at your last check: {reminder.plan}")
     if reminder.route == "next_reply":
@@ -100,10 +102,21 @@ def _errand(reminder: Reminder, person: Person, asked: str, ends: str, where: st
                 "or that you found nothing, or that the search failed or time ran out. If something should be done "
                 "about it, say what you would do; you can do it once they say so.")
     return (f"[An errand you are carrying out over time, not words anyone said: for {person.name}; {asked} you to do "
-            f"it.]\nWhat they asked: {reminder.brief}\n{noted}\n"
+            f"it.]\nWhat they asked: {reminder.brief}\n{noted}\n{answers}"
             f"It runs until {ends}. Do what you can now with the tools you have. If it is not done and there is time, "
             f"set your next check with check_again; if you do not, the errand ends here. Tell {person.name} only what "
             f"they would want to hear now, such as that it is done or cannot be; otherwise set `says` to none. {where}")
+
+
+_ANSWERED = {"agreed": "they said yes: look in the house at how it went before you build on it",
+             "declined": "they said no: do not ask for it again, and carry on without it",
+             None: "no answer is recorded: do not ask for it again, and carry on without it meanwhile"}
+
+
+def _answers(asked: tuple[Asked, ...], person: Person) -> str:
+    """A line for each thing earlier checks asked the person's OK for, by its tools and the answer; never what it held."""
+    return "".join(f"At an earlier check you asked {person.name}'s OK for {', '.join(a.tools)}; {_ANSWERED[a.answer]}.\n"
+                   for a in asked)
 
 
 def _standing(reminder: Reminder, person: Person, asked: str, where: str) -> str:

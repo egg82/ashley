@@ -12,7 +12,8 @@ from psycopg.types.json import Jsonb
 from .. import logs
 from ..conversations.quiet import QUIET
 from ..db.database import Database, DatabaseUnavailable
-from .proposal_payloads import OUTSIDE, TOPICS, Payload, Topic, check, encode, lapsed
+from . import asked
+from .proposal_payloads import OUTSIDE, TOPICS, HeldCalls, Payload, Topic, check, encode, lapsed
 from .proposals import Proposal, ProposalRefused, Proposals, ProposalsUnavailable, refusal
 
 log = logging.getLogger("ashley.senses")
@@ -22,6 +23,14 @@ _COLUMNS: LiteralString = ("id, household_id, made_by, conversation_id, turn_id,
 _ANSWERED: LiteralString = ("EXISTS (SELECT 1 FROM turns t WHERE t.answers = proposals.turn_id AND t.author = 'ashley' "
                             "AND NOT t.follows AND t.text <> %s)")
 """Her answer to the turn the row names is stored and said something."""
+_NOTE_ASKED: LiteralString = (
+    "UPDATE wakes SET asked = %s WHERE household_id = %s AND kind = 'reminder' AND ends_at IS NOT NULL AND id = (SELECT "
+    "CASE WHEN t.source ~ '^wake:[0-9]{1,18}$' THEN substr(t.source, 6)::bigint END FROM turns t WHERE t.id = %s)")
+"""Notes a held proposal on the errand's check whose turn made it; no row for any other turn."""
+_TAKE: LiteralString = (
+    "WITH taken AS (DELETE FROM proposals WHERE id = %s RETURNING id), noted AS (UPDATE wakes SET asked = asked || "
+    "jsonb_build_object('answer', %s::text) FROM taken WHERE asked IS NOT NULL AND asked ->> 'proposal' = taken.id::text) "
+    "SELECT id FROM taken")
 
 
 class PostgresProposals(Proposals):
@@ -46,6 +55,9 @@ class PostgresProposals(Proposals):
                      proposal.proposed_at, proposal.unasked,
                      proposal.yes_label, proposal.no_label))
                 made = await cur.fetchone()
+                if made is not None and isinstance(proposal.payload, HeldCalls):
+                    await conn.execute(_NOTE_ASKED, (Jsonb(asked.to_json(int(made[0]), [c.tool for c in proposal.payload.calls])),
+                                                     proposal.household_id, proposal.turn_id))
                 cur = await conn.execute("DELETE FROM proposals WHERE topic = %s AND resurfaced_at < now() - make_interval(secs => %s) "
                                          "AND " + _ANSWERED + " RETURNING id", (topic, ttl_s, QUIET))
                 retired = await cur.fetchall()
@@ -62,7 +74,7 @@ class PostgresProposals(Proposals):
         return None if found is None else found[1]
 
     async def take[P: Payload](self, made_by: int, conversation_id: int, topic: Topic[P], turn_id: int,
-                               ttl_s: float) -> Proposal[P]:
+                               ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         found = await self._latest(made_by, conversation_id, topic)
         if found is None:
             raise ProposalRefused("none")
@@ -70,7 +82,7 @@ class PostgresProposals(Proposals):
         why = refusal(proposal, turn_id, datetime.now(UTC), ttl_s)
         if why is not None:
             raise ProposalRefused(why)
-        if await self._one("DELETE FROM proposals WHERE id = %s RETURNING id", (proposal_id,)) is None:
+        if await self._one(_TAKE, (proposal_id, "declined" if declined else "agreed")) is None:
             raise ProposalRefused("none")
         return proposal
 
@@ -105,7 +117,7 @@ class PostgresProposals(Proposals):
         return await self._by_id(proposal_id, topic)
 
     async def take_by_id[P: Payload](self, proposal_id: int, topic: Topic[P], made_by: int, turn_id: int,
-                                     ttl_s: float) -> Proposal[P]:
+                                     ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         proposal = await self._by_id(proposal_id, topic)
         if proposal is None:
             raise ProposalRefused("none")
@@ -114,7 +126,7 @@ class PostgresProposals(Proposals):
         why = refusal(proposal, turn_id, datetime.now(UTC), ttl_s)
         if why is not None:
             raise ProposalRefused(why)
-        if await self._one("DELETE FROM proposals WHERE id = %s RETURNING id", (proposal_id,)) is None:
+        if await self._one(_TAKE, (proposal_id, "declined" if declined else "agreed")) is None:
             raise ProposalRefused("none")
         return proposal
 

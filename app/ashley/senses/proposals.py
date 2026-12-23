@@ -65,7 +65,8 @@ class Proposals(Service):
     @abstractmethod
     async def propose[P: Payload](self, proposal: Proposal[P], ttl_s: float) -> int:
         """Store `proposal`, replacing `made_by`'s earlier ones of its topic in its conversation (the latest is the one that
-        can be taken), and retire the topic's whose second chance is older than `ttl_s` (`retire`); its id. Raises ValueError for a payload
+        can be taken), and retire the topic's whose second chance is older than `ttl_s` (`retire`); its id. Held calls made on a check of an
+        errand are noted on that check, with their answer once taken (`ashley.senses.asked`). Raises ValueError for a payload
         `proposal_payloads.check` refuses, ProposalsUnavailable."""
 
     @abstractmethod
@@ -76,10 +77,10 @@ class Proposals(Service):
 
     @abstractmethod
     async def take[P: Payload](self, made_by: int, conversation_id: int, topic: Topic[P], turn_id: int,
-                               ttl_s: float) -> Proposal[P]:
+                               ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         """The latest proposal of `topic` `made_by` made in `conversation_id` (in any, for a `person`-scoped topic), taken in the person turn `turn_id` and
-        consumed: the caller then carries it out. Raises ProposalRefused (`none` when there is no proposal; `refusal` says
-        when else), ProposalsUnavailable."""
+        consumed: the caller then carries it out, or with `declined`, which notes an errand's held calls as refused, drops it. Raises
+        ProposalRefused (`none` when there is no proposal; `refusal` says when else), ProposalsUnavailable."""
 
     @abstractmethod
     async def of(self, made_by: int) -> tuple[Proposal[Payload], ...]:
@@ -106,10 +107,10 @@ class Proposals(Service):
 
     @abstractmethod
     async def take_by_id[P: Payload](self, proposal_id: int, topic: Topic[P], made_by: int, turn_id: int,
-                                     ttl_s: float) -> Proposal[P]:
+                                     ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         """`find`'s proposal, taken in the person turn `turn_id` by `made_by` and consumed: the caller then carries it
         out. Raises ProposalRefused (`none` when it is gone, `expired`, `same_turn`, `not_yours` when `made_by` did not
-        make it), ProposalsUnavailable."""
+        make it), ProposalsUnavailable. `declined` as in `take`."""
 
 
 class NullProposals(Proposals):
@@ -122,7 +123,7 @@ class NullProposals(Proposals):
         raise ProposalsUnavailable("proposals are not wired")
 
     async def take[P: Payload](self, made_by: int, conversation_id: int, topic: Topic[P], turn_id: int,
-                               ttl_s: float) -> Proposal[P]:
+                               ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         raise ProposalsUnavailable("proposals are not wired")
 
     async def of(self, made_by: int) -> tuple[Proposal[Payload], ...]:
@@ -138,5 +139,5 @@ class NullProposals(Proposals):
         raise ProposalsUnavailable("proposals are not wired")
 
     async def take_by_id[P: Payload](self, proposal_id: int, topic: Topic[P], made_by: int, turn_id: int,
-                                     ttl_s: float) -> Proposal[P]:
+                                     ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         raise ProposalsUnavailable("proposals are not wired")

@@ -387,8 +387,20 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   that sets none ends it, one past the end is refused, a check killed on one pod is finished on another that still
   sets the next, and of two sites under `PostgresLease` only the holder runs checks, the next taken by whichever
   holds the lease then.
-- **Not built yet:** her
-  own automations awaiting the person's OK while the errand carries on ([#141](https://github.com/egg82/ashley/issues/141)).
+- **An automation she writes on a check waits for the person's yes.** A check may find that an automation, script or helper
+  would do the job better than looking again. It writes it with `house_change`, which on a check is
+  `ashley.tools.errand_house.ErrandHouseTools`: a config write is tier `asks`, so `Outside` holds it by its one hold path
+  whatever the approvals or taint, with the whole config shown, and it reaches the house only from the person's own turn,
+  a tap or a yes in words. A check whose tools don't name `house_change` is offered it for that alone, beside its
+  narrowed tools, unless it is a look (`next_reply`) or its reply may reach others. Fits into: the proposals store and
+  `house_change`; no second store and no second installer.
+- **The next check is told the answer, and an errand asks once.** `wakes.asked` keeps the held proposal's id, its tools
+  and the answer (`ashley.senses.asked`), written in the transactions that store and take the proposal, never its text.
+  The check's note says yes, no or no answer recorded. After a no, or with no answer, a later check is refused another
+  house change it would have to ask for; after a yes it may ask for the next. A proposal another turn's held call replaced, or one a release
+  before `wakes.asked` took, reads as no answer. Measured by `app/tests/errand_checks/test_errand_house.py`.
+- **Rejected: `bench_propose_install` from a check**, which needs a bench and a piece the errand has not got; **and keeping
+  answered rows in `proposals`**, which the release before would read as still waiting and carry out again.
 - **Rejected: a store of its own** (a plan table with due times and its own leased job). It would be a second
   scheduler beside the `wakes` queue, copying its claim, resume-by-`source`, refire and delivery, and a second list
   for the person beside their reminders.

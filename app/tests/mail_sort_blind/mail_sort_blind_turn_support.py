@@ -141,7 +141,7 @@ class Held(Proposals):
         return self.held.get((made_by, conversation_id, topic.name))
 
     async def take[P: Payload](self, made_by: int, conversation_id: int, topic: Topic[P], turn_id: int,
-                               ttl_s: float) -> Proposal[P]:
+                               ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         found = self.held.get((made_by, conversation_id, topic.name))
         if found is None:
             raise ProposalRefused("none")
@@ -164,7 +164,7 @@ class Held(Proposals):
         raise AssertionError("not used")
 
     async def take_by_id[P: Payload](self, proposal_id: int, topic: Topic[P], made_by: int, turn_id: int,
-                                     ttl_s: float) -> Proposal[P]:
+                                     ttl_s: float, *, declined: bool = False) -> Proposal[P]:
         raise AssertionError("not used")
 
 
