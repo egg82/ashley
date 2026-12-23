@@ -167,8 +167,8 @@
 .agree-btn { border: 1px solid var(--brass); background: none; color: var(--brass); border-radius: 6px; padding: 4px 14px; font: inherit; cursor: pointer; }
 .agree-btn:hover:not(:disabled), .agree-btn:focus-visible { background: var(--brass); color: var(--brass-ink); }
 .agree-btn:disabled { opacity: 0.6; cursor: default; }
-.tap { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
-.tap > button { white-space: nowrap; }
+.tap { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: stretch; min-width: 0; max-width: 100%; }
+.tap > button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .tap > button.btn.sm.ghost { height: auto; }
 @media (max-width: 600px) {
   .tap > button { min-height: 44px; }
