@@ -142,6 +142,7 @@ def test_connections_reminders_and_watches_of_theirs_are_counted(home: Deploymen
     connection(home, home.ben)
     connection(home, None, label="house")
     connection(home, home.cy, label="cy")
+    reminder(home, home.ben, home.ben)
     reminder(home, home.ben, home.ana)
     reminder(home, home.ben, home.ben, fired=True)
     reminder(home, home.cy, home.ben)

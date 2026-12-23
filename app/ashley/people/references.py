@@ -14,7 +14,7 @@ Outcome = Literal["delete", "clear", "keep", "by_audience"]
 """`delete`: the row is erased. `clear`: the row stays and the reference is emptied. `keep`: the row stays because the
 household shares it, and still names the person's row. `by_audience`: it depends on who could see the row, by `rule`."""
 
-Rule = Literal["turn_heard", "fact_owner", "fact_about", "bench_owner"]
+Rule = Literal["turn_heard", "fact_owner", "fact_about", "bench_owner", "wake_maker"]
 """What decides a `by_audience` reference:
 
 - `turn_heard`: a turn heard `private` is deleted; one anyone else could hear stays.
@@ -22,7 +22,8 @@ Rule = Literal["turn_heard", "fact_owner", "fact_about", "bench_owner"]
   owner.
 - `fact_about`: a fact about them stays when another person owns it, and is deleted otherwise.
 - `bench_owner`: what is on a bench they own is deleted with it; on the household's bench, which has no owner, it
-  stays."""
+  stays.
+- `wake_maker`: a wake for them goes unless another person set it, who still sees it listed."""
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,7 @@ REFERENCES: tuple[Reference, ...] = (
     Reference("bench_jobs", "person_id", "key", "delete"),
     Reference("errands", "asker_id", "key", "delete"),
     Reference("watches", "person_id", "key", "delete"),
-    Reference("wakes", "person_id", "key", "delete"),
+    Reference("wakes", "person_id", "key", "by_audience", "wake_maker"),
     Reference("remarks", "person_id", "key", "delete"),
     Reference("wakes", "made_by", "key", "keep"),
     Reference("skill_versions", "person_id", "key", "keep"),
@@ -85,7 +86,7 @@ REFERENCES: tuple[Reference, ...] = (
     Reference("outbox", "thread", "thread", "delete"),
     Reference("conversations", "thread", "thread", "keep"),  # facts cite the conversation, so its row is never erased
     Reference("turn_work", "checkpoint", "json", "delete"),
-    Reference("proposals", "payload", "json", "delete"),
+    Reference("proposals", "payload", "json", "keep"),  # their own go by `made_by`; one naming them is its maker's
     Reference("turns", "shown", "json", "by_audience", "turn_heard"),
 )
 
