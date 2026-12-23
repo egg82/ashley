@@ -1,0 +1,184 @@
+{
+  "kind": "circuit",
+  "name": "board",
+  "tools": {
+    "kicad": "10.0.8",
+    "skidl": "3.0.0",
+    "ngspice": "44.2"
+  },
+  "erc": {
+    "errors": 0,
+    "warnings": 0,
+    "rules": [],
+    "ignored": [
+      "footprint_filter",
+      "four_way_junction",
+      "lib_symbol_mismatch",
+      "simulation_model_issue",
+      "single_global_label"
+    ]
+  },
+  "connectivity": {
+    "nets": 4,
+    "only_in_script": 0,
+    "only_in_schematic": 0
+  },
+  "bom": [
+    {
+      "references": [
+        "C1"
+      ],
+      "value": "10u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "part": "Device:C",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "C2"
+      ],
+      "value": "22u",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "part": "Device:C",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "C3"
+      ],
+      "value": "100n",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "part": "Device:C",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "C4"
+      ],
+      "value": "1u",
+      "footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "part": "Device:C",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "R1"
+      ],
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0402_1005Metric",
+      "part": "Device:R",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "U1"
+      ],
+      "value": "AMS1117-3.3",
+      "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+      "part": "Regulator_Linear:AMS1117-3.3",
+      "quantity": 1
+    },
+    {
+      "references": [
+        "U2"
+      ],
+      "value": "ESP32-WROOM-32E",
+      "footprint": "RF_Module:ESP32-WROOM-32",
+      "part": "RF_Module:ESP32-WROOM-32E",
+      "quantity": 1
+    }
+  ],
+  "spice": null,
+  "files": {
+    "schematic": "out/board.kicad_sch",
+    "project": "out/board.kicad_pro",
+    "netlist": "out/board.net",
+    "svg": [
+      "out/board.svg"
+    ]
+  },
+  "board": {
+    "width": 56.0,
+    "height": 40.0,
+    "layers": 2,
+    "track": 0.2,
+    "placed": [
+      "U2"
+    ],
+    "minimums": {
+      "min_clearance": 0.0,
+      "min_track_width": 0.2,
+      "min_via_diameter": 0.5,
+      "min_via_annular_width": 0.1,
+      "min_through_hole_diameter": 0.2,
+      "min_hole_clearance": 0.25,
+      "min_hole_to_hole": 0.25,
+      "min_copper_edge_clearance": 0.5
+    },
+    "reason": null,
+    "detail": null,
+    "drc": {
+      "errors": 0,
+      "warnings": 1,
+      "rules": [
+        {
+          "rule": "silk_overlap",
+          "severity": "warning",
+          "count": 1,
+          "items": [
+            "Reference field of R1",
+            "Reference field of C4"
+          ]
+        }
+      ],
+      "ignored": [
+        "footprint_filters_mismatch",
+        "footprint_type_mismatch",
+        "missing_courtyard",
+        "track_not_centered_on_via",
+        "tuning_profile_track_geometries"
+      ]
+    },
+    "parity": {
+      "errors": 0,
+      "warnings": 7,
+      "rules": [
+        {
+          "rule": "footprint_symbol_field_mismatch",
+          "severity": "warning",
+          "count": 7,
+          "items": [
+            "Footprint C1",
+            "Footprint C2",
+            "Footprint C3",
+            "Footprint C4",
+            "Footprint R1"
+          ]
+        }
+      ],
+      "ignored": [
+        "footprint_filters_mismatch",
+        "footprint_type_mismatch",
+        "missing_courtyard",
+        "track_not_centered_on_via",
+        "tuning_profile_track_geometries"
+      ]
+    },
+    "unrouted": 0,
+    "connectivity": {
+      "nets": 4,
+      "only_in_schematic": 0,
+      "only_in_board": 0
+    },
+    "files": {
+      "board": "out/board.kicad_pcb",
+      "model": "out/board.glb",
+      "fab": "out/board-fab.zip",
+      "positions": "out/board-pos.csv"
+    },
+    "tools": {
+      "kicad": "10.0.8",
+      "freerouting": "2.6.0"
+    }
+  }
+}

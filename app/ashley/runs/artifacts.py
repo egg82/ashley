@@ -24,7 +24,8 @@ FILES = files_config.load()
 SVG = "image/svg+xml"
 TEXT = "text/plain"
 TYPES = {".glb": "model/gltf-binary", ".stl": "model/stl", ".3mf": "model/3mf",
-         ".svg": SVG, ".net": TEXT, ".kicad_sch": TEXT, ".kicad_pro": TEXT}
+         ".svg": SVG, ".net": TEXT, ".kicad_sch": TEXT, ".kicad_pro": TEXT, ".kicad_pcb": TEXT,
+         ".zip": "application/zip", ".csv": "text/csv"}
 """The media type each artifact suffix (every profile's `artifact_suffixes`) must have by its bytes."""
 _SVG_ROOT = re.compile(rb"\s*(?:<\?xml[^>]*\?>\s*)?(?:<!DOCTYPE[^>\[]*>\s*)?<svg[\s/>]")
 

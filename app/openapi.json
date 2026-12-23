@@ -17052,6 +17052,174 @@
         "title": "ChoiceSet",
         "description": "The row is set: `seq` is the Edit that set it, null when it already held `value` as the person's and nothing\nchanged."
       },
+      "CircuitBoard": {
+        "properties": {
+          "board_not_done": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "unfinished",
+                "drc_errors",
+                "parity_errors",
+                "unrouted",
+                "connectivity"
+              ]
+            },
+            "type": "array",
+            "title": "Board Not Done"
+          },
+          "width_mm": {
+            "type": "number",
+            "title": "Width Mm"
+          },
+          "height_mm": {
+            "type": "number",
+            "title": "Height Mm"
+          },
+          "copper_layers": {
+            "type": "integer",
+            "title": "Copper Layers"
+          },
+          "track_mm": {
+            "type": "number",
+            "title": "Track Mm"
+          },
+          "stopped_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped By"
+          },
+          "stopped_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped Detail"
+          },
+          "minimums": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimums"
+          },
+          "lowered": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CircuitMinimum"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowered"
+          },
+          "design_rules": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CircuitRuleCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CircuitRuleCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unrouted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unrouted"
+          },
+          "joined_nets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joined Nets"
+          },
+          "schematic_only": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schematic Only"
+          },
+          "board_only": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board Only"
+          }
+        },
+        "type": "object",
+        "required": [
+          "board_not_done",
+          "width_mm",
+          "height_mm",
+          "copper_layers",
+          "track_mm",
+          "stopped_by",
+          "stopped_detail",
+          "minimums",
+          "lowered",
+          "design_rules",
+          "parity",
+          "unrouted",
+          "joined_nets",
+          "schematic_only",
+          "board_only"
+        ],
+        "title": "CircuitBoard",
+        "description": "The two-layer board a circuit run laid out. Null is not known, never 0. It passed only when `board_not_done` is\nempty; otherwise that names what stopped it, `unfinished` with the image's word in `stopped_by` and why in\n`stopped_detail`. `design_rules` is KiCad's design rules check, `parity` its comparison with the schematic,\n`unrouted` the connections with no track, and `schematic_only` and `board_only` count the nets one side joins and the\nother does not, of `joined_nets`. `minimums` are the ones checked against, in mm; `lowered` names each below KiCad's\nown default and is null when that is not known. A pass holds only for a fab that can make the lowered ones."
+      },
       "CircuitBomLine": {
         "properties": {
           "references": {
@@ -17119,7 +17287,66 @@
           "found_on"
         ],
         "title": "CircuitErcRule",
-        "description": "KiCad's electrical rules check found `rule` `count` times at `severity` (`error`, `warning` or `exclusion`);\n`found_on` names the first few things it found it on, as KiCad describes them."
+        "description": "KiCad's rules check (electrical, or a board's) found `rule` `count` times at `severity` (`error`, `warning` or `exclusion`);\n`found_on` names the first few things it found it on, as KiCad describes them."
+      },
+      "CircuitMinimum": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "used_mm": {
+            "type": "number",
+            "title": "Used Mm"
+          },
+          "default_mm": {
+            "type": "number",
+            "title": "Default Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "used_mm",
+          "default_mm"
+        ],
+        "title": "CircuitMinimum",
+        "description": "The minimum `rule` (KiCad's name for it) was checked at `used_mm`, below KiCad's own default of `default_mm`."
+      },
+      "CircuitRuleCheck": {
+        "properties": {
+          "error_count": {
+            "type": "integer",
+            "title": "Error Count"
+          },
+          "warning_count": {
+            "type": "integer",
+            "title": "Warning Count"
+          },
+          "broken": {
+            "items": {
+              "$ref": "#/components/schemas/CircuitErcRule"
+            },
+            "type": "array",
+            "title": "Broken"
+          },
+          "not_run": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Not Run"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error_count",
+          "warning_count",
+          "broken",
+          "not_run"
+        ],
+        "title": "CircuitRuleCheck",
+        "description": "What one of KiCad's checks of a board found: every rule `broken`, warnings included, with the totals by severity.\n`not_run` are the rules KiCad ignored."
       },
       "CircuitSpice": {
         "properties": {
@@ -26199,7 +26426,8 @@
               "enum": [
                 "erc_errors",
                 "connectivity",
-                "spice"
+                "spice",
+                "board"
               ]
             },
             "type": "array",
@@ -26255,6 +26483,16 @@
                 "type": "null"
               }
             ]
+          },
+          "board": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CircuitBoard"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -26270,10 +26508,11 @@
           "only_in_script",
           "only_in_schematic",
           "bom",
-          "spice"
+          "spice",
+          "board"
         ],
         "title": "RunCircuit",
-        "description": "A circuit run's readout. `done` only when the ERC found no error, the drawn schematic joins exactly the pins the\nscript joined, and every SPICE value asked for came back; `not_done` says which did not. `only_in_script` and\n`only_in_schematic` count the nets one side has that the other lacks, of `nets`. `ignored` are the ERC rules not run.\nField names differ from the readout's own where the wire already gives that name another type."
+        "description": "A circuit run's readout. `done` only when the ERC found no error, the drawn schematic joins exactly the pins the\nscript joined, every SPICE value asked for came back, and the `board`, null when the run asked for none, has an\nempty `board_not_done`; `not_done` says which did not. `only_in_script` and\n`only_in_schematic` count the nets one side has that the other lacks, of `nets`. `ignored` are the ERC rules not run.\nField names differ from the readout's own where the wire already gives that name another type."
       },
       "RunOutput": {
         "properties": {
@@ -26367,7 +26606,7 @@
           "circuit"
         ],
         "title": "RunOutput",
-        "description": "What came out of a run. `run_outcome`: `ran` (to its end; `exit_code` is its status, non-zero included),\n`timed_out` (stopped at its deadline; what it printed until then is kept), `out_of_memory`, `failed` (nothing\nreadable came back; nothing may have run) or `unknown` (it may have run, and what it printed was lost). `stdout`\nand `stderr` are cut to the sandbox's limit (`output_cut` says one was); `files` are the text files it left in its\nworking directory, which the piece's next run starts with when it `ran`; `files_left_out` names the ones not kept.\n`artifacts` are the files a model run (meshes) or circuit run (schematic drawing, netlist, KiCad files) made and\nkept (empty for any other run), with download links; `report`\nis the report a model script wrote, each check judged by the app, null when the run left none; `circuit` is a circuit\nrun's readout with the app's verdict, null for any other run or one that left none."
+        "description": "What came out of a run. `run_outcome`: `ran` (to its end; `exit_code` is its status, non-zero included),\n`timed_out` (stopped at its deadline; what it printed until then is kept), `out_of_memory`, `failed` (nothing\nreadable came back; nothing may have run) or `unknown` (it may have run, and what it printed was lost). `stdout`\nand `stderr` are cut to the sandbox's limit (`output_cut` says one was); `files` are the text files it left in its\nworking directory, which the piece's next run starts with when it `ran`; `files_left_out` names the ones not kept.\n`artifacts` are the files a model run (meshes) or circuit run (schematic drawing, netlist, KiCad files, a board's 3D model and fab files) made and\nkept (empty for any other run), with download links; `report`\nis the report a model script wrote, each check judged by the app, null when the run left none; `circuit` is a circuit\nrun's readout with the app's verdict, null for any other run or one that left none."
       },
       "RunReport": {
         "properties": {

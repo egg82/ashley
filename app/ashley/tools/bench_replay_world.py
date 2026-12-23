@@ -22,7 +22,7 @@ from ..workshop import commands
 from ..workshop.codec import decode_command
 from ..workshop.model import By, Owner
 from ..workshop.model_inputs import InputRefused
-from ..workshop.circuit_report import VERDICTS, readout_of
+from ..workshop.circuit_report import readout_of
 from ..workshop.model_report import report_of
 from ..workshop.reactions import Unseen
 from ..workshop.run_piece import CannotRun, run_piece
@@ -117,7 +117,7 @@ def ran_design(raw: Mapping[str, Any]) -> bool:
 @dataclass(frozen=True)
 class Finished:
     """One finished bench run as its report judged it: None counts when it left no report it could read. A circuit run's
-    readout counts as one check per verdict it can fail (`circuit_report.VERDICTS`), those in `not_done` failed, and no
+    readout counts as one check per verdict it can fail (`circuit_report.CircuitReadout.judged`), those in `not_done` failed, and no
     overlaps.
     `reference_forms` is the form each `reference` part of a model's report names (None for a part naming none), in
     report order; None when the run left no model report."""
@@ -178,7 +178,7 @@ def _finished(run: Run, output: Output) -> Finished:
         readout = readout_of(output)
         return Finished(run.bench.seq, run.bench.piece_id, run.bench.piece_version, run.started_at.timestamp(),
                         ended.timestamp(), output.outcome, output.exit_code,
-                        None if readout is None else len(VERDICTS), None if readout is None else len(readout.not_done),
+                        None if readout is None else len(readout.judged), None if readout is None else len(readout.not_done),
                         None if readout is None else 0, run.turn_id)
     report = report_of(output, run.files)
     return Finished(run.bench.seq, run.bench.piece_id, run.bench.piece_version, run.started_at.timestamp(),

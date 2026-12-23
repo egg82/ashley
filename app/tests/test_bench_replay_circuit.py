@@ -44,6 +44,11 @@ def test_a_clean_circuit_has_no_failed_check() -> None:
     assert recorded("esp32_board.json") == (3, 0, 0)
 
 
+def test_a_circuit_that_asked_for_a_board_has_the_board_as_a_fourth_check() -> None:
+    assert recorded("board_errors.json") == (4, 1, 0)
+    assert recorded("board_passed.json") == (4, 0, 0)
+
+
 def test_a_model_run_leaving_a_circuit_readout_has_no_report() -> None:
     assert recorded("esp32_board.json", "build123d") == (None, None, None)
 

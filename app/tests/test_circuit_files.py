@@ -1,10 +1,12 @@
-"""A circuit run's files reach the person: the schematic drawing, netlist and KiCad files the circuit profile names come
-back through the runner's line, are kept as artifacts (the drawing typed `image/svg+xml`, the rest text) and are linked
+"""A circuit run's files reach the person: the schematic drawing, netlist, KiCad files and a board's own the circuit profile names come
+back through the runner's line, are kept as artifacts, each typed by its bytes, and are linked
 on the wire, errors or not. The drawing can hold script, so its link is served as an attachment under a sandboxing CSP,
 and no upload becomes SVG."""
 
 import asyncio
+import io
 import json
+import zipfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -34,9 +36,21 @@ IMAGE = "registry.test/ashley-circuit@sha256:" + "e" * 64
 READOUT = (Path(__file__).parent / "circuit_readouts" / "divider_undriven.json").read_text()
 SVG = (b'<?xml version="1.0" standalone="no"?>\n <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" \n "http://www.w3.org/'
        b'Graphics/SVG/1.1/DTD/svg11.dtd"> \n<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')
-MADE = {"out/d.kicad_pro": b'{"meta": {}}', "out/d.kicad_sch": b"(kicad_sch)", "out/d.net": b"(export)",
+
+
+def zipped() -> bytes:
+    held = io.BytesIO()
+    with zipfile.ZipFile(held, "w") as z:
+        z.writestr("d-F_Cu.gbr", "G04*")
+    return held.getvalue()
+
+
+FAB, TABLE = zipped(), b"Ref,Val,Package,PosX,PosY,Rot,Side\n"
+BOARD = {"out/d-fab.zip": FAB, "out/d-pos.csv": TABLE, "out/d.glb": b"glTF\x02\x00\x00\x00", "out/d.kicad_pcb": b"(kicad_pcb)"}
+MADE = BOARD | {"out/d.kicad_pro": b'{"meta": {}}', "out/d.kicad_sch": b"(kicad_sch)", "out/d.net": b"(export)",
         "out/d.svg": SVG}
-TYPED = {"out/d.kicad_pro": "text/plain", "out/d.kicad_sch": "text/plain", "out/d.net": "text/plain",
+TYPED = {"out/d-fab.zip": "application/zip", "out/d-pos.csv": "text/csv", "out/d.glb": "model/gltf-binary",
+         "out/d.kicad_pcb": "text/plain", "out/d.kicad_pro": "text/plain", "out/d.kicad_sch": "text/plain", "out/d.net": "text/plain",
          "out/d.svg": "image/svg+xml"}
 BENCH = NewRun(1, None, None, None, "circuit", "s", bench=BenchRun(1, 1, 1, 1))
 
@@ -84,6 +98,34 @@ def test_the_drawing_is_typed_svg_and_served_so_nothing_in_it_runs() -> None:
         assert got.headers["content-disposition"] == "attachment"
         assert got.headers["content-security-policy"] == "sandbox; default-src 'none'"
         assert got.headers["x-content-type-options"] == "nosniff"
+
+    asyncio.run(scenario())
+
+
+def test_the_fab_zip_and_the_table_are_served_as_downloads_only() -> None:
+    wired()
+
+    async def scenario() -> None:
+        _, kept = await keep(BENCH, 7, replace(OK, artifacts=BOARD))
+        linked = {a.name: artifact_of(1, a, KEY.encode()).url or "" for a in kept}
+        app = FastAPI()
+        app.include_router(files_api.router)
+        async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url="http://test") as client:
+            for name, data in (("out/d-fab.zip", FAB), ("out/d-pos.csv", TABLE)):
+                got = await client.get(linked[name])
+                assert got.content == data and got.headers["content-disposition"] == "attachment"
+                assert got.headers["x-content-type-options"] == "nosniff"
+
+    asyncio.run(scenario())
+
+
+def test_a_boards_file_that_is_something_else_is_left_out() -> None:
+    wired()
+
+    async def scenario() -> None:
+        wrong = {"a.zip": b"not a zip", "b.glb": b"(kicad_pcb)", "c.csv": b"\x89PNG\r\n\x1a\n"}
+        output, kept = await keep(BENCH, 7, replace(OK, artifacts=wrong))
+        assert kept == () and output.skipped == ("a.zip", "b.glb", "c.csv")
 
     asyncio.run(scenario())
 

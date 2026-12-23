@@ -1,0 +1,117 @@
+{
+  "kind": "circuit",
+  "name": "divider",
+  "tools": {
+    "kicad": "10.0.8",
+    "skidl": "3.0.0",
+    "ngspice": "44.2"
+  },
+  "erc": {
+    "errors": 0,
+    "warnings": 0,
+    "rules": [],
+    "ignored": [
+      "footprint_filter",
+      "four_way_junction",
+      "lib_symbol_mismatch",
+      "simulation_model_issue",
+      "single_global_label"
+    ]
+  },
+  "connectivity": {
+    "nets": 1,
+    "only_in_script": 0,
+    "only_in_schematic": 0
+  },
+  "bom": [
+    {
+      "references": [
+        "R1",
+        "R2"
+      ],
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "part": "Device:R",
+      "quantity": 2
+    }
+  ],
+  "spice": null,
+  "files": {
+    "schematic": "out/divider.kicad_sch",
+    "project": "out/divider.kicad_pro",
+    "netlist": "out/divider.net",
+    "svg": [
+      "out/divider.svg"
+    ]
+  },
+  "board": {
+    "width": 20.0,
+    "height": 15.0,
+    "layers": 2,
+    "track": 0.2,
+    "placed": [
+      "R1",
+      "R2"
+    ],
+    "minimums": {
+      "min_clearance": 0.0,
+      "min_track_width": 0.2,
+      "min_via_diameter": 0.5,
+      "min_via_annular_width": 0.1,
+      "min_through_hole_diameter": 0.3,
+      "min_hole_clearance": 0.25,
+      "min_hole_to_hole": 0.25,
+      "min_copper_edge_clearance": 0.5
+    },
+    "reason": "unrouted",
+    "detail": "1 connections have no track",
+    "drc": {
+      "errors": 0,
+      "warnings": 0,
+      "rules": [],
+      "ignored": [
+        "footprint_filters_mismatch",
+        "footprint_type_mismatch",
+        "missing_courtyard",
+        "track_not_centered_on_via",
+        "tuning_profile_track_geometries"
+      ]
+    },
+    "parity": {
+      "errors": 0,
+      "warnings": 2,
+      "rules": [
+        {
+          "rule": "footprint_symbol_field_mismatch",
+          "severity": "warning",
+          "count": 2,
+          "items": [
+            "Footprint R1",
+            "Footprint R2"
+          ]
+        }
+      ],
+      "ignored": [
+        "footprint_filters_mismatch",
+        "footprint_type_mismatch",
+        "missing_courtyard",
+        "track_not_centered_on_via",
+        "tuning_profile_track_geometries"
+      ]
+    },
+    "unrouted": 1,
+    "connectivity": {
+      "nets": 1,
+      "only_in_schematic": 0,
+      "only_in_board": 0
+    },
+    "files": {
+      "board": "out/divider.kicad_pcb",
+      "model": "out/divider.glb"
+    },
+    "tools": {
+      "kicad": "10.0.8",
+      "freerouting": "2.6.0"
+    }
+  }
+}
