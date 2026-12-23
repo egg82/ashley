@@ -43,6 +43,7 @@ from .home_assistant.media_player import play_for
 from .inference import catalogue_config, catalogue_refresh, catalogue_snapshot, watch as inference_watch
 from .inference.postgres_catalogue import PostgresCatalogue
 from .looks import warm_pod
+from .looks.file_references import named_keys as looked_keys
 from .looks.keys import PREFIX as LOOKS_PREFIX
 from .looks.looker import Looker
 from .looks.warm_looker import WarmLooker
@@ -102,7 +103,7 @@ def _catalogue_refresh() -> Coroutine[Any, Any, None]:
 def singletons(settings: Settings) -> list[Coroutine[Any, Any, None]]:
     """Each singleton running under the wired `Lease` until cancelled, for the app to start after `wire`: fail-back
     when `etcd_url` is set and `failback` is on (it drives Patroni through etcd), and with or without etcd the memory write job, sealing every stored value again under the current connections key when `connections_key_opens` is set, resuming
-    turns whose runner stopped, taking up Home Assistant's wakes, watching each provider's failed share of chat calls, fetching the model catalogue, reading Sure for deposits an armed reminder waits on, proposing links on idle benches (`channels.link_sweep`), running the bench jobs she handed to workers, polling the Claude Code sessions she handed work to, checking the watches she keeps, comparing the object store's copies on each site and sweeping the bytes no piece names, each site's warm look pod when `look_warm_url` is set, Proton Bridge's pod when `mail_bridge_image` is set, the satellite connections when `voice_clip_base_url` is set, the
+    turns whose runner stopped, taking up Home Assistant's wakes, watching each provider's failed share of chat calls, fetching the model catalogue, reading Sure for deposits an armed reminder waits on, proposing links on idle benches (`channels.link_sweep`), running the bench jobs she handed to workers, polling the Claude Code sessions she handed work to, checking the watches she keeps, comparing the object store's copies on each site and sweeping the bytes nothing names, each site's warm look pod when `look_warm_url` is set, Proton Bridge's pod when `mail_bridge_image` is set, the satellite connections when `voice_clip_base_url` is set, the
     Discord session on the token in force (`ashley.channels.discord.following`), and web push once the deployment's secrets are settled, when her VAPID identity is (`push_config.identity`)."""
     register_detections(services.get(Database))
     running: list[Coroutine[Any, Any, None]] = []
@@ -138,7 +139,7 @@ def singletons(settings: Settings) -> list[Coroutine[Any, Any, None]]:
         files = files_config.load()
         if isinstance(store, (MirroredStore, ConnectedStore)):
             running.append(services.get(Lease).run(files_repair.NAME, partial(files_repair.run, store, REPAIRED_PREFIXES, files.repair_interval_s)))
-        referenced = partial(named_keys, workshop_rules.load())
+        referenced = {FILES_PREFIX: partial(named_keys, workshop_rules.load()), LOOKS_PREFIX: looked_keys}
         sweeping = partial(files_sweep.run, store, referenced, PostgresCandidates(), files)
         running.append(services.get(Lease).run(files_sweep.NAME, sweeping))
     if settings.voice_clip_base_url:

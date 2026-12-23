@@ -148,6 +148,9 @@ class FailingLooks(Looks):
         self.inner = inner
         self.fail = fail
 
+    async def storing(self, household_id: int, sha256: str) -> None:
+        await self.inner.storing(household_id, sha256)
+
     async def keep(self, look: NewLook) -> int:
         if "keep" in self.fail:
             raise LooksUnavailable("down")

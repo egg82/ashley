@@ -4,7 +4,7 @@ remaining run still names."""
 from datetime import timedelta
 
 from ashley.files import sweep
-from ashley.files.intake import key_of
+from ashley.files.intake import PREFIX, key_of
 from ashley.files.mirror import MirroredStore
 from ashley.files.orphans import PostgresCandidates
 from ashley.runs.model import Output
@@ -92,7 +92,7 @@ def test_the_sweep_keeps_every_referenced_mesh_and_removes_only_the_released_one
             mirror = MirroredStore([site])
             clock = site.now + GRACE * 5
             for _ in range(4):
-                await sweep.run_once(mirror, lambda: named_keys(w.rules), PostgresCandidates(), CONFIG, lambda: clock)
+                await sweep.run_once(mirror, {PREFIX: lambda: named_keys(w.rules)}, PostgresCandidates(), CONFIG, lambda: clock)
             assert released not in site.held
             assert kept_key in site.held and zed_key in site.held
 
@@ -110,7 +110,7 @@ def test_the_sweep_never_deletes_a_mesh_a_remaining_run_names_however_many_passe
             assert len(held) == 3
             clock = site.now + GRACE * 50
             for _ in range(6):
-                await sweep.run_once(MirroredStore([site]), lambda: named_keys(w.rules), PostgresCandidates(), CONFIG,
+                await sweep.run_once(MirroredStore([site]), {PREFIX: lambda: named_keys(w.rules)}, PostgresCandidates(), CONFIG,
                                      lambda: clock)
             assert site.held == held
 

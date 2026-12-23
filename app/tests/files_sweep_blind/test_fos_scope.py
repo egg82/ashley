@@ -1,4 +1,5 @@
-"""The sweep is scoped to the files' intake prefix: nothing outside it is listed for judging or deleted."""
+"""The sweep is scoped to the prefixes it is given a reader for, here the files' intake prefix: nothing outside them is
+listed for judging or deleted."""
 
 from ashley.files.intake import PREFIX
 from ashley.looks.keys import PREFIX as LOOK_PREFIX
@@ -35,7 +36,7 @@ def test_only_the_prefix_is_listed_and_only_prefixed_keys_are_deleted(db_url: st
     go(scenario())
 
 
-def test_a_look_picture_is_not_a_candidate(db_url: str) -> None:
+def test_a_key_under_a_prefix_with_no_reader_is_not_a_candidate(db_url: str) -> None:
     async def scenario() -> None:
         async with rig(db_url) as r:
             look = f"{LOOK_PREFIX}1/{'c' * 64}"
