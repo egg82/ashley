@@ -90,7 +90,7 @@ the hallway may see, and does what anyone there may do.
 - **The tablet's screen is a bench of the device's, laid out by her.** A device of form `other` has at most one screen
   bench (`benches.device_id`, owner null), created on its first change and seeded from `screen_seed.json`; until
   then the page shows its fixed layout, which is also what it shows whenever the layout cannot be read or is not
-  well formed. Its pieces are the `screen` kinds (clock, who is home, the conversation, the controls), one of each,
+  well formed. Its pieces are the `screen` kinds (clock, who is home, the conversation, the controls, the agenda), one of each,
   and the conversation is never removed, so the hall can always ask her to put things back. She places, moves,
   resizes and removes them through the Workshop's Commands from any channel of the household (`ScreenTools`), and
   every change is logged and undoable as on a bench. The screen announces `ScreenChanged` to the household's screens.

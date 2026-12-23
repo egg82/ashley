@@ -6,7 +6,7 @@ from ..workshop.model import Size
 
 
 class KioskPiece(BaseModel):
-    """One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`),
+    """One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`),
     `order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,
     `medium` a half, `large` three quarters, `full` the row)."""
 
