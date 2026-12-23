@@ -52,6 +52,44 @@ def test_a_body_that_is_no_page_is_refused(body: str) -> None:
     assert outcome(body) == "bad_interactive"
 
 
+L = '<link rel=preconnect href=https://a.example>'
+
+
+@pytest.mark.parametrize("linked", [
+    L, "<LINK>", f"<svg>{L}</svg>",
+    f"<svg><style><p></p>{L}</style></svg>", f"<math><style><p></p>{L}</style></math>", f"<svg><script><p></p>{L}</script></svg>",
+    f"<svg><foreignObject>{L}</foreignObject></svg>", f"<svg><title>{L}</title></svg>",
+    f"<template>{L}</template>", f"<div><template shadowrootmode=open>{L}</template></div>",
+    f'<noscript><p title="</noscript>{L}"></p>',
+    f"<!-->{L}-->", f"<!--->{L}-->", f"<!-- x --!>{L}-->", f"<![CDATA[ >{L} ]]>", f"<?x >{L}",
+    f"<script></script x>{L}", f"<style></style >{L}", f'<p a="x"b=">">{L}', f'<a href="x"</a>{L}',
+    f"<table>{L}</table>",
+    # each of the two parsers alone misses one of these
+    f"<td><p><math></html></noscript><mi>{L}<!--><table><frameset>", f"<noscript><p title='</noscript>{L}'>",
+    f"<p><nobr><select><plaintext><option><input>{L}",
+    f"<iframe srcdoc='{L}'></iframe>",
+    "<iframe srcdoc=\"<iframe srcdoc='&amp;lt;link&amp;gt;'></iframe>\"></iframe>",
+    f"<select>{L}</select>", f"<select><style></select>{L}</style>", f"<select><option><plaintext></option></select>{L}",
+    f"<select><svg><![CDATA[>{L}]]></svg></select>", f"<select><template><textarea></template></select>",
+])
+def test_a_page_that_could_hold_a_link_element_is_refused(linked: str) -> None:
+    assert outcome("<p>x</p>" + linked) == "bad_interactive"
+
+
+@pytest.mark.parametrize("text", [
+    f"<!-- {L} -->", f"<script>const s = '{L}'</script>", f"<style>{L}</style>",
+    f"<textarea>{L}</textarea>", f"<p title='{L}'>x</p>", "<a href=https://a.example>link</a>",
+    "<select><optgroup label=a><option value=1>one</option></optgroup><hr><!-- two --><option>two</option></select>",
+])
+def test_a_link_that_is_only_text_is_kept(text: str) -> None:
+    assert outcome("<p>x</p>" + text) == "ok"
+
+
+def test_the_longest_and_deepest_page_is_parsed() -> None:
+    limit = RULES.kinds["interactive"].max_chars
+    assert outcome("<div>" * (limit // 5)) == "ok"
+
+
 def test_the_longest_page_is_the_kinds_limit() -> None:
     limit = RULES.kinds["interactive"].max_chars
     assert outcome("<p>" + "x" * (limit - 3)) == "ok"
