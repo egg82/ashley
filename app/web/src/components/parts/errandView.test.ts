@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ErrandCard, ErrandCheck } from '../../api/types';
-import { checkRows, errandRef, footOf, refOf, wallClock } from './errandView.ts';
+import { checkRows, errandRef, footOf, liveCheck, refOf, wallClock } from './errandView.ts';
 
 const NOW = new Date(2026, 10, 27, 12, 0);
 const at = (h: number, m = 0, day = 27) => new Date(2026, 10, day, h, m).toISOString();
@@ -68,6 +68,17 @@ test('a told errand says where, and one with no place kept says only when', () =
   assert.match(told({ channel: 'discord', place: null, chat_id: null }), /11:30( AM)? on Discord$/);
   assert.match(told({ channel: null, place: null, chat_id: null }), /11:30( AM)?$/);
   assert.match(told(null), /11:30( AM)?$/);
+});
+
+test('an errand still going is cancelled at its listed check, and a finished one has nothing to cancel', () => {
+  const listed = (state: 'running' | 'done') => [{ kind: 'open_errand' as const, id: 41, errand_id: 38, title: 'Canes', state, lane: 'doing' as const,
+    repeats: false, can_tap: false, can_undo: false, at: at(9) }];
+  assert.equal(liveCheck('open_errand:38', listed('running')), 41);
+  assert.equal(liveCheck('open_errand:38', listed('done')), null);
+});
+
+test('a look told after its check says when it was told, not when it looked', () => {
+  assert.match(footOf(open([check(1, { told: true, at: at(9) })], { told_at: at(11, 30) }), NOW) ?? '', /11:30/);
 });
 
 test('an open-ended errand says when it last told the person something, and that it has not when none was told', () => {

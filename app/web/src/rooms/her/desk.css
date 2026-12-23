@@ -91,8 +91,7 @@ button.b-opens:hover, button.b-opens[aria-expanded="true"] { color: var(--blue-h
 .b-form .b-note { margin: 0; }
 @media (max-width: 740px) {
   .b-add .btn.sm, .b-form .btn, .b-form input, .b-form select { min-height: 44px; }
-  button.b-opens { min-height: 44px; margin-block: -12px; }
-  a.b-title { padding-block: 12px; margin-block: -12px; }
+  a.b-title, button.b-opens { padding-block: 12px; margin-block: -12px; }
 }
 /* one piece on its own: the piece read only, then talk about it */
 .pocket-list { display: contents; }

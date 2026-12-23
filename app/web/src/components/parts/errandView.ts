@@ -1,6 +1,6 @@
 // What an errand's card shows, worked out from `ErrandCard` alone: pure, so it is tested without a page. Nothing here
 // reads her words to decide anything; her brief and notes are shown as written.
-import type { ErrandCard, ErrandCheck } from '../../api/types';
+import type { ErrandCard, ErrandCheck, WorkItem } from '../../api/types';
 import { moment, whereLabel } from '../../rooms/memory/facts.ts';
 
 export type ErrandKind = ErrandCard['kind'];
@@ -14,6 +14,13 @@ export function errandRef(kind: ErrandKind, id: number): string {
 export function refOf(ref: string | undefined): { kind: ErrandKind; id: number } | null {
   const found = /^(errand|open_errand):(\d+)$/.exec(ref ?? '');
   return found ? { kind: found[1] as ErrandKind, id: Number(found[2]) } : null;
+}
+
+/** The listed check the open-ended errand `ref` names is cancelled at; null for a finished one, and for one not listed. */
+export function liveCheck(ref: string, listed: readonly WorkItem[]): number | null {
+  const named = refOf(ref);
+  if (named?.kind !== 'open_errand') return null;
+  return listed.find((i) => i.kind === 'open_errand' && i.errand_id === named.id && i.state !== 'done')?.id ?? null;
 }
 
 /** One line of the card's checks: the early checks the prune took, a run of quiet checks folded to a count, a check
@@ -72,5 +79,5 @@ export function footOf(card: ErrandCard, now = new Date()): string | null {
     return `Done · told you ${moment(card.told_at, now)}${where ? ` ${where}` : ''}`;
   }
   const told = card.errand_checks.filter((c) => c.told).pop();
-  return told ? `Last told you ${moment(told.at, now)}` : 'Nothing told yet';
+  return told ? `Last told you ${moment(card.told_at ?? told.at, now)}` : 'Nothing told yet';
 }
