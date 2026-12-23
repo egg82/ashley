@@ -3,7 +3,7 @@
 import type { WireReceipts } from '../../api/types';
 import { doneLine } from './receipts.ts';
 
-/** What the fold holds: how many pictures she was given and whether there is a note (what ran, or where she searched). */
+/** What the fold holds: how many pictures she was given and whether there is a note (what ran, where she searched, or which figures nothing measured). */
 export interface Folded {
   pictures: number;
   note: boolean;
@@ -11,8 +11,9 @@ export interface Folded {
 
 /** The fold of a message, null when it has nothing to fold. */
 export function foldOf(receipts: WireReceipts | null | undefined, looks: readonly unknown[] | undefined,
-  searched?: readonly unknown[]): Folded | null {
-  const folded = { pictures: looks?.length ?? 0, note: (receipts != null && doneLine(receipts) !== null) || searched !== undefined };
+  searched?: readonly unknown[], unmeasured?: readonly unknown[]): Folded | null {
+  const folded = { pictures: looks?.length ?? 0,
+    note: (receipts != null && doneLine(receipts) !== null) || searched !== undefined || unmeasured !== undefined };
   return folded.pictures || folded.note ? folded : null;
 }
 

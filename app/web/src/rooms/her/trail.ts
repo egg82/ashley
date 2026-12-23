@@ -9,7 +9,7 @@ export interface Trail {
   unreached: string | null;
 }
 
-const list = (names: readonly string[], last: 'and' | 'or'): string =>
+export const list = (names: readonly string[], last: 'and' | 'or'): string =>
   (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}`);
 
 export function trailOf(searched: readonly SearchedSource[]): Trail {
