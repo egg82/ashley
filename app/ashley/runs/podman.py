@@ -84,7 +84,7 @@ class PodmanSandbox(Sandbox):
         if proc.returncode == PODMAN_FAILED:
             logs.warning(log, "runs.sandbox", pod=name, outcome="unavailable", error="podman_failed")
             raise SandboxUnavailable("podman could not run the container")
-        found = envelope.parse(out[:profile.log_bytes].decode("utf-8", "replace"), self._config, profile.artifact_bytes)
+        found = envelope.parse(out[:profile.log_bytes].decode("utf-8", "replace"), self._config, profile.artifact_bytes, profile.artifact_suffixes)
         if found is not None:
             return found
         return Output("out_of_memory" if proc.returncode == KILLED else "failed", None, "", "")

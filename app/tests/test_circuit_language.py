@@ -44,7 +44,8 @@ def wired(settings: Settings) -> Sandbox:
 
 def test_the_shipped_profile_is_a_minute_one_cpu_and_a_gibibyte_with_no_image() -> None:
     loaded = config.load()
-    assert loaded.languages["circuit"] == Profile("", 60, 120, "1", "500m", "1Gi", 32, 1024 * 1024)
+    assert loaded.languages["circuit"] == Profile("", 60, 120, "1", "500m", "1Gi", 32, 8 * 1024 * 1024, 8 * 1024 * 1024,
+                                                  artifact_suffixes=(".svg", ".net", ".kicad_sch", ".kicad_pro"))
     assert loaded.profile("circuit") is None and "circuit" not in loaded.offered()
 
 

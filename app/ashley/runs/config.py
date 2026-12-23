@@ -6,7 +6,7 @@ Each language is one `Profile` under `languages`, and Python's is required: how 
 (`script_timeout_s`) and the pod may live (`pod_deadline_s`, its `activeDeadlineSeconds`, which includes starting it), its
 `cpu` limit and `cpu_request`, its `memory` (request and limit), the size of its working directory (`work_mib`), the most of
 the pod's log read (`log_bytes`, which varies with the language's output) and `artifact_bytes` (the most binary output it
-carries back, left out for none) and `input_bytes` (the most binary input it is given, in an emptyDir of its own beside the working directory, left out for none). Python's profile also carries its pinned `image`; any other language's is given at start
+carries back, left out for none), `artifact_suffixes` (which files those are, left out for a model's meshes) and `input_bytes` (the most binary input it is given, in an emptyDir of its own beside the working directory, left out for none). Python's profile also carries its pinned `image`; any other language's is given at start
 (`CAD_IMAGE`) through `with_image`, which `PYTHON_IMAGE` also uses to swap Python's for the science image, and a language with no image is not run."""
 
 import json
@@ -16,15 +16,16 @@ from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from typing import Any, get_args
 
-from .loose import as_object
+from .loose import as_list, as_object
 from .model import Language
+from .runner import ARTIFACT_SUFFIXES
 
 FILE = Path(__file__).with_name("runs.json")
 PINNED = re.compile(r"[^@\s]+@sha256:[0-9a-f]{64}")
 WORST_BYTES_PER_CHAR = 6
 """A control character in the runner's JSON line is `\\u00XX`."""
 LINE_OVERHEAD = 1024
-OPTIONAL = ["artifact_bytes", "input_bytes"]
+OPTIONAL = ["artifact_bytes", "input_bytes", "artifact_suffixes"]
 MIB = 1024 * 1024
 
 
@@ -42,6 +43,7 @@ class Profile:
     log_bytes: int
     artifact_bytes: int = 0
     input_bytes: int = 0
+    artifact_suffixes: tuple[str, ...] = ARTIFACT_SUFFIXES
 
 
 @dataclass(frozen=True)
@@ -106,7 +108,7 @@ def _profiles(raw: object) -> dict[str, Profile]:
     loose: Any = raw
     if not isinstance(raw, dict):
         raise ValueError("languages: an object of profiles by language")
-    required = [f.name for f in fields(Profile) if f.name not in ("image", "artifact_bytes", "input_bytes")]
+    required = [f.name for f in fields(Profile) if f.name not in ("image", *OPTIONAL)]
     found: dict[str, Profile] = {}
     for language, body in dict[str, Any](loose).items():
         if language not in get_args(Language):
@@ -115,14 +117,23 @@ def _profiles(raw: object) -> dict[str, Profile]:
         own = ["image"] if language == "python" else []
         if given is None or not set(required + own) <= set(given) or not set(given) <= set(required + own + OPTIONAL):
             raise ValueError(f"languages.{language}: keys are {required + own}, and optionally {OPTIONAL}")
-        _check_types(Profile, {"artifact_bytes": 1, "input_bytes": 1, **given}, f"languages.{language}.", skip="" if own else "image")
+        _check_types(Profile, {"artifact_bytes": 1, "input_bytes": 1, "artifact_suffixes": [], **given}, f"languages.{language}.", skip="" if own else "image")
         if own and not PINNED.fullmatch(given["image"]):
             raise ValueError("image: pinned by a full digest (name@sha256:<64 lowercase hex>)")
         values: dict[str, Any] = {"artifact_bytes": 0, "input_bytes": 0, "image": "", **given}
+        if "artifact_suffixes" in given:
+            values["artifact_suffixes"] = _suffixes(given["artifact_suffixes"], language)
         found[language] = Profile(**values)
     if "python" not in found:
         raise ValueError("languages: python has a profile")
     return found
+
+
+def _suffixes(raw: object, language: str) -> tuple[str, ...]:
+    found = as_list(raw)
+    if not found or not all(isinstance(s, str) and s.startswith(".") for s in found):
+        raise ValueError(f"languages.{language}.artifact_suffixes: a list of file suffixes")
+    return tuple(str(s) for s in found)
 
 
 def _check_types(kind: type, raw: Mapping[Any, object], where: str = "", skip: str = "") -> None:

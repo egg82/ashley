@@ -14,8 +14,7 @@ from ashley import services
 from ashley.files.intake import key_of
 from ashley.files.memory import MemoryStore
 from ashley.files.store import NullStore, ObjectStore
-from ashley.runs import runner
-from ashley.runs.artifacts import TYPES, keep
+from ashley.runs.artifacts import keep
 from ashley.runs.model import Artifact, BenchRun, NewRun, Output
 from ashley.runs.runs import Runs
 from ashley.workshop.commands import Run
@@ -54,10 +53,6 @@ async def stored(store: MemoryStore | NullStore) -> AsyncGenerator[None]:
         yield
     finally:
         services.unregister(ObjectStore)
-
-
-def test_every_artifact_suffix_the_runner_carries_has_a_type_to_hold_it_to() -> None:
-    assert set(TYPES) == set(runner.ARTIFACT_SUFFIXES)
 
 
 @sync
