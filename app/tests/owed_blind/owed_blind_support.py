@@ -17,7 +17,7 @@ from ashley.channels.model import Inbound, Outbound
 from ashley.channels.respond import respond
 from ashley.errands.config import CONFIG
 from ashley.errands.errands import Errands, ErrandsUnavailable
-from ashley.errands.model import Card, Counts, Done, Errand, Held, Reason, State
+from ashley.errands.model import Card, Counts, Done, Errand, Held, Look, Reason, State
 from ashley.inference.model import Message, Prompt
 from ashley.inference.reply import Reply
 from ashley.persona import persona
@@ -102,6 +102,15 @@ class FakeErrands(Errands):
         if self.fail_untold:
             raise ErrandsUnavailable("down")
         return tuple(self.waiting[:limit])
+
+    async def telling(self, errand_ids: Collection[int], turn_id: int, hold_s: float) -> frozenset[int]:
+        return frozenset(errand_ids)
+
+    async def looks(self, asker_id: int, wake_ids: Collection[int] | None, limit: int) -> tuple[Look, ...]:
+        raise AssertionError("not asked here")
+
+    async def look_failed(self, asker_id: int, wake_id: int, result: str) -> bool:
+        raise AssertionError("not asked here")
 
     async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:
         self.trace.append("told")

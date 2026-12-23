@@ -59,7 +59,8 @@ class Checkpoint:
     piece ids its steps hold (`Steps.at_bench`), where a runner that resumes it starts: the one her first add made or
     found, then the project the chat was filed into once she has read it. None before either, on a turn that began on
     its chat's bench (`Inbound.bench_id`) and has not left it, and in a checkpoint stored before the field
-    (`chat_bench.added_on`)."""
+    (`chat_bench.added_on`). `telling` is the ids of the errand results the prompt gave her to tell (`owed.untold`), marked
+    told once her answer is stored, whichever runner stores it."""
 
     inbound: Inbound
     conversation_id: int
@@ -83,6 +84,7 @@ class Checkpoint:
     windows: int = 0
     cut_off: int = 0
     chat_bench: int | None = None
+    telling: tuple[int, ...] = ()
 
     def to_resume(self) -> Progress:
         """The progress a new runner goes on from: each change that began with no result is done, as an error saying
@@ -121,6 +123,7 @@ def dumps(checkpoint: Checkpoint) -> str:
         "windows": checkpoint.windows,
         "cut_off": checkpoint.cut_off,
         "chat_bench": checkpoint.chat_bench,
+        "telling": list(checkpoint.telling),
     })
 
 
@@ -142,7 +145,8 @@ def loads(text: str) -> Checkpoint:
                       _pair(raw.get("carried")), _trigger(raw.get("escalated")), bool(raw.get("unreachable_told", False)),
                       _taint(raw.get("tainted")), bool(raw.get("changed", False)), _judged(raw.get("judged", {})),
                       float(raw.get("worked_s", 0.0)), int(raw.get("windows", 0)), int(raw.get("cut_off", 0)),
-                      None if raw.get("chat_bench") is None else int(raw["chat_bench"]))
+                      None if raw.get("chat_bench") is None else int(raw["chat_bench"]),
+                      tuple(int(i) for i in raw.get("telling", [])))
 
 
 def addressed(text: str) -> tuple[Inbound, str | None] | None:

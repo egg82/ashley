@@ -24,6 +24,7 @@ class ErrandStep(BaseModel):
 class ErrandCheck(BaseModel):
     """One check of an open-ended errand: `id` its wake, `at` when it was due. `notes` is what she noted for the next
     check at the end of this one (stored on the next check's row), null on the latest check and when she noted none.
+    `finding` is what it found, in her words, on the last check of an errand held for her next reply, null on any other.
     `judged_quiet` is that she judged it not worth saying; `told` that its words reached the person. `errand_steps` are the
     changes it made, oldest first, and `brought_up` what her answer to it cited (drawn as cards, as beside any of her lines)."""
 
@@ -31,6 +32,7 @@ class ErrandCheck(BaseModel):
     at: AwareDatetime
     notes: str | None = None
     judged_quiet: bool = False
+    finding: str | None = None
     told: bool = False
     errand_steps: list[ErrandStep]
     brought_up: list[BroughtUp]

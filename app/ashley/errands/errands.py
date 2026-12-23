@@ -8,7 +8,7 @@ from abc import abstractmethod
 from collections.abc import Collection
 
 from ..services import Service
-from .model import Card, Counts, Done, Errand, Held, Reason, State
+from .model import Card, Counts, Done, Errand, Held, Look, Reason, State
 
 
 class ErrandsUnavailable(Exception):
@@ -63,6 +63,11 @@ class Errands(Service):
         results. Raises ErrandsUnavailable."""
 
     @abstractmethod
+    async def telling(self, errand_ids: Collection[int], turn_id: int, hold_s: float) -> frozenset[int]:
+        """Claim the untold errands among `errand_ids` for the reply to the person turn `turn_id`, atomically; those
+        claimed. One that another turn claimed less than `hold_s` ago is left to that turn. Raises ErrandsUnavailable."""
+
+    @abstractmethod
     async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:
         """Set `told_at`, and `told_conversation_id` to the conversation of the same household it was told in, on each
         errand not already told. Raises ErrandsUnavailable."""
@@ -70,7 +75,18 @@ class Errands(Service):
     @abstractmethod
     async def held(self, asker_id: int, limit: int) -> tuple[Held, ...]:
         """The asker's errands that are `due`, `running`, or `done` and not yet told, newest first, at most `limit`;
-        a held answer (source `outbox`) is not an errand and is left out. Raises ErrandsUnavailable."""
+        a held answer (source `outbox`) or a look's finding (`looks`) is not an errand and is left out. Raises ErrandsUnavailable."""
+
+    @abstractmethod
+    async def looks(self, asker_id: int, wake_ids: Collection[int] | None, limit: int) -> tuple[Look, ...]:
+        """What the asker's looks found, newest first, at most `limit`: those whose last check is in `wake_ids`, told or
+        not, or with None every one not yet told. Raises ErrandsUnavailable."""
+
+    @abstractmethod
+    async def look_failed(self, asker_id: int, wake_id: int, result: str) -> bool:
+        """Hold `result` for the asker as what the look whose check `wake_id` could not run came to; False when that
+        check's turn was never stored, already holds a finding, set a next check or was cancelled. Raises
+        ErrandsUnavailable."""
 
     @abstractmethod
     async def card(self, asker_id: int, errand_id: int, owner_only: bool = True) -> Card | None:
@@ -104,6 +120,15 @@ class NullErrands(Errands):
         raise ErrandsUnavailable("errands are not wired")
 
     async def untold(self, hearer: int, limit: int, owner_only: bool = True) -> tuple[Done, ...]:
+        raise ErrandsUnavailable("errands are not wired")
+
+    async def telling(self, errand_ids: Collection[int], turn_id: int, hold_s: float) -> frozenset[int]:
+        raise ErrandsUnavailable("errands are not wired")
+
+    async def looks(self, asker_id: int, wake_ids: Collection[int] | None, limit: int) -> tuple[Look, ...]:
+        raise ErrandsUnavailable("errands are not wired")
+
+    async def look_failed(self, asker_id: int, wake_id: int, result: str) -> bool:
         raise ErrandsUnavailable("errands are not wired")
 
     async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:

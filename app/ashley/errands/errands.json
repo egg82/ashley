@@ -7,5 +7,6 @@
   "context_turns": 12,
   "max_tool_rounds": 6,
   "max_tool_result_chars": 4000,
-  "tell_max": 3
+  "tell_max": 3,
+  "tell_hold_s": 600
 }

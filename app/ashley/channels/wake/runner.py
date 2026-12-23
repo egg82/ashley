@@ -46,6 +46,8 @@ from ...senses.wakes import Due, DetectionWake, Outcome, Reminder, Route, Wake, 
 from ...watches.watches import WatchesUnavailable
 from ...workshop.wake_rule import WakeRule
 from ...workshop.workshop import WorkshopUnavailable
+from ...errands.errands import ErrandsUnavailable
+from .. import owed
 from ..devices import DevicesUnavailable
 from ..model import Device
 from ..respond import RespondRefused, RespondUnavailable, respond
@@ -103,6 +105,12 @@ async def _taken(due: Due) -> None:
         return
     if await _fires_again(due, outcome):
         return
+    if isinstance(due.wake, Reminder) and due.wake.route == "next_reply" and outcome == "failed":
+        try:
+            await owed.look_failed(due.wake.person_id, due.id)
+        except ErrandsUnavailable:
+            logs.warning(log, "errands.look_unrecorded", wake=due.id)
+            return
     settled = await services.get(Wakes).settle(due.id, outcome, next_due)
     logs.info(log, "wakes.settled", wake=due.id, household=due.wake.household_id,
               kind=_kind(due.wake), outcome=outcome,

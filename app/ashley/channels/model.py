@@ -152,7 +152,8 @@ class Inbound:
     turn's tools; None on every other turn. `method` is the household's skill kind a standing errand's turn follows,
     set only by the reminder turn (`ashley.senses.wakes.Reminder.method`), a wake rule's (`WakeRule.method`) and a
     watch's (`Watch.method`): its skill loads beside the turn's tools' instructions (`ashley.tools.standing_method`),
-    never narrowed; None on every other turn.
+    never narrowed; None on every other turn. `tells_next` says what this check of an errand finds is held for her next
+    reply to the person and sent nowhere (`Reminder.route` `next_reply`, `channels.storing.held`).
     `discord_channel` is the id of the server channel the message came from, set only by the Discord adapter on a server
     message (never a DM), and offers her a read of that channel (`tools.discord_read`). `remark` is the facts of a
     remark nobody asked for that `Initiative` allowed before the turn (`channels.discord.remark`), set with
@@ -209,6 +210,7 @@ class Inbound:
     moment: Moment | None = None
     errand: int | None = None
     method: str | None = None
+    tells_next: bool = False
     discord_channel: int | None = None
     remark: Chance | None = None
     home_channel: int | None = None

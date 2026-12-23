@@ -21,7 +21,7 @@ from ..conversations.policy import Policy
 from ..conversations.postgres_inflight import finished, translated
 from ..conversations.postgres_queries import Connection, checked
 from ..db.database import Database, DatabaseUnavailable
-from ..errands.postgres import HOLD
+from ..errands.postgres import HOLD, HOLD_LOOK
 from .model import Outbound
 from .outbox import Later, Outbox, OutboxUnavailable, Pushed
 
@@ -81,7 +81,8 @@ class PostgresOutbox(Outbox):
 
 
 async def _held(conn: Connection, pushed: Pushed) -> None:
-    cur = await conn.execute(HOLD, {"asker": pushed.asker, "text": pushed.outbound.body, "turn": pushed.answers})
+    cur = await conn.execute(HOLD if pushed.look is None else HOLD_LOOK, {
+        "asker": pushed.asker, "text": pushed.outbound.body, "turn": pushed.answers, "look": pushed.look})
     logs.info(log, "outbox.held", conversation=pushed.outbound.conversation_id, turn=pushed.answers,
               held=cur.rowcount)
 
