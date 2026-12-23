@@ -76,7 +76,7 @@ function missedOf(error: unknown): Missed {
 }
 
 function sameTalk(a: readonly Line[], b: readonly Line[]): boolean {
-  return a.length === b.length && a.every((l, i) => l.author === b[i]!.author && l.text === b[i]!.text && l.turn === b[i]!.turn && l.runs?.length === b[i]!.runs?.length && JSON.stringify(l.receipts) === JSON.stringify(b[i]!.receipts));
+  return a.length === b.length && a.every((l, i) => l.author === b[i]!.author && l.text === b[i]!.text && l.turn === b[i]!.turn && l.runs?.length === b[i]!.runs?.length && JSON.stringify([l.receipts, l.broughtUp]) === JSON.stringify([b[i]!.receipts, b[i]!.broughtUp]));
 }
 
 async function readLayout(): Promise<void> {
@@ -104,7 +104,7 @@ export async function refresh(part: Part): Promise<void> {
     }
     if (sending.value) return;
     const got = await getKioskConversation();
-    const read = got.turns.map((t): Line => ({ key: `t${t.id}`, author: t.author, text: t.text, at: t.at, turn: t.id, follows: t.follows, runs: t.runs, receipts: t.receipts ?? undefined }));
+    const read = got.turns.map((t): Line => ({ key: `t${t.id}`, author: t.author, text: t.text, at: t.at, turn: t.id, follows: t.follows, runs: t.runs, receipts: t.receipts ?? undefined, broughtUp: t.brought_up }));
     offer(got.turns.map((t) => ({ id: t.id, author: t.author, follows: t.follows, voiced: t.voiced })));
     if (!sameTalk(read, lines.value)) lines.value = read;
     if (own.value === 'unreachable') own.value = 'idle';
@@ -199,6 +199,7 @@ export async function send(text: string, aloud = false): Promise<void> {
   lines.value = [...lines.value, mine];
   sending.value = true;
   own.value = 'thinking';
+  let answered = false;
   try {
     const reply = await sendKiosk({ text, said_aloud: aloud });
     if (!reply.body) {
@@ -207,6 +208,7 @@ export async function send(text: string, aloud = false): Promise<void> {
       return;
     }
     lines.value = [...lines.value, { ...line('ashley', reply.body), follows: reply.follows, receipts: reply.receipts ?? undefined }];
+    answered = true;
     if (owns()) own.value = 'idle';
     else {
       own.value = 'speaking';
@@ -222,7 +224,8 @@ export async function send(text: string, aloud = false): Promise<void> {
   } finally {
     sending.value = false;
   }
-  if (aloud) await refresh('conversation');
+  // The reply carries no cards: the stored turn does, and the feed's cue for it may have come while this was sending.
+  if (aloud || answered) await refresh('conversation');
 }
 
 function heard(phase: TalkPhase): void {

@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { limitOf } from '../rooms/her/limit';
 import { Thread } from '../rooms/her/Thread';
 import { TalkButton, TalkLine } from '../speech/TalkButton';
+import { KIOSK_SOURCES } from './sources';
 import { device, lines, mark, refresh, send, sending, talking } from './state';
 
 function placeName(place: string | undefined): string {
@@ -50,12 +51,13 @@ export function Talk() {
   useLayoutEffect(() => {
     const el = thread.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [shown.length, thinking]);
+  }, [shown, thinking]);
   return (
     <section class="k-talk" aria-label="Conversation">
       <h2 class="label">Talk to her</h2>
       <div class="thread" ref={thread} aria-live="polite">
-        <Thread lines={shown} name={placeName(device.value?.place)} thinking={thinking} conversation={null} answer={(words) => void send(words)} readBack={() => refresh('conversation')} />
+        <Thread lines={shown} name={placeName(device.value?.place)} thinking={thinking} conversation={null} answer={(words) => void send(words)} readBack={() => refresh('conversation')}
+          sources={KIOSK_SOURCES} foldAfterS={device.value?.card_s} />
       </div>
       <Composer />
     </section>

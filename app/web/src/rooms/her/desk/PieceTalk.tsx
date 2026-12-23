@@ -11,6 +11,7 @@ import { Composer } from '../Composer';
 import { Divider, Earlier } from '../Earlier';
 import { Thread } from '../Thread';
 import { useEarlier } from '../useEarlier';
+import { PERSON_SOURCES } from '../../../session/parts';
 
 export function PieceTalk({ thread: talkThread, closed }: { thread: string; closed: boolean }) {
   const thread = useRef<HTMLDivElement>(null);
@@ -36,7 +37,7 @@ export function PieceTalk({ thread: talkThread, closed }: { thread: string; clos
         )}
         {state === 'ready' && <Earlier open={open} more={more} stream={benchEarlier} />}
         {state === 'ready' && before > 0 && began && shown.length > 0 && <Divider at={began} channel="web" place={null} />}
-        {state === 'ready' && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open}
+        {state === 'ready' && <Thread sources={PERSON_SOURCES} lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open}
           answer={closed ? undefined : (words) => void sendTalk(words)} readBack={rereadTalk} />}
         {state === 'ready' && reading !== 'loading' && before === 0 && !shown.length && !thinking && (
           <p class="chat-quiet meta">Ask her about this piece.</p>
