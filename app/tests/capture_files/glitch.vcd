@@ -1,0 +1,10 @@
+$timescale 1 ns $end
+$scope module bench $end
+$var wire 1 ! RESET $end
+$var wire 1 " READY $end
+$upscope $end
+$enddefinitions $end
+#0 0! 1"
+#123456789 1!
+#123456790 0!
+#1000000000
