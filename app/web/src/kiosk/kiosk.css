@@ -35,6 +35,8 @@
 .k-events li { display: grid; gap: 1px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 18px; color: var(--text); }
 .k-events li:first-child { padding-top: 0; }
 .k-what { overflow-wrap: anywhere; }
+.k-shared { display: grid; gap: 8px; align-content: start; }
+.k-item { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .k-when { font-variant-numeric: tabular-nums; color: var(--text-2); }
 .k-source { margin: 10px 0 0; }
 .k-sky { margin: 0; font-size: 22px; overflow-wrap: anywhere; }
