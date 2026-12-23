@@ -63,7 +63,7 @@ class WorkItem(BaseModel):
     an errand's next check due or a one-shot's asking, or finishing when `done`, a watch's last wake (else when it was
     armed), a proposal's making, a `kept_quiet`'s newest entry. `until_local` is when an `open_errand` ends, as the household's wall clock
     (`YYYY-MM-DDTHH:MM`), null for any other kind, a `standing_errand` included. `conversation_id` is the conversation a
-    proposal was made in, null for any other kind. `can_tap` is whether Agree and Not now are taps (`POST /api/chat/agree`,
+    proposal was made in, null for any other kind. `can_tap` is whether Agree and No thanks are taps (`POST /api/chat/agree`,
     `POST /api/chat/decline`); a proposal without it is answered by replying to her in that conversation. `cause` is what started
     the turn an `action` was made in and `undo` how it is taken back (None when it cannot be, and then no Undo is
     offered), both null for any other kind. `can_undo` is whether Undo is offered (`POST /api/work/actions/{id}/undo`):

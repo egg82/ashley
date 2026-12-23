@@ -146,7 +146,7 @@ class Receipts:
 class AgreedCall:
     """One thing the person answered by a tap, a held call or any other proposal: its `summary` as they were shown it, and
     whether it `ran`, `failed` (the tool answered with an error), was `not_run` (the tool is not offered now) or was
-    `declined` (they tapped Not now, so it never runs). Never what a call returned."""
+    `declined` (they tapped No thanks, so it never runs). Never what a call returned."""
 
     summary: str
     status: AgreedStatus
