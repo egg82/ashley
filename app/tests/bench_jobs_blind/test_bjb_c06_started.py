@@ -14,7 +14,7 @@ def test_c06_one_job_comes_back_as_a_group_of_one_with_its_piece_and_a_watch(db_
         got = payload(await w.hand_off(spec(title="Gate", brief="Build it.", pieces=[note])))
         assert got["watched"] is True
         (job,) = got["jobs"]
-        assert job["worker"] == "agent" and set(job) == {"job", "piece", "worker", "state"}
+        assert job["worker"] == "agent" and set(job) == {"job", "piece", "worker", "state", "placed_by", "estimate_minutes", "slow"}
         stored = row(w.url, job["job"])
         assert stored["state"] == "due" and stored["attempts"] == 0
         assert stored["group_id"] == got["group"] and stored["piece_id"] == job["piece"]

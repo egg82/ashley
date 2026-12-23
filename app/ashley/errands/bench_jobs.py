@@ -15,7 +15,8 @@ from typing import Literal
 
 from ..services import Service
 from .bench_job_model import (FINAL as FINAL, Counts as Counts, Ending as Ending, Job as Job, Named as Named,
-                              NewJob as NewJob, Outcome as Outcome, State as State, WORKERS as WORKERS, Worker as Worker)
+                              NewJob as NewJob, Outcome as Outcome, PlacedBy as PlacedBy, State as State, WORKERS as WORKERS,
+                              Worker as Worker)
 
 
 class JobsUnavailable(Exception):

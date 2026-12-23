@@ -67,7 +67,8 @@ async def start(owner: Owner, bench_id: int, said: tuple[int, int], drafts: tupl
             pieces.append(applied.piece_id)
         group, ids = await services.get(BenchJobs).start_group(tuple(
             NewJob(owner.household_id, owner.person_id, bench_id, said[0], said[1], d.worker, d.title, d.brief,
-                   d.pieces, piece, d.waiting and d.worker == "claude_code", d.machine_id)
+                   d.pieces, piece, d.waiting and d.worker == "claude_code", d.machine_id, d.machine, d.placed_by,
+                   d.why, d.estimate_minutes)
             for d, piece in zip(drafts, pieces, strict=True)))
         jobs = await _shown(owner, ids)
     except Exception as e:
@@ -79,7 +80,8 @@ async def start(owner: Owner, bench_id: int, said: tuple[int, int], drafts: tupl
     watched = await _arm(owner, bench_id, group, jobs, said)
     for j in jobs:
         logs.info(log, "bench_jobs.started", job=j.id, group=group, worker=j.worker, attempt=j.attempts, pieces=len(j.pieces),
-                  state=j.state, watched=watched, machine=j.machine_id)
+                  state=j.state, watched=watched, machine=j.machine_id, placed_by=j.placed_by,
+                  estimate_minutes=j.estimate_minutes)
     return Started(group, jobs, watched)
 
 
