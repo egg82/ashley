@@ -13,8 +13,9 @@ import {
   runKioskControl,
   sendKiosk,
 } from '../api/client';
+import { getKioskBoard } from '../api/kioskBoard';
 import { kioskVoiceUrl, transcribeKiosk } from '../api/speech';
-import type { KioskControl, KioskDevice, KioskGlance } from '../api/types';
+import type { KioskBoardRow, KioskControl, KioskDevice, KioskGlance } from '../api/types';
 import type { MarkState } from '../components/AshleyMark';
 import { pressWith } from '../components/parts/press';
 import type { ControlState } from '../components/parts/sources';
@@ -42,6 +43,8 @@ export const controls = signal<readonly KioskControl[]>([]);
 /** The screen's layout as she arranged it, or null: not read yet, failed, malformed or never laid out, when the page shows
  * its fixed arrangement. */
 export const layout = signal<Layout | null>(null);
+/** What she did lately that the household may read: null when it cannot be read, undefined before it is. */
+export const lately = signal<readonly KioskBoardRow[] | null | undefined>(undefined);
 export const controlStates = signal<Readonly<Record<string, ControlState>>>({});
 export const sending = signal(false);
 /** What this screen itself knows of her: someone is talking to her here, a message it sent is unanswered, its reply just
@@ -88,10 +91,21 @@ async function readLayout(): Promise<void> {
   }
 }
 
+/** Reads what she did lately, while the screen has a piece that shows it. */
+async function loadLately(): Promise<void> {
+  if (!layout.value?.placed.some((p) => p.kind === 'board')) return;
+  try {
+    lately.value = (await getKioskBoard()).lately;
+  } catch (error) {
+    if (!unpairedBy(error)) lately.value = null;
+  }
+}
+
 /** Reads one part again. The live feed's entry point. */
 export async function refresh(part: Part): Promise<void> {
   try {
     if (part === 'glance') {
+      void loadLately();
       glance.value = await getKioskGlance();
       const { locale, clock } = glance.value;
       if (locale && clock) writing.value = { locale, clock };
@@ -99,7 +113,7 @@ export async function refresh(part: Part): Promise<void> {
       return;
     }
     if (part === 'layout') {
-      await Promise.all([readLayout(), loadControls()]);
+      await Promise.all([readLayout().then(loadLately), loadControls()]);
       return;
     }
     if (sending.value) return;
@@ -135,7 +149,7 @@ export function startFeed(): () => void {
     if (changed === device.value?.id) void refresh('layout');
   });
   const stopLive = startLive(
-    () => void refresh('conversation'),
+    () => void Promise.all([refresh('conversation'), loadLately()]),
     () => {
       void Promise.all([refresh('conversation'), refresh('glance'), refresh('layout')]);
       watcher.check();

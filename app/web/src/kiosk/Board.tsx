@@ -38,7 +38,7 @@ export function Board({ layout }: { layout: Layout }) {
   return (
     <div class={`k-board${on ? ' arranging' : ''}`} ref={grid} style={{ '--rows-wide': rowsOf(layout.placed, WIDE), '--rows-narrow': rowsOf(layout.placed, NARROW) }}>
       {layout.placed.map((p) => (
-        <div key={p.id} class={`k-p k-${p.kind}`} data-piece={p.id} data-size={p.size} data-kind={p.kind}>
+        <div key={p.id} class={`k-p k-${p.kind === 'board' ? 'done-lately' : p.kind}`} data-piece={p.id} data-size={p.size} data-kind={p.kind}>
           {drawPart(p.kind, SOURCES)}
           {p.pinned && <span class="k-pin-tag">{pinnedWords(p)}</span>}
           {on && <Handle piece={p} />}

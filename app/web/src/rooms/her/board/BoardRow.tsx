@@ -11,13 +11,13 @@ import { TapButtons } from '../../../components/parts/TapButtons';
 import { answers, answerTap, placed, type Tap } from '../../../session/answers';
 import { PERSON_SOURCES } from '../../../session/parts';
 import { load as reloadSession } from '../../../session/session';
-import { moment } from '../../memory/facts';
 import { loadWork, work as listed } from '../../../session/work';
 import { KIND_WORD, where } from '../workRows';
 import type { WorkItem } from '../../../api/types';
 import { offers, undoneWord, undoResult, whyNot, type Offer } from './offers';
 import { Icon, type IconName } from '../../../shell/frame/Icon';
 import { MethodForm } from './ReminderForms';
+import { RowWhen } from './RowWhen';
 
 type Done = { note: string | null; alert: boolean };
 
@@ -93,12 +93,8 @@ function Answering({ item, proposal }: { item: WorkItem; proposal: number }) {
 function Sub({ item }: { item: WorkItem }) {
   const undone = undoneWord(item);
   const kind = item.kind === 'action' || item.kind === 'proposal' ? null : KIND_WORD[item.kind];
-  return (
-    <div class="meta b-sub">
-      {kind && `${kind} · `}{item.state === 'stopped' ? 'Stopped · ' : item.state === 'on_hold' ? 'On hold · ' : ''}{moment(item.at)}
-      {undone && <span class={`b-undone ${item.undone?.how ?? ''}`}> · {undone}</span>}
-    </div>
-  );
+  const lead = `${kind ? `${kind} · ` : ''}${item.state === 'stopped' ? 'Stopped · ' : item.state === 'on_hold' ? 'On hold · ' : ''}`;
+  return <RowWhen lead={lead} at={item.at} how={item.undone?.how} word={undone} />;
 }
 
 /** Opens part `part` drawn by `ref` somewhere other than under the row. */

@@ -1,7 +1,7 @@
 // What a part reads and does, handed in by the shell that draws it: a shell backs these with its own signals and routes,
 // so the same part serves the kiosk's cookie routes and a person's session alike.
 import type { ReadonlySignal } from '@preact/signals';
-import type { BenchDetail, BenchSummary, ErrandCard, FindResults, HouseAttention, HouseAway, HouseFix, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
+import type { BenchDetail, BenchSummary, ErrandCard, FindResults, HouseAttention, HouseAway, HouseFix, HousePrinter, KioskBoardRow, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
 
 import type { AgendaRead } from './agendaView';
 import type { Answer, Tap } from '../../session/answers';
@@ -33,6 +33,11 @@ export interface AgendaSource {
 export interface WeatherSource {
   /** The household's weather: null or undefined when the glance it comes with is not read. */
   weather: ReadonlySignal<WeatherRead | null | undefined>;
+}
+
+export interface DoneSource {
+  /** What she did lately that the household may read, newest first: null when it cannot be read, undefined before it is. */
+  done: ReadonlySignal<readonly KioskBoardRow[] | null | undefined>;
 }
 
 export interface AttentionSource {
