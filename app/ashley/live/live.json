@@ -7,6 +7,8 @@
   "pending_size": 1024,
   "present_s": 60,
   "feed_s": 120,
+  "piece_still_s": 10,
+  "piece_check_s": 15,
   "handback_s": 6,
   "card_s": 120,
   "arrange_idle_s": 60

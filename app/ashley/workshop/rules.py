@@ -18,7 +18,8 @@ and the bench's limits (`workshop.json`). Both files sit beside this module.
   `video` (a JSON object of a url and a start; both in `embed`), `screen` (a piece of a device's screen drawn by the
   client from its own sources, whose body is empty) or `controls` (a screen's touch buttons as JSON,
   `screen_controls`) or `reader` (a page's text and where it came from as
-  JSON, `reader`), `recipe` (a published recipe and the headcount to scale it to as JSON, `recipe`), `job` (a bench job's state as JSON, `job_body`), `session` (a Claude Code session's reference as JSON,
+  JSON, `reader`), `recipe` (a published recipe and the headcount to scale it to as JSON, `recipe`), `job` (a bench job's state as JSON, `job_body`), `camera` (a camera's reference as JSON,
+  `camera_piece`), `session` (a Claude Code session's reference as JSON,
   `session_piece`), `image` or `file` (a large piece's body: the hash, size, media type and name of its bytes,
   `stored_file`).
 - family `screen` is a piece of a device's screen, not of a bench: `load` leaves those kinds out and `load_screen`
@@ -47,7 +48,7 @@ MODEL_LANGUAGE = "build123d"
 """The language of a model piece: build123d code whose run draws a model."""
 
 Family = Literal["stored", "live", "large", "screen"]
-BodyFormat = Literal["markdown", "plain", "code", "automation", "wake", "facts", "checklist", "diagram", "chart", "site", "video", "reader", "recipe", "image", "file", "clip", "audio", "screen", "controls", "job", "session"]
+BodyFormat = Literal["markdown", "plain", "code", "automation", "wake", "facts", "checklist", "diagram", "chart", "site", "video", "reader", "recipe", "image", "file", "clip", "audio", "screen", "controls", "job", "session", "camera"]
 
 
 @dataclass(frozen=True)

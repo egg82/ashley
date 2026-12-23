@@ -101,8 +101,8 @@ def body(result: ToolResult) -> dict[str, Any]:
 async def test_only_the_cameras_a_person_named_are_listed_each_labelled_with_its_source(db_url: str) -> None:
     async with world(db_url) as (_, home, conversation, turn):
         got = body(await run(home, conversation, turn, CAMERAS, {}))
-        assert got["cameras"] == [{"id": PORCH, "title": "Porch", "source": NAME, "turns": False},
-                                  {"id": HALL, "title": "Hall", "source": NAME, "turns": False}]
+        assert got["cameras"] == [{"id": PORCH, "title": "Porch", "source": NAME, "connection": 1, "turns": False},
+                                  {"id": HALL, "title": "Hall", "source": NAME, "connection": 1, "turns": False}]
         services.register(SettingsReader, Settings(()))
         assert body(await run(home, conversation, turn, CAMERAS, {}))["cameras"] == []
 

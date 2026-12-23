@@ -21,6 +21,7 @@ from ..looks.looker import Looker, LookUnavailable, Target
 from ..looks.looks import LooksUnavailable
 from ..looks.pictures import CannotPrepare, Region
 from ..looks.views import VIEWS
+from ..workshop import camera_piece
 from ..workshop import rules as workshop_rules
 from ..workshop import stored_file
 from ..workshop.model import Owner, Piece
@@ -110,6 +111,10 @@ class BenchLookTools(Tools):
         if piece_id is not None and piece is None:
             return bench_results.failed(call, started, "no_such_piece", "no piece with that id is on the bench's "
                                         "layout; bench_read lists them", bench=self._bench, piece=piece_id)
+        shown_camera = None if piece is None or piece.kind != "camera" else camera_piece.reference_of(piece.text.body)
+        if shown_camera is not None:
+            raise Cannot("live_camera", "that piece is a live camera, which bench_look does not draw; look through it "
+                         f'with camera_look, camera "{shown_camera.camera}", or say you cannot see it')
         over = await self._over(call.id)
         if over is not None:
             return bench_results.failed(call, started, "limit", over, bench=self._bench, piece=piece_id)
