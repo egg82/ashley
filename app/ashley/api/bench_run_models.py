@@ -31,7 +31,8 @@ class RunOutput(BaseModel):
     readable came back; nothing may have run) or `unknown` (it may have run, and what it printed was lost). `stdout`
     and `stderr` are cut to the sandbox's limit (`output_cut` says one was); `files` are the text files it left in its
     working directory, which the piece's next run starts with when it `ran`; `files_left_out` names the ones not kept.
-    `artifacts` are the binary files a model run made and kept (empty for any other run), with download links; `report`
+    `artifacts` are the files a model run (meshes) or circuit run (schematic drawing, netlist, KiCad files) made and
+    kept (empty for any other run), with download links; `report`
     is the report a model script wrote, each check judged by the app, null when the run left none; `circuit` is a circuit
     run's readout with the app's verdict, null for any other run or one that left none."""
 

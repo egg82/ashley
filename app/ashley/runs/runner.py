@@ -1,7 +1,7 @@
 """The program a sandbox pod runs (`python -I -B -c <this file's text>`), standard library only: it writes the job's
 files into `/work`, runs the script there with the job's input, under its own timeout, with stdout and stderr going to
 files in `/out`, and prints one line, `MARK` then JSON, saying what came out. A profile with an `artifact_bytes` budget
-also carries the binary files named by `ARTIFACT_SUFFIXES`, each deflated and base64, while their sizes fit it. The job arrives in the environment:
+also carries the files named by its suffixes (`ARTIFACT_SUFFIXES` unless the limits give `artifact_suffixes`), each deflated and base64, while their sizes fit it. The job arrives in the environment:
 `ASHLEY_SCRIPT`, `ASHLEY_STDIN`, `ASHLEY_FILE_<n>` (each `name NUL text`), each base64 of its UTF-8 so Kubernetes
 expands nothing in it, and `ASHLEY_LIMITS`; one variable per value, since Linux caps a single one at 128 KiB. Binary
 inputs are not in it: the pod's init container (`fetcher`) has put them, read-only, under `inputs/` in `/work`, and
@@ -16,6 +16,7 @@ import sys
 import zlib
 from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 MARK = "ashley-run "
 WORK = Path("/work")
@@ -79,13 +80,13 @@ def left(work: Path, file_chars: int, max_files: int, apart: tuple[str, ...] = (
     return files, skipped
 
 
-def artifacts(work: Path, budget: int) -> tuple[dict[str, bytes], list[str]]:
-    """The files under `work` whose names end in `ARTIFACT_SUFFIXES`, by name relative to it, in name order while their
+def artifacts(work: Path, budget: int, suffixes: tuple[str, ...] = ARTIFACT_SUFFIXES) -> tuple[dict[str, bytes], list[str]]:
+    """The files under `work` whose names end in one of `suffixes`, by name relative to it, in name order while their
     sizes add up to no more than `budget`; the names of the rest. Links and the inputs are not followed."""
     kept: dict[str, bytes] = {}
     skipped: list[str] = []
     used = 0
-    for path in sorted(p for p in outputs(work) if p.name.endswith(ARTIFACT_SUFFIXES)):
+    for path in sorted(p for p in outputs(work) if p.name.endswith(suffixes)):
         name = path.relative_to(work).as_posix()
         if used + path.stat().st_size > budget:
             skipped.append(name)
@@ -95,7 +96,7 @@ def artifacts(work: Path, budget: int) -> tuple[dict[str, bytes], list[str]]:
     return kept, skipped
 
 
-def line(exit_code: int | None, timed_out: bool, out: Path, work: Path, limits: dict[str, int]) -> str:
+def line(exit_code: int | None, timed_out: bool, out: Path, work: Path, limits: dict[str, Any]) -> str:
     """The line to print: `MARK` then JSON of `exit_code` (negative: the signal that stopped it; None when it timed
     out), `timed_out`, `stdout`, `stderr`, `cut`, `files` and `skipped` (and, when the limits give an `artifact_bytes`,
     `artifacts`: name -> base64 of the deflated bytes), under `log_bytes` with its newline, since the log is read no
@@ -104,7 +105,8 @@ def line(exit_code: int | None, timed_out: bool, out: Path, work: Path, limits: 
     stdout, cut_out = head(out / "stdout", limits["output_chars"])
     stderr, cut_err = head(out / "stderr", limits["output_chars"])
     budget_bytes = limits.get("artifact_bytes", 0)
-    found, skipped = left(work, limits["file_chars"], limits["max_files"], ARTIFACT_SUFFIXES if budget_bytes else ())
+    suffixes = tuple(limits.get("artifact_suffixes", ARTIFACT_SUFFIXES))
+    found, skipped = left(work, limits["file_chars"], limits["max_files"], suffixes if budget_bytes else ())
     files: dict[str, str] = {}
     named: list[str] = []
     body: dict[str, object] = {"exit_code": exit_code, "timed_out": timed_out, "stdout": stdout, "stderr": stderr,
@@ -116,7 +118,7 @@ def line(exit_code: int | None, timed_out: bool, out: Path, work: Path, limits: 
             del files[name]
             skipped.append(name)
     if budget_bytes:
-        skipped += _carry(work, budget_bytes, body, budget)
+        skipped += _carry(work, budget_bytes, suffixes, body, budget)
     for name in skipped:
         named.append(name)
         if _size(body) > budget:
@@ -125,9 +127,9 @@ def line(exit_code: int | None, timed_out: bool, out: Path, work: Path, limits: 
     return MARK + json.dumps(body, ensure_ascii=False)
 
 
-def _carry(work: Path, budget_bytes: int, body: dict[str, object], budget: int) -> list[str]:
+def _carry(work: Path, budget_bytes: int, suffixes: tuple[str, ...], body: dict[str, object], budget: int) -> list[str]:
     """Put each artifact of `work` in `body["artifacts"]` while the line fits `budget`; the names of those that did not."""
-    kept, left_out = artifacts(work, budget_bytes)
+    kept, left_out = artifacts(work, budget_bytes, suffixes)
     carried: dict[str, str] = {}
     body["artifacts"] = carried
     for name, data in kept.items():
@@ -143,7 +145,7 @@ def _size(body: dict[str, object]) -> int:
 
 
 def main() -> None:
-    limits: dict[str, int] = json.loads(os.environ["ASHLEY_LIMITS"])
+    limits: dict[str, Any] = json.loads(os.environ["ASHLEY_LIMITS"])
     script, stdin, files = job(os.environ)
     for name, text in files.items():
         target = placed(WORK, name)

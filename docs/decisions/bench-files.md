@@ -21,7 +21,7 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     `ashley/files/files.json`): a signature of the config (PNG, JPEG, GIF, WebP, PDF, zip), else UTF-8 text with no
     control characters (`text/plain`, or `text/csv`, `text/markdown` or `application/json` when the client named it), else
     415. A file that says it is a type the config knows and is another is 415 too. The type stored is the sniffed one, so
-    markup uploaded as `text/html` is a `text/plain` file. Rejected: SVG and HTML as images or files, which run script
+    markup uploaded as `text/html` is a `text/plain` file. Rejected: uploaded SVG and HTML as images or files, which run script
     when opened; trusting the declared type; a content-sniffing library, which adds a dependency for seven signatures.
   - **A large piece is made only from bytes, and its bytes never change.** `decide` refuses an Add whose body is not a
     stored file of the kind (an image's media type is an image's) and an Edit that changes the body (`bad_file`); the
@@ -280,8 +280,18 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     netlist comparison stays, so a drawing that disagrees is counted, never trusted.
   - **`lib_symbol_mismatch` is off in the project**: SKiDL writes its own copy of each symbol, so the rule fired on every
     part of every schematic. The readout lists it under `ignored`.
-  - Not built yet: carrying the SVG and the KiCad files back as artifacts, the SVG as an image piece, the BOM as a
-    facts table and the files as file pieces, and the piece card that shows the verdict.
+  - **A circuit run's files come back as a model run's meshes do** (above): the profile's `artifact_suffixes` are
+    `.svg`, `.net`, `.kicad_sch` and `.kicad_pro`, within 8 MiB, errors or not. The piece's card draws each sheet, lists
+    the parts from the readout's BOM and offers the files as downloads; no image, facts or file piece is made of them.
+    A run starts without the last run's files of those suffixes, so it hands back only what it made. The
+    `sym-lib-table` stays a text file of the run: it names only KiCad's stock libraries, which an install already lists.
+  - **The drawing is the one SVG the app keeps** (`ashley.runs.artifacts`), and it can hold script. It is typed
+    `image/svg+xml` only as a run's artifact; an uploaded SVG stays `text/plain`. Its link is served as every
+    link but an image's is, as an attachment, `nosniff`, under `Content-Security-Policy: sandbox; default-src 'none'`,
+    and the page draws it with `<img>`, where a browser runs no script and loads nothing. Rejected: putting its markup
+    in the page; a blob address made by the page, which would be this site's own origin; a sanitiser, which would be
+    the one thing standing between her script's output and the page.
+  - Not built yet: the piece card that shows the electrical verdict.
 - **Measurements are structured data, each with its source** (kind `facts`, format `facts`,
   `ashley.workshop.facts`). The body is JSON: `{"items": [{"name", "value", "unit", "source", "tolerance",
   "ref", "given"}]}`. `name` is an identifier unique within the piece. `value` is finite. `unit` is `mm`, `deg`,

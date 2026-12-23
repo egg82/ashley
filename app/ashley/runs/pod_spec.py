@@ -14,6 +14,7 @@ from typing import Any
 from .config import Profile, RunsConfig
 from .labels import PREFIX
 from .model import Job
+from .runner import ARTIFACT_SUFFIXES
 
 LABEL = PREFIX + "run"
 NOBODY = 65534
@@ -82,10 +83,12 @@ def _container(job: Job, config: RunsConfig, profile: Profile, runner: str) -> d
 
 
 def _env(job: Job, config: RunsConfig, profile: Profile) -> list[dict[str, str]]:
-    limits = {"timeout_s": profile.script_timeout_s, "output_chars": config.output_chars,
+    limits: dict[str, object] = {"timeout_s": profile.script_timeout_s, "output_chars": config.output_chars,
               "file_chars": config.file_chars, "max_files": config.max_files, "log_bytes": profile.log_bytes}
     if profile.artifact_bytes:
         limits["artifact_bytes"] = profile.artifact_bytes
+    if profile.artifact_suffixes != ARTIFACT_SUFFIXES:
+        limits["artifact_suffixes"] = profile.artifact_suffixes
     env = [{"name": "ASHLEY_SCRIPT", "value": _b64(job.script)}, {"name": "ASHLEY_STDIN", "value": _b64(job.stdin)},
            {"name": "ASHLEY_LIMITS", "value": json.dumps(limits)}]
     env += [{"name": f"ASHLEY_FILE_{i}", "value": _b64(f"{name}\0{text}")}

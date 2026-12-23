@@ -50,7 +50,8 @@ def specs(languages: tuple[Language, ...]) -> tuple[ToolSpec, ...]:
                  "(artifacts) and its report, each check judged by the app: unconfirmed means a measurement it rests on "
                  "is guessed or missing; the app shows the person each guessed number one rests on, beside your reply, once. A "
                  "circuit run returns its readout (circuit): KiCad's rules check by rule and severity, the BOM and any "
-                 "SPICE values, with the app's verdict in done and not_done. It is shown on the piece. A model run is given only the file pieces (STL, 3MF, STEP) "
+                 "SPICE values, with the app's verdict in done and not_done, and keeps the schematic drawing, netlist and KiCad "
+                 "files for the person to see and download. It is shown on the piece. A model run is given only the file pieces (STL, 3MF, STEP) "
                  "named in inputs, which existing(piece_id) reads; name just the ones the script uses, because they "
                  "share a size limit. Left out, inputs is every such file on the bench; an empty list is none. A piece "
                  "named that cannot be given refuses the run: nothing ran.",

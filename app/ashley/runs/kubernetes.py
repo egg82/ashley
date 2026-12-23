@@ -126,7 +126,7 @@ class KubernetesSandbox(Sandbox):
         except KubeError as e:
             logs.info(log, "runs.log_failed", pod=name, error=str(e))
             text = None
-        found = None if text is None else envelope.parse(text, self._config, profile.artifact_bytes)
+        found = None if text is None else envelope.parse(text, self._config, profile.artifact_bytes, profile.artifact_suffixes)
         if found is not None:
             return found
         if _get(pod, "status", "reason") == "DeadlineExceeded":
