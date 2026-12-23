@@ -13,6 +13,7 @@ from .checklist import AddItem, Item, ItemAdded, ItemDropped, Tick, Ticked
 from .filing import FiledFrom
 from .links import PieceLink
 from .model import SIZES, By, Piece, Place, Size, Text
+from .code_lines import Lines
 from .reader import Passage
 
 Json = dict[str, Any]
@@ -45,7 +46,8 @@ def _encode(command: Command) -> Json:
     if isinstance(command, Cue):
         return {**out, "action": command.action, "seconds": command.seconds}
     if isinstance(command, Point):
-        return {**out, "base_version": command.base_version, "passage": _passage(command.passage), "part": command.part}
+        return {**out, "base_version": command.base_version, "passage": _passage(command.passage), "part": command.part,
+                "lines": _lines(command.lines)}
     if isinstance(command, Surfaced):
         return {**out, "rows": _rows(command.rows)}
     if isinstance(command, Move):
@@ -89,7 +91,8 @@ def _decode(raw: Json, by: By) -> Command:
     if kind == "cue":
         return Cue(by, int(raw["piece_id"]), _action(raw["action"]), _seconds(raw["seconds"]))
     if kind == "point":
-        return Point(by, int(raw["piece_id"]), int(raw["base_version"]), _passage_of(raw["passage"]), _maybe(raw.get("part")))
+        return Point(by, int(raw["piece_id"]), int(raw["base_version"]), _passage_of(raw["passage"]), _maybe(raw.get("part")),
+                     _lines_of(raw.get("lines")))
     if kind == "surfaced":
         return Surfaced(by, int(raw["piece_id"]), _rows_of(raw["rows"]))
     if kind == "tick":
@@ -142,7 +145,7 @@ def encode_effect(effect: Effect) -> Json:
         return {"type": "cued", "piece_id": effect.piece_id, "action": effect.action, "seconds": effect.seconds}
     if isinstance(effect, Pointed):
         return {"type": "pointed", "piece_id": effect.piece_id, "version": effect.version,
-                "passage": _passage(effect.passage), "part": effect.part}
+                "passage": _passage(effect.passage), "part": effect.part, "lines": _lines(effect.lines)}
     if isinstance(effect, Shown):
         return {"type": "shown", "piece_id": effect.piece_id, "rows": _rows(effect.rows)}
     if isinstance(effect, Proposed):
@@ -192,7 +195,8 @@ def decode_effect(raw: Json) -> Effect:
     if kind == "cued":
         return Cued(int(raw["piece_id"]), _action(raw["action"]), _seconds(raw["seconds"]))
     if kind == "pointed":
-        return Pointed(int(raw["piece_id"]), int(raw["version"]), _passage_of(raw["passage"]), _maybe(raw.get("part")))
+        return Pointed(int(raw["piece_id"]), int(raw["version"]), _passage_of(raw["passage"]), _maybe(raw.get("part")),
+                       _lines_of(raw.get("lines")))
     if kind == "shown":
         return Shown(int(raw["piece_id"]), _rows_of(raw["rows"]))
     if kind == "proposed":
@@ -233,6 +237,14 @@ def _seconds(raw: Any) -> float | None:
 
 def _passage(passage: Passage | None) -> Json | None:
     return None if passage is None else {"paragraph": passage.paragraph, "start": passage.start, "end": passage.end}
+
+
+def _lines(lines: Lines | None) -> Json | None:
+    return None if lines is None else {"first": lines.first, "last": lines.last}
+
+
+def _lines_of(raw: Json | None) -> Lines | None:
+    return None if raw is None else Lines(int(raw["first"]), int(raw["last"]))
 
 
 def _passage_of(raw: Json | None) -> Passage | None:
