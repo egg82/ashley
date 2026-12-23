@@ -3,7 +3,7 @@
 export const FOOT: readonly { label: string; href: string }[] = [
   { label: 'Reminders', href: '/board' },
   { label: 'Quiet hours', href: '/settings/household#hh-quiet-h' },
-  { label: 'What she may just do', href: '/settings/household#hh-trust-h' },
+  { label: 'What she does without asking', href: '/settings/household#hh-trust-h' },
 ];
 
 export function PersonFoot() {
