@@ -12,7 +12,7 @@
       {"provider": "gemini", "model": "gemini-3.8-flash", "timeout_s": 30, "params": {"max_completion_tokens": 2048, "reasoning_effort": "low"}}
     ]},
     "brainstorm": {"household": true, "routes": [
-      {"provider": "anthropic", "model": "claude-opus-5-5", "timeout_s": 120, "params": {"max_tokens": 8192, "effort": "medium"}},
+      {"provider": "anthropic", "model": "claude-opus-5-6", "timeout_s": 120, "params": {"max_tokens": 8192, "effort": "low"}},
       {"provider": "gemini", "model": "gemini-4-hydrogen", "timeout_s": 120, "params": {"max_completion_tokens": 8192}}
     ]},
     "escalated": {"like": "brainstorm"},
