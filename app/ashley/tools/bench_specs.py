@@ -21,10 +21,14 @@ INSTRUCTIONS = (
     "piece whole (bench_read_piece) before editing it; a piece too long to read whole is read in windows "
     "(offset) and changed a stretch at a time with bench_replace. When the person asks for code, or you write code "
     "for the bench, add it as a code piece (kind code) with the code only, not fenced. "
-    "When the person asks for a flow, a sequence, a chart or any other picture of how things connect or compare, add a diagram "
+    "When the person asks for a flow, a sequence or any other picture of how things connect, add a diagram "
     "piece (kind diagram): its body is Mermaid source only, not fenced, whose first line names the type of diagram "
-    "(flowchart, sequence, state, class, ER, mind map, timeline, gantt, pie, xychart, sankey, quadrant); the person's "
+    "(flowchart, sequence, state, class, ER, mind map, timeline, gantt, sankey, quadrant); the person's "
     "screen draws it, and if it is not valid Mermaid the screen shows the parser's message, so keep it plain and exact. "
+    "Numbers to compare or follow over time are a chart piece (kind chart), never Mermaid: its body is JSON, "
+    '{"type": "line"|"bar"|"scatter", "x": {"type": "number"|"time"|"category", "label", "unit"}, "y": {"label", '
+    '"unit"}, "series": [{"name", "points": [[x, y]]}], "note", "source"}; a bar chart takes category x, and a '
+    "missing y is null. "
     "To show a web page or a video "
     "that is not yours to rewrite (a reference for what the bench is about, say, one specific page or video, never a search page), ask look_up for it "
     "and add a site piece or a video piece with `result`, the number of the search result as look_up's references give "

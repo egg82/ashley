@@ -5,7 +5,7 @@ from typing import Literal
 Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece", "bad_place", "stale_base",
                  "nothing_to_undo", "changed_since", "not_runnable", "bad_automation", "bad_site", "bad_video",
                  "not_installable", "incomplete", "no_proposal", "needs_person", "bad_wake", "not_video", "bad_cue",
-                 "bad_reader", "not_reader", "not_model", "bad_passage", "bad_file", "bad_facts", "bad_controls",
+                 "bad_reader", "not_reader", "not_model", "bad_passage", "bad_file", "bad_facts", "bad_chart", "bad_controls",
                  "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body", "bad_citation", "bad_rows",
                  "bad_session", "bad_link", "already_linked", "not_linked", "held", "already_saved", "not_saved"]
 """Why a command was refused:
@@ -48,6 +48,7 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
 - `bad_wake`: an Add or Edit of a wake rule piece whose body is not empty and not a wake rule (`workshop.wake_rule`).
 - `bad_facts`: an Add or Edit of a facts piece whose body is not empty and not a list of facts
   (`workshop.facts`).
+- `bad_chart`: an Add or Edit of a chart piece whose body is not empty and not a chart (`workshop.chart`).
 - `confirmed_measurement`: an Edit by her of a facts piece that changes what a confirmed row holds (a number's
   value, unit or tolerance, a choice's value) while keeping where it came from (`workshop.facts.rewrites_confirmed`):
   a confirmed row changes only with a new answer from the person or a new source, and the row says which.
@@ -80,6 +81,6 @@ REASONS: tuple[Reason, ...] = ("unknown_kind", "bad_title", "too_long", "full", 
                                "stale_base", "nothing_to_undo", "changed_since", "not_runnable", "bad_automation",
                                "bad_site", "bad_video", "not_installable", "incomplete", "no_proposal", "needs_person",
                                "bad_wake", "not_video", "bad_cue", "bad_reader", "not_reader", "not_model", "bad_passage", "bad_file", "bad_facts",
-                               "bad_controls", "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body",
+                               "bad_chart", "bad_controls", "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body",
                                "bad_citation", "bad_rows", "bad_session", "bad_link", "already_linked", "not_linked", "held",
                                "already_saved", "not_saved")

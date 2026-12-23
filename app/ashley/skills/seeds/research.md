@@ -69,6 +69,9 @@ If one early result was wrong, name its terms and drop them from every later que
 
 ## What you report
 
+Numbers that compare things or follow them over time go on the bench as a chart piece, never a Mermaid chart, with the
+source and unit named.
+
 - Separate what you checked from what a page claimed. "The maker's page says X" and "I tested X" are different
   sentences.
 - Where a claim can be run, run it: a command, a small script in the sandbox, a calculation.
