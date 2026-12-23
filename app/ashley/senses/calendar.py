@@ -14,10 +14,12 @@ from ..services import Service
 
 @dataclass(frozen=True)
 class CalendarEvent:
-    """`start` is a moment for a timed event and a date for an all-day one."""
+    """`start` is a moment for a timed event and a date for an all-day one; `end` likewise, None when the service gives
+    none."""
 
     title: str
     start: date | datetime
+    end: date | datetime | None = None
 
 
 CalendarRead = tuple[CalendarEvent, ...] | Literal["not_connected", "unknown"]

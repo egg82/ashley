@@ -41,7 +41,7 @@ class HomesCalendar(Calendar):
         if found is None:
             return _unknown("malformed", began)
         logs.info(log, "calendar.read", events=len(found), duration_ms=int((time.monotonic() - began) * 1000))
-        return tuple(CalendarEvent(e.title or "", e.start) for e in found)
+        return tuple(CalendarEvent(e.title or "", e.start, e.end) for e in found)
 
 
 def _unknown(reason: str, began: float) -> Literal["unknown"]:

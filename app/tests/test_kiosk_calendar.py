@@ -42,8 +42,8 @@ class Listed(SettingsReader):
         raise AssertionError("not read here")
 
 
-def _event(summary: str, start: str) -> dict[str, str]:
-    return {"summary": summary, "start": start, "end": start}
+def _event(summary: str, start: str, end: str | None = None) -> dict[str, str]:
+    return {"summary": summary, "start": start, "end": end or start}
 
 
 @pytest.fixture
@@ -80,11 +80,34 @@ def test_the_glance_shows_today_and_tomorrow_on_the_households_day_in_order(hous
 
 def test_an_event_already_under_way_is_on_today_with_no_time(house: MemoryHouse) -> None:
     house.returns["calendar.get_events"] = {
-        "calendar.zq_family": {"events": [_event("Trip", "2026-11-10"), _event("Late shift", "2026-11-12T22:00:00-07:00"),
+        "calendar.zq_family": {"events": [_event("Trip", "2026-11-10", "2026-11-16"),
+                                          _event("Late shift", "2026-11-12T22:00:00-07:00", "2026-11-14T06:00:00-07:00"),
                                           _event("Breakfast", "2026-11-13T08:00:00-07:00")]},
         "calendar.zq_school": {"events": []}}
     assert _glance().calendar == (GlanceEvent("Trip", "today", None), GlanceEvent("Late shift", "today", None),
                                   GlanceEvent("Breakfast", "today", "08:00"))
+
+
+def test_an_event_that_began_earlier_and_ends_today_says_until_when_before_what_starts(house: MemoryHouse) -> None:
+    house.returns["calendar.get_events"] = {
+        "calendar.zq_family": {"events": [
+            _event("Breakfast", "2026-11-13T00:00:00-07:00", "2026-11-13T09:00:00-07:00"),
+            _event("Conference", "2026-11-11T09:00:00-07:00", "2026-11-13T14:00:00-07:00"),
+            _event("Night shift", "2026-11-12T22:00:00-07:00", "2026-11-13T08:00:00+00:00"),
+            _event("Sitter", "2026-11-12T20:00:00-07:00", "2026-11-14T00:00:00-07:00"),
+            _event("Blink", "2026-11-12T23:00:00-07:00", "2026-11-13T00:01:00-07:00")]},
+        "calendar.zq_school": {"events": []}}
+    assert _glance().calendar == (
+        GlanceEvent("Sitter", "today", None), GlanceEvent("Blink", "today", None, "00:01"),
+        GlanceEvent("Night shift", "today", None, "01:00"), GlanceEvent("Conference", "today", None, "14:00"),
+        GlanceEvent("Breakfast", "today", "00:00"))
+
+
+def test_an_event_that_ends_as_today_begins_is_not_shown(house: MemoryHouse) -> None:
+    house.returns["calendar.get_events"] = {
+        "calendar.zq_family": {"events": [_event("Film", "2026-11-12T22:00:00-07:00", "2026-11-13T00:00:00-07:00")]},
+        "calendar.zq_school": {"events": []}}
+    assert _glance().calendar == ()
 
 
 def test_no_listed_calendar_is_not_connected_and_the_house_is_not_asked(house: MemoryHouse) -> None:

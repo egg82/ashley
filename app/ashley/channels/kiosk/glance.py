@@ -37,11 +37,12 @@ WEATHER_WAIT_S = 3.0
 @dataclass(frozen=True)
 class GlanceEvent:
     """One event on the household's wall clock: `at` is `HH:MM`, None for an all-day event and for one that began before
-    today, which is on today."""
+    today, which is on today. `until_time` is `HH:MM` when such a timed event ends today, else None."""
 
     title: str
     day: Literal["today", "tomorrow"]
     at: str | None
+    until_time: str | None = None
 
 
 Agenda = tuple[GlanceEvent, ...] | Literal["not_connected", "unknown"]
@@ -158,15 +159,25 @@ def _sky(found: Forecast, now: datetime, zone: ZoneInfo) -> GlanceWeather:
     return GlanceWeather(found.temperature, found.unit, found.condition, found.read_at, hours)
 
 
-def _event(event: CalendarEvent, today: date, zone: ZoneInfo) -> tuple[tuple[date, bool, str], GlanceEvent] | None:
-    start = event.start
-    local = start.replace(tzinfo=zone) if isinstance(start, datetime) and start.tzinfo is None else start
-    if isinstance(local, datetime):
-        local = local.astimezone(zone)
+def _local(moment: datetime, zone: ZoneInfo) -> datetime:
+    return (moment.replace(tzinfo=zone) if moment.tzinfo is None else moment).astimezone(zone)
+
+
+def _event(event: CalendarEvent, today: date, zone: ZoneInfo) -> tuple[tuple[date, int, str], GlanceEvent] | None:
+    """The event as the glance shows it, under its place in the order: each day's all-day ones, then those under way
+    until a time today by when they end, then the rest by when they start."""
+    local = _local(event.start, zone) if isinstance(event.start, datetime) else event.start
     began = local.date() if isinstance(local, datetime) else local
     day = max(began, today)
     if day > today + timedelta(days=1):
         return None
     at = local.strftime("%H:%M") if isinstance(local, datetime) and began >= today else None
-    seen = GlanceEvent(event.title, "today" if day == today else "tomorrow", at)
-    return (day, at is not None, at or ""), seen
+    until_time = None
+    if isinstance(local, datetime) and began < today and isinstance(event.end, datetime):
+        end = _local(event.end, zone)
+        if end <= datetime.combine(today, time.min, zone):
+            return None
+        if end.date() == today:
+            until_time = end.strftime("%H:%M")
+    seen = GlanceEvent(event.title, "today" if day == today else "tomorrow", at, until_time)
+    return (day, 2 if at else 1 if until_time else 0, at or until_time or ""), seen
