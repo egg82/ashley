@@ -42,9 +42,11 @@ export function stopsOf(chart: ChartData): Stop[] {
   return [...found.values()].sort((a, b) => a.at - b.at);
 }
 
+/** A number with its unit after it; a currency sign goes before the digits and % follows with no space. */
 export function num(value: number, unit = ''): string {
-  const said = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 12 }).format(value);
-  return unit ? `${said} ${unit}` : said;
+  const say = (n: number) => new Intl.NumberFormat(undefined, { maximumSignificantDigits: 12 }).format(n);
+  if (/^\p{Sc}$/u.test(unit)) return `${value < 0 ? '-' : ''}${unit}${say(Math.abs(value))}`;
+  return unit ? `${say(value)}${unit === '%' ? '' : ' '}${unit}` : say(value);
 }
 
 const date = (ms: number, parts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', ...parts }).format(ms);
