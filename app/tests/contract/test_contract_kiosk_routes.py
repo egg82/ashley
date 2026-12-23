@@ -19,7 +19,7 @@ def test_the_device_is_the_one_the_token_signs_in(kiosk: Kiosk) -> None:
     other = Device(31, HOME, "porch tablet", "porch", "present", "text", "chat")
     kiosk.devices.by["other-token"] = other
     assert KioskDevice.model_validate(kiosk.get("/api/kiosk/device").json()) == KioskDevice(
-        id=9, name="hallway tablet", place="hallway")
+        id=9, name="hallway tablet", place="hallway", card_s=120)
     assert KioskDevice.model_validate(kiosk.get("/api/kiosk/device", token="other-token").json()).id == 31
 
 
