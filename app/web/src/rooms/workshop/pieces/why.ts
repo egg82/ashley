@@ -41,6 +41,7 @@ const WHY: Record<Why, string> = {
   not_model: 'Only a model has parts to point at. Nothing changed.',
   bad_passage: 'That is not a passage of the page. Nothing changed.',
   bad_rows: "Those choices aren't on the piece any more. Nothing changed.",
+  bad_camera: 'Not saved. A camera is {"connection": number, "camera": "<its id>"}, one of your cameras.',
   bad_session: 'Not saved. A session is {"source": "herdr", "session": "<its id>"}, one of your Claude Code sessions.',
   bad_cue: 'That is not a place in the video. Nothing changed.',
   bad_controls: "Not saved. A screen's buttons are a list of at most 12, each with a label, an action and a light or scene.",
