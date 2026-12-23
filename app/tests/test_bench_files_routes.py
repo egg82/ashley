@@ -4,7 +4,6 @@ they were judged to be (never as a page of this site) until it ends; the bytes a
 the client said; refusals leave nothing on the bench; another household's link, another person's bench and a closed
 bench reach nothing; logs name no file."""
 
-import asyncio
 import dataclasses
 import time
 from collections.abc import AsyncGenerator, Generator
@@ -12,7 +11,7 @@ from collections.abc import AsyncGenerator, Generator
 import pytest
 from files_support import CSV, ELF, HTML, PDF, PNG
 from ashley import services
-from ashley.api import bench_files, person
+from ashley.api import person
 from ashley.api.bench_file_models import PieceFile
 from ashley.api.models import ErrorResponse
 from ashley.api.person import person_signed_in, person_uploading
@@ -290,14 +289,17 @@ def test_the_logs_carry_sizes_and_types_but_no_file_name_and_no_content(box: Box
         assert leaked not in text
 
 
-def test_a_body_that_says_it_is_too_long_is_not_read_at_all() -> None:
-    class Unread(Request):
-        async def stream(self) -> AsyncGenerator[bytes]:
-            raise AssertionError("the body was read")
-            yield b""
+def test_a_body_that_says_it_is_too_long_is_not_read_at_all(box: Box, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = box(ALANA)
+    bench = opened(client)
+    monkeypatch.setattr(bench_file, "CONFIG", dataclasses.replace(bench_file.CONFIG, max_bytes=999))
 
-    request = Unread({"type": "http", "method": "POST", "headers": [(b"content-length", b"1000")]})
-    assert asyncio.run(bench_files.read_body(request, 999)) is None
+    async def unread(self: Request) -> AsyncGenerator[bytes]:
+        raise AssertionError("the body was read")
+        yield b""
+
+    monkeypatch.setattr(Request, "stream", unread)
+    assert upload(client, bench.id, b"a" * 1000)[0] == 413
 
 
 def _request(content_type: str | None, origin: str = PUBLIC) -> Request:

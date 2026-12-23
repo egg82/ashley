@@ -1,4 +1,4 @@
-"""AWS Signature Version 4 for a request with its whole body in hand: the `Authorization`, `x-amz-date` and
+"""AWS Signature Version 4 for a request whose body, or its sha256, is in hand: the `Authorization`, `x-amz-date` and
 `x-amz-content-sha256` headers that S3-compatible storage requires. Pure; the clock is a parameter."""
 
 import hashlib
@@ -26,9 +26,14 @@ def sign(method: str, host: str, path: str, params: dict[str, str], body: bytes,
          now: datetime) -> dict[str, str]:
     """The headers to send with `method` `path` (already percent-encoded, starting `/`) on `host` (as the `Host`
     header will be), `params` the query and `now` an aware UTC time."""
+    return sign_payload(method, host, path, params, sha256_hex(body), access_key, secret_key, now)
+
+
+def sign_payload(method: str, host: str, path: str, params: dict[str, str], payload: str, access_key: str,
+                 secret_key: str, now: datetime) -> dict[str, str]:
+    """As `sign`, for a body known by its sha256 in hex, `payload`; the server refuses a body of another hash."""
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
     day = stamp[:8]
-    payload = sha256_hex(body)
     headers = {"host": host, "x-amz-content-sha256": payload, "x-amz-date": stamp}
     names = ";".join(sorted(headers))
     canonical = "\n".join([method, path, canonical_query(params),
