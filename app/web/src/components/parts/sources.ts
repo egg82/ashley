@@ -6,6 +6,7 @@ import type { BenchDetail, BenchSummary, ErrandCard, FindResults, HouseAttention
 import type { AgendaRead } from './agendaView';
 import type { Answer, Tap } from '../../session/answers';
 import type { EnrolState } from './enrolView';
+import type { ListRead } from './listView';
 import type { WeatherRead } from './weatherView';
 
 export type ControlState = 'running' | 'done' | 'failed' | 'busy';
@@ -16,6 +17,11 @@ export interface ControlsSource {
   /** Each control's press state by name; a control not pressed lately has none. */
   states: ReadonlySignal<Readonly<Record<string, ControlState>>>;
   press(name: string): Promise<void>;
+}
+
+export interface ListSource {
+  /** The list picked for the household's screens: null or undefined when the glance it comes with is not read. */
+  list: ReadonlySignal<ListRead | null | undefined>;
 }
 
 export interface HomeSource {

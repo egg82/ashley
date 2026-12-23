@@ -134,6 +134,7 @@ export type SpokenLimits = components['schemas']['SpokenLimits'];
 export type KioskEvent = components['schemas']['KioskEvent'];
 export type KioskWeather = components['schemas']['KioskWeather'];
 export type KioskGlance = components['schemas']['KioskGlance'];
+export type KioskList = components['schemas']['KioskList'];
 export type KioskControl = components['schemas']['KioskControl'];
 export type KioskBoard = components['schemas']['KioskBoard'];
 export type KioskBoardRow = components['schemas']['KioskBoardRow'];
