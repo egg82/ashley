@@ -85,7 +85,7 @@ def test_a_greeting_for_a_place_with_a_satellite_is_said_there_and_not_queued_fo
     run(go())
 
 
-def test_a_greeting_for_a_place_with_only_the_kiosk_is_shown_there(world: World) -> None:
+def test_a_greeting_for_a_place_with_only_the_kiosk_is_said_there(world: World, clips: FakeClips) -> None:
     world.first.inference.script = [DONE]
     world.as_pod(world.first)
 
@@ -102,6 +102,7 @@ def test_a_greeting_for_a_place_with_only_the_kiosk_is_shown_there(world: World)
             assert routed(world, wake) == ("screen", tablet.id, "sending", world.who.id)
             assert threads(world) == [f"device:{tablet.id}"] and s.queued() == 0
             assert await screen_delivery.deliver() == 1 and routed(world, wake)[2] == "delivered"
+            assert [added[0] for added in clips.added] == [tablet.id]
         services.unregister(Screens)
 
     run(go())

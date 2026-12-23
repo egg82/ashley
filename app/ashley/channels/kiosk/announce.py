@@ -7,7 +7,10 @@ Where it goes (`chosen`), from the screens open on either site with what each la
 page is in the foreground and someone is home or it cannot be known; and the foregrounded web page of each person,
 home or away. Each chosen screen is sent `ashley.live.events.Announced`
 naming one clip (`ashley.channels.voice.clips.Clips`): her voice for the reply, respelled with the household's words,
-and the reply as plain text for the screen to show. Nothing is kept for a screen that was not looking."""
+and the reply as plain text for the screen to show (`say_on`). Nothing is kept for a screen that was not looking.
+
+A fired reminder routed to a screen is said by the same `say_on`, to that screen alone (`at_kiosk`,
+`ashley.channels.wake.screen_delivery`)."""
 
 from collections.abc import Iterable
 
@@ -26,14 +29,21 @@ from ..wake.reminder_device import named
 PRESENT_S = live_config().present_s
 
 
+def at_kiosk(household_id: int, device_id: int, open_screens: Iterable[OpenScreen],
+             home: frozenset[int] | None) -> tuple[Shown, ...]:
+    """The kiosk `device_id` when it is in the foreground and `home` (who is home, None when unknown) is not known to be
+    empty; else nothing."""
+    shown = home != frozenset() and any(s.visible and s.device_id == device_id for s in open_screens)
+    return (Shown(household_id, None, device_id),) if shown else ()
+
+
 def chosen(household_id: int, device_id: int, open_screens: Iterable[OpenScreen],
            home: frozenset[int] | None) -> tuple[Shown, ...]:
-    """Who an announcement for the kiosk `device_id` is shown to: that kiosk when it is in the foreground and `home`
-    (who is home, None when unknown) is not known to be empty; then each person with a web page in the foreground, home
-    or away, by id."""
-    visible = [s for s in open_screens if s.visible]
-    kiosk = home != frozenset() and any(s.device_id == device_id for s in visible)
-    return (*([Shown(household_id, None, device_id)] if kiosk else []), *(Shown(household_id, p) for p in people_looking(visible)))
+    """Who an announcement for the kiosk `device_id` is shown to: that kiosk as `at_kiosk` says; then each person with a
+    web page in the foreground, home or away, by id."""
+    seen = tuple(open_screens)
+    return (*at_kiosk(household_id, device_id, seen, home),
+            *(Shown(household_id, p) for p in people_looking(seen)))
 
 
 def people_looking(open_screens: Iterable[OpenScreen]) -> tuple[int, ...]:
@@ -64,12 +74,19 @@ async def announce(later: Later, device_id: int) -> tuple[str, int | None, int]:
     to = chosen(later.household_id, device_id, open_screens, await services.get(Presence).home(later.household_id))
     if not to:
         return "no_screen", None, 0
-    spoken = (await services.get(Lexicons).of(later.household_id)).respell(line)
+    clip = await say_on(later.household_id, device_id, line, later.age_ms, to)
+    return "clips_unavailable" if clip is None else "screens", clip, len(to)
+
+
+async def say_on(household_id: int, device_id: int, line: str, age_ms: int, to: tuple[Shown, ...]) -> int | None:
+    """One clip of `line` (plain, non-empty) in her voice with the household's words, announced on each of `to`: the
+    clip's id, or None when it could not be stored and so nothing was sent."""
+    spoken = (await services.get(Lexicons).of(household_id)).respell(line)
     try:
-        clip = await services.get(Clips).add(device_id, spoken, later.age_ms, line)
+        clip = await services.get(Clips).add(device_id, spoken, age_ms, line)
     except ClipsUnavailable:
-        return "clips_unavailable", None, len(to)
+        return None
     for shown in to:
         services.get(Live).publish(Announced(shown, clip.token))
-    return "screens", clip.id, len(to)
+    return clip.id
 
