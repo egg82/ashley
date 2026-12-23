@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { KioskEvent } from '../../api/types';
 import { writing } from '../../household/format.ts';
 import { agendaView, whenOf } from './agendaView.ts';
 
@@ -33,6 +34,12 @@ test('an event under way says until when, on the household clock', () => {
   assert.deepEqual(whens(), ['Today · Until 2:00 PM', 'Today · Until 12:01 AM']);
   writing.value = { locale: 'en-US', clock: '24h' };
   assert.deepEqual(whens(), ['Today · Until 14:00', 'Today · Until 00:01']);
+});
+
+test('a server older than the page, which says no end, is still read', () => {
+  const old = [{ title: 'a', day: 'today', time: '09:00' }] as unknown as KioskEvent[];
+  const view = agendaView({ connected: true, events: old });
+  assert.deepEqual(view.state === 'events' && view.rows.map((r) => r.when), ['Today · 09:00']);
 });
 
 test('unread, not connected and nothing on are told apart', () => {
