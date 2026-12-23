@@ -35,7 +35,7 @@ class Place:
 class By:
     """Who made a change: a person (`person_id` set), someone at a device's own screen (`device`, no person known: the
     screen's sign-in is the only credential, and a voice heard there is not one) or her (neither, `hers`). `outside` is set on a change of hers made
-    in a turn that had read outside words: the piece it adds or edits is then marked `outside` (`Piece.outside`). It is not stored
+    in a turn that had read outside words: the piece it adds or edits is then marked `outside` for good. It is not stored
     with the command. `runner` is set on the bench jobs' runner alone, whose command is logged with it. `turn` is the
     person's turn a change was made in, logged with the command: for hers, so the turn's changes can be undone together
     (`Workshop.undo_turn`); for a person's own, the turn of theirs it was sent with from a chat, so it is drawn under
@@ -79,8 +79,7 @@ class Piece:
     an edit based on a version another change has passed is refused. `changed_by` is the `seq` of the last command that
     added, edited, moved, archived or restored this piece (its own place; another piece's move that shifts its order
     does not count). A piece on the shelf keeps the place it left, and its `changed_by` is the archive's. `outside` is true
-    once a turn that had read outside words wrote its text, and what reads the piece is tainted by it: it clears only when a
-    person changes an interactive piece's body themself."""
+    once a turn that had read outside words wrote its text: it never clears, and what reads the piece is tainted by it."""
 
     id: int
     kind: str

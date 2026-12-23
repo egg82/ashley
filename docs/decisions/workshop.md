@@ -568,9 +568,8 @@ read. A chart library would add a dependency for three forms.
 its length in `kinds.json`). The client frames one fixed document, served with no data under `default-src 'none'` and
 `sandbox allow-scripts` (`ashley.web.static`), hands it the page by postMessage, and that document runs it in a second
 sandboxed frame after a prelude that removes WebRTC and WebTransport. A page written in a turn that had read outside
-words is marked (`outside`) and starts only when a person says so; a person's own change of its body takes the mark
-off. Her edits never do: she edits only what she has read, and reading a marked piece taints the turn. A job's worker
-carries no mark, so it cannot make one.
+words is marked (`outside`) and starts only when a person says so; the mark stays for good, as every other piece's
+does. A job's worker carries no mark, so it cannot make one.
 
 **Why.** A control that changes a result cannot be drawn from data alone without the server knowing every formula. 25
 ways for a page to reach the network, navigate or load something were run against the card and the served frame:
