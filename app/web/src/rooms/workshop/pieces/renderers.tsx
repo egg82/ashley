@@ -1,9 +1,8 @@
 // How a piece's body is shown, chosen by its kind's data (`GET /api/workshop/kinds`), never by its name: a `stored`
-// kind's body is its content, shown by the kind's `format` (Markdown, plain text as typed, code in a block, or an
+// kind's body is its content, shown by the kind's `format` (Markdown, plain text as typed, code in a block with her highlighted lines, `CodeView.tsx`, or an
 // automation's summary with its JSON, or a reader's page text with her highlight, `ReaderView.tsx`, or a diagram's Mermaid source drawn, `DiagramView.tsx`, or a chart's numbers drawn, `ChartView.tsx`, or a recipe as a card, `RecipeView.tsx`); a `live` kind's body is a reference shown as it is now: in a frame (`FrameView.tsx`), a Claude Code session's screen (`SessionView.tsx`) or a household camera (`CameraView.tsx`); a `large` kind's body names bytes the server keeps, shown by `FileView.tsx`; a
 // kind the rules no longer list is shown as plain text, saying so.
 import type { BenchPiece, PieceKind } from '../../../api/types';
-import { CodeBlock } from '../../../highlight/CodeBlock';
 import { languageNamed } from '../../../highlight/languages';
 import { MarkdownText } from '../../her/Markdown';
 import { AutomationView } from './AutomationView';
@@ -12,6 +11,7 @@ import { ChecklistView } from './ChecklistView';
 import { isCircuit } from './circuitFacts';
 import { CircuitView } from './CircuitView';
 import { Clamp } from './Clamp';
+import { CodeView } from './CodeView';
 import { DiagramView } from './DiagramView';
 import { JobView } from './JobView';
 import { FactsView } from './FactsView';
@@ -49,7 +49,6 @@ function Live({ bench, piece, format }: { bench: number; piece: BenchPiece; form
 function Written({ piece, kind }: { piece: BenchPiece; kind: PieceKind }) {
   const { format } = kind;
   if (format === 'plain') return <div class="pbody plain"><p>{piece.body}</p></div>;
-  if (format === 'code') return <div class="pbody code"><CodeBlock code={piece.body} language={languageNamed(kind.language)} /></div>;
   if (format === 'automation') return <AutomationView body={piece.body} title={piece.title} />;
   if (format === 'wake') return <WakeView piece={piece} />;
   if (format === 'facts') return <FactsView body={piece.body} />;
@@ -58,11 +57,12 @@ function Written({ piece, kind }: { piece: BenchPiece; kind: PieceKind }) {
   return <div class="pbody md"><MarkdownText text={piece.body} /></div>;
 }
 
-function Stored({ piece, kind }: { piece: BenchPiece; kind: PieceKind }) {
+function Stored({ piece, kind, closed }: { piece: BenchPiece; kind: PieceKind; closed: boolean }) {
   if (isModel(kind)) return <ModelView piece={piece} kind={kind} />;
   if (isCircuit(kind)) return <CircuitView piece={piece} kind={kind} />;
   if (!piece.body.trim()) return <div class="pbody"><span class="meta">Empty. Edit to write in it.</span></div>;
   if (kind.format === 'diagram') return <Written piece={piece} kind={kind} />;
+  if (kind.format === 'code') return <CodeView piece={piece} language={languageNamed(kind.language)} closed={closed} />;
   return <Clamp text={piece.body}><Written piece={piece} kind={kind} /></Clamp>;
 }
 
@@ -75,5 +75,5 @@ export function PieceBody({ bench, piece, kind, closed = false, reread = async (
   if (kind.format === 'clip' || kind.format === 'audio') return <MediaView bench={bench} piece={piece} video={kind.format === 'clip'} />;
   if (kind.family === 'large') return <FileView piece={piece} />;
   if (kind.format === 'chart') return <ChartView body={piece.body} />;
-  return kind.family === 'live' ? <Live bench={bench} piece={piece} format={kind.format} /> : <Stored piece={piece} kind={kind} />;
+  return kind.family === 'live' ? <Live bench={bench} piece={piece} format={kind.format} /> : <Stored piece={piece} kind={kind} closed={closed} />;
 }
