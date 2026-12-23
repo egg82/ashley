@@ -210,6 +210,7 @@ def test_an_address_that_cannot_be_stored_is_cited_without_a_card(wired: Fakes) 
 
 def test_the_title_is_kept_with_the_turn_and_sent_to_the_page() -> None:
     card = Shown("web", PAGE, "Tide tables")
-    again = Shown.from_json(card.to_json())
+    again, untitled = Shown.from_json(card.to_json()), Shown.from_json({"kind": "web", "ref": PAGE})
+    assert again is not None and untitled is not None
     assert (again.title, [b.title for b in wire_brought_up((again,))]) == ("Tide tables", ["Tide tables"])
-    assert Shown.from_json({"kind": "web", "ref": PAGE}).title is None
+    assert untitled.title is None
