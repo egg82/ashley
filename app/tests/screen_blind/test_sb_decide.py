@@ -44,6 +44,7 @@ def test_k06_the_screen_rules_hold_six_screen_kinds_and_the_bench_rules_none_of_
         "clock": ("screen", "Clock", 1, "screen", False), "home": ("screen", "Who's home", 1, "screen", False),
         "conversation": ("screen", "Conversation", 1, "screen", False),
         "agenda": ("screen", "Agenda", 1, "screen", False), "weather": ("screen", "Weather", 1, "screen", False),
+        "board": ("screen", "Done lately", 1, "screen", False),
         "controls": ("screen", "Controls", 4000, "controls", False)}
     assert not {k for k, v in bench.kinds.items() if v.family == "screen"} and "note" in bench.kinds
     assert (screen.max_pieces, screen.title_max_chars, screen.recent_commands, screen.undo_window) == (8, 120, 12, 50)

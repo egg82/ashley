@@ -148,7 +148,9 @@ class ToolResult:
     for that change, set from a `changed` result by `tools.outside.Outside`, which knows the tool's label: one for the
     call, and for `carry_out` one for each held call it ran that changed something. Both code's alone. `closed` is the
     bench that refused the call because it is closed, None for every other result; code's alone, read as the call
-    returns (`channels.landing`) and not saved with the turn."""
+    returns (`channels.landing`) and not saved with the turn. `household_line` is what the change came to in words anyone
+    in the household may read, written by the tool's code with no argument of the call; None where the tool writes none.
+    Code's alone."""
 
     call_id: str
     content: str
@@ -161,6 +163,7 @@ class ToolResult:
     changed: bool = False
     receipts: tuple[Receipt, ...] = ()
     closed: int | None = None
+    household_line: str | None = None
 
     def taints(self, spec_outside: bool) -> bool:
         """Whether this result can carry text written outside the household: `outside` when set, else `spec_outside`."""

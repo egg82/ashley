@@ -8,7 +8,8 @@ reach the database's notifications; `pending_size`, the events one process may h
 `present_s`, how long after its last heartbeat a person's open screen still counts as open (`ashley.live.screens`);
 `feed_s`, how long a camera's live feed stays on a screen before it leaves on its own; `handback_s`, how long the kiosk's
 takeover stays up after the feed is quiet before it hands the screen back; `card_s`, how long a card beside her words
-stays open on the kiosk before it folds to a chip."""
+stays open on the kiosk before it folds to a chip; `board_rows`, the most lines the kiosk's board of what she did
+lately holds."""
 
 import json
 from abc import abstractmethod
@@ -39,12 +40,13 @@ class Config:
     handback_s: float
     card_s: float
     arrange_idle_s: float
+    board_rows: int
 
     def __post_init__(self) -> None:
         timings = (self.heartbeat_s, self.stream_s, self.thinking_at_most_s, self.reconnect_max_s, self.present_s, self.feed_s, self.handback_s,
                    self.card_s, self.arrange_idle_s)
-        if self.queue_size < 2 or self.pending_size < 1 or min(timings) <= 0:
-            raise ValueError("live timings and pending_size must be positive, queue_size at least 2")
+        if self.queue_size < 2 or self.pending_size < 1 or self.board_rows < 1 or min(timings) <= 0:
+            raise ValueError("live timings, pending_size and board_rows must be positive, queue_size at least 2")
 
 
 def load() -> Config:
@@ -56,7 +58,7 @@ def load() -> Config:
     return Config(int(raw["queue_size"]), float(raw["heartbeat_s"]), float(raw["stream_s"]),
                   float(raw["thinking_at_most_s"]), float(raw["reconnect_max_s"]), int(raw["pending_size"]), float(raw["present_s"]),
                   float(raw["feed_s"]), float(raw["handback_s"]), float(raw["card_s"]),
-                  float(raw["arrange_idle_s"]))
+                  float(raw["arrange_idle_s"]), int(raw["board_rows"]))
 
 
 class Live(Service):

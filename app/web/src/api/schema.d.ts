@@ -2523,6 +2523,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kiosk/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kiosk Board
+         * @description 200 `KioskBoard`, at most `live.json`'s `board_rows` of the household's shared rows; 401 `unauthorized`; 503
+         *     `unavailable`, never an empty board, when the record cannot be read. Not counted against the device's rate.
+         */
+        get: operations["kiosk_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/kiosk/layout": {
         parameters: {
             query?: never;
@@ -6115,6 +6136,32 @@ export interface components {
             cause?: components["schemas"]["ActionCause"] | null;
         };
         /**
+         * KioskBoard
+         * @description The newest rows first; empty when she has done nothing lately that the household may read.
+         */
+        KioskBoard: {
+            /** Lately */
+            lately: components["schemas"]["KioskBoardRow"][];
+        };
+        /**
+         * KioskBoardRow
+         * @description One thing she did: `summary` what it came to in code's words, `at` when, `undone_how` where an Undo of it stands,
+         *     null when none was taken. It names no person and offers no action.
+         */
+        KioskBoardRow: {
+            /** Id */
+            id: number;
+            /** Summary */
+            summary: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Undone How */
+            undone_how: ("undoing" | "undone" | "waiting_on_you" | "gone") | null;
+        };
+        /**
          * KioskControl
          * @description One touch control: `name` is its stable key, `label` what its button says. `on` is whether the light of a toggle
          *     is on now; null for any other control, and for a toggle whose light the house could not say.
@@ -6275,7 +6322,7 @@ export interface components {
         };
         /**
          * KioskPiece
-         * @description One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`),
+         * @description One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`, `board`),
          *     `order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,
          *     `medium` a half, `large` three quarters, `full` the row), `pinned` whether a person holds its order and size, so she
          *     leaves it, and `pinned_here` whether that was done at this screen.
@@ -17922,6 +17969,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KioskGlance"];
+                };
+            };
+            /** @description `unauthorized`: not paired, a revoked device, or from the public internet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: a system it needs could not be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    kiosk_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KioskBoard"];
                 };
             };
             /** @description `unauthorized`: not paired, a revoked device, or from the public internet */

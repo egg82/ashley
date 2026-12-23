@@ -62,10 +62,12 @@ async def record(call: ToolCall, spec: ToolSpec | None, st: Standing, turn: tupl
     shown = outside_summary.done_summary(label, call.arguments, named) if st.private else label
     cause = st.cause if st.unasked else Cause("turn", turn[1])
     connection = await _connection(source, call)
-    action = DoneAction(st.household_id, st.speaker_id, *turn, call.name, shown, tier,
+    visibility = await _visibility(st, connection)
+    summary = got.household_line if visibility == "shared" and got.household_line else shown
+    action = DoneAction(st.household_id, st.speaker_id, *turn, call.name, summary, tier,
                         None if verdict is None else verdict.reason, None if verdict is None else verdict.explanation,
                         datetime.now(UTC), label, cause, got.undo,
-                        connection, await _visibility(st, connection))
+                        connection, visibility)
     try:
         await services.get(OutsideRecord).done(action)
     except OutsideRecordUnavailable:
