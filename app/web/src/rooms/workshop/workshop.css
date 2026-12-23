@@ -270,6 +270,8 @@
 .mcheck-name { font-family: var(--f-mono); overflow-wrap: anywhere; }
 .mcheck-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mcheck-on { grid-column: 2 / -1; overflow-wrap: anywhere; }
+.msim-say { overflow-wrap: anywhere; }
+.msim-note { margin: 0; }
 .mcheck[data-verdict="pass"] .mcheck-v { color: var(--ok); }
 .mcheck[data-verdict="fail"] .mcheck-v { color: var(--orange); }
 .mcheck[data-verdict="unconfirmed"] { background: var(--unk-hatch); }

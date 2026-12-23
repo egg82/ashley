@@ -499,7 +499,11 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     both runs. An image that does, under an app with no `bench_simulate`, lists studies as `not_asked`, so no study is
     solved until the app has it; nothing else changes. Rejected: an argument of `bench_run`, which would make a
     simulation the piece's latest run; a flag in the script, which would solve on every design run again.
-  Not built: the card's simulations and the view as a bench piece.
+  - **The card shows each simulation under the model.** `BenchPiece.simulations` carries each profile's latest run beside
+    the design run (`ashley.api.bench_sim_models`), one read for the bench: per study its numbers or its skip reason, the
+    run's checks as the app judged them, and whether the version is older than the piece. A study section that cannot be
+    read gives no number. The card says one line a study, with the stress-coloured view as a download.
+  Not built: the view as a bench piece.
   Her method for asking for and reading one is the `engineering` seed skill, which the `3d` skill points to.
   Rejected: CalculiX, which Debian 13 no longer packages (`calculix-ccx` has no candidate; only its test files are
   there), leaving a source build in a slim image. Rejected: a solver of our own, when scikit-fem is maintained and

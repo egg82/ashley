@@ -4198,7 +4198,8 @@ export interface components {
          *     sits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command
          *     that added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null
          *     for hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest
-         *     run, whoever ran it, null for a piece never run. `automation` is an automation piece's installing into Home
+         *     run, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it,
+         *     which `last_run` never is (empty for a piece never simulated). `automation` is an automation piece's installing into Home
          *     Assistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and
          *     for a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for
          *     a reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).
@@ -4244,6 +4245,8 @@ export interface components {
             /** Changed Person Id */
             changed_person_id: number | null;
             last_run: components["schemas"]["PieceRun"] | null;
+            /** Simulations */
+            simulations: components["schemas"]["PieceSimulation"][];
             automation: components["schemas"]["PieceAutomation"] | null;
             video: components["schemas"]["PieceVideo"] | null;
             reader: components["schemas"]["PieceReader"] | null;
@@ -8198,6 +8201,18 @@ export interface components {
             run_output: components["schemas"]["RunOutput"] | null;
         };
         /**
+         * PieceSimulation
+         * @description The latest run of a model piece for the simulation `profile`; `run.piece_version` is the version it was of.
+         *     `studies` is null when the run left no study results that can be read, which includes a run that did not finish.
+         */
+        PieceSimulation: {
+            /** Profile */
+            profile: string;
+            run: components["schemas"]["PieceRun"];
+            /** Studies */
+            studies: (components["schemas"]["SimStudySolved"] | components["schemas"]["SimStudySkipped"])[] | null;
+        };
+        /**
          * PieceSite
          * @description A site piece's address, measured. `frameable` is true when the site lets a page frame it, false when it refused
          *     (an `X-Frame-Options` of DENY or SAMEORIGIN, a `frame-ancestors` that leaves this page out, or a non-2xx answer), and
@@ -9343,6 +9358,46 @@ export interface components {
             did: number;
             /** Firings */
             firings: components["schemas"]["ShadowFiring"][];
+        };
+        /**
+         * SimStudySkipped
+         * @description A study of `part` in `material` that has no number: `skip_reason` says why, `not_asked` for a study the run was
+         *     not asked to solve, and `detail` says it at length.
+         */
+        SimStudySkipped: {
+            /** Part */
+            part: string;
+            /** Material */
+            material: string;
+            /** Skip Reason */
+            skip_reason: string;
+            /** Detail */
+            detail: string;
+        };
+        /**
+         * SimStudySolved
+         * @description A study of `part` in `material` that was solved. The part holds between `safety_factor_low` and
+         *     `safety_factor_high` times its load before it yields, and `min_safety_factor` is what the script asked of `low`
+         *     (the check `fea_safety_factor:<part>` judges it). `stress_view` names the stress-coloured mesh among the run's
+         *     artifacts, under `out/`.
+         */
+        SimStudySolved: {
+            /** Part */
+            part: string;
+            /** Material */
+            material: string;
+            /** Safety Factor Low */
+            safety_factor_low: number;
+            /** Safety Factor High */
+            safety_factor_high: number;
+            /** Min Safety Factor */
+            min_safety_factor: number;
+            /** Peak Von Mises Mpa */
+            peak_von_mises_mpa: number;
+            /** Max Deflection Mm */
+            max_deflection_mm: number;
+            /** Stress View */
+            stress_view: string;
         };
         /**
          * SkillDetail
