@@ -5,8 +5,26 @@ seeded_from: cad-design
 ---
 # Method for engineering analysis
 
-A judgement about strength, stiffness or fit under load is only as good as the number behind it. This is how to get a
+A judgement about strength, balance, motion or flow is only as good as the number behind it. This is how to get a
 number you can stand behind, and how to say it, including when there is none.
+
+## Which analysis answers the question
+
+Name the question first, then take the cheapest method that answers it.
+
+- **Will it break or bend, for a plain shape** such as a beam, a bar or a shaft: a hand calculation.
+- **Will it break or bend, for a shape with no formula**: a finite-element study, below.
+- **What it weighs, where it balances, whether it floats or tips**: mass properties and hydrostatics, a script. build123d
+  gives a part's volume and centre of mass; a print that is not solid weighs less than its volume says, and what is
+  inside it counts too. A floating body settles where the water it displaces weighs what it does, and stays upright
+  only if a small tilt moves the centre of the displaced water far enough to push it back.
+- **Where it moves, what it hits, what force or torque drives it**: mechanism maths, a script that steps the input
+  through its whole travel, so a jam or a dead point between the two ends is not missed.
+- **How air or water flows around or through it**: a hand estimate from drag or pipe-flow formulas first, saying the
+  range they hold over. CFD comes after, and only where a place you can run on has a solver; where none does, say so.
+- **A CFD run whose boundary moves** (a flapping fin, a pulsing bell, a turning rotor meshed as it turns) is an
+  experiment, not a verdict. Use it to compare one design with another run the same way, and leave the answer about the
+  real thing to a physical test.
 
 ## When an analysis is worth running
 
@@ -30,7 +48,7 @@ Write down, and show the person, each of these. Each is a fact with a source, as
 - **The print orientation.** Layers stack along Z. A part pulled apart across its layers fails far below the strength
   along them, and the analysis takes the weaker figure.
 
-## Running it
+## Running a finite-element study
 
 In a build123d model run, declare the study before `show`, naming the part as `show` names it. Faces come from that
 part's own shape, never from a typed coordinate:
@@ -65,10 +83,13 @@ The report's `fea` section has one entry per study. Read it before saying anythi
   skipped study as "not analysed, because ...", never as safe.
 - The material file lists values it took on assumption (`assumed`). Name them when the answer is close to the limit.
 
-## Check it against a hand calculation
+## Check it against a known case
 
-A solver can be wrong in ways its output does not show. Before relying on a result, work the simplest version by
-hand and see that the two agree to within a few percent.
+A solver or your own script can be wrong in ways its output does not show. Before relying on a result, run the same
+method on a case whose answer is known and see that the two agree: a box for a volume or a floating depth, a linkage
+at a position you can draw, a straight round pipe or a sphere for a flow. Where the known answer is a formula, a few
+percent is the most they should differ by. For a finite-element study that case is the simplest version of the part,
+worked by hand.
 
 - A beam fixed at one end with a force `F` at the free end, length `L`, rectangular section width `b` and height `h`
   (bending about the axis with height `h`): stress at the root `6FL/(bh²)`, tip deflection `4FL³/(Ebh³)`. With `L` under
@@ -76,11 +97,20 @@ hand and see that the two agree to within a few percent.
 - A bar pulled along its length: stress `F/A`, stretch `FL/(EA)`.
 - Use millimetres, newtons and megapascals (N/mm²) throughout; `E` is in megapascals.
 - If the hand figure and the report differ by much more than a few percent, find out why before reporting either: the
-  load direction, the fixed face and the units are the usual causes. Say which you used to check.
+  load direction, the fixed face and the units are the usual causes.
+
+## Say how the number was made
+
+With every figure, give the method, the inputs and where each came from, what you assumed, and what you checked it
+against. Then say how far off it could be: run the inputs you trust least at both ends of their range and report the
+spread. A figure with no check behind it is reported as unchecked.
 
 ## What it cannot tell you
 
-The material file is a printed test bar from one maker, at one setting. Infill, wall count, temperature, creep under a
-steady load, heat and impact all change the real part, and none of them are in the number. Say that the figure is an
-estimate for a solid part, that a hand-held print test is the real check, and that for anything where failure hurts
-someone the answer is not this analysis alone.
+The material file is a printed test bar from one maker, at one setting. It also lists heat deflection, creep, impact,
+water uptake and UV behaviour, which a build123d run reads with `from ashley_fea import materials`. Each is a list of
+readings with its conditions and source; where two differ, give both. A value of `None` means no source states it: say
+it is not known, and take nothing from another material to fill it. Infill, wall count, temperature, creep under a
+steady load, heat and impact all change the real part, and a finite-element study's number holds none of them. Say that
+the figure is an estimate for a solid part, that a hand-held print test is the real check, and that for anything where
+failure hurts someone the answer is not this analysis alone.
