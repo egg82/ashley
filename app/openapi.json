@@ -9876,6 +9876,45 @@
         }
       }
     },
+    "/api/kiosk/board": {
+      "get": {
+        "summary": "Kiosk Board",
+        "description": "200 `KioskBoard`, at most `live.json`'s `board_rows` of the household's shared rows; 401 `unauthorized`; 503\n`unavailable`, never an empty board, when the record cannot be read. Not counted against the device's rate.",
+        "operationId": "kiosk_board",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskBoard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: not paired, a revoked device, or from the public internet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: a system it needs could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/kiosk/layout": {
       "get": {
         "summary": "Kiosk Layout",
@@ -20405,6 +20444,66 @@
         "title": "KeptQuietEntry",
         "description": "One time she decided not to say something on her own: `why` is a code (`quiet_hours`, the person's own; `not_greeting`,\na turn with no moment to score; `below_threshold`, the moment scored too low; `rolled_silent`, the seeded roll came out\nsilent; `said_none`, the plan allowed it and she had nothing to say), `at` when, `cause` the record that started the\nturn. Never her words."
       },
+      "KioskBoard": {
+        "properties": {
+          "lately": {
+            "items": {
+              "$ref": "#/components/schemas/KioskBoardRow"
+            },
+            "type": "array",
+            "title": "Lately"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lately"
+        ],
+        "title": "KioskBoard",
+        "description": "The newest rows first; empty when she has done nothing lately that the household may read."
+      },
+      "KioskBoardRow": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "undone_how": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "undoing",
+                  "undone",
+                  "waiting_on_you",
+                  "gone"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undone How"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "summary",
+          "at",
+          "undone_how"
+        ],
+        "title": "KioskBoardRow",
+        "description": "One thing she did: `summary` what it came to in code's words, `at` when, `undone_how` where an Undo of it stands,\nnull when none was taken. It names no person and offers no action."
+      },
       "KioskControl": {
         "properties": {
           "name": {
@@ -20861,7 +20960,7 @@
           "pinned_here"
         ],
         "title": "KioskPiece",
-        "description": "One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`),\n`order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,\n`medium` a half, `large` three quarters, `full` the row), `pinned` whether a person holds its order and size, so she\nleaves it, and `pinned_here` whether that was done at this screen."
+        "description": "One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`, `board`),\n`order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,\n`medium` a half, `large` three quarters, `full` the row), `pinned` whether a person holds its order and size, so she\nleaves it, and `pinned_here` whether that was done at this screen."
       },
       "KioskWeather": {
         "properties": {

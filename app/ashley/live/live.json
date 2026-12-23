@@ -11,5 +11,6 @@
   "piece_check_s": 15,
   "handback_s": 6,
   "card_s": 120,
-  "arrange_idle_s": 60
+  "arrange_idle_s": 60,
+  "board_rows": 8
 }
