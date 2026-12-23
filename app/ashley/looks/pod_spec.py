@@ -7,7 +7,8 @@ it may reach is the namespace's network policy (the cluster repo), which the lab
 is in the container's environment and nowhere else.
 
 The warm pod (`warm_manifest`) is the same pod kept up: it serves looks (`shooter.serve`) instead of taking one page,
-restarts if its container dies, has no deadline (the keeper recycles it), and is Ready once it answers `/healthz`; the
+restarts if its container dies, has no deadline (the keeper recycles it), gives way to any other pod that needs its
+node's memory (`WARM_PRIORITY`), and is Ready once it answers `/healthz`; the
 Service `WARM_SERVICE` selects it by `WARM_LABEL`, and it carries `LABEL` too so the same network policy lets it reach
 the app.
 
@@ -28,6 +29,8 @@ SESSION_LABEL = PREFIX + "look-session"
 SESSION_KEY_LABEL = PREFIX + "look-session-key"
 WARM_LABEL = PREFIX + "look-warm"
 WARM_SERVICE = "ashley-look-warm"
+WARM_PRIORITY = "ashley-spare"
+"""The PriorityClass of the warm pod, below every other pod's: a full node evicts it to make room (the cluster repo)."""
 NOBODY = 65534
 
 
@@ -76,7 +79,8 @@ def warm_manifest(name: str, prefix: str, config: LooksConfig, image: str, runti
     container = _container(env, config, image, shooter)
     container["ports"] = [{"containerPort": PORT}]
     container["readinessProbe"] = {"httpGet": {"path": "/healthz", "port": PORT}, "periodSeconds": 5}
-    return _pod(name, {LABEL: "true", WARM_LABEL: "true"}, {"restartPolicy": "Always"}, container, config, runtime_class)
+    return _pod(name, {LABEL: "true", WARM_LABEL: "true"},
+                {"restartPolicy": "Always", "priorityClassName": WARM_PRIORITY}, container, config, runtime_class)
 
 
 def _pod(name: str, labels: dict[str, str], lifecycle: dict[str, Any], container: dict[str, Any], config: LooksConfig,

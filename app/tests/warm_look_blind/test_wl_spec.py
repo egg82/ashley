@@ -58,6 +58,11 @@ def test_it_restarts_if_its_container_dies_and_has_no_deadline() -> None:
     assert "activeDeadlineSeconds" in cold()["spec"]
 
 
+def test_it_gives_way_to_other_pods_and_a_look_under_way_does_not() -> None:
+    assert warm()["spec"]["priorityClassName"] == pod_spec.WARM_PRIORITY == "ashley-spare"
+    assert "priorityClassName" not in cold()["spec"]
+
+
 def test_it_is_ready_once_it_answers_healthz() -> None:
     probe = container(warm())["readinessProbe"]
     assert probe["httpGet"]["path"] == "/healthz"
