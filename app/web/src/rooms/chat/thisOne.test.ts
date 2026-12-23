@@ -41,7 +41,12 @@ test('a message carries the tap only while it is still this one', () => {
 });
 
 test('on a code piece this one is the lines she pointed at', () => {
-  const code = (line_pointer: unknown) => ({ id: 6, last_run: null, part_pointer: null, line_pointer }) as unknown as BenchPiece;
+  const code = (line_pointer: unknown) => ({ id: 6, last_run: null, part_pointer: null, line_pointer, region_pointer: null }) as unknown as BenchPiece;
   assert.deepEqual(markedOn(code({ seq: 3, first: 12, last: 18 }), null), { part: 'lines 12 to 18', by: 'ashley' });
   assert.equal(markedOn(code(null), null), null);
+});
+
+test('on an image this one is the part of the picture she outlined', () => {
+  const picture = { id: 7, last_run: null, part_pointer: null, line_pointer: null, region_pointer: { seq: 3, x: 0, y: 0, w: 0.5, h: 0.5 } };
+  assert.deepEqual(markedOn(picture as unknown as BenchPiece, null), { part: 'the marked part of the picture', by: 'ashley' });
 });

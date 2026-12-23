@@ -1,7 +1,7 @@
 // What "this one" is in a chat's bench view: a part of the model on the stage, marked either by the person's tap on its
 // marker or by her pointing at it (`BenchPiece.part_pointer`). The newer of the two holds. The person's tap goes with
 // their next messages as `pointing` and `part` (`openChat.send`); hers is read back from the bench. On a code piece it is
-// the lines she highlighted (`BenchPiece.line_pointer`).
+// the lines she highlighted (`BenchPiece.line_pointer`); on an image, the region she outlined (`region_pointer`).
 import { signal } from '@preact/signals';
 import type { BenchPiece, ReportPart } from '../../api/types';
 import { lineWords } from '../workshop/model/lines.ts';
@@ -13,7 +13,7 @@ export interface Tapped {
   over: number | null;
 }
 
-/** "This one" as the screen shows it: whose mark it is and which part, or which lines. */
+/** "This one" as the screen shows it: whose mark it is and which part, which lines, or that it is part of the picture. */
 export interface Marked {
   part: string;
   by: 'person' | 'ashley';
@@ -30,6 +30,7 @@ export function partsOf(piece: BenchPiece): ReportPart[] {
  * the latest run no longer reports is no mark. */
 export function markedOn(piece: BenchPiece, tap: Tapped | null): Marked | null {
   if (piece.line_pointer) return { part: lineWords(piece.line_pointer), by: 'ashley' };
+  if (piece.region_pointer) return { part: 'the marked part of the picture', by: 'ashley' };
   const names = new Set(partsOf(piece).map((p) => p.name));
   const hers = piece.part_pointer;
   const mine = tap && tap.piece === piece.id ? tap : null;

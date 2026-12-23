@@ -4,6 +4,7 @@
 import type { BenchPiece } from '../../../api/types';
 import { bytesText, typeText } from '../model/size';
 import { FilePreview } from './FilePreview';
+import { Picture, PointedFoot } from './PictureView';
 import { Foot, Status } from './Status';
 import { shownAs } from './textFile';
 
@@ -23,7 +24,7 @@ export function FileAway({ file }: { file: Kept }) {
   return <div class="pbody pstack"><Status tone="wait" word="Can't be reached right now" /><FileFoot file={file} /></div>;
 }
 
-export function FileView({ piece }: { piece: BenchPiece }) {
+export function FileView({ piece, closed }: { piece: BenchPiece; closed: boolean }) {
   const file = piece.file;
   if (!file) return <div class="pbody"><span class="unk">not a file this page can show</span></div>;
   if (!file.url) return <FileAway file={file} />;
@@ -38,10 +39,11 @@ export function FileView({ piece }: { piece: BenchPiece }) {
   }
   return (
     <div class="pbody bleed">
-      <a class="pimage-link" href={file.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${file.name} full size`}>
-        <img src={file.url} alt={file.name} loading="lazy" decoding="async" />
-      </a>
-      <div class="ppad"><FileFoot file={file} /></div>
+      <Picture url={file.url} name={file.name} region={piece.region_pointer} />
+      <div class="ppad">
+        {piece.region_pointer && <PointedFoot piece={piece} closed={closed} />}
+        <FileFoot file={file} />
+      </div>
     </div>
   );
 }
