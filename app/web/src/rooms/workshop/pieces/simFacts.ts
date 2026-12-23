@@ -1,11 +1,14 @@
-// A model piece's simulations read for the card: what to say of a run with nothing to list, of one study or motion, and
-// which of the run's checks judged it.
-import type { PieceMotions, PieceRun, PieceSimulation, PieceStudies, ReportCheck } from '../../../api/types';
+// A model piece's simulations read for the card: what to say of a run with nothing to list, of one study, motion or check
+// of a tolerance fit, and which of the run's checks judged it.
+import type { PieceFit, PieceMotions, PieceRun, PieceSimulation, PieceStudies, ReportCheck } from '../../../api/types';
 import { numText } from './modelFacts.ts';
 
 export type Study = NonNullable<PieceStudies['studies']>[number];
 export type Motion = NonNullable<PieceMotions['motions']>[number];
 type Solved = Exclude<Motion, { skip_reason: string }>;
+export type FitRun = Exclude<NonNullable<PieceFit['fit']>, { skip_reason: string }>;
+type FitSkipped = Exclude<NonNullable<PieceFit['fit']>, FitRun>;
+export type FitCheck = FitRun['fit_checks'][number];
 
 const SKIPPED: Record<string, string> = {
   too_large: 'its mesh is bigger than can be solved here',
@@ -27,16 +30,20 @@ export function noResultText(sim: PieceSimulation): string | null {
   const out = sim.run.run_output;
   if (!out) return 'The simulation has no result.';
   if (out.run_outcome !== 'ran' || out.exit_code !== 0) return 'The simulation did not finish.';
-  const found = sim.profile === 'fea' ? sim.studies : sim.motions;
+  const found = sim.profile === 'fea' ? sim.studies : sim.profile === 'motion' ? sim.motions : sim.fit;
   if (!found) return 'The simulation’s results could not be read.';
-  if (found.length) return null;
+  if (sim.profile === 'tolerance') return sim.fit && 'skip_reason' in sim.fit ? fitSkipText(sim.fit) : null;
+  if (sim.profile === 'fea' ? sim.studies?.length : sim.motions?.length) return null;
   return sim.profile === 'fea'
     ? 'The script declares no study, so nothing was solved.'
     : 'The script declares no motion, so nothing was moved.';
 }
 
 export function anySolved(sims: readonly PieceSimulation[]): boolean {
-  return sims.some((s) => (s.profile === 'fea' ? s.studies : s.motions)?.some((found) => !('skip_reason' in found)));
+  return sims.some((s) => {
+    if (s.profile === 'tolerance') return !!s.fit && !('skip_reason' in s.fit) && s.fit.fit_checks.length > 0;
+    return (s.profile === 'fea' ? s.studies : s.motions)?.some((found) => !('skip_reason' in found));
+  });
 }
 
 export function studyText(study: Study): string {
@@ -70,6 +77,66 @@ export function motionText(motion: Motion): string {
   }
   if (motion.hits.length) return `${motion.motion}: ${motion.hits.map(hitText).join(' · ')}`;
   return `${motion.motion}: nothing overlaps; ${gapText(motion.gap)}`;
+}
+
+const words = (name: string): string => name.replaceAll('_', ' ');
+
+const andList = (items: readonly string[]): string =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+
+const sizeText = (value: number, unit: string): string => `${numText(value)} ${unit}`.trim();
+
+function fitSkipText(fit: FitSkipped): string {
+  if (fit.skip_reason === 'too_many_corners') {
+    const names = andList(fit.ranges.map((r) => words(r.name)));
+    return `Fit not checked: ${names} have ${fit.corners} combinations of ends, too many to run here.`;
+  }
+  return 'Fit not checked: no measurement with a ± was tried at its ends.';
+}
+
+/** The sizes each range was tried at, a guessed measurement marked. */
+export function rangeText(fit: FitRun): string {
+  return fit.ranges
+    .map((r) => `${words(r.name)} ${numText(r.low)} to ${sizeText(r.high, r.unit)}${r.guessed ? ' (a guess)' : ''}`)
+    .join(' · ');
+}
+
+/** What kept a fit from trying every combination of ends; empty when nothing did. */
+export function shortfallText(fit: FitRun): string[] {
+  const of = `of ${fit.corners} combinations of sizes`;
+  return [
+    fit.not_built_total ? `${fit.not_built_total} ${of} could not be built.` : '',
+    fit.over_time_total ? `The time ran out before ${fit.over_time_total} ${of}.` : '',
+    fit.unvaried.length ? `Not tried at its ends, being read at some sizes only: ${andList(fit.unvaried.map(words))}.` : '',
+    fit.fit_checks.length ? '' : 'No check was compared, so nothing here says it fits.',
+  ].filter(Boolean);
+}
+
+/** The sizes a check fails at: what every failing combination shares when that alone decides it, else the first one. */
+function whenText(check: FitCheck, fit: FitRun): string {
+  const [first = []] = check.fails_at;
+  const shared = first.filter((size) => check.fails_at.every((at) => at.some((o) => o.name === size.name && o.at_value === size.at_value)));
+  const listed = check.fails_at.length === check.fails_total;
+  const decides = listed && check.fails_total === 2 ** (fit.ranges.length - shared.length);
+  if (decides && !shared.length) return 'at every end tried';
+  const sizes = (decides ? shared : first).map((s) => `${words(s.name)} is ${sizeText(s.at_value, s.unit)}`);
+  const more = decides || check.fails_total === 1 ? '' : `, and at ${check.fails_total - 1} more`;
+  return `when ${andList(sizes)}${more}`;
+}
+
+export function fitCheckText(check: FitCheck, fit: FitRun): string {
+  const [kind, a, b] = check.check.split(':');
+  const apart = kind === 'parts_apart' && a !== undefined && b !== undefined;
+  const name = apart ? `${a} and ${b}` : words(check.check);
+  if (check.fit_verdict === 'fail') {
+    const fails = apart ? 'overlap' : 'fails';
+    if (!check.fails_middle) return `${name}: ${fails} ${whenText(check, fit)}`;
+    return `${name}: ${fails} at the middle sizes${check.fails_total ? `, and ${whenText(check, fit)}` : ''}`;
+  }
+  const holds = apart ? 'stay apart' : 'holds';
+  if (check.fit_verdict === 'pass') return `${name}: ${holds} at every end tried`;
+  if (check.fit_verdict === 'unconfirmed') return `${name}: ${holds} at every end tried, but this rests on a guess`;
+  return `${name}: not shown to ${apart ? 'stay apart' : 'hold'} at every end`;
 }
 
 const checkOf = (run: PieceRun, name: string): ReportCheck | undefined => run.run_output?.report?.checks.find((c) => c.name === name);

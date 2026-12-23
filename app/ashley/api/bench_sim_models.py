@@ -1,5 +1,5 @@
 """Wire models for the simulations of a model piece (`BenchPiece.simulations`): the weak-points studies of an `fea` run
-or the motions of a `motion` run, told apart by `profile`."""
+the motions of a `motion` run or the fit of a `tolerance` run, told apart by `profile`."""
 
 from collections.abc import Sequence
 from typing import Literal
@@ -7,9 +7,13 @@ from typing import Literal
 from pydantic import BaseModel
 
 from ..runs.model import Run
+from ..workshop.facts import Measurement, items_of
+from ..workshop.facts_file import NAME as FACTS
 from ..workshop.fea_report import Solved, studies_of
+from ..workshop.model_report import confirmed_names
 from ..workshop.motion_report import Moved, Unmoved, motions_of
-from ..workshop.sims import FEA, MOTION
+from ..workshop.sims import FEA, MOTION, TOLERANCE
+from ..workshop.tolerance_report import At, FitVerdict, Fitted, NotFitted, fit_of, judged
 from .bench_run_models import PieceRun, piece_run_of
 
 
@@ -97,7 +101,66 @@ class PieceMotions(BaseModel):
     motions: list[SimMotionSolved | SimMotionSkipped] | None
 
 
-PieceSimulation = PieceStudies | PieceMotions
+class SimFitRange(BaseModel):
+    """A measurement the fit varied, from `low` to `high` in `unit`; `guessed` when it is a guess."""
+
+    name: str
+    low: float
+    high: float
+    unit: str
+    guessed: bool
+
+
+class SimFitValue(BaseModel):
+    name: str
+    at_value: float
+    unit: str
+
+
+class SimFitCheck(BaseModel):
+    """The app's verdict on one check over the ends of every range. `fail`: it does not hold at the middle sizes
+    (`fails_middle`) or at a combination of ends. `unfinished`: nothing failed, but it was not shown to hold at every
+    one. `unconfirmed`: it holds at every one and rests on a guess. `fails_at` lists the sizes of the first combinations
+    it fails at, of `fails_total`."""
+
+    check: str
+    fit_verdict: FitVerdict
+    fails_middle: bool
+    fails_at: list[list[SimFitValue]]
+    fails_total: int
+
+
+class SimFitRun(BaseModel):
+    """A fit whose combinations of ends (`corners`) were run: `built` of them could be, `not_built_total` raised and
+    `over_time_total` were not reached. `unvaried` names measurements read at one combination alone, so not varied."""
+
+    ranges: list[SimFitRange]
+    unvaried: list[str]
+    corners: int
+    built: int
+    not_built_total: int
+    over_time_total: int
+    fit_checks: list[SimFitCheck]
+
+
+class SimFitSkipped(BaseModel):
+    """A fit with no answer: `skip_reason` is `nothing_ranged` or `too_many_corners`."""
+
+    skip_reason: str
+    ranges: list[SimFitRange]
+    corners: int
+
+
+class PieceFit(BaseModel):
+    """The latest tolerance run of a model piece; `run.piece_version` is the version it was of. `fit` is null when the
+    run left no fit that can be read, which includes a run that did not finish."""
+
+    profile: Literal["tolerance"]
+    run: PieceRun
+    fit: SimFitRun | SimFitSkipped | None
+
+
+PieceSimulation = PieceStudies | PieceMotions | PieceFit
 
 
 def simulations_of(runs: Sequence[Run], key: bytes = b"") -> list[PieceSimulation]:
@@ -109,6 +172,8 @@ def simulations_of(runs: Sequence[Run], key: bytes = b"") -> list[PieceSimulatio
             found.append(PieceStudies(profile="fea", run=piece_run_of(run, key), studies=_studies_of(run)))
         elif run.purpose == MOTION:
             found.append(PieceMotions(profile="motion", run=piece_run_of(run, key), motions=_motions_of(run)))
+        elif run.purpose == TOLERANCE:
+            found.append(PieceFit(profile="tolerance", run=piece_run_of(run, key), fit=_fit_of(run)))
     return found
 
 
@@ -143,3 +208,28 @@ def _motion_of(found: Moved | Unmoved) -> SimMotionSolved | SimMotionSkipped:
         hits=[SimHit(a=o.a, b=o.b, from_share=share(o.first), to_share=share(o.last), as_drawn=o.drawn_volume_mm3 > 0)
               for o in found.overlaps],
         gap=None if gap is None else SimGap(a=gap.a, b=gap.b, gap_mm=gap.mm, at_share=share(gap.at)))
+
+
+def _fit_of(run: Run) -> SimFitRun | SimFitSkipped | None:
+    """Units come from the facts the run started with."""
+    fit = None if run.output is None else fit_of(run.output)
+    if fit is None:
+        return None
+    facts = items_of(run.files.get(FACTS, "")) or ()
+    units = {m.name: m.unit for m in facts if isinstance(m, Measurement)}
+    ranges = [SimFitRange(name=r.name, low=r.low, high=r.high, unit=units.get(r.name, ""), guessed=r.guessed)
+              for r in fit.varied]
+    if isinstance(fit, NotFitted):
+        return SimFitSkipped(skip_reason=fit.skip_reason, ranges=ranges, corners=fit.corners)
+    return SimFitRun(ranges=ranges, unvaried=list(fit.unvaried), corners=fit.corners, built=fit.built,
+                     not_built_total=fit.not_built_total, over_time_total=fit.over_time_total,
+                     fit_checks=_fit_checks(fit, run, units))
+
+
+def _fit_checks(fit: Fitted, run: Run, units: dict[str, str]) -> list[SimFitCheck]:
+    def sizes(at: At) -> list[SimFitValue]:
+        return [SimFitValue(name=name, at_value=value, unit=units.get(name, "")) for name, value in at.items()]
+
+    return [SimFitCheck(check=c.name, fit_verdict=c.verdict, fails_middle=c.fails_middle,
+                        fails_at=[sizes(at) for at in c.fails_at], fails_total=c.fails_total)
+            for c in judged(fit, confirmed_names(run.files))]

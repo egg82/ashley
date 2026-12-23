@@ -160,3 +160,37 @@ def test_her_result_says_each_skip_and_shortfall(
 
 def test_nothing_ranged_is_said_without_naming_the_script_call(db_url: str) -> None:
     assert "real(" not in json.dumps(answered(db_url, NOTHING))
+
+
+def test_the_card_carries_the_fit_with_units_and_verdicts(db_url: str) -> None:
+    async def scenario() -> None:
+        async with card(db_url, reported("fit"), fitted(BINDS)) as b:
+            added = await services.get(Workshop).apply(
+                b.owner, b.id, Add(HER, "facts", Text("m", json.dumps({"items": ITEMS})), "small"))
+            assert added.outcome == "accepted"
+            await simulated(b)
+            (sim,) = (await detail_of(b.owner, b.id, b"k")).pieces[0].simulations
+            found = sim.model_dump(mode="json")
+            assert found["profile"] == "tolerance" and found["fit"] == {
+                "ranges": [{"name": "shaft_d", "low": 9.8, "high": 10.2, "unit": "mm", "guessed": False}],
+                "unvaried": [], "corners": 2, "built": 2, "not_built_total": 0, "over_time_total": 0,
+                "fit_checks": [{"check": "parts_apart:sleeve:shaft", "fit_verdict": "fail", "fails_middle": False,
+                                "fails_at": [[{"name": "shaft_d", "at_value": 10.2, "unit": "mm"}]], "fails_total": 1}]}
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("section, fit", [
+    (MANY, {"skip_reason": "too_many_corners", "corners": 4, "ranges": [
+        {"name": "a", "low": 0.9, "high": 1.1, "unit": "", "guessed": False},
+        {"name": "b", "low": 1.8, "high": 2.2, "unit": "", "guessed": False}]}),
+    (None, None),
+])
+def test_the_card_says_a_skipped_or_unread_fit(db_url: str, section: dict[str, Any] | None, fit: object) -> None:
+    async def scenario() -> None:
+        async with card(db_url, reported("fit"), fitted(section)) as b:
+            await simulated(b)
+            (sim,) = (await detail_of(b.owner, b.id, b"k")).pieces[0].simulations
+            assert sim.model_dump(mode="json", include={"profile", "fit"}) == {"profile": "tolerance", "fit": fit}
+
+    run(scenario())

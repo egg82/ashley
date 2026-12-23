@@ -15766,6 +15766,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/PieceMotions"
+                },
+                {
+                  "$ref": "#/components/schemas/PieceFit"
                 }
               ]
             },
@@ -15913,7 +15916,7 @@
           "wake"
         ],
         "title": "BenchPiece",
-        "description": "One piece of a bench, on its layout or its shelf. `id` is the `seq` of the command that added it. `piece_version` rises by one with every\nchange to its title or body; an edit names the version it was based on (`base_version`). `placement` is where it\nsits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command\nthat added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null\nfor hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest\nrun, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it (weak points, motion),\nwhich `last_run` never is (empty for a piece never simulated). `automation` is an automation piece's installing into Home\nAssistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and\nfor a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for\na reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).\n`line_pointer` is the lines of a code piece she highlighted (null for none, any other kind, or once it has changed).\n`region_pointer` is the region of an image piece she outlined (null for none, any other kind, or once it has changed).\n`part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).\n`file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).\n`site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).\n`recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).\n`wake` is a wake rule piece's senders (null for any other kind). `outside` is true when her words for this piece\ncame from a turn that had read outside words; the client starts no interactive piece so marked until asked. `version_number` is the piece's place in its chain of\nversions, 1 for a piece made from no other, and `version_of` the piece it was made from (null for the first): read\nfrom the bench's `version_of` links each time, so a version is never renumbered by a write; distinct from\n`piece_version`, which counts edits to this one piece."
+        "description": "One piece of a bench, on its layout or its shelf. `id` is the `seq` of the command that added it. `piece_version` rises by one with every\nchange to its title or body; an edit names the version it was based on (`base_version`). `placement` is where it\nsits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command\nthat added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null\nfor hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest\nrun, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it (weak points, motion, tolerance),\nwhich `last_run` never is (empty for a piece never simulated). `automation` is an automation piece's installing into Home\nAssistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and\nfor a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for\na reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).\n`line_pointer` is the lines of a code piece she highlighted (null for none, any other kind, or once it has changed).\n`region_pointer` is the region of an image piece she outlined (null for none, any other kind, or once it has changed).\n`part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).\n`file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).\n`site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).\n`recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).\n`wake` is a wake rule piece's senders (null for any other kind). `outside` is true when her words for this piece\ncame from a turn that had read outside words; the client starts no interactive piece so marked until asked. `version_number` is the piece's place in its chain of\nversions, 1 for a piece made from no other, and `version_of` the piece it was made from (null for the first): read\nfrom the bench's `version_of` links each time, so a version is never renumbered by a write; distinct from\n`piece_version`, which counts edits to this one piece."
       },
       "BenchRequest": {
         "properties": {
@@ -25118,6 +25121,40 @@
         "title": "PieceFile",
         "description": "An `image` or `file` piece's bytes, understood: the file's `name`, `size_bytes` and `media_type`. `url` is a\nlink to the bytes (same site, no session needed) that stops working at `expires_at` (Unix seconds), so a page that\nstays open reads the bench again before then; null when this process mints no links. `image` says the page may\nshow it in place; any file may be saved from `url`."
       },
+      "PieceFit": {
+        "properties": {
+          "profile": {
+            "type": "string",
+            "const": "tolerance",
+            "title": "Profile"
+          },
+          "run": {
+            "$ref": "#/components/schemas/PieceRun"
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimFitRun"
+              },
+              {
+                "$ref": "#/components/schemas/SimFitSkipped"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "run",
+          "fit"
+        ],
+        "title": "PieceFit",
+        "description": "The latest tolerance run of a model piece; `run.piece_version` is the version it was of. `fit` is null when the\nrun left no fit that can be read, which includes a run that did not finish."
+      },
       "PieceKind": {
         "properties": {
           "name": {
@@ -28223,6 +28260,189 @@
         ],
         "title": "ShadowState",
         "description": "The latest shadow run of the piece, begun by install command `seq` of the piece at `piece_version` and set to\nend at `ends_at`; `ended_at` is null while it runs (a person takes it out with an `undo` of `seq`). `replaces` says\nwhether it names an automation to record beside it (`did` is then meaningful, else always 0). `would` and `did`\ncount the firings kept, `firings` the newest of them, newest first."
+      },
+      "SimFitCheck": {
+        "properties": {
+          "check": {
+            "type": "string",
+            "title": "Check"
+          },
+          "fit_verdict": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "unfinished",
+              "unconfirmed"
+            ],
+            "title": "Fit Verdict"
+          },
+          "fails_middle": {
+            "type": "boolean",
+            "title": "Fails Middle"
+          },
+          "fails_at": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/SimFitValue"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Fails At"
+          },
+          "fails_total": {
+            "type": "integer",
+            "title": "Fails Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "check",
+          "fit_verdict",
+          "fails_middle",
+          "fails_at",
+          "fails_total"
+        ],
+        "title": "SimFitCheck",
+        "description": "The app's verdict on one check over the ends of every range. `fail`: it does not hold at the middle sizes\n(`fails_middle`) or at a combination of ends. `unfinished`: nothing failed, but it was not shown to hold at every\none. `unconfirmed`: it holds at every one and rests on a guess. `fails_at` lists the sizes of the first combinations\nit fails at, of `fails_total`."
+      },
+      "SimFitRange": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "guessed": {
+            "type": "boolean",
+            "title": "Guessed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "low",
+          "high",
+          "unit",
+          "guessed"
+        ],
+        "title": "SimFitRange",
+        "description": "A measurement the fit varied, from `low` to `high` in `unit`; `guessed` when it is a guess."
+      },
+      "SimFitRun": {
+        "properties": {
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/SimFitRange"
+            },
+            "type": "array",
+            "title": "Ranges"
+          },
+          "unvaried": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unvaried"
+          },
+          "corners": {
+            "type": "integer",
+            "title": "Corners"
+          },
+          "built": {
+            "type": "integer",
+            "title": "Built"
+          },
+          "not_built_total": {
+            "type": "integer",
+            "title": "Not Built Total"
+          },
+          "over_time_total": {
+            "type": "integer",
+            "title": "Over Time Total"
+          },
+          "fit_checks": {
+            "items": {
+              "$ref": "#/components/schemas/SimFitCheck"
+            },
+            "type": "array",
+            "title": "Fit Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ranges",
+          "unvaried",
+          "corners",
+          "built",
+          "not_built_total",
+          "over_time_total",
+          "fit_checks"
+        ],
+        "title": "SimFitRun",
+        "description": "A fit whose combinations of ends (`corners`) were run: `built` of them could be, `not_built_total` raised and\n`over_time_total` were not reached. `unvaried` names measurements read at one combination alone, so not varied."
+      },
+      "SimFitSkipped": {
+        "properties": {
+          "skip_reason": {
+            "type": "string",
+            "title": "Skip Reason"
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/SimFitRange"
+            },
+            "type": "array",
+            "title": "Ranges"
+          },
+          "corners": {
+            "type": "integer",
+            "title": "Corners"
+          }
+        },
+        "type": "object",
+        "required": [
+          "skip_reason",
+          "ranges",
+          "corners"
+        ],
+        "title": "SimFitSkipped",
+        "description": "A fit with no answer: `skip_reason` is `nothing_ranged` or `too_many_corners`."
+      },
+      "SimFitValue": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "at_value": {
+            "type": "number",
+            "title": "At Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "at_value",
+          "unit"
+        ],
+        "title": "SimFitValue"
       },
       "SimGap": {
         "properties": {

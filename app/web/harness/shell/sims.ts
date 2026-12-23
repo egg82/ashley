@@ -27,6 +27,29 @@ const UNMOVED = [
   },
 ];
 
+// `?sim=fitfail|fitholds|fitguess|fitmany|fitshort|fitnothing` are tolerance runs, as the app reads what the CAD image
+// reported: `fitfail` a sleeve that binds on the largest shaft beside a check that holds, `fitholds` one that holds,
+// `fitguess` a room for a guessed shaft, `fitmany` more combinations than are run, `fitshort` a corner that raised and
+// one not reached, `fitnothing` a script that reads no size.
+const range = (name: string, low: number, high: number, guessed = false) => ({ name, low, high, unit: 'mm', guessed });
+const SHAFT = range('shaft_d', 9.8, 10.2);
+const fitCheck = (check: string, fit_verdict: string, fails_at: object[][] = [], fails_total = fails_at.length) =>
+  ({ check, fit_verdict, fails_middle: false, fails_at, fails_total });
+const fitted = (ranges: object[], fit_checks: object[], over: object = {}) => ({
+  ranges, unvaried: [], corners: 2 ** ranges.length, built: 2 ** ranges.length, not_built_total: 0, over_time_total: 0, fit_checks, ...over,
+});
+const FITS: Record<string, object> = {
+  fitfail: fitted([SHAFT], [
+    fitCheck('parts_apart:sleeve:shaft', 'fail', [[{ name: 'shaft_d', at_value: 10.2, unit: 'mm' }]]),
+    fitCheck('wall_left', 'pass'),
+  ]),
+  fitholds: fitted([SHAFT], [fitCheck('parts_apart:sleeve:shaft', 'pass'), fitCheck('wall_left', 'pass')]),
+  fitguess: fitted([range('shaft_d', 9.8, 10.2, true)], [fitCheck('room', 'unconfirmed')]),
+  fitmany: { skip_reason: 'too_many_corners', corners: 64, ranges: ['shaft_d', 'bore_depth', 'plate_width', 'plate_thickness', 'screw_head_d', 'strap_width'].map((n) => range(n, 9.8, 10.2)) },
+  fitshort: fitted([SHAFT, range('plate_thickness', 2.8, 3.2)], [fitCheck('wall_left', 'unfinished')], { built: 2, not_built_total: 1, over_time_total: 1 }),
+  fitnothing: { skip_reason: 'nothing_ranged', corners: 0, ranges: [] },
+};
+
 function run(run_id: number, checks: object[]) {
   return {
     run_id, piece_version: 1, started_at: '2026-12-20T10:22:00Z', finished_at: '2026-12-20T10:23:00Z',
@@ -62,5 +85,7 @@ export function simulated(name: string | null): object {
   if (name === 'both') return { simulations: [simulation(2, [solved(2), SKIPPED]), motion([LID, SLIDE])] };
   if (name === 'motionolder') return { piece_version: 2, simulations: [motion([SLIDE])] };
   if (name === 'motionunreadable') return { simulations: [motion(null)] };
+  const fit = name === null ? undefined : FITS[name];
+  if (fit) return { simulations: [{ profile: 'tolerance', fit, run: run(10, []) }] };
   return {};
 }

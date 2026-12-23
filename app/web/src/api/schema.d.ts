@@ -4240,7 +4240,7 @@ export interface components {
          *     sits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command
          *     that added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null
          *     for hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest
-         *     run, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it (weak points, motion),
+         *     run, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it (weak points, motion, tolerance),
          *     which `last_run` never is (empty for a piece never simulated). `automation` is an automation piece's installing into Home
          *     Assistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and
          *     for a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for
@@ -4291,7 +4291,7 @@ export interface components {
             outside: boolean;
             last_run: components["schemas"]["PieceRun"] | null;
             /** Simulations */
-            simulations: (components["schemas"]["PieceStudies"] | components["schemas"]["PieceMotions"])[];
+            simulations: (components["schemas"]["PieceStudies"] | components["schemas"]["PieceMotions"] | components["schemas"]["PieceFit"])[];
             automation: components["schemas"]["PieceAutomation"] | null;
             video: components["schemas"]["PieceVideo"] | null;
             reader: components["schemas"]["PieceReader"] | null;
@@ -8095,6 +8095,21 @@ export interface components {
             expires_at: number | null;
         };
         /**
+         * PieceFit
+         * @description The latest tolerance run of a model piece; `run.piece_version` is the version it was of. `fit` is null when the
+         *     run left no fit that can be read, which includes a run that did not finish.
+         */
+        PieceFit: {
+            /**
+             * Profile
+             * @constant
+             */
+            profile: "tolerance";
+            run: components["schemas"]["PieceRun"];
+            /** Fit */
+            fit: components["schemas"]["SimFitRun"] | components["schemas"]["SimFitSkipped"] | null;
+        };
+        /**
          * PieceKind
          * @description One kind of piece, from `kinds.json`. `family` `stored`: the body is the content; `live`: the body is a
          *     reference to a source the client renders. `max_chars` is the longest body a piece of it may have. `format` is how a
@@ -9448,6 +9463,86 @@ export interface components {
             did: number;
             /** Firings */
             firings: components["schemas"]["ShadowFiring"][];
+        };
+        /**
+         * SimFitCheck
+         * @description The app's verdict on one check over the ends of every range. `fail`: it does not hold at the middle sizes
+         *     (`fails_middle`) or at a combination of ends. `unfinished`: nothing failed, but it was not shown to hold at every
+         *     one. `unconfirmed`: it holds at every one and rests on a guess. `fails_at` lists the sizes of the first combinations
+         *     it fails at, of `fails_total`.
+         */
+        SimFitCheck: {
+            /** Check */
+            check: string;
+            /**
+             * Fit Verdict
+             * @enum {string}
+             */
+            fit_verdict: "pass" | "fail" | "unfinished" | "unconfirmed";
+            /** Fails Middle */
+            fails_middle: boolean;
+            /** Fails At */
+            fails_at: components["schemas"]["SimFitValue"][][];
+            /** Fails Total */
+            fails_total: number;
+        };
+        /**
+         * SimFitRange
+         * @description A measurement the fit varied, from `low` to `high` in `unit`; `guessed` when it is a guess.
+         */
+        SimFitRange: {
+            /** Name */
+            name: string;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Unit */
+            unit: string;
+            /** Guessed */
+            guessed: boolean;
+        };
+        /**
+         * SimFitRun
+         * @description A fit whose combinations of ends (`corners`) were run: `built` of them could be, `not_built_total` raised and
+         *     `over_time_total` were not reached. `unvaried` names measurements read at one combination alone, so not varied.
+         */
+        SimFitRun: {
+            /** Ranges */
+            ranges: components["schemas"]["SimFitRange"][];
+            /** Unvaried */
+            unvaried: string[];
+            /** Corners */
+            corners: number;
+            /** Built */
+            built: number;
+            /** Not Built Total */
+            not_built_total: number;
+            /** Over Time Total */
+            over_time_total: number;
+            /** Fit Checks */
+            fit_checks: components["schemas"]["SimFitCheck"][];
+        };
+        /**
+         * SimFitSkipped
+         * @description A fit with no answer: `skip_reason` is `nothing_ranged` or `too_many_corners`.
+         */
+        SimFitSkipped: {
+            /** Skip Reason */
+            skip_reason: string;
+            /** Ranges */
+            ranges: components["schemas"]["SimFitRange"][];
+            /** Corners */
+            corners: number;
+        };
+        /** SimFitValue */
+        SimFitValue: {
+            /** Name */
+            name: string;
+            /** At Value */
+            at_value: number;
+            /** Unit */
+            unit: string;
         };
         /**
          * SimGap
