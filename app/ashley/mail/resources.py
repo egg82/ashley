@@ -12,7 +12,8 @@ async def mailboxes(opened: Opened) -> tuple[Listed, ...]:
     """Raises ResourcesUnavailable."""
     connection = opened.connection
     try:
-        address = await services.get(Mailbox).address(Account(connection.id, connection.household_id, connection.person_id))
+        address = await services.get(Mailbox).address(
+            Account(connection.id, connection.household_id, connection.person_id, connection.kind))
     except MailFailed as e:
         raise ResourcesUnavailable(e.reason) from None
     return (Listed(address, "mailbox", address),)
