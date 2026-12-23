@@ -21,8 +21,10 @@ from ..runs.runs import RunsUnavailable
 from ..workshop.model import Owner
 from ..workshop.installs import InstallsUnavailable
 from ..workshop.shadows import ShadowsUnavailable
-from ..workshop.workshop import BenchNotFound, WorkshopUnavailable
+from ..workshop.workshop import BenchNotFound, Workshop, WorkshopUnavailable
+from . import captures
 from .benches import detail_of, kinds_of
+from .capture_models import CaptureShown
 from .look_models import LookPage
 from .models import ErrorResponse
 
@@ -42,8 +44,9 @@ async def read_look(request: Request) -> LookPage | JSONResponse:
     grant = links.check(key, request.path_params["token"], time.time()) if key else None
     if grant is None:
         return _error(404, "not_found", "that link is not valid, or has expired")
+    owner = Owner(grant.household_id, grant.person_id)
     try:
-        whole = await detail_of(Owner(grant.household_id, grant.person_id), grant.bench_id, key)
+        whole = await detail_of(owner, grant.bench_id, key)
     except BenchNotFound:
         return _error(404, "not_found", "that bench is gone")
     except (WorkshopUnavailable, RunsUnavailable, InstallsUnavailable, ShadowsUnavailable, ChatsUnavailable):
@@ -53,8 +56,18 @@ async def read_look(request: Request) -> LookPage | JSONResponse:
         if not only:
             return _error(404, "not_found", "that piece is gone")
         whole = whole.model_copy(update={"pieces": only, "shelf": [], "recent": []})
+    drawn: dict[int, CaptureShown] = {}
+    if any(p.kind == "capture" for p in whole.pieces):
+        try:
+            bench = await services.get(Workshop).read(owner, grant.bench_id)
+        except BenchNotFound:
+            return _error(404, "not_found", "that bench is gone")
+        except WorkshopUnavailable:
+            return _error(503, "unavailable", "the bench cannot be reached right now")
+        asked = {p.id for p in whole.pieces}
+        drawn = await captures.of_look(owner, grant.bench_id, [p for p in bench.pieces if p.id in asked], (*bench.pieces, *bench.shelf))
     logs.info(log, "look.page", household=grant.household_id, bench=grant.bench_id, piece=grant.piece_id)
-    return JSONResponse(LookPage(view=whole, rules=await kinds_of(grant.household_id)).model_dump(mode="json"),
+    return JSONResponse(LookPage(view=whole, rules=await kinds_of(grant.household_id), captures=drawn).model_dump(mode="json"),
                         headers=_NOT_STORED)
 
 

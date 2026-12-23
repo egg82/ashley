@@ -2,6 +2,7 @@
 
 from pydantic import BaseModel
 
+from .capture_models import CaptureShown
 from .workshop_models import BenchDetail, WorkshopKinds
 
 
@@ -21,7 +22,9 @@ class ChatLook(BaseModel):
 
 class LookPage(BaseModel):
     """What the page a browser pod photographs reads (`GET /api/look/{token}`): the bench as its owner sees it, or one
-    piece of it, and the kinds the page needs to draw a piece, which the session-only kinds route would not give it."""
+    piece of it, and the kinds the page needs to draw a piece, which the session-only kinds route would not give it. `captures` is what each
+    capture piece shows, by its id, for the same reason."""
 
     view: BenchDetail
     rules: WorkshopKinds
+    captures: dict[int, CaptureShown]
