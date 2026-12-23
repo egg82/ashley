@@ -163,7 +163,7 @@
 .k-handle.picked { border: 2px solid var(--blue); }
 .k-handle.target { border-color: var(--blue); }
 .k-grab { position: absolute; inset: 0; width: 100%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px;
-  padding: 0 110px 0 18px; border: 0; border-radius: var(--r-3); background: color-mix(in srgb, var(--card) 86%, transparent);
+  padding: 0 110px 0 18px; border: 0; border-radius: var(--r-3); background: color-mix(in srgb, var(--card) 94%, transparent);
   color: var(--text); text-align: left; cursor: grab; touch-action: none; }
 .k-grab:focus-visible { outline: 3px solid var(--blue-hi); outline-offset: -5px; }
 .k-grab-name { font: 600 20px/1.2 var(--f-display); }
