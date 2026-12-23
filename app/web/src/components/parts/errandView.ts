@@ -1,7 +1,7 @@
 // What an errand's card shows, worked out from `ErrandCard` alone: pure, so it is tested without a page. Nothing here
 // reads her words to decide anything; her brief and notes are shown as written.
 import type { ErrandCard, ErrandCheck } from '../../api/types';
-import { moment } from '../../rooms/memory/facts.ts';
+import { moment, whereLabel } from '../../rooms/memory/facts.ts';
 
 export type ErrandKind = ErrandCard['kind'];
 
@@ -67,7 +67,9 @@ export function footOf(card: ErrandCard, now = new Date()): string | null {
   if (card.kind === 'errand') {
     if (!card.state) return null;
     if (card.state !== 'done') return STATE[card.state];
-    return card.told_at ? `Done · told you ${moment(card.told_at, now)}` : 'Done · not told yet';
+    if (!card.told_at) return 'Done · not told yet';
+    const where = card.told_in && whereLabel(card.told_in);
+    return `Done · told you ${moment(card.told_at, now)}${where ? ` ${where}` : ''}`;
   }
   const told = card.errand_checks.filter((c) => c.told).pop();
   return told ? `Last told you ${moment(told.at, now)}` : 'Nothing told yet';
