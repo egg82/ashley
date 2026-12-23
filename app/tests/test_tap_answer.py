@@ -1,5 +1,5 @@
 """Any waiting proposal answered by a tap (`ashley.channels.agree`), over the real stores: Agree does to each kind what a
-yes in words does and Not now drops it, once, for its own person, from a turn after the one it was proposed in; what
+yes in words does and No thanks drops it, once, for its own person, from a turn after the one it was proposed in; what
 came of it is kept on the person's turn."""
 
 import asyncio
@@ -125,7 +125,7 @@ def test_not_now_drops_it_does_nothing_and_tells_her(db_url: str, monkeypatch: p
             done = await agree(r.w.no(proposal))
             assert [c.status for c in done.outcome.calls] == ["declined"] and await r.took() == []
             assert scalar(db_url, "SELECT count(*) FROM proposals") == 0
-            assert scalar(db_url, "SELECT text FROM turns WHERE agreed IS NOT NULL") == "Not now."
+            assert scalar(db_url, "SELECT text FROM turns WHERE agreed IS NOT NULL") == "No thanks."
             assert done.outcome.calls[0].summary in agreed_line(done.outcome) and "said no" in agreed_line(done.outcome)
             with pytest.raises(AgreeRefused) as late:
                 await agree(r.w.tap(proposal))

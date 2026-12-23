@@ -1,7 +1,7 @@
 """Answering a proposal by a tap: a person turn that is a command, not a message (`docs/decisions.md`, "Every proposal is
 answered by a tap"). `Inbound.agree` or `Inbound.decline` names the proposal, of any topic; the turn has no text and a null
 `taint`, so no model writes the answer and no model step follows it. Agree carries out exactly what was stored: held calls
-as `carry_out` does (`tools.outside`), any other kind by the code its confirm tool runs (`tools.proposal_carry`). Not now
+as `carry_out` does (`tools.outside`), any other kind by the code its confirm tool runs (`tools.proposal_carry`). No thanks
 takes the proposal and does nothing with it. What became of each is kept on the person's turn (`Turn.agreed`): a record the page shows
 beside it, built from code's summaries and never from what a call returned. No turn of hers is stored.
 

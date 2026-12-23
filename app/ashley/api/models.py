@@ -265,7 +265,7 @@ class ChatReply(BaseModel):
 
 
 class AgreeRequest(BaseModel):
-    """The tap on a proposal's Agree or Not now button: `proposal_id`, the `agree` of the turn whose receipts hold it, the `id`
+    """The tap on a proposal's Agree or No thanks button: `proposal_id`, the `agree` of the turn whose receipts hold it, the `id`
     of a `proposal` on the board or an errand's card, or the one a push notification carried."""
 
     model_config = ConfigDict(extra="forbid")

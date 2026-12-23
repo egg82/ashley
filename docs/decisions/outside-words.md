@@ -506,7 +506,7 @@ A person can agree to or decline any proposal that waits on them, whatever its k
 in, with no text and no model step, stored where the proposal was made (`chat_turns.held_in`). The refusals are the same
 too: `gone`, `expired` (by the limit of the tool that proposed it, `board.ttl_s`) and `not_yours`.
 
-| Kind | Agree | Not now |
+| Kind | Agree | No thanks |
 |---|---|---|
 | Held calls | each call run as `carry_out` runs it (`Outside.agreed`) | dropped, as `decline` does |
 | Reminder, change to one, watch, money rule | what `arm_reminder` runs (`tools.reminder_agreed`) | dropped, as `decline_reminder` does |
@@ -528,7 +528,7 @@ too: `gone`, `expired` (by the limit of the tool that proposed it, `board.ttl_s`
   house sends. What a reminder would tell her to do is shown in full as she wrote it, since that text is what runs.
 - **Left on Reply: a change to a reminder that has gone** or is no longer theirs. Code cannot say which reminder it would
   replace, so `can_tap` is false (`board.tappable`).
-- **She knows later.** The person's turn reads "Agreed." or "Not now." (`outside.json`), and `Turn.agreed` keeps each
+- **She knows later.** The person's turn reads "Agreed." or "No thanks." (`outside.json`), and `Turn.agreed` keeps each
   thing's line and `ran`, `failed`, `not_run` or `declined`, which her history carries as a line marked as the app's.
 - **A house that cannot be changed now leaves the proposal waiting.** It is asked before anything is taken
   (`proposal_carry.ready`), and the tap answers `unavailable`.

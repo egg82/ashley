@@ -3758,7 +3758,7 @@ export interface components {
         };
         /**
          * AgreeRequest
-         * @description The tap on a proposal's Agree or Not now button: `proposal_id`, the `agree` of the turn whose receipts hold it, the `id`
+         * @description The tap on a proposal's Agree or No thanks button: `proposal_id`, the `agree` of the turn whose receipts hold it, the `id`
          *     of a `proposal` on the board or an errand's card, or the one a push notification carried.
          */
         AgreeRequest: {
@@ -9300,7 +9300,7 @@ export interface components {
          * WireAgreedCall
          * @description One thing the person answered by a tap, a held call or any other proposal: `summary`, code's own words for it as the
          *     person was shown it, and whether it `ran`, `failed`, was `not_run` (not offered where it was agreed) or was `declined`
-         *     (they tapped Not now; it never runs). Never what a call returned.
+         *     (they tapped No thanks; it never runs). Never what a call returned.
          */
         WireAgreedCall: {
             /** Summary */
@@ -9391,7 +9391,7 @@ export interface components {
          *     an errand's next check due or a one-shot's asking, or finishing when `done`, a watch's last wake (else when it was
          *     armed), a proposal's making, a `kept_quiet`'s newest entry. `until_local` is when an `open_errand` ends, as the household's wall clock
          *     (`YYYY-MM-DDTHH:MM`), null for any other kind, a `standing_errand` included. `conversation_id` is the conversation a
-         *     proposal was made in, null for any other kind. `can_tap` is whether Agree and Not now are taps (`POST /api/chat/agree`,
+         *     proposal was made in, null for any other kind. `can_tap` is whether Agree and No thanks are taps (`POST /api/chat/agree`,
          *     `POST /api/chat/decline`); a proposal without it is answered by replying to her in that conversation. `cause` is what started
          *     the turn an `action` was made in and `undo` how it is taken back (None when it cannot be, and then no Undo is
          *     offered), both null for any other kind. `can_undo` is whether Undo is offered (`POST /api/work/actions/{id}/undo`):
