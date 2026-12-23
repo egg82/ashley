@@ -12,6 +12,8 @@ from typing import Any
 import pytest
 
 from ashley import services
+from ashley.api.benches import detail_of
+from ashley.db.pool import PoolDatabase
 from ashley.errands.jobs_config import CONFIG as JOBS
 from ashley.files.memory import MemoryStore
 from ashley.files.store import ObjectStore
@@ -21,8 +23,13 @@ from ashley.runs.runs import Runs
 from ashley.tools.bench_run import BenchRunTools
 from ashley.workshop import sims
 from ashley.workshop.commands import Edit, Run
+from ashley.workshop.installs import Installs
+from ashley.workshop.installs_postgres import PostgresInstalls
 from ashley.workshop.model import By, Owner, Text
 from ashley.workshop.run_piece import run_piece
+from ashley.workshop.shadow import load as load_shadow
+from ashley.workshop.shadows import Shadows
+from ashley.workshop.shadows_postgres import PostgresShadows
 from ashley.workshop.workshop import Workshop
 from bench_run_support import OK, Box, code, world
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
@@ -278,3 +285,55 @@ def test_no_profile_is_named_as_a_design_run_is(tmp_path: Path) -> None:
     path.write_text(json.dumps({DESIGN: json.loads(sims.FILE.read_text(encoding="utf-8"))["fea"]}), encoding="utf-8")
     with pytest.raises(ValueError):
         sims.load(path)
+
+
+@asynccontextmanager
+async def card(url: str, *outputs: Output) -> AsyncGenerator[Bench]:
+    """A `bench` whose page can be read: the card also asks for the bench's installs and shadows."""
+    async with bench(url, *outputs) as b:
+        database = PoolDatabase(url)
+        await database.open()
+        services.register(Installs, PostgresInstalls(database))
+        services.register(Shadows, PostgresShadows(database, load_shadow()))
+        try:
+            yield b
+        finally:
+            services.unregister(Installs)
+            services.unregister(Shadows)
+            await database.close()
+
+
+def test_the_card_carries_each_simulation_beside_the_design_run(db_url: str) -> None:
+    async def scenario() -> None:
+        outputs = (reported("structural"), reported("structural", studies=[SOLVED, SKIPPED]))
+        async with card(db_url, *outputs) as b:
+            await b.designed()
+            assert (await detail_of(b.owner, b.id, b"k")).pieces[0].simulations == []
+            assert not (await b.simulate())[0]
+            await services.get(Workshop).apply(b.owner, b.id, Edit(By(b.owner.person_id), 1, 1, Text("c", "show()")))
+            (piece,) = (await detail_of(b.owner, b.id, b"k")).pieces
+            (sim,) = piece.simulations
+            assert piece.last_run is not None and piece.last_run.run_id != sim.run.run_id
+            assert (sim.profile, sim.run.piece_version, piece.piece_version) == ("fea", 1, 2)
+            assert sim.run.run_output is not None and sim.run.run_output.report is not None
+            assert [(c.name, c.verdict) for c in sim.run.run_output.report.checks] == [("fit", "fail")]
+            assert sim.studies is not None
+            assert [s.model_dump() for s in sim.studies] == [
+                {"part": "arm", "material": "PLA", "safety_factor_low": 8.0, "safety_factor_high": 9.0,
+                 "min_safety_factor": 2.0, "peak_von_mises_mpa": 4.0, "max_deflection_mm": 0.1,
+                 "stress_view": "stress_arm.glb"}, SKIPPED]
+
+    run(scenario())
+
+
+@pytest.mark.parametrize("left", [
+    reported("structural", studies=[{**SKIPPED, "safety_factor": 3.0}]), replace(OK, exit_code=1)])
+def test_a_simulation_with_no_readable_study_results_carries_no_number(db_url: str, left: Output) -> None:
+    async def scenario() -> None:
+        async with card(db_url, reported("structural"), left) as b:
+            await b.designed()
+            await b.simulate()
+            (sim,) = (await detail_of(b.owner, b.id, b"k")).pieces[0].simulations
+            assert sim.studies is None
+
+    run(scenario())

@@ -3,7 +3,7 @@ close and reopen a bench, and change it by one command at a time (an undo, an ar
 else's id is 404 `not_found`, as one that does not exist. A page showing a bench reads it back when `GET /api/live`
 says it changed (`LiveBench`). The bench's talk is `api.bench_talk`."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 from typing import Any, Literal
 
@@ -47,6 +47,7 @@ from .bench_site_models import PieceSite, site_of
 from .bench_install_models import automation_of
 from .bench_wake_models import wake_of
 from .bench_run_models import piece_run_of
+from .bench_sim_models import simulation_of
 from .bench_saved_chats import with_chats
 from .models import ErrorResponse
 from .person import Person
@@ -97,7 +98,7 @@ def _placement(place: Place) -> PiecePlace:
 
 def _piece(piece: Piece, view: BenchView, last: Run | None, installs: Mapping[int, InstallRecord],
            links: WakeLinks, link_key: bytes = b"", metric: bool = False,
-           shadows: Mapping[int, ShadowRun] = MappingProxyType({})) -> BenchPiece:
+           shadows: Mapping[int, ShadowRun] = MappingProxyType({}), sims: Sequence[Run] = ()) -> BenchPiece:
     change: Change = view.changes[piece.id]
     version = view.versions[piece.id]
     kind = RULES.kinds.get(piece.kind)
@@ -108,6 +109,7 @@ def _piece(piece: Piece, view: BenchView, last: Run | None, installs: Mapping[in
                       placement=_placement(piece.place),
                       changed_by=piece.changed_by, changed_at=change.at, changed_author=change.by.author,
                       changed_person_id=change.by.person_id, last_run=None if last is None else piece_run_of(last, link_key),
+                      simulations=[simulation_of(s, link_key) for s in sims],
                       automation=automation, video=_video(piece, kind), reader=_reader(piece, kind),
                       pointer=_pointer(piece, view), line_pointer=_line_pointer(piece, view),
                       region_pointer=_region_pointer(piece, view), part_pointer=_part_pointer(piece, view),
@@ -258,17 +260,18 @@ async def detail_of(owner: Owner, bench_id: int, key: bytes, origin: str | None 
     if origin is not None and view.bench.closed_at is None:
         measure_in_background(owner, view, RULES, origin)
     runs = await services.get(Runs).last_on_bench(owner.household_id, bench_id)
+    sims = await services.get(Runs).sims_on_bench(owner.household_id, bench_id)
     installs = await services.get(Installs).latest_on_bench(owner.household_id, bench_id)
     shadows = await services.get(Shadows).of_bench(owner.household_id, bench_id)
     metric = await metric_of(owner.household_id)
     links = await links_of(owner)
     undone = {r.command.seq: r.seq for r in view.recent if isinstance(r.command, Undo) and r.outcome == "accepted"}
-    return BenchDetail(bench=summary(view.bench), pieces=[_piece(p, view, runs.get(p.id), installs, links, key, metric, shadows) for p in view.pieces],
+    return BenchDetail(bench=summary(view.bench), pieces=[_piece(p, view, runs.get(p.id), installs, links, key, metric, shadows, sims.get(p.id, ())) for p in view.pieces],
                        recent=[_logged(r, undone) for r in view.recent],
                        asks=await asks_of(owner, {r.by.turn for r in view.recent
                                                    if r.by.turn is not None and r.by.person_id is None}),
                        undo_next=view.undo_next,
-                       shelf=[_piece(p, view, runs.get(p.id), installs, links, key, metric, shadows) for p in view.shelf],
+                       shelf=[_piece(p, view, runs.get(p.id), installs, links, key, metric, shadows, sims.get(p.id, ())) for p in view.shelf],
                        links=[BenchLink(from_id=k.from_id, kind=k.kind, to_id=k.to_id) for k in view.links],
                        saved=await with_chats(owner, view.saved))
 
