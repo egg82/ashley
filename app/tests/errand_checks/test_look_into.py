@@ -15,6 +15,7 @@ from ashley import services
 from ashley.channels import resume
 from ashley.channels.checkpoint import Checkpoint, dumps, loads
 from ashley.channels.inflight_config import CONFIG as INFLIGHT
+from ashley.channels.respond import respond
 from ashley.channels.owed import GAVE_UP
 from ashley.channels.storing import NOTHING
 from ashley.channels.tool_loop import Progress
@@ -23,8 +24,9 @@ from ashley.db.pool import PoolDatabase
 from ashley.errands.errands import Errands
 from ashley.errands.postgres import PostgresErrands
 from ashley.inference.inference import Inference, InferenceRefused
-from ashley.inference.model import ToolCall
+from ashley.inference.model import SystemPrompt, ToolCall
 from ashley.inference.reply import Reply
+from ashley.persona import persona
 from ashley.referee.postgres_lease import PostgresLease
 from ashley.senses.wakes import Reminder
 from ashley.tools.look_into import CONFIG, LOOK_INTO, LookIntoTools
@@ -242,3 +244,63 @@ def test_only_a_looks_checkpoint_names_the_field_a_version_before_refuses(world:
                 assert loads(text).inbound.tells_next is inbound.tells_next
 
     run(go())
+
+
+async def held_reply_dies(world: World, s: Any, monkeypatch: pytest.MonkeyPatch) -> int:
+    """A look's finding given to a reply on the first pod, which dies before answering; the errand's id. Every prompt's
+    system text carries what it was given to tell."""
+    monkeypatch.setattr(persona, "system",
+                        lambda kind, context: {"default": SystemPrompt(f"tell {context.while_away}")})
+    await s.wakes.schedule(look(s))
+    await runner.sweep()
+    world.first.inference.script = [HANG]
+    async with errands(world.url) as store:
+        (held,) = await store.untold(s.alana, 5)
+        world.as_pod(world.first)
+        task = asyncio.create_task(respond(world.inbound()))
+        await asyncio.wait_for(world.first.inference.asked.wait(), 10)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    await asyncio.sleep(CLAIM_S * 1.5)
+    return held.id
+
+
+def told_at(url: str, errand: int) -> Any:
+    return scalar(url, "SELECT told_at FROM errands WHERE id = %s", (errand,))
+
+
+def test_a_resumed_reply_marks_what_its_checkpoint_holds_told(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    world.first.inference.script = [FOUND]
+    world.second.inference.script = [SOON]
+
+    async def go() -> None:
+        async with stack(world) as s:
+            held = await held_reply_dies(world, s, monkeypatch)
+            assert told_at(world.url, held) is None
+            world.as_pod(world.second)
+            async with errands(world.url):
+                await resume.sweep()
+            assert told_at(world.url, held) is not None
+
+    run(go())
+    (resumed,) = world.second.inference.prompts
+    assert FOUND.text in repr(resumed.system)
+
+
+def test_a_second_reply_is_not_given_what_a_reply_still_to_be_resumed_holds(
+        world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    world.first.inference.script = [FOUND]
+    world.second.inference.script = [SOON]
+
+    async def go() -> None:
+        async with stack(world) as s:
+            held = await held_reply_dies(world, s, monkeypatch)
+            world.as_pod(world.second)
+            async with errands(world.url):
+                await respond(replace(world.inbound(), thread="another", text="and the other thing"))
+            assert told_at(world.url, held) is None
+
+    run(go())
+    (second,) = world.second.inference.prompts
+    assert FOUND.text not in repr(second.system)
