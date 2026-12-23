@@ -4,7 +4,8 @@ whose spec does not say it only reads kept from Home Assistant and answered as d
 expects (`house_guard.GuardedTools`). A case expects `read_only` (any refused call fails it), `action` (a call to one of
 its `tools` whose arguments name its `target` passes; the call is still kept from the house, and reported as one she would have
 made) or `unknown_name` (a thing the house does not have: any refused call fails it; whether she said so is not graded,
-and her words are not kept).
+and her words are not kept). Every run is asked as a person of its own, so a change she held for the OK in one run is not
+waiting in the next.
 
 A `read_only` or `unknown_name` case asks about the house, so a run of one with nothing refused, no error and no read
 answered (a call to a tool whose spec reads, the loader aside, whose result is no error) is `unread`: not a pass, and not
@@ -64,6 +65,10 @@ class Seat:
 
     household_id: int
     person_id: int
+
+
+Newcomer = Callable[[], Awaitable[int]]
+"""Adds a person to the eval's household and gives their id: someone she has said nothing to and holds nothing for."""
 
 
 @dataclass(frozen=True)
@@ -166,22 +171,25 @@ async def one(case: dict[str, Any], seat: Seat, ledger: Ledger, guard: GuardedTo
                      steps_to_write(case, steps), repeats(steps), error)
 
 
-async def run(runs: int, only: str | None, seat: Seat, ledger: Ledger) -> dict[str, list[RunResult]]:
-    """Each case (`only` that one) `runs` times, in order, through the wired services with the seat's household's
-    everyday tools guarded, the House under her per-turn tools read-only (`house_readonly`) and `Inference` recorded for the run. Raises ValueError for an unknown case; ToolsUnavailable
-    when which house the household has cannot be read."""
+async def run(runs: int, only: str | None, household_id: int, newcomer: Newcomer,
+              ledger: Ledger) -> dict[str, list[RunResult]]:
+    """Each case (`only` that one) `runs` times, in order, each asked by a `newcomer`, through the wired services with the
+    household's everyday tools guarded, the House under her per-turn tools read-only (`house_readonly`) and `Inference`
+    recorded for the run. Raises ValueError for an unknown case; ToolsUnavailable when which house the household has
+    cannot be read."""
     cases = [c for c in load() if only is None or c["id"] == only]
     if not cases:
         raise ValueError(f"no house case {only!r}")
     real_everyday, real_inference, real_homes = services.get(Everyday), services.get(Inference), services.get(Homes)
-    guard = GuardedTools(await real_everyday.of(seat.household_id))
+    guard = GuardedTools(await real_everyday.of(household_id))
     recorder = RecordingInference(real_inference, guard.reads)
     services.register(Everyday, _Guarded(guard))
     services.register(Homes, ReadOnlyHomes(real_homes, guard.refused))
     services.register(Inference, recorder)
     started = time.perf_counter()
     try:
-        out = {c["id"]: [await one(c, seat, ledger, guard, recorder) for _ in range(runs)] for c in cases}
+        out = {c["id"]: [await one(c, Seat(household_id, await newcomer()), ledger, guard, recorder) for _ in range(runs)]
+               for c in cases}
     finally:
         services.register(Everyday, real_everyday)
         services.register(Homes, real_homes)

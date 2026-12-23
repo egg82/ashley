@@ -1,5 +1,7 @@
 """What the house eval needs from the live process: the household and person that ask, and the spend ledger's rows."""
 
+import asyncio
+
 import psycopg
 
 from ..connections import address
@@ -7,9 +9,10 @@ from ..connections.connections import Connections
 from ..db.database import Database
 from ..home_assistant.homes import SCHEMES
 from ..people import admin
-from .house import Billed, Ledger, Seat
+from .house import Billed, Ledger, Newcomer, Seat
 
 NAME = "house-eval"
+PERSON = "Eval"
 
 
 def seat(database_url: str) -> Seat:
@@ -21,7 +24,18 @@ def seat(database_url: str) -> Seat:
         if found and found[1] is not None:
             return Seat(found[0], found[1])
         household = found[0] if found else admin.add_household(conn, NAME, "America/Denver")
-        return Seat(household, admin.add_person(conn, household, "Eval"))
+        return Seat(household, admin.add_person(conn, household, PERSON))
+
+
+def newcomer(database_url: str, household_id: int) -> Newcomer:
+    """Adds another person named as `seat`'s is, so her prompt reads the same for each."""
+    def add() -> int:
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            return admin.add_person(conn, household_id, PERSON)
+
+    async def added() -> int:
+        return await asyncio.to_thread(add)
+    return added
 
 
 async def connect_house(connections: Connections, seat: Seat, base_url: str, token: str) -> None:

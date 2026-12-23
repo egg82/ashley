@@ -219,7 +219,8 @@ async def _house(settings: Settings, args: argparse.Namespace) -> str:
         await house_live.connect_house(services.get(Connections), seat, os.environ.get("EVAL_HA_URL", ""),
                                        os.environ.get("EVAL_HA_TOKEN", ""))
         await asyncio.gather(*wiring.warmups(settings))
-        results = await house.run(args.runs, args.case, seat, house_live.ledger(database))
+        results = await house.run(args.runs, args.case, seat.household_id,
+                                  house_live.newcomer(settings.database_url, seat.household_id), house_live.ledger(database))
     finally:
         for close in closers:
             await close()
