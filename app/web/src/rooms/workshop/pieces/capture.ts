@@ -136,15 +136,19 @@ function levelAt(c: CaptureChannel, at: number): string {
   return level === null ? 'not known yet' : LEVELS[level] ?? level;
 }
 
+/** A value to a ten-thousandth of what its channel covers, so a zero crossing isn't told as a dozen decimals of noise. */
+const told = (c: CaptureChannel, value: number) => rounded(value, ((c.highest ?? 0) - (c.lowest ?? 0)) / 10000) + 0;
+
 function valueAt(c: CaptureChannel, at: number): string {
   const near = c.stepped ? c.spreads.filter((s) => s.at_time <= at).at(-1)
     : c.spreads.reduce<CaptureChannel['spreads'][number] | undefined>((a, s) => (a && Math.abs(a.at_time - at) <= Math.abs(s.at_time - at) ? a : s), undefined);
   if (!near) {
     if (!c.stepped) return 'between samples';
-    return c.before ? (c.before.sample === null ? 'missing' : num(c.before.sample, c.unit ?? '')) : 'not known yet';
+    return c.before ? (c.before.sample === null ? 'missing' : num(told(c, c.before.sample), c.unit ?? '')) : 'not known yet';
   }
   if (near.lowest === null || near.highest === null) return 'missing';
-  return near.lowest === near.highest ? num(near.lowest, c.unit ?? '') : `${num(near.lowest)} to ${num(near.highest, c.unit ?? '')}`;
+  const [low, high] = [told(c, near.lowest), told(c, near.highest)];
+  return low === high ? num(low, c.unit ?? '') : `${num(low)} to ${num(high, c.unit ?? '')}`;
 }
 
 /** What `c` is at `at`, in words; null where the answer does not reach. */
