@@ -122,7 +122,7 @@ jobs:
           fi
 
   # The suite on the Postgres major production runs (18, with pgvector) and the etcd release the referee runs. Each
-  # shard takes every SHARDS-th test file in name order, so the shards together run exactly the files pytest collects.
+  # shard runs the files app/tools/ci_shards.py deals it, so the shards together run exactly the files pytest collects.
   # A docs-only pull request runs one job over every file, selecting the `reads_docs` tests, which need no services.
   tests:
     needs: [changes, test-image]
@@ -207,13 +207,10 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          mapfile -t files < <(find tests \( -name 'test_*.py' -o -name '*_test.py' \) | LC_ALL=C sort)
-          mine=()
-          for i in "${!files[@]}"; do
-            if (( i % SHARDS == SHARD )); then mine+=("${files[$i]}"); fi
-          done
-          echo "shard $SHARD of $SHARDS: ${#mine[@]} of ${#files[@]} test files"
-          test "${#mine[@]}" -gt 0
+          python tools/ci_shards.py "$SHARD" "$SHARDS" > shard.txt
+          mapfile -t mine < shard.txt
+          echo "shard $SHARD of $SHARDS: ${#mine[@]} test files"
+          test -n "${mine[0]-}"
           python -m pytest -q -n 2 --durations=25 --durations-min=1 "${mine[@]}"
 
   # Pyright's error count against the held one in app/tools/held/pyright.json: it may only go down.
