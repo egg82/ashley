@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Literal
 
+from ..runs.model import DESIGN
 from .checklist import AddItem, ItemAdded, ItemDropped, Tick, Ticked
 from .filing import FiledFrom
 from .links import Link as Link, Linked as Linked, Unlink as Unlink, Unlinked as Unlinked
@@ -76,13 +77,14 @@ class Edit:
 @dataclass(frozen=True)
 class Run:
     """Run piece `piece_id`, a code piece, as it is at `base_version`, in `language` (one the sandbox runs, which the
-    caller checks: `decide` does not know the sandbox). Its effect changes no piece; the run itself happens after the
+    caller checks: `decide` does not know the sandbox), for `purpose` (`runs.model.DESIGN`, or the simulation it is). Its effect changes no piece; the run itself happens after the
     command is logged (`workshop.run_piece`)."""
 
     by: By
     piece_id: int
     base_version: int
     language: str
+    purpose: str = DESIGN
 
 
 @dataclass(frozen=True)

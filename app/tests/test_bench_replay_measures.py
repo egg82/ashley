@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from ashley.evals import bench_replay_measures as m
+from ashley.evals.bench_replay import last_run_of
 from ashley.evals.bench_replay_grader import Verdict
 from ashley.evals.bench_replay_measures import Record
 from ashley.evals.bench_replay_snapshot import Command, Look, Said
@@ -87,6 +88,22 @@ def test_each_ask_is_measured_as_its_contract_says() -> None:
     got = m.measure(record())
     assert [a.turn_id for a in got] == [10, 20, 30] and [a.author for a in got] == ["person", "household", "person"]
     assert wrong(got) == set()
+
+
+def test_a_simulation_after_her_last_run_changes_no_measure() -> None:
+    base = record()
+    sim = Command(11, 360.0, False, False, {"type": "run", "piece_id": 2, "purpose": "fea"}, "accepted", {"type": "ran"})
+    assert m.measure(replace(base, commands=(*base.commands[:7], sim, *base.commands[7:]))) == m.measure(base)
+    first = replace(base, commands=(*base.commands[:3], replace(sim, at=120.0), *base.commands[3:]))
+    assert m.measure(first) == m.measure(base)
+    named = {**base.runs, 5: replace(finished(5), reference_forms=("strap",))}
+    assert m.form_declared(replace(first, runs=named)) is True
+
+
+def test_a_replay_makes_a_pieces_last_design_run_and_its_last_simulation() -> None:
+    sim = Command(11, 360.0, False, False, {"type": "run", "piece_id": 2, "purpose": "fea"}, "accepted", {"type": "ran"})
+    log = (ran(5, 210), ran(7, 350), sim)
+    assert (last_run_of(log, 2, "design"), last_run_of(log, 2, "fea"), last_run_of(log, 3, "design")) == (7, 11, -1)
 
 
 def test_a_held_line_is_not_the_answer_graded() -> None:

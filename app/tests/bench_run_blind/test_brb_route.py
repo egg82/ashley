@@ -52,6 +52,17 @@ def code_runs(url: str) -> int:
     return int(scalar(url, "SELECT count(*) FROM code_runs"))
 
 
+def test_a_later_simulation_is_not_the_pieces_last_run(rig: Rig, db_url: str) -> None:
+    bench = bench_with(rig, CODE)
+    ran = RunApplied.model_validate(go(rig, bench).json).run_id
+    assert rig.post(f"/api/benches/{bench}/commands", NOTE).status == 200
+    sim = int(scalar(db_url, "INSERT INTO code_runs (household_id, language, script, stdin, files, bench_id, bench_seq, piece_id, "
+                             "piece_version, purpose) SELECT household_id, language, script, stdin, files, bench_id, bench_seq + 1, "
+                             "piece_id, piece_version, 'fea' FROM code_runs WHERE id = %s RETURNING id", (ran,)))
+    last = detail(rig, bench).pieces[0].last_run
+    assert last is not None and last.run_id == ran < sim
+
+
 def test_the_kinds_say_which_languages_run_and_how_long_a_script_may_be(rig: Rig) -> None:
     got = WorkshopKinds.model_validate(rig.get("/api/workshop/kinds").json)
     assert got.run_languages == ["python"]

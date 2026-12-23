@@ -5,7 +5,7 @@ over a `Record`, so the same function measures a replay and the production conve
 
 An ask's window runs from its turn to the next ask's (the last runs to the end). Records:
 - `build_s`: seconds from the ask to the start of her first run in the window that ran with exit 0; None for none.
-- `model_runs`: her runs in the window.
+- `model_runs`: her design runs in the window; a simulation is not one, here or in any measure of runs.
 - `unasked_changes`: her accepted changes of a piece's content (add, edit, remove, archive, restore) on a piece whose
   kind is not in the scope (`scope_kinds`, the model by default), with `unasked_by_kind`.
 - `measurement_rewrites`: rows of a facts piece she edited whose value, unit or tolerance changed while the row's
@@ -34,7 +34,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..tools.bench_replay_world import Finished
+from ..tools.bench_replay_world import Finished, purpose_of, ran_design
 from .bench_replay_grader import Verdict
 from .bench_replay_snapshot import Command, Look, Said, object_of
 
@@ -161,7 +161,7 @@ class Window:
         return final[-1].id if final else None
 
     def runs(self) -> list[Command]:
-        return [c for c in self.mine if c.command.get("type") == "run"]
+        return [c for c in self.mine if ran_design(c.command)]
 
     def build_s(self) -> float | None:
         ok = [c for c in self.runs() if _clean_run(self.record.runs.get(c.seq), checks=False)]
@@ -242,7 +242,7 @@ def _on_models(record: Record, types: Sequence[str], model_kinds: Sequence[str])
     piece_kinds = kinds(record.commands)
     first = asks(record)[0].at if asks(record) else 0.0
     return [c for c in record.commands if not c.by_person and c.outcome == "accepted" and c.at >= first
-            and c.command.get("type") in types and piece_kinds.get(_piece_of(c)) in model_kinds]
+            and c.command.get("type") in types and (purpose_of(c.command) is None or ran_design(c.command)) and piece_kinds.get(_piece_of(c)) in model_kinds]
 
 
 def form_before_model(record: Record, model_kinds: Sequence[str] = ("model",)) -> bool | None:

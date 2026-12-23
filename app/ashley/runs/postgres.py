@@ -14,12 +14,12 @@ from psycopg.types.json import Jsonb
 from .. import logs
 from ..db.database import Database, DatabaseUnavailable
 from ..text import has_nul, without_nul
-from .model import Artifact, BenchRun, Language, NewRun, Output, Run
+from .model import DESIGN, Artifact, BenchRun, Language, NewRun, Output, Run
 from .runs import Runs, RunsUnavailable
 
 log = logging.getLogger("ashley.runs")
 _RUN = ("id, household_id, conversation_id, turn_id, call_id, language, script, stdin, files, started_at, finished_at, "
-        "outcome, exit_code, stdout, stderr, cut, out_files, skipped, bench_id, bench_seq, piece_id, piece_version, artifacts")
+        "outcome, exit_code, stdout, stderr, cut, out_files, skipped, bench_id, bench_seq, piece_id, piece_version, artifacts, purpose")
 
 
 @contextmanager
@@ -50,20 +50,22 @@ def _run(row: tuple[Any, ...]) -> Run:
     bench = None if row[18] is None else BenchRun(row[18], row[19], row[20], row[21])
     artifacts = tuple(Artifact(a["name"], a["sha256"], a["size"], a["media_type"]) for a in row[22])
     return Run(row[0], row[1], row[2], row[3], row[4], language, row[6], row[7], dict(row[8]), started,
-               _utc(row[10]), output, bench, artifacts)
+               _utc(row[10]), output, bench, artifacts, row[23])
 
 
-async def _prune(conn: AsyncConnection[tuple[Any, ...]], bench: BenchRun, finished_id: int, turn_id: int | None) -> int:
-    """Deletes the finished runs of `bench`'s piece other than its latest run, its latest that ran to its end,
+async def _prune(conn: AsyncConnection[tuple[Any, ...]], bench: BenchRun, purpose: str, finished_id: int,
+                 turn_id: int | None) -> int:
+    """Deletes the finished runs of `bench`'s piece for `purpose` other than its latest run, its latest that ran to its end,
     `finished_id`, the one just recorded (a later finish takes it), and the other runs of `turn_id`, the turn that asked
     for it, which `Runs.bench_runs_in_turn` counts; how many went. A run with no output yet is work in
     flight and is never deleted. Two `LIMIT 1` subqueries rather than `max()`, since `NOT IN` a NULL keeps every row."""
     cur = await conn.execute(
-        "DELETE FROM code_runs WHERE bench_id = %(b)s AND piece_id = %(p)s AND outcome IS NOT NULL AND id <> %(f)s "
+        "DELETE FROM code_runs WHERE bench_id = %(b)s AND piece_id = %(p)s AND purpose = %(u)s AND outcome IS NOT NULL AND id <> %(f)s "
         "AND coalesce(turn_id = %(t)s::bigint, false) = false "
-        "AND id NOT IN (SELECT id FROM code_runs WHERE bench_id = %(b)s AND piece_id = %(p)s ORDER BY id DESC LIMIT 1) "
-        "AND id NOT IN (SELECT id FROM code_runs WHERE bench_id = %(b)s AND piece_id = %(p)s AND outcome = 'ran' "
-        "ORDER BY id DESC LIMIT 1)", {"b": bench.bench_id, "p": bench.piece_id, "f": finished_id, "t": turn_id})
+        "AND id NOT IN (SELECT id FROM code_runs WHERE bench_id = %(b)s AND piece_id = %(p)s AND purpose = %(u)s "
+        "ORDER BY id DESC LIMIT 1) "
+        "AND id NOT IN (SELECT id FROM code_runs WHERE bench_id = %(b)s AND piece_id = %(p)s AND purpose = %(u)s AND outcome = 'ran' "
+        "ORDER BY id DESC LIMIT 1)", {"b": bench.bench_id, "p": bench.piece_id, "u": purpose, "f": finished_id, "t": turn_id})
     return cur.rowcount
 
 
@@ -78,17 +80,17 @@ class PostgresRuns(Runs):
             async with self._database.connection() as conn:
                 cur = await conn.execute(
                     "INSERT INTO code_runs (household_id, conversation_id, turn_id, call_id, language, script, stdin, "
-                    "files, bench_id, bench_seq, piece_id, piece_version) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                    "files, bench_id, bench_seq, piece_id, piece_version, purpose) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
                     (run.household_id, run.conversation_id, run.turn_id, run.call_id, run.language, run.script,
                      run.stdin, Jsonb(dict(run.files)), None if bench is None else bench.bench_id,
                      None if bench is None else bench.seq, None if bench is None else bench.piece_id,
-                     None if bench is None else bench.piece_version))
+                     None if bench is None else bench.piece_version, run.purpose))
                 row = await cur.fetchone()
         assert row is not None
         logs.info(log, "runs.started", run=row[0], conversation=run.conversation_id, turn=run.turn_id,
                   bench=None if bench is None else bench.bench_id, piece=None if bench is None else bench.piece_id,
-                  language=run.language, files=len(run.files))
+                  language=run.language, purpose=run.purpose, files=len(run.files))
         return int(row[0])
 
     async def finish(self, run_id: int, output: Output, artifacts: Sequence[Artifact] = ()) -> Run:
@@ -110,7 +112,7 @@ class PostgresRuns(Runs):
                         raise KeyError(run_id)
                     raise ValueError("this run already has its output")
                 finished = _run(row)
-                pruned = 0 if finished.bench is None else await _prune(conn, finished.bench, run_id, finished.turn_id)
+                pruned = 0 if finished.bench is None else await _prune(conn, finished.bench, finished.purpose, run_id, finished.turn_id)
         logs.info(log, "runs.finished", run=run_id, outcome=output.outcome, exit_code=output.exit_code,
                   files=len(output.files), artifacts=len(artifacts), cut=output.cut)
         if finished.bench is not None and pruned:
@@ -165,15 +167,28 @@ class PostgresRuns(Runs):
             async with self._database.connection() as conn:
                 cur = await conn.execute(
                     f"SELECT DISTINCT ON (piece_id) {_RUN} FROM code_runs WHERE bench_id = %s AND household_id = %s "
-                    "ORDER BY piece_id, id DESC", (bench_id, household_id))
+                    "AND purpose = %s ORDER BY piece_id, id DESC", (bench_id, household_id, DESIGN))
                 found = [_run(r) for r in await cur.fetchall()]
         return {r.bench.piece_id: r for r in found if r.bench is not None}
+
+    async def sims_on_bench(self, household_id: int, bench_id: int) -> Mapping[int, tuple[Run, ...]]:
+        with _translated():
+            async with self._database.connection() as conn:
+                cur = await conn.execute(
+                    f"SELECT DISTINCT ON (piece_id, purpose) {_RUN} FROM code_runs WHERE bench_id = %s AND household_id = %s "
+                    "AND purpose <> %s ORDER BY piece_id, purpose, id DESC", (bench_id, household_id, DESIGN))
+                rows = await cur.fetchall()
+        found: dict[int, tuple[Run, ...]] = {}
+        for run in map(_run, rows):
+            assert run.bench is not None
+            found[run.bench.piece_id] = (*found.get(run.bench.piece_id, ()), run)
+        return found
 
     async def files_left(self, household_id: int, bench_id: int, piece_id: int) -> Mapping[str, str]:
         with _translated():
             async with self._database.connection() as conn:
                 cur = await conn.execute(
                     "SELECT out_files FROM code_runs WHERE bench_id = %s AND household_id = %s AND piece_id = %s "
-                    "AND outcome = 'ran' ORDER BY id DESC LIMIT 1", (bench_id, household_id, piece_id))
+                    "AND purpose = %s AND outcome = 'ran' ORDER BY id DESC LIMIT 1", (bench_id, household_id, piece_id, DESIGN))
                 row = await cur.fetchone()
         return {} if row is None else dict(row[0])

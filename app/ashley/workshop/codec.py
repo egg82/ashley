@@ -5,6 +5,7 @@ stored place or move."""
 from dataclasses import replace
 from typing import Any, get_args
 
+from ..runs.model import DESIGN
 from .commands import (Add, Added, Archive, Archived, Command, Cue, CueAction, Cued, Edit, Edited, Effect, Install,
                        Installed, KEEP, Keep, Link, Linked, Move, Moved, Point, Pointed, Propose, Proposed, Ran, Remove, Removed, Rename,
                        Renamed, Restore, Restored, Run, Save, Saved, Shown, ShownRow, Surfaced, Undo, Uninstalled, Unlink, Unlinked,
@@ -56,7 +57,8 @@ def _encode(command: Command) -> Json:
     if isinstance(command, Edit):
         return {**out, "base_version": command.base_version, **_text(command.text)}
     if isinstance(command, Run):
-        return {**out, "base_version": command.base_version, "language": command.language}
+        return {**out, "base_version": command.base_version, "language": command.language,
+                **({} if command.purpose == DESIGN else {"purpose": command.purpose})}
     if isinstance(command, Propose):
         return {**out, "base_version": command.base_version, "enabled": command.enabled, "turn_off": command.turn_off,
                 "shadow": command.shadow}
@@ -83,7 +85,7 @@ def _decode(raw: Json, by: By) -> Command:
     if kind == "edit":
         return Edit(by, int(raw["piece_id"]), int(raw["base_version"]), _text_of(raw))
     if kind == "run":
-        return Run(by, int(raw["piece_id"]), int(raw["base_version"]), str(raw["language"]))
+        return Run(by, int(raw["piece_id"]), int(raw["base_version"]), str(raw["language"]), str(raw.get("purpose", DESIGN)))
     if kind == "propose":
         return Propose(by, int(raw["piece_id"]), int(raw["base_version"]), bool(raw["enabled"]), _maybe(raw["turn_off"]),
                        bool(raw.get("shadow", False)))

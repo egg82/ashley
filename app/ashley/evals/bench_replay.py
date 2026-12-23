@@ -35,7 +35,7 @@ from ..channels.wake import bench_react_turn
 from ..db.database import Database
 from ..tools import bench_outcomes as outcomes
 from ..tools import bench_replay_world as world
-from ..tools.bench_replay_world import Finished
+from ..tools.bench_replay_world import Finished, purpose_of
 from . import bench_replay_rows as rows
 from . import bench_replay_seed as seed
 from .bench_replay_grader import Verdict
@@ -129,7 +129,7 @@ async def _replayed(snapshot: Snapshot, bench: _Bench, recording: world.Recordin
                     options: Options) -> tuple[Record, dict[int, str]]:
     first = snapshot.first_at()
     before = [c for c in snapshot.commands if c.at < first]
-    last_runs = {_last_run(before, piece) for piece in {c.command.get("piece_id") for c in before}}
+    last_runs = {last_run_of(before, *key) for key in {(c.command.get("piece_id"), purpose_of(c.command)) for c in before}}
     for c in before:
         await bench.apply(c, execute=c.seq in last_runs)
     await seed.turns(bench.household, bench.person, bench.bench, snapshot.before(), time.time() - first)
@@ -158,8 +158,9 @@ async def _asked(snapshot: Snapshot, bench: _Bench, options: Options) -> dict[in
     return failed
 
 
-def _last_run(commands: Sequence[Command], piece: object) -> int:
-    runs = [c.seq for c in commands if c.command.get("type") == "run" and c.command.get("piece_id") == piece]
+def last_run_of(commands: Sequence[Command], piece: object, purpose: str | None) -> int:
+    """The seq of the last run of `piece` for `purpose` among `commands`, so a replay makes each again; -1 for none."""
+    runs = [c.seq for c in commands if purpose is not None and purpose_of(c.command) == purpose and c.command.get("piece_id") == piece]
     return runs[-1] if runs else -1
 
 

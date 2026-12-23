@@ -435,7 +435,11 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   `skip_reason` and a `detail` and no number, and adds no check. The solver is held to a cantilever's closed-form tip
   deflection and root stress (`deploy/cad/test_ashley_fea.py`). All FEA-specific code is in the CAD image, so a
   simulation run (`bench_simulate`, #147) stays a script, an image and a place, and FEA is its first profile.
-  Built here: the helper. Not built: `bench_simulate`, `sims.json`, `Run.sims`, the purpose-keyed latest run and prune,
+  Built here: the helper. A run has a purpose (`code_runs.purpose`, `ashley.runs.model.DESIGN` or a simulation's name), and
+  a piece's latest run, the files its next run starts with and the prune are keyed on it, so a simulation never stands for
+  the design run; `Runs.sims_on_bench` reads the simulations. A pod from before the purpose takes a newer simulation for
+  the design run and prunes the design run for it, so nothing may make a simulation until every pod on both sites reads
+  the purpose: `bench_simulate` lands in a later rollout than this. Not built: `bench_simulate`, `sims.json`,
   and the view as a bench piece; until then a study runs in the design run's own quota.
   Her method for asking for and reading one is the `engineering` seed skill, which the `3d` skill points to.
   Rejected: CalculiX, which Debian 13 no longer packages (`calculix-ccx` has no candidate; only its test files are
