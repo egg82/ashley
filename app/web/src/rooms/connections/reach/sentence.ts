@@ -7,7 +7,7 @@ export interface Sentence {
   /** The service, set apart in the line. */
   name: string;
   after: string;
-  /** Where it is, under the sentence: the host of its address, or the one mailbox it reaches; null where neither says more. */
+  /** Where it is, under the sentence: the host of its address, or the one mailbox it reaches, calendars aside; null where neither says more. */
   address: string | null;
 }
 
@@ -49,7 +49,8 @@ const SAYS: Record<string, Say> = {
 
 function addressOf(c: HouseholdConnection, kind: ConnectionKindInfo): string | null {
   if (kind.takes_address) return hostOf(c.base_url);
-  return c.resources.length === 1 ? (c.resources[0]?.name ?? null) : null;
+  const boxes = c.resources.filter((r) => r.kind === 'mailbox');
+  return boxes.length === 1 ? (boxes[0]?.name ?? null) : null;
 }
 
 export function sentenceOf(c: HouseholdConnection, kind: ConnectionKindInfo): Sentence {

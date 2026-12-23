@@ -8,6 +8,7 @@
   "camera": { "name": "Cameras", "sub": "Looking through the cameras you name below: one still at a time, when she is asked." },
   "stock": { "name": "Filament stock", "sub": "The spools in stock and how much is left." },
   "code_host": { "name": "Code", "sub": "Projects, files and merge requests on this code host." },
+  "calendar": { "name": "Calendars", "sub": "Reading the events of its calendars." },
   "mail": { "name": "Mail", "sub": "The mailboxes this account reaches." },
   "herdr": { "name": "Coding sessions", "sub": "The sessions running on this machine." }
 }
