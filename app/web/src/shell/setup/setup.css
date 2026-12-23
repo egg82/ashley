@@ -1,4 +1,4 @@
-/* The Settings page (SetupFrame.tsx): the heading with the areas as a row of tabs, her line when something waits, and the
+/* The Settings page (SetupFrame.tsx): the heading with the areas as a row of tabs, and the
    room, up to 1100px wide and centred, all in one scroll. On a phone the areas are the first screen, a list with each
    one's status, and the room opens in their place. The needs rows reuse the board's (.b-lane, .b-row in her/desk.css),
    warn because they wait on a person. */
@@ -6,11 +6,7 @@
 .sf { position: absolute; inset: 0; overflow: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center;
   column-gap: 20px; row-gap: 14px; padding: 18px max(32px, (100% - 1100px) / 2) 0; scrollbar-width: thin; scrollbar-color: var(--line-hi) transparent; }
 .sf > h1 { font-size: 22px; letter-spacing: -.4px; }
-.sf-callout, .sf-mid { grid-column: 1 / -1; }
-.sf-callout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; padding: 8px 14px; background: var(--card);
-  border-left: 3px solid var(--gold); border-radius: 0 var(--r-2) var(--r-2) 0; font-size: 14px; }
-.sf-callout b { color: var(--gold); }
-.sf-callout a { margin-left: auto; color: var(--blue); }
+.sf-mid { grid-column: 1 / -1; }
 .sf-mid { min-width: 0; align-self: start; }
 .sf-back { display: none; }
 
@@ -27,7 +23,6 @@
 
 .sf-needsroom { display: grid; gap: 12px; align-content: start; }
 .sf-needsroom .b-lane { --lc: var(--warn); }
-.sf-foot { margin: 4px 0 0; }
 
 @media (max-width: 740px) {
   .sf { display: flex; flex-direction: column; align-items: stretch; padding: 0 16px; }
@@ -37,7 +32,7 @@
   .sf-area b { font-weight: 500; font-size: 15px; }
   .sf-area[aria-current="page"] { background: var(--card); }
   .sf-st.quiet { display: inline; }
-  .sf[data-phone="area"] > h1, .sf[data-phone="area"] > .sf-areas, .sf[data-phone="area"] > .sf-callout { display: none; }
+  .sf[data-phone="area"] > h1, .sf[data-phone="area"] > .sf-areas { display: none; }
   .sf[data-phone="list"] .sf-mid { display: none; }
   .sf-mid { align-self: stretch; }
   .sf-back { display: inline-flex; align-self: start; margin: 8px 0; }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ConnectionKindInfo, HouseholdConnection, WorkItem } from '../../api/types.ts';
 import { standingOf } from '../../rooms/connections/reach/standing.ts';
-import { areaStatus, herLine, needsYou, type SetupFacts } from './needs.ts';
+import { areaStatus, needsYou, type SetupFacts } from './needs.ts';
 
 const row = (kind: string, target_id: string, title: string, over: Partial<WorkItem> = {}): WorkItem =>
   ({ kind, id: 1, target_id, title, state: 'waiting_on_you', lane: 'waiting', at: '2026-11-28T09:14:00Z', can_tap: false, can_undo: false, repeats: false, ...over }) as WorkItem;
@@ -51,23 +51,8 @@ test('rows of other kinds in the lane are not Set up needs, and a Set up kind ou
   assert.deepEqual(needsYou(facts({ waiting: [other, quiet] })), []);
 });
 
-test('a satellite with no host marks the Devices area and her line names it', () => {
+test('a satellite with no host marks the Devices area', () => {
   assert.deepEqual(areaStatus('devices', facts({ waiting: [hostless('9')] })), { text: '7 devices · 1 needs a host', tone: 'warn' });
-  const rows = needsYou(facts({ waiting: [signin('a'), hostless('9')] }))!;
-  assert.equal(herLine(rows), 'Two things need you: a sign-in to let in, a satellite to give a host.');
-});
-
-test("her line counts the kinds and names them without the rows' words", () => {
-  const one = needsYou(facts())!;
-  assert.equal(herLine(one), 'One thing needs you: a sign-in to let in.');
-  for (const row of one) assert.ok(!herLine(one)!.includes(row.title));
-  const three = needsYou(facts({ waiting: [signin('a'), signin('b'), signin('c')] }))!;
-  assert.equal(herLine(three), 'Three things need you: sign-ins to let in.');
-  assert.equal(herLine([]), 'Nothing here needs you.');
-});
-
-test('her line is unknown, not "nothing", when what needs a person could not be read', () => {
-  assert.equal(herLine(null), null);
 });
 
 test('Her and Usage say what they hold; Needs you counts the rows, says nothing waiting, or says unread', () => {
@@ -89,7 +74,6 @@ test('a connection that asks is one row, counted alike by the tab, Needs you and
   assert.deepEqual(areaStatus('connections', f), { text: '2 need you', tone: 'warn' });
   assert.deepEqual(areaStatus('needs', f), { text: '3 waiting', tone: 'warn' });
   assert.equal(standingOf(connections.held, connections.offered).needYou, 2);
-  assert.equal(herLine(rows), 'Three things need you: a sign-in to let in, connections to fix.');
 });
 
 test('with either read missing, what was found still shows and nothing found stays unknown', () => {

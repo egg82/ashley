@@ -26,7 +26,6 @@ import { standingOf } from './reach/standing.ts';
 import { removing } from './reach/state';
 import { hasTalk, TalkGroup } from './reach/TalkGroup';
 import { Down, Empty } from './reach/Unknown';
-import { asking } from './reach/needs.ts';
 
 const SYNC_POLL_MS = 10_000;
 
@@ -65,9 +64,7 @@ function Body() {
   const connections = held.value;
   const groups = groupsOf(connections);
   const standing = standingOf(connections, kinds.value);
-  const needing = asking(connections, kinds.value).length > 0;
   const jumps: Jump[] = [
-    ...(needing ? [{ id: 'needs-you', title: 'Needs you' }] : []),
     ...groups.map((g) => ({ id: `g-${g.id}`, title: g.title })),
     ...(hasTalk() ? [{ id: 'g-talk', title: 'Talking to her' }] : []),
     { id: 'g-add', title: 'Could be added' },
@@ -79,7 +76,7 @@ function Body() {
         {!picking.value && <Notice kinds={kinds.value} />}
         <ReachMap connections={connections} kinds={kinds.value} person={personName()} />
         <AttentionCards connections={connections} kinds={kinds.value} />
-        {standing.total === 0 && <Empty />}
+        {connections.length === 0 && <Empty />}
         {groups.map((g) => <ReachGroup key={g.id} group={g} kinds={kinds.value} />)}
         {hasTalk() && <TalkGroup />}
         <CouldAdd />

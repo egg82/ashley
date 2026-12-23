@@ -14,7 +14,7 @@ function go(id: string): void {
 export function Rail({ standing, jumps }: { standing: Standing; jumps: readonly Jump[] }) {
   return (
     <div class="rr-summary">
-      <p class="rr-lede" role="status"><b>{standing.strong}</b> {standing.rest && <i>{standing.rest}</i>}</p>
+      <p class="rr-lede" role="status"><b>{standing.said}</b></p>
       {jumps.length > 0 && (
         <nav aria-label="Groups">
           {jumps.map((j) => <button key={j.id} type="button" class="rr-jump" onClick={() => go(j.id)}>{j.title}</button>)}
