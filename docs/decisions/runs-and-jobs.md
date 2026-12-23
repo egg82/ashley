@@ -387,9 +387,8 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   that sets none ends it, one past the end is refused, a check killed on one pod is finished on another that still
   sets the next, and of two sites under `PostgresLease` only the holder runs checks, the next taken by whichever
   holds the lease then.
-- **Not built yet:** the slow ask answered later ("look into X") held on the errand and told at her next reply, the
-  stale "let me check" told at the next chance, and her own automations awaiting the person's OK while the errand
-  carries on ([#141](https://github.com/egg82/ashley/issues/141)).
+- **Not built yet:** the slow ask answered later ("look into X") held on the errand and told at her next reply, and her
+  own automations awaiting the person's OK while the errand carries on ([#141](https://github.com/egg82/ashley/issues/141)).
 - **Rejected: a store of its own** (a plan table with due times and its own leased job). It would be a second
   scheduler beside the `wakes` queue, copying its claim, resume-by-`source`, refire and delivery, and a second list
   for the person beside their reminders.
