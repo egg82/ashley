@@ -58,7 +58,7 @@ class World:
         reminder = self.reminder(self.alana, at)
         payload = ReminderSchedule(reminder) if schedule else MoneyRule(reminder, RULE)
         return await self.proposals.propose(Proposal(
-            self.home, self.alana.id, self.first, 1, datetime.now(UTC) - timedelta(days=2), payload), TTL)
+            self.home, self.alana.id, self.first, 0, datetime.now(UTC) - timedelta(days=2), payload), TTL)
 
     async def turn(self, who: Person | None = None, **changed: object) -> tuple[int, tuple[str, ...]]:
         """A person turn of `who` in the later conversation, and what is raised on it."""
@@ -128,6 +128,18 @@ def test_a_turn_that_never_said_it_leaves_the_second_chance(db_url: str, answer:
             await world.answered(said, *answer)
         await world.lapse_again()
         assert len((await world.turn())[1]) == 1
+
+    scenario(db_url, body)
+
+
+def test_the_store_itself_refuses_one_that_had_its_second_chance(db_url: str) -> None:
+    async def body(world: World) -> None:
+        await world.lapsed()
+        said, _ = await world.turn()
+        await world.answered(said)
+        await world.lapse_again()
+        (row,) = await world.proposals.of(world.alana.id)
+        assert not await world.proposals.resurface(row, world.later, said + 1)
 
     scenario(db_url, body)
 
