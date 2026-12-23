@@ -9,14 +9,14 @@ export interface Item {
   text: string;
   done: boolean;
   group?: string;
-  quantity?: string;
+  how_much?: string;
 }
 
 function itemOf(raw: unknown): Item | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { id, text, done, group, quantity } = raw as Record<string, unknown>;
+  const { id, text, done, group, how_much } = raw as Record<string, unknown>;
   if (typeof id !== 'number' || typeof text !== 'string' || typeof done !== 'boolean') return null;
-  return { id, text, done, group: typeof group === 'string' ? group : undefined, quantity: typeof quantity === 'string' ? quantity : undefined };
+  return { id, text, done, group: typeof group === 'string' ? group : undefined, how_much: typeof how_much === 'string' ? how_much : undefined };
 }
 
 /** The items `body` holds, none for an empty one; null when it is not the shape of a checklist. */
