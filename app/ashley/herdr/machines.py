@@ -64,3 +64,15 @@ def choose(machines: tuple[Machine, ...], label: str | None, *, must_name: bool 
     if found is None:
         raise MachineRefused("unknown_machine")
     return found
+
+
+def of_job(machines: tuple[Machine, ...], connection_id: int | None) -> Machine | None:
+    """The machine a bench job runs on: the one of herdr connection `connection_id`, or the default machine for a job
+    that names none. None when `machines` is empty. Raises MachineRefused `unknown_machine` when the job's is not one of
+    them."""
+    if connection_id is None or not machines:
+        return choose(machines, None)
+    found = next((m for m in machines if m.connection_id == connection_id), None)
+    if found is None:
+        raise MachineRefused("unknown_machine")
+    return found

@@ -347,6 +347,15 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   anyone is looking and still has each screen fetch the text; copying the screen into the body or a table, which stores
   what a session shows; reading the bench on every ask to find its owner, while the bench's owner is the only person
   who sees it and the bridge is theirs.
+- **A bench job's card shows the session its Claude Code job runs in**, asked for by the job:
+  `GET /api/benches/{id}/jobs/{id}/screen` finds the session and machine on the person's own `bench_jobs` row and reads
+  it as a session piece's screen is read, so the job piece's body names no session. Another person's job, one with no
+  session and an ended one are the same `not_found`, and the bridge is not called; an ended job's closed tab is
+  therefore never shown as a fault. The card asks only while its job is `running` or `blocked`, the card is in view and
+  the page visible, one request at a time at the answer's `again_ms`, and a person has at most
+  `max_running["claude_code"]` such jobs. A look draws no session: its picture is shown to her, and the lines are
+  written outside the household. Rejected: the session id in the job piece's body, which a pod or page of the version
+  before refuses.
 - **An automation piece is Home Assistant's own automation config, as JSON the code checks** (kind `automation`,
   format `automation`, `ashley.workshop.automation_config`): one object of HA's field names (`alias`, `description`,
   `triggers`, `conditions`, `actions`, `mode`, and `max`, `max_exceeded`, `variables`, `trigger_variables`), each of
