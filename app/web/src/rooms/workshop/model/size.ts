@@ -13,6 +13,6 @@ export function bytesText(bytes: number): string {
 
 /** What a media type is called on a card: the part after the slash, upper-cased, with `plain` as `text`. */
 export function typeText(mediaType: string): string {
-  const sub = mediaType.split('/')[1] ?? mediaType;
+  const sub = (mediaType.split('/')[1] ?? mediaType).split('+')[0]!;
   return sub === 'plain' ? 'TEXT' : sub.toUpperCase();
 }
