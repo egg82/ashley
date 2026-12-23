@@ -28,7 +28,10 @@ INSTRUCTIONS = (
     "runs a session on the person's own machine, for repositories, many files, tools the bench lacks or work that takes "
     "longer. A claude_code job that needs something of a machine says so in needs (tools on its PATH, instruments by USB "
     "id, a GPU, memory) and goes to the person's machine whose live report has it; machine names one of theirs instead, "
-    "as claude_machines lists them. Each job's result names the machine it went to. A bench turn makes only a couple of runs of its own, and the next is refused: that is the point at which "
+    "as claude_machines lists them. Each job's result names the machine it went to and, in placed_by, the rule that put "
+    "it there. Say in why, in one line of your own, why you hand the job off there, and in estimate_minutes how long you "
+    "expect it to take. When a result's slow is true, tell the person in this reply that it will take a while and why "
+    "(slow_because); when it is \"unknown\", you do not know how long it will take. A bench turn makes only a couple of runs of its own, and the next is refused: that is the point at which "
     "the loop becomes a job. A claude_code brief keeps all of the work inside its job folder, since nothing outside it comes back. If a result says watched is false, tell the person you could not arm the watch. If it says "
     "waiting is true, the person's machine is not answering: tell them the claude_code job is waiting for it, starts by "
     "itself when it answers and ends as failed if it does not in time, and that you will be told either way. "
@@ -72,6 +75,13 @@ _MACHINE: dict[str, object] = {
                   "memory_mb": {"type": "integer", "description": "At least this much memory in total."}}}}
 
 
+_TOLD: dict[str, object] = {
+    "why": {"type": "string", "description": f"One line, at most {bench_job_args.MAX_WHY} characters: your reason for "
+                                             "handing this job off where it goes. The person sees it on the job's card."},
+    "estimate_minutes": {"type": "integer", "description": "How many minutes you expect the job to take. Leave it out "
+                                                           "when you cannot tell."}}
+
+
 def specs(can_code: bool, config: JobsConfig = CONFIG) -> tuple[ToolSpec, ...]:
     workers = ["agent", "claude_code"] if can_code else ["agent"]
     piece = {"type": "object", "required": ["id"], "properties": {
@@ -86,7 +96,7 @@ def specs(can_code: bool, config: JobsConfig = CONFIG) -> tuple[ToolSpec, ...]:
         "brief": {"type": "string", "description": f"What to do and what to hand back, whole, at most {config.brief_chars} "
                                                    "characters; the worker sees nothing else of the conversation."},
         "pieces": {"type": "array", "items": piece, "description": "The pieces this job is given; empty for none."},
-        **(_MACHINE if can_code else {})}}
+        **(_MACHINE if can_code else {}), **_TOLD}}
     return (
         ToolSpec(HAND_OFF, f"Hand one to {config.max_group} jobs to workers and go on talking. Returns the group, each "
                  "job's id and piece, and whether the watch that wakes you when they all end is armed.",
@@ -139,6 +149,7 @@ class BenchJobTools(Tools):
         body: dict[str, object] = {"group": made.group, "watched": made.watched, "waiting": waits > 0,
                                    "jobs": [{"job": j.id, "piece": j.piece_id, "worker": j.worker, "state": j.state}
                                             | ({"machine": d.machine} if d.machine is not None else {})
+                                            | _pace(d, self._config)
                                             for j, d in zip(made.jobs, drafts, strict=True)]}
         return bench_results.ok(call, started, body, bench=self._bench, group=made.group, jobs=len(made.jobs),
                                 watched=made.watched, waiting=waits)
@@ -150,6 +161,19 @@ class BenchJobTools(Tools):
                                         bench=self._bench)
         return bench_results.ok(call, started, {"job": job.id, "state": job.state}, bench=self._bench, job=job.id,
                                 state=job.state)
+
+
+def _pace(d: bench_job_args.Draft, config: JobsConfig) -> dict[str, object]:
+    """Where a placed job was put and whether it will be slow: `slow` true with `slow_because`, false, or "unknown" when
+    her estimate is left out or its machine could not say whether it is busy."""
+    because = [name for name, holds in (
+        ("estimate", d.estimate_minutes is not None and d.estimate_minutes >= config.slow_min),
+        ("machine_busy", d.busy is True), ("machine_not_answering", d.waiting)) if holds]
+    unknown = d.estimate_minutes is None or (d.worker == "claude_code" and d.busy is None)
+    estimate = "unknown" if d.estimate_minutes is None else d.estimate_minutes
+    told: dict[str, object] = {"placed_by": d.placed_by, "estimate_minutes": estimate,
+                               "slow": True if because else "unknown" if unknown else False}
+    return told | ({"slow_because": because} if because else {})
 
 
 def _job_id(call: ToolCall) -> int:

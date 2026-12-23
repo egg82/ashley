@@ -162,6 +162,12 @@ the pieces it made, never its transcript ("A call carries only what this reply n
 - Its state is a `job` piece, a kind only the jobs' runner writes (`by_code`; any other author's Add or Edit is `bad_body`),
   so it is on Live and in the log. The person cancels from its card, her tool cancels it, and removing the piece
   cancels it.
+- **A job keeps where it runs and why** (`bench_jobs.placed_by`, `handoff_why`, `estimate_minutes`, `machine_label`), so
+  the choice can be judged later. There are two whys: the rule code placed it by (`named`, `free_fit`, `busy_fit`,
+  `fit_busy_unknown`, `first_made`, `sandbox`), and her own line, data that code never reads and no log carries. Slow is
+  a number she gives: the hand-off's result says `slow` when her `estimate_minutes` reaches `slow_min` (`jobs.json`), or
+  the machine is busy or not answering, and `unknown` when she gave no estimate or the machine could not say, so she
+  tells the person in the same reply. Rejected: reading her brief or reason for words that sound long.
 - Its finish is one `bench_job` watch per group. It wakes her once, when the last job of the group ends, with every
   job's title, state, reason, summary and output pieces in one note; a job finishing first changes only its own piece. A
   Claude Code job that is blocked on a dialog wakes her at once, because only the person can unblock it. A group still

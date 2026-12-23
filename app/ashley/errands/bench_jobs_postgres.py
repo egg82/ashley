@@ -13,16 +13,18 @@ from .jobs_config import CONFIG, JobsConfig
 
 _COLUMNS: Final = ("id, household_id, person_id, bench_id, conversation_id, turn_id, group_id, worker, title, brief, pieces, "
             "made, piece_id, state, attempts, session_id, session_seq, prompted_at, created_at, deadline_at, finished_at, reason, "
-            "summary, outputs, refused, idle_since, nudged_at, machine_id")
+            "summary, outputs, refused, idle_since, nudged_at, machine_id, machine_label, placed_by, handoff_why, "
+            "estimate_minutes")
 _FINAL: Final = "('done', 'failed', 'timed_out', 'cancelled')"
 _LIVE: Final = "state IN ('waiting', 'starting', 'running', 'blocked')"
 _AT: Final = "id = %(id)s AND attempts = %(attempt)s"
 
 _INSERT = """
 INSERT INTO bench_jobs (household_id, person_id, bench_id, conversation_id, turn_id, group_id, worker, title, brief,
-                        pieces, piece_id, state, machine_id, deadline_at)
+                        pieces, piece_id, state, machine_id, machine_label, placed_by, handoff_why, estimate_minutes,
+                        deadline_at)
 VALUES (%(household)s, %(person)s, %(bench)s, %(conversation)s, %(turn)s, %(group)s, %(worker)s, %(title)s, %(brief)s,
-        %(pieces)s, %(piece)s, %(state)s, %(machine)s,
+        %(pieces)s, %(piece)s, %(state)s, %(machine)s, %(label)s, %(placed_by)s, %(why)s, %(estimate)s,
         CASE %(state)s::text WHEN 'waiting' THEN now() + make_interval(mins => %(mins)s) END) RETURNING id"""
 
 _CLAIM = f"""
@@ -77,6 +79,8 @@ class PostgresBenchJobs(BenchJobs):
                         "turn": j.turn, "group": group, "worker": j.worker, "title": j.title, "brief": j.brief,
                         "pieces": Jsonb([_named(n) for n in j.pieces]), "piece": j.piece_id,
                         "state": "waiting" if j.waiting else "due", "machine": j.machine_id,
+                        "label": j.machine_label, "placed_by": j.placed_by, "why": j.handoff_why,
+                        "estimate": j.estimate_minutes,
                         "mins": self._config.deadline_min[j.worker]})
                     ids.append(int((await cur.fetchone() or [0])[0]))
                 return group, tuple(ids)
@@ -216,4 +220,6 @@ def _job(r: tuple[Any, ...]) -> Job:
                str(r[9]), pieces, tuple(int(m) for m in r[11]), int(r[12]), state, int(r[14]),
                None if r[15] is None else str(r[15]), None if r[16] is None else int(r[16]), r[17], r[18], r[19], r[20],
                None if r[21] is None else str(r[21]), None if r[22] is None else str(r[22]),
-               tuple(int(o) for o in r[23]), int(r[24]), r[25], r[26], None if r[27] is None else int(r[27]))
+               tuple(int(o) for o in r[23]), int(r[24]), r[25], r[26], None if r[27] is None else int(r[27]),
+               None if r[28] is None else str(r[28]), r[29], None if r[30] is None else str(r[30]),
+               None if r[31] is None else int(r[31]))

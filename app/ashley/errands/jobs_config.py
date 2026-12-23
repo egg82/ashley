@@ -8,7 +8,9 @@ session may sit idle without a `RESULT.md` before it is prompted, once, to finis
 stays in each later request, so this times `looks.json`'s `max_image_bytes` must fit a provider's request limit); `max_outputs` files and `result_chars` of summary taken back; `agent_max_tool_rounds`
 of an agent's loop and `tool_result_chars` of each tool result it reads; `max_runs_per_turn` bench runs her own turn makes before the next is handed off; `kind_extensions`, the file
 extension a text piece of each kind goes as (`txt` for a kind not listed), and `extensions`, the one of each media type
-a large piece's bytes may have (`bin` for one not listed)."""
+a large piece's bytes may have (`bin` for one not listed).
+
+`slow_min` is the estimate in minutes at or past which a hand-off's result says the job will be slow."""
 
 import json
 from collections.abc import Mapping
@@ -44,6 +46,7 @@ class JobsConfig:
     max_runs_per_turn: int
     kind_extensions: Mapping[str, str]
     extensions: Mapping[str, str]
+    slow_min: int
 
 
 def load() -> JobsConfig:
@@ -57,7 +60,7 @@ def parse(data: object) -> JobsConfig:
     if not isinstance(data, dict):
         raise ValueError("jobs config is an object")
     raw = dict[str, Any](loose)
-    names = {*_COUNTS, "tick_s", "claim_s", "idle_nudge_s", "max_running", "deadline_min", "kind_extensions", "extensions"}
+    names = {*_COUNTS, "slow_min", "tick_s", "claim_s", "idle_nudge_s", "max_running", "deadline_min", "kind_extensions", "extensions"}
     if set(raw) != names:
         raise ValueError(f"jobs.json has exactly {sorted(names)}")
     c = {n: _count(n, raw[n]) for n in _COUNTS}
@@ -68,7 +71,8 @@ def parse(data: object) -> JobsConfig:
         _workers("deadline_min", raw["deadline_min"]), c["max_pieces_in"], c["max_looks"], c["max_bytes_in"], c["max_outputs"],
         c["brief_chars"], c["result_chars"], c["agent_max_tool_rounds"], c["tool_result_chars"],
         c["max_runs_per_turn"],
-        _extensions("kind_extensions", raw["kind_extensions"]), _extensions("extensions", raw["extensions"]))
+        _extensions("kind_extensions", raw["kind_extensions"]), _extensions("extensions", raw["extensions"]),
+        _count("slow_min", raw["slow_min"]))
 
 
 def _count(name: str, value: object) -> int:

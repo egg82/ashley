@@ -21,7 +21,8 @@ def body_of(job: Job) -> str:
 
     return job_body.body_of(job_body.JobBody(job.id, job.worker, job.title, job.state, at(job.created_at),
                                              at(job.deadline_at), at(job.finished_at), job.outputs, job.refused,
-                                             job.reason))
+                                             job.reason, job.machine_label, job.placed_by, job.handoff_why,
+                                             job.estimate_minutes))
 
 
 async def add(owner: Owner, bench_id: int, worker: str, title: str) -> Applied:
