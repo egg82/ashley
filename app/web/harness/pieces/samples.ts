@@ -2,6 +2,7 @@
 // ended states. `state` names the sample in the gallery.
 import type { BenchPiece } from '../../src/api/types';
 import { modelPiece } from '../fixtures';
+import CIRCUITS from './circuits.json';
 
 export interface Sample { state: string; piece: BenchPiece }
 
@@ -61,6 +62,18 @@ function model(state: string, drawn: boolean): Sample {
   return { state, piece: { ...base, last_run: drawn ? got.last_run : null } };
 }
 
+/** A circuit's run as the wire gave it: `circuits.json` is the API's own reading of the readouts captured from the circuit
+ *  image (`app/tests/circuit_readouts/`). The drawing and the 3D model are stand-ins. */
+function circuit(state: keyof typeof CIRCUITS, title: string): Sample {
+  const got = CIRCUITS[state];
+  const at_ = (name: string, media_type: string, url: string) => ({ name: `out/${got.name}${name}`, size_bytes: 9000, media_type, url: `${url}?${state}`, expires_at: null });
+  const artifacts = [at_('.kicad_sch', 'text/plain', '/files/moisture.py'), at_('.svg', 'image/svg+xml', '/files/shelf-wall.svg'),
+    ...(got.board?.unrouted == null ? [] : [at_('.kicad_pcb', 'text/plain', '/files/moisture.py'), at_('.glb', 'model/gltf-binary', '/harness/model.glb')]),
+    ...(got.board && !got.board.stopped_by ? [at_('-fab.zip', 'application/zip', '/files/packing.txt'), at_('-pos.csv', 'text/csv', '/files/readings.csv')] : [])];
+  const last = run('ran', 0, '') as unknown as { run_output: object };
+  return of(state, 'circuit', title, CIRCUIT, { last_run: { ...last, run_output: { ...last.run_output, files: {}, artifacts, circuit: got } } as unknown as BenchPiece['last_run'] });
+}
+
 const DONE = [piece('document', 'Shelf plan', DOC), piece('code', 'Load check', PY)];
 
 /** What the bench the samples are on also holds, as the pieces a job made. */
@@ -70,6 +83,7 @@ export const SAMPLES: Sample[] = [
   { state: 'ran', piece: { ...DONE[1]!, last_run: run('ran', 0, 'dry') } }, of('failed', 'code', 'Load check, second try', PY, { last_run: run('ran', 1, '', "NameError: name 'median' is not defined") }), of('empty', 'code', 'New script', ''),
   model('drawn', true), model('not run', false),
   of('full', 'circuit', 'Pump driver', CIRCUIT),
+  circuit('passed', 'Divider'), circuit('errors', 'Crowded divider'), circuit('unrouted', 'Divider off its board'), circuit('lowered', 'Sensor board'), circuit('no_room', 'Divider with no room'), circuit('no_board', 'Sensor schematic'),
   of('installed', 'automation', 'Water when dry', AUTO, { automation: INSTALLED as BenchPiece['automation'] }), of('proposed', 'automation', 'Hall light at dusk', { alias: 'Hall light at dusk', triggers: [{ trigger: 'sun', event: 'sunset' }], actions: [{ action: 'light.turn_on', target: { entity_id: 'light.hall' } }] }, { automation: PROPOSED as BenchPiece['automation'] }), of('bare', 'automation', 'Unfinished', {}),
   of('full', 'wake', 'When the balcony is dry', { event: 'balcony_dry', brief: 'Say how long since it was watered, and offer to water it.', tools: ['house_state', 'house_act'] }, { wake: { senders: [{ bench_id: 1, piece_id: 4, title: 'Water when dry' }] } as BenchPiece['wake'] }),
   of('bars', 'chart', 'What the boards cost', JSON.stringify({ type: 'bar', x: { type: 'category', label: 'Board', unit: '' }, y: { label: 'Cost', unit: '£' },

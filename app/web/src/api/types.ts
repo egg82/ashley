@@ -177,6 +177,7 @@ export type RunApplied = components['schemas']['RunApplied'];
 export type RunOutput = components['schemas']['RunOutput'];
 export type PieceRun = components['schemas']['PieceRun'];
 export type RunArtifact = components['schemas']['RunArtifact'];
+export type CircuitBoard = components['schemas']['CircuitBoard'];
 export type CircuitBomLine = components['schemas']['CircuitBomLine'];
 export type CircuitErcRule = components['schemas']['CircuitErcRule'];
 export type CircuitSpice = components['schemas']['CircuitSpice'];

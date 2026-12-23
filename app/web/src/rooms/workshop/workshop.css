@@ -36,6 +36,10 @@
 .ppad { display: grid; gap: 10px; padding: 12px 14px; min-width: 0; }
 /* KiCad draws in dark ink on nothing, so a schematic keeps a paper of its own in either theme */
 .pschematic { display: block; width: 100%; height: auto; background: #fff; }
+.pcircuit-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.pcircuit-pair > * { min-width: 0; }
+.pboard { margin: 0; }
+.pboard figcaption { padding: 8px 14px 0; }
 .gb-stage .ppad { padding: 14px 16px; }
 .pstack { display: grid; gap: 10px; }
 .pstack p { margin: 0; }
@@ -256,6 +260,7 @@
 .cverdict { margin: 0; font: 600 14px var(--f-body); }
 .cverdict[data-done="true"] { color: var(--ok); }
 .cverdict[data-done="false"] { color: var(--orange); }
+.clowered { padding-left: 10px; border-left: 3px solid var(--orange); }
 .cwhy { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
 .mprint { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
 .mprint-name { font-family: var(--f-mono); overflow-wrap: anywhere; }
