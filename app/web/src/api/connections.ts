@@ -65,12 +65,12 @@ export async function moveConnection(id: number, holder: 'household' | 'person')
   return answer(response, 200, 'PATCH /api/connections/{id}');
 }
 
-/** Shares resource `ref` of connection `id` with the household, or keeps it for the owner (`shared` false). A 409 is a household connection's resource, which is always shared. */
-export async function shareResource(id: number, ref: string, shared: boolean): Promise<ConnectionResource> {
+/** Shares the resource of `kind` named `ref` of connection `id` with the household, or keeps it for the owner (`shared` false). A 409 is a household connection's resource, which is always shared. */
+export async function shareResource(id: number, kind: ConnectionResource['kind'], ref: string, shared: boolean): Promise<ConnectionResource> {
   const response = await fetch(`/api/connections/${id}/resources/${encodeURIComponent(ref)}`, {
     method: 'PATCH',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ shared }),
+    body: JSON.stringify({ kind, shared }),
   });
   if (response.status === 409) throw new ApiError(409, 'PATCH /api/connections/{id}/resources/{ref}', ((await response.json()) as ErrorResponse).code);
   return answer(response, 200, 'PATCH /api/connections/{id}/resources/{ref}');

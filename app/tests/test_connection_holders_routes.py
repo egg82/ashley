@@ -140,6 +140,16 @@ def test_the_owner_shares_and_keeps_and_a_housemate_cannot(client: TestClient, g
     assert patch(client, f"{found.id}/resources/{BOX}", shared="maybe").status_code == 422
 
 
+def test_a_share_names_the_kind_and_an_older_page_that_names_none_means_the_mailbox(
+        client: TestClient, google: FakeGoogle, mail: AddressOnly) -> None:
+    found = mine(client, google, mail)
+    path = f"{found.id}/resources/{BOX}"
+    assert patch(client, path, shared=True, kind="calendar").status_code == 404, "there is no calendar of that ref"
+    assert [r.shared for r in listed(client).connections[0].resources] == [False]
+    assert patch(client, path, shared=True).json() == {"ref": BOX, "kind": "mailbox", "name": BOX, "shared": True}
+    assert patch(client, path, shared=False, kind="mailbox").json()["shared"] is False
+
+
 def test_a_hand_over_and_a_take_back(client: TestClient, google: FakeGoogle, mail: AddressOnly, home: Home) -> None:
     found = mine(client, google, mail)
     handed = patch(client, str(found.id), holder="household")

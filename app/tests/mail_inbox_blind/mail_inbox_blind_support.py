@@ -190,10 +190,12 @@ class FakeResources(ConnectionResources):
     async def of_household(self, household_id: int, person_id: int | None = None) -> Any:
         raise AssertionError("the watch kind resolves a mailbox through `usable`")
 
-    async def listed(self, connection_id: int, household_id: int, found: Any) -> Any:
+    async def listed(self, connection_id: int, household_id: int, found: Any,
+                     kind: ResourceKind = "mailbox") -> Any:
         raise AssertionError("not used")
 
-    async def share(self, connection_id: int, household_id: int, person_id: int, ref: str, shared: bool) -> Any:
+    async def share(self, connection_id: int, household_id: int, person_id: int, ref: str, shared: bool,
+                    kind: ResourceKind = "mailbox") -> Any:
         raise AssertionError("not used")
 
 

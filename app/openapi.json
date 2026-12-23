@@ -16470,7 +16470,10 @@
           },
           "kind": {
             "type": "string",
-            "const": "mailbox",
+            "enum": [
+              "mailbox",
+              "calendar"
+            ],
             "title": "Kind"
           },
           "name": {
@@ -16490,7 +16493,7 @@
           "shared"
         ],
         "title": "ConnectionResource",
-        "description": "What a connection reaches, as its service names it: `ref` is the service's own id (a mailbox's address) and\naddresses it, `kind` what it is (`mailbox`), `name` what to show. `shared` says the household may use it; false,\nonly the connection's owner may."
+        "description": "What a connection reaches, as its service names it: `ref` is the service's own id (a mailbox's address,\na calendar's id), which addresses it together with `kind`, what it is: a mailbox and a calendar may have the same\n`ref`. `name` what to show. `shared` says the household may use it; false,\nonly the connection's owner may."
       },
       "ConnectionSettings": {
         "properties": {
@@ -24226,6 +24229,15 @@
           "shared": {
             "type": "boolean",
             "title": "Shared"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mailbox",
+              "calendar"
+            ],
+            "title": "Kind",
+            "default": "mailbox"
           }
         },
         "type": "object",
@@ -24233,7 +24245,7 @@
           "shared"
         ],
         "title": "ResourceShare",
-        "description": "`PATCH /api/connections/{id}/resources/{ref}`: `shared` true shares the resource with the household, false keeps\nit for the connection's owner."
+        "description": "`PATCH /api/connections/{id}/resources/{ref}`: `shared` true shares the resource with the household, false keeps\nit for the connection's owner. `kind` is the resource's, `mailbox` unless given; only the resource of that kind\nchanges."
       },
       "RestorePieceRequest": {
         "properties": {

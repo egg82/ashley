@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+from ..connections.model import ResourceKind
 from ..text import NoNul
 from .models import Person
 
@@ -16,12 +17,13 @@ Description = Annotated[NoNul, StringConstraints(strip_whitespace=True, max_leng
 
 
 class ConnectionResource(BaseModel):
-    """What a connection reaches, as its service names it: `ref` is the service's own id (a mailbox's address) and
-    addresses it, `kind` what it is (`mailbox`), `name` what to show. `shared` says the household may use it; false,
+    """What a connection reaches, as its service names it: `ref` is the service's own id (a mailbox's address,
+    a calendar's id), which addresses it together with `kind`, what it is: a mailbox and a calendar may have the same
+    `ref`. `name` what to show. `shared` says the household may use it; false,
     only the connection's owner may."""
 
     ref: str
-    kind: Literal["mailbox"]
+    kind: ResourceKind
     name: str
     shared: bool
 
@@ -172,9 +174,11 @@ class ConnectionChange(BaseModel):
 
 class ResourceShare(BaseModel):
     """`PATCH /api/connections/{id}/resources/{ref}`: `shared` true shares the resource with the household, false keeps
-    it for the connection's owner."""
+    it for the connection's owner. `kind` is the resource's, `mailbox` unless given; only the resource of that kind
+    changes."""
 
     shared: bool
+    kind: ResourceKind = "mailbox"
 
 
 class ConnectionRefused(BaseModel):

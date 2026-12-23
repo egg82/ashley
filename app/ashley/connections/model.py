@@ -16,7 +16,7 @@ expired); `login`, a Proton account its Bridge signed out."""
 Holder = Literal["household", "person"]
 """Who holds a connection: the household, or one person (`Connection.person_id` says which)."""
 
-ResourceKind = Literal["mailbox"]
+ResourceKind = Literal["mailbox", "calendar"]
 """What a connection reaches, as its service names it."""
 
 Port = Literal["house", "automations", "ledger", "code_host", "herdr", "mail", "inference", "search", "chat", "files",
@@ -115,7 +115,8 @@ class Catalogued:
 
 @dataclass(frozen=True)
 class Resource:
-    """A resource of a connection, stored: `shared` says the household may use it, `kept` (not shared) that only the
+    """A resource of a connection, stored, one per `kind` and `ref` (a Google account's mailbox and its first calendar
+    have the same `ref`): `shared` says the household may use it, `kept` (not shared) that only the
     connection's owner may."""
 
     ref: str
