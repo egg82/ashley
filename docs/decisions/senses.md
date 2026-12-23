@@ -347,7 +347,7 @@ Tools (`ReminderTools`, with `Only` as a wake turn uses it); nothing new is a sy
   a second delivery table beside the reminder's row.
 - **A screen says it aloud, on that screen alone.** A try stores one clip of her answer and announces it on the screen
   the route names (`announce.say_on`, the kiosk's announcement without the people's web pages, since the reminder was
-  aimed at one screen). It is reached when that page reports itself in the foreground, someone is home or that cannot
+  aimed at one screen). A page's announcements take turns, so two due at once are both said (`speech/announce.ts`). It is reached when that page reports itself in the foreground, someone is home or that cannot
   be known, and the clip is stored; that is all code can know, so a browser that refuses to start the sound (the page
   then shows the words with a play control) still counts. A page in the background is not reached. With everyone known
   to be away nothing is played and the reminder goes on to the phone after its tries. Without a clip the words are on

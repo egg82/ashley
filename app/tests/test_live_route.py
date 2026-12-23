@@ -127,9 +127,6 @@ class RecordingScreens(Screens):
     async def looking(self, person_id: int, within_s: float) -> bool:
         return any(c == ("opened", person_id) for c in self.calls) and ("closed", 41) not in self.calls
 
-    async def showing(self, device_id: int, within_s: float) -> bool:
-        return any(c == ("device_opened", device_id) for c in self.calls) and ("closed", 42) not in self.calls
-
 
 def test_a_persons_open_stream_is_recorded_refreshed_while_it_lives_and_removed_when_it_ends(fake: FakeLive) -> None:
     screens = RecordingScreens()

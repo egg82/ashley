@@ -80,9 +80,6 @@ class MemoryScreens(Screens):
     async def looking(self, person_id: int, within_s: float) -> bool:
         return False
 
-    async def showing(self, device_id: int, within_s: float) -> bool:
-        return False
-
     async def feed_of(self, token: str, now: datetime, person_id: int | None = None,
                       device_id: int | None = None) -> ScreenFeed | None:
         held = self.shown.get(token)

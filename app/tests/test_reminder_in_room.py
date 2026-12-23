@@ -82,9 +82,6 @@ class OpenScreens(Screens):
     async def looking(self, person_id: int, within_s: float) -> bool:
         return False
 
-    async def showing(self, device_id: int, within_s: float) -> bool:
-        return device_id in self.shown
-
 
 @dataclass
 class Room:
