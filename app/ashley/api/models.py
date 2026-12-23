@@ -322,6 +322,8 @@ class ChatConversationTurn(ChatTurn):
     looks: list[ChatLook]
     working: bool
     agree: int | None
+    yes_label: str | None = None
+    no_label: str | None = None
     voiced: bool
     receipts: WireReceipts | None = None
     agreed: WireAgreed | None = None

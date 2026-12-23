@@ -11,7 +11,7 @@ from agree_support import Recording
 from ashley import services
 from ashley.api import chats as chats_routes
 from ashley.channels import agree
-from ashley.channels.agree import waiting
+from ashley.channels.agree import Waiting, waiting
 from ashley.channels.live_turn import Showing
 from ashley.channels.model import Inbound
 from ashley.chats.chats import Chats
@@ -156,7 +156,7 @@ def test_what_waits_is_read_once_however_many_conversations_the_chat_has(rig: Ri
     rig.held(f"/api/chats/{chat}/messages")
     asked: list[int] = []
 
-    async def counted(person_id: int, household_id: int) -> tuple[int, int] | None:
+    async def counted(person_id: int, household_id: int) -> Waiting | None:
         asked.append(person_id)
         return await waiting(person_id, household_id)
 

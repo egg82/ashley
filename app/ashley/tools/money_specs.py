@@ -9,6 +9,7 @@ from typing import Any
 
 from ..inference.model import ToolSpec
 from ..ledger.model import TransactionQuery
+from . import proposal_args
 from .money_config import MoneyConfig
 
 ACCOUNTS = "money_accounts"
@@ -58,13 +59,15 @@ def specs(config: MoneyConfig) -> tuple[ToolSpec, ...]:
                 "transaction_ids": {"type": "array", "items": {"type": "string"},
                                     "description": f"the transactions, by the ids money_transactions gives; 1 to "
                                                    f"{config.categorise_max}"},
-                "category_id": {"type": "string", "description": "the category, by the id money_categories gives"}},
+                "category_id": {"type": "string", "description": "the category, by the id money_categories gives"},
+                **proposal_args.LABELS},
             "required": ["transaction_ids", "category_id"]},
                  reads=False, outside=False, tier="asks", label="Categorised transactions in Sure"),
         ToolSpec(NOTE, "Put a note on one transaction in Sure, in place of the note it has.", {
             "type": "object", "properties": {
                 "transaction_id": {"type": "string", "description": "the transaction, by the id money_transactions gives"},
-                "note": {"type": "string", "description": f"the note, at most {config.note_chars} characters"}},
+                "note": {"type": "string", "description": f"the note, at most {config.note_chars} characters"},
+                **proposal_args.LABELS},
             "required": ["transaction_id", "note"]},
                  reads=False, outside=False, tier="asks", label="Noted a transaction in Sure"),
     )

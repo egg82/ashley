@@ -5,7 +5,7 @@ and what the page is told it can agree to (`waiting`) is that person's own unexp
 from datetime import timedelta
 
 import pytest
-from ashley.channels.agree import waiting
+from ashley.channels.agree import Waiting, waiting
 from ashley.senses.proposal_payloads import OUTSIDE
 from ashley.senses.proposals import ProposalRefused
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template, run
@@ -73,7 +73,7 @@ def test_waiting_is_the_persons_own_unexpired_proposal_and_the_turn_it_was_held_
             proposal = await w.hold()
             held = await w.proposals.find(proposal, OUTSIDE)
             assert held is not None
-            assert await waiting(w.alana, w.home) == (proposal, held.turn_id)
+            assert await waiting(w.alana, w.home) == Waiting(proposal, held.turn_id)
             assert await waiting(w.sam, w.home) is None
             assert await waiting(w.alana, w.home + 1) is None
             await w.proposals.take_by_id(proposal, OUTSIDE, w.alana, 10**9, TTL)
