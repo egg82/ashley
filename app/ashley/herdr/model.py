@@ -93,8 +93,10 @@ class UsbDevice:
 class MachineReport:
     """What the bridge's machine can do, read live (`GET /v1/machine`). A field the bridge could not read is None, which
     is not zero: `gpus` None means `nvidia-smi` failed, `()` that there is none; `usb` None that the bus could not be
-    listed; `busy` None that herdr could not say. `tools` are those of the bridge's `bench_tools` found on its PATH.
-    `usb` strings and the model names are text from devices, so a report is words from outside."""
+    listed; `busy` None that herdr could not say; `images` None that its container images could not be listed (or the
+    bridge is too old to say). `tools` are those of the bridge's `bench_tools` found on its PATH. `images` are the
+    `repository:tag` of its container images, `images_omitted` how many more the bridge left out. `usb` strings, model
+    and image names are text from outside, so a report is words from outside."""
 
     hostname: str | None
     os: str | None
@@ -107,6 +109,8 @@ class MachineReport:
     busy: bool | None
     tools: tuple[str, ...]
     usb: tuple[UsbDevice, ...] | None
+    images: tuple[str, ...] | None = None
+    images_omitted: int | None = None
 
 
 @dataclass(frozen=True)

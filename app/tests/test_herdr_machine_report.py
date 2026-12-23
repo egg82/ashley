@@ -105,6 +105,13 @@ def test_a_field_the_bridge_could_not_read_stays_null_not_zero(machines: Bridges
     got = say("claude_machines", {"machine": "workstation"})[1]["machines"][0]["report"]
     assert got["gpus"] is None and got["usb"] is None and got["session_busy"] is None
     assert got["memory_mb"]["total"] is None
+    assert got["container_images"] is None and got["container_images_omitted"] is None
+
+
+def test_a_machines_container_images_are_read_with_its_tools(machines: Bridges) -> None:
+    machines.reports["https://workstation.test:7843"] = report(images=("team/solver:v1",), images_omitted=2)
+    got = say("claude_machines", {"machine": "workstation"})[1]["machines"][0]["report"]
+    assert got["container_images"] == ["team/solver:v1"] and got["container_images_omitted"] == 2
 
 
 def test_the_sessions_list_names_each_machine_with_its_description(machines: Bridges) -> None:
@@ -124,5 +131,8 @@ def test_the_bridges_body_is_read_with_nulls_kept() -> None:
     assert (got.cpu_cores, got.memory_total_mb, got.memory_available_mb, got.os) == (4, 8, None, None)
     assert got.gpus == () and got.busy is None and got.usb == (UsbDevice("1a86:7523", None),)
     assert parse_machine(b'{"hostname": "ws", "gpus": null, "usb": null}').gpus is None
+    assert got.images is None and got.images_omitted is None
+    newer = parse_machine(b'{"images": [], "images_omitted": 0}')
+    assert newer.images == () and newer.images_omitted == 0
     with pytest.raises(BridgeFailed):
         parse_machine(b'{"tools": "pio"}')

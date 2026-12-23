@@ -1,7 +1,8 @@
 """What this machine can do, read live for each `GET /v1/machine`. Every probe is a fixed read: a file under `/proc`,
 `/sys` or `/etc/os-release`, `shutil.which` for each name in the configured bench tools (looked up, never run), and
-`nvidia-smi` with fixed arguments and a short timeout. Nothing here takes a command from a caller or the config, and
-no serial number, file content or environment value is read. A value a probe could not read is `None`, not zero."""
+`nvidia-smi` and `podman images` with fixed arguments and a short timeout. Nothing here takes a command from a caller or
+the config, and no serial number, file content or environment value is read; of a container image only its repository
+(less the registry's host) and tag are read. A value a probe could not read is `None`, not zero."""
 
 import os
 import re
@@ -16,6 +17,11 @@ DEFAULT_TOOLS = ("pio", "sigrok-cli", "podman", "docker", "python3")
 TOOL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,63}")
 GPU_ARGS = ("--query-gpu=name,memory.total", "--format=csv,noheader,nounits")
 GPU_TIMEOUT_S = 5.0
+IMAGE_ARGS = ("images", "--filter", "dangling=false", "--format", "{{.Repository}}\t{{.Tag}}")
+IMAGE_TIMEOUT_S = 5.0
+IMAGE_NAME = re.compile(r"[A-Za-z0-9._/-]+(:[A-Za-z0-9._-]+)?")
+IMAGE_CHARS = 128
+IMAGE_COUNT = 128
 ROOT_HUB_VENDOR = "1d6b"
 PRODUCT_CHARS = 64
 
@@ -96,12 +102,22 @@ def tools_present(names: tuple[str, ...]) -> list[str]:
     return [n for n in names if shutil.which(n) is not None]
 
 
+def image_name(repository: str, tag: str) -> str:
+    """`repository:tag` less the registry's host, which can name a private network; an image pulled by digest has no
+    tag and is its repository alone."""
+    host, slash, path = repository.partition("/")
+    if slash and (host == "localhost" or "." in host or ":" in host):
+        repository = path
+    return repository if tag == "<none>" else f"{repository}:{tag}"
+
+
 class Machine:
     def __init__(self, tools: tuple[str, ...] = DEFAULT_TOOLS, roots: Roots = Roots(),
-                 gpu: Runner | None = None) -> None:
+                 gpu: Runner | None = None, podman: Runner | None = None) -> None:
         self.tools = tools
         self.roots = roots
         self.gpu = gpu or SubprocessRunner("nvidia-smi")
+        self.podman = podman or SubprocessRunner("podman")
 
     def gpus(self) -> list[dict[str, object]] | None:
         """The GPUs `nvidia-smi` lists; none when it is not installed; None (unknown) when it failed or timed out."""
@@ -120,9 +136,25 @@ class Machine:
                 found.append({"model": printable(name), "memory_mb": int(size) if size.strip().isdigit() else None})
         return found
 
+    def images(self) -> tuple[list[str] | None, int | None]:
+        """The user's container images that are not dangling, and how many more were left out for being over the count
+        or length bound or oddly spelled; both None (unknown) without podman or when it failed or timed out."""
+        try:
+            done = self.podman.run(IMAGE_ARGS, IMAGE_TIMEOUT_S)
+        except (HerdrMissing, HerdrTimeout):
+            return None, None
+        if done.code != 0:
+            return None, None
+        rows = (line.partition("\t") for line in done.out.splitlines())
+        names = sorted({image_name(repository, tag) for repository, _, tag in rows if repository != "<none>"})
+        fitting = [n for n in names if len(n) <= IMAGE_CHARS and IMAGE_NAME.fullmatch(n)][:IMAGE_COUNT]
+        return fitting, len(names) - len(fitting)
+
     def report(self, busy: bool | None) -> dict[str, object]:
         """`busy` is whether a session is working (None when herdr could not say)."""
+        images, images_omitted = self.images()
         return {"hostname": socket.gethostname(), "os": os_name(self.roots),
                 "kernel": (read(self.roots.proc / "sys" / "kernel" / "osrelease") or "").strip() or None,
                 "cpu": cpu(self.roots), "memory": memory(self.roots), "gpus": self.gpus(), "busy": busy,
-                "tools": tools_present(self.tools), "usb": usb(self.roots)}
+                "tools": tools_present(self.tools), "usb": usb(self.roots),
+                "images": images, "images_omitted": images_omitted}

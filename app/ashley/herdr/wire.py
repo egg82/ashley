@@ -47,6 +47,8 @@ class MachineBody(BaseModel):
     busy: bool | None = None
     tools: list[str] = []
     usb: list[UsbBody] | None = None
+    images: list[str] | None = None
+    images_omitted: int | None = None
 
 
 class SessionBody(BaseModel):
@@ -125,7 +127,8 @@ def machine(raw: bytes) -> MachineReport:
     return MachineReport(
         b.hostname, b.os, b.kernel, b.cpu.model, b.cpu.cores, b.memory.total_mb, b.memory.available_mb,
         None if b.gpus is None else tuple(Gpu(g.model, g.memory_mb) for g in b.gpus), b.busy, tuple(b.tools),
-        None if b.usb is None else tuple(UsbDevice(u.id, u.product) for u in b.usb))
+        None if b.usb is None else tuple(UsbDevice(u.id, u.product) for u in b.usb),
+        None if b.images is None else tuple(b.images), b.images_omitted)
 
 
 def sessions(raw: bytes) -> SessionList:
