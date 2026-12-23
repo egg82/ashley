@@ -26,7 +26,7 @@ function Waiting({ kind, v, body }: { kind: string; v: SkillVersion; body: strin
 }
 
 function Log({ s }: { s: SkillDetail }) {
-  if (s.changelog.length === 0) return <p class="meta">No edits yet. Every edit lands here with what and why.</p>;
+  if (s.changelog.length === 0) return <p class="meta">No edits yet.</p>;
   return (
     <ol class="ws-m-log">
       {s.changelog.map((v) => (

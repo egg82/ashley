@@ -21,7 +21,7 @@ type Trouble = Exclude<CaptureShown['state'], 'shown' | 'empty' | 'damaged'> | '
 const TROUBLE: Record<Trouble, { said: string; again: boolean }> = {
   unread: { said: "That file isn't a capture this can read. It reads VCD, the CSV sigrok writes, and Keysight's XY CSV.", again: false },
   too_large: { said: 'That file is too large to draw.', again: false },
-  too_slow: { said: 'Reading that file took too long. Nothing was drawn from it.', again: true },
+  too_slow: { said: 'Reading that file took too long.', again: true },
   gone: { said: "The file this shows isn't here any more.", again: false },
   unreachable: { said: "Can't reach the file.", again: true },
   away: { said: "Can't reach Ashley.", again: true },

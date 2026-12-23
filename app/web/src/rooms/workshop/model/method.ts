@@ -42,7 +42,7 @@ export async function setWork(id: number, work: string[], label?: string): Promi
     await putWork(id, work, label);
   } catch (error) {
     unreachable(error);
-    trouble.value = "The kind of work didn't change. Try again.";
+    trouble.value = "Couldn't change the kind of work. Try again.";
     return false;
   }
   await refresh();
@@ -69,7 +69,7 @@ export async function change(kind: string, what: SkillChange): Promise<void> {
     else skill.value = got;
   } catch (error) {
     unreachable(error);
-    trouble.value = "Didn't change. Can't reach Ashley, or try again.";
+    trouble.value = "Couldn't make that change. Try again.";
   }
   if (trouble.value !== null) await loadSkill(kind);
 }
