@@ -44,7 +44,7 @@ def holds_verifier(text: str, challenge: str) -> bool:
 
 @dataclass(frozen=True)
 class Seen:
-    """One request the fake saw: `kind` is `token`, `userinfo`, `revoke` or `stray` (a host that is not Google's)."""
+    """One request the fake saw: `kind` is `token`, `userinfo`, `calendar` (the account's calendar list), `revoke` or `stray` (a host that is not Google's)."""
 
     kind: str
     method: str
@@ -126,12 +126,14 @@ class FakeGoogle:
         kind = "stray"
         if host.endswith(("google.com", "googleapis.com")):
             kind = "token" if path.endswith("/token") else "userinfo" if path.endswith("userinfo") else \
-                "revoke" if path.endswith("revoke") else "stray"
+                "revoke" if path.endswith("revoke") else "calendar" if path.endswith("calendarList") else "stray"
         self.seen.append(Seen(kind, request.method, host, path, form, bearer))
         if kind == "token":
             return await self._token(request, form)
         if kind == "userinfo":
             return self._userinfo(bearer)
+        if kind == "calendar":
+            return httpx2.Response(200, json={"items": []})
         return httpx2.Response(200 if kind == "revoke" else 404, json={})
 
     def _client_ok(self, request: httpx2.Request, form: dict[str, str]) -> bool:

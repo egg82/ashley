@@ -108,6 +108,14 @@ def test_events_come_back_in_local_time_soonest_first_with_each_calendar_labelle
     assert (data["start_date_time"], data["end_date_time"]) == ("2026-11-13T00:00:00-07:00", "2026-11-15T00:00:00-07:00")
 
 
+def test_an_event_already_under_way_on_the_first_day_is_marked_as_begun_earlier(house: MemoryHouse) -> None:
+    house.returns["calendar.get_events"] = {
+        FAMILY: {"events": [_event("Trip", "2026-11-10", "2026-11-15"),
+                            _event("Breakfast", "2026-11-13T00:00:00-07:00")]},
+        SCHOOL: {"events": []}}
+    assert [(e["title"], e.get("began_earlier")) for e in body(call())["events"]] == [("Trip", True), ("Breakfast", None)]
+
+
 def test_one_calendar_by_id_asks_only_for_it_and_an_unknown_id_is_refused(house: MemoryHouse) -> None:
     house.returns["calendar.get_events"] = {FAMILY: {"events": []}}
     assert body(call({"calendar": FAMILY}))["calendars"][0]["id"] == FAMILY

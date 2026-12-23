@@ -5,14 +5,21 @@ overwritten by a stale one."""
 import asyncio
 
 from ashley.connections.oauth import OAuthUnavailable
+import pytest
 from ashley.connections.renewal import NeedsReconnect
 from fastapi.testclient import TestClient
 from mail_oauth_blind_fake_support import DAY, FakeGoogle
-from mail_oauth_blind_support import (People, access_token, as_, connected, fresh, in_app, needs, opened_secret, rows,
-                                      the_google, version)
+from mail_oauth_blind_support import (SCOPES, People, access_token, as_, connected, fresh, in_app, needs, opened_secret,
+                                      rows, the_google, version)
 
 WITHIN = 1
 OUTSIDE = 30 * DAY
+
+
+@pytest.fixture(autouse=True)
+def no_calendars(fake: FakeGoogle) -> None:
+    """Connecting with the calendar scope lists calendars, which would renew a one-second token before the test does."""
+    fake.grant_scopes = tuple(s for s in SCOPES if not s.endswith("/auth/calendar.readonly"))
 
 
 def test_an_access_token_far_from_expiry_is_reused_without_asking_google(client: TestClient, fake: FakeGoogle,

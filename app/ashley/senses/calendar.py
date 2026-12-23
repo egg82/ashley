@@ -32,8 +32,8 @@ class Calendar(Service):
 
     @abstractmethod
     async def events(self, household_id: int, start: datetime, end: datetime) -> CalendarRead:
-        """The events of the household's listed calendars that start in [`start`, `end`), `start` and `end` aware.
-        Never raises. Logs `calendar.read` with the event count and duration_ms, or `calendar.unknown` with the
+        """The events of the household's listed calendars that overlap [`start`, `end`), `start` and `end` aware, so one
+        already running at `start` is among them. Never raises. Logs `calendar.read` with the event count and duration_ms, or `calendar.unknown` with the
         reason."""
 
 

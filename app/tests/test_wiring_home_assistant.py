@@ -55,6 +55,7 @@ def test_without_a_key_no_household_reaches_a_house() -> None:
 
 def test_wire_hands_back_what_closes_the_search_client_and_every_house_client() -> None:
     closers = wire(Settings(database_url=URL, build_version="t"))
-    assert len(closers) == 5, "the keyed providers, the live feed, Homes, the search client and the Discord channel client"
+    assert len(closers) == 6, ("the keyed providers, the live feed, Homes, the search client, the Google calendar client and "
+                               "the Discord channel client")
     for close in closers:
         asyncio.run(close())
