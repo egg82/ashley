@@ -32,6 +32,7 @@ from ashley.senses.wakes import Reminder
 from ashley.tidy.link_pointer import Proposed
 from ashley.tidy.pointer import Pointed
 from ashley.tools.bench_agent import JobResult
+from ashley.tools.bench_job_look import JOB_SPEC
 from ashley.tools.look_up import LookedUp
 from ashley.tools.readers import ReaderReport
 from ashley.tools.tools import Tools
@@ -122,7 +123,7 @@ def offered() -> list[ToolSpec]:
         for turn in TURNS:
             for spec in asyncio.run(turn_tools.for_turn(turn, (CONVERSATION, TURN)).catalogue()).specs:
                 found[(spec.name, json.dumps(spec.parameters, sort_keys=True))] = spec
-        return list(found.values())
+        return [*found.values(), JOB_SPEC]   # a bench job's worker is sent its own `bench_look`
     finally:
         for interface in wired:
             services.unregister(interface)

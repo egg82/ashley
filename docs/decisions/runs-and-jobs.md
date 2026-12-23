@@ -125,6 +125,11 @@ the pieces it made, never its transcript ("A call carries only what this reply n
   session's own permission mode, not her sandbox.
 - Only the pieces she names go to a worker. A worker adds pieces and changes only its own (`not_yours` otherwise), so
   jobs running in parallel cannot contradict each other or her. She reconciles their results.
+- **An agent job's worker looks at the image pieces it holds** (`bench_look`, `ashley.tools.bench_job_look`): the
+  picture's own bytes, never the bench's page drawn, which would show pieces it was not given. Looks are rows against the
+  job (`bench_job_looks`), so its cap (`max_looks`, over all its attempts) is counted the same on either site and no
+  person turn's `max_looks_per_turn` moves. Rejected: rows in `bench_looks`, which is keyed by the turn and would count
+  against hers and show as her own look.
 - A job is a row in `bench_jobs` run by the `bench_jobs` singleton under a lease. An agent job whose pod
   dies is retaken from its brief and its own pieces: the bench is the checkpoint, and retaking is safe because nothing it
   can change lies outside them. A Claude Code job is stepped through `starting` (session started, files uploaded,

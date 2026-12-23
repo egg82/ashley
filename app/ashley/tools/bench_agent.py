@@ -21,6 +21,7 @@ from ..inference.model import (DEFAULT_VARIANT, Entry, Message, Prompt, SystemPr
 from ..workshop.model import Owner
 from . import cut
 from .bench_files import BenchFileTools
+from .bench_job_look import BenchJobLookTools
 from .bench_job_parts import NoSuchPiece, Part, parts
 from .bench_run import BenchRunTools
 from .bench_tools import BenchTools
@@ -49,7 +50,8 @@ def scope_of(job: Job) -> Tools:
     inner = CompositeTools({
         "bench": BenchTools(job.household_id, job.person_id, job.bench_id),
         "run": BenchRunTools(job.household_id, job.person_id, job.bench_id, hand_off=False),
-        "files": BenchFileTools(job.household_id, job.person_id, job.bench_id)})
+        "files": BenchFileTools(job.household_id, job.person_id, job.bench_id),
+        "look": BenchJobLookTools(job)})
     return JobScope(inner, job)
 
 
@@ -138,8 +140,14 @@ def _first(job: Job, given: tuple[Part, ...]) -> str:
     for p in given:
         if p.file is not None:
             lines += [f"Piece {p.piece_id} ({p.piece_kind}, a file of {p.file.media_type}, {p.size} bytes, "
-                      f"named {p.file.name}); its bytes are not in this message.", ""]
+                      f"named {p.file.name}); its bytes are not in this message.{_look_at(p)}", ""]
         else:
             what = "a file its latest run kept" if p.origin == "run" else p.piece_kind
             lines += [f"Piece {p.piece_id} ({what}), titled {p.title}:", p.text or "", ""]
     return "\n".join(lines).strip()
+
+
+def _look_at(part: Part) -> str:
+    if part.origin != "stored" or part.file is None or not part.file.media_type.startswith("image/"):
+        return ""
+    return f" It is an image: call bench_look with piece_id {part.piece_id} to see it."

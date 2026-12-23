@@ -25,7 +25,7 @@ from ashley.inference.model import ToolCall, ToolResult
 from ashley.live.live import Live
 from ashley.looks import config as looks_config
 from ashley.looks.looker import Looker, LookUnavailable, Shot, Target
-from ashley.looks.looks import Look, Looks, LooksUnavailable, NewLook
+from ashley.looks.looks import JobLook, Look, Looks, LooksUnavailable, NewLook
 from ashley.looks.postgres import PostgresLooks
 from ashley.main import create_app
 from ashley.people.model import Person
@@ -152,6 +152,12 @@ class FailingLooks(Looks):
         if "keep" in self.fail:
             raise LooksUnavailable("down")
         return await self.inner.keep(look)
+
+    async def keep_for_job(self, look: JobLook) -> None:
+        await self.inner.keep_for_job(look)
+
+    async def taken_by_job(self, household_id: int, job_id: int) -> int:
+        return await self.inner.taken_by_job(household_id, job_id)
 
     async def taken(self, household_id: int, turn_id: int, except_call: str) -> int:
         if "taken" in self.fail:

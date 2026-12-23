@@ -33,6 +33,8 @@ from .tools import Catalogue, Tools
 CONFIG = looks_config.load()
 RULES = workshop_rules.load()
 LOOK = "bench_look"
+PIECE_PARAM = {"type": "integer"}
+REGION_PARAM = {"type": "object", "properties": {k: {"type": "number"} for k in ("x", "y", "w", "h")}}
 SPEC = ToolSpec(LOOK, "Look at this bench the way the person sees it: one piece (give piece_id), or the whole bench as "
                 "laid out (give none). The picture comes back to you in this result, and it is kept with this message so "
                 "the person can see what you saw. An image piece is the picture itself, from its own pixels. region zooms "
@@ -40,8 +42,8 @@ SPEC = ToolSpec(LOOK, "Look at this bench the way the person sees it: one piece 
                 "pixels: use it to see a detail a photo holds instead of asking the person to measure or describe it. view "
                 f"frames a model piece from one side ({', '.join(VIEWS)}); pick the side the detail is on.",
                 {"type": "object", "properties": {
-                    "piece_id": {"type": "integer"},
-                    "region": {"type": "object", "properties": {k: {"type": "number"} for k in ("x", "y", "w", "h")}},
+                    "piece_id": PIECE_PARAM,
+                    "region": REGION_PARAM,
                     "view": {"type": "string"}}}, reads=True, outside=True)
 INSTRUCTIONS = ("bench_look shows you a piece or the whole bench as an image; use it for what you cannot read as text "
                 "(an image the person uploaded, how a document or the pieces are laid out, a design), and read text "
@@ -63,6 +65,8 @@ def instructions(renders: bool) -> str:
 
 
 class BenchLookTools(Tools):
+    spec = SPEC
+
     def __init__(self, household_id: int, person_id: int, bench_id: int, conversation_id: int, turn_id: int) -> None:
         self._owner = Owner(household_id, person_id)
         self._bench = bench_id
@@ -72,7 +76,7 @@ class BenchLookTools(Tools):
         """Empty when no object store is wired: a picture is kept before she is given it."""
         if not await services.get(ObjectStore).available():
             return Catalogue((), None)
-        return Catalogue((SPEC,), instructions(services.get(Looker).renders()))
+        return Catalogue((self.spec,), instructions(services.get(Looker).renders()))
 
     async def call(self, call: ToolCall) -> ToolResult:
         """Never raises for what the bench, the browser or the model did: each is an error result, logged `tools.call`
@@ -81,7 +85,7 @@ class BenchLookTools(Tools):
         if call.name != LOOK:
             return bench_results.failed(call, started, "unknown_tool", f"no tool named {call.name}")
         try:
-            check_names(call.arguments, SPEC)
+            check_names(call.arguments, self.spec)
             piece_id = piece_id_of(call.arguments) if "piece_id" in call.arguments else None
             region = region_of(call.arguments, CONFIG.min_region)
             view = view_of(call.arguments)
@@ -106,8 +110,7 @@ class BenchLookTools(Tools):
         if piece_id is not None and piece is None:
             return bench_results.failed(call, started, "no_such_piece", "no piece with that id is on the bench's "
                                         "layout; bench_read lists them", bench=self._bench, piece=piece_id)
-        over = await bench_picture.over_limit(self._owner.household_id, self._said[1], call.id,
-                                           CONFIG.max_looks_per_turn)
+        over = await self._over(call.id)
         if over is not None:
             return bench_results.failed(call, started, "limit", over, bench=self._bench, piece=piece_id)
         if view is not None and (piece is None or piece.kind != "model"):
@@ -115,7 +118,7 @@ class BenchLookTools(Tools):
         own = await self._own_bytes(piece)
         how = "piece" if own is not None else "screenshot"
         picture, px = await (self._drawn(piece_id, view, region) if own is None else self._prepared(own, region))
-        await bench_picture.keep(self._owner.household_id, self._said, call.id, self._bench, piece_id, picture)
+        await self._keep(call.id, piece_id, picture)
         body: dict[str, object] = {"of": "the whole bench" if piece_id is None else f"piece {piece_id}", "how": how,
                 "media_type": picture.media_type, "picture": "follows in this result"}
         looked = list(shown.pieces) if piece is None else [piece]
@@ -124,6 +127,14 @@ class BenchLookTools(Tools):
                                 piece=piece_id, how=how, region=int(region is not None), view=view or "-",
                                 bytes=len(picture.data), px=px or "-")
         return replace(done, images=(picture,))
+
+    async def _over(self, call_id: str) -> str | None:
+        """What she is told when no more looks may be taken, else None."""
+        return await bench_picture.over_limit(self._owner.household_id, self._said[1], call_id,
+                                              CONFIG.max_looks_per_turn)
+
+    async def _keep(self, call_id: str, piece_id: int | None, picture: Image) -> None:
+        await bench_picture.keep(self._owner.household_id, self._said, call_id, self._bench, piece_id, picture)
 
     async def _own_bytes(self, piece: Piece | None) -> bytes | None:
         """The stored bytes of an image (a piece of a stored-file kind whose file is of an image type); None for any other

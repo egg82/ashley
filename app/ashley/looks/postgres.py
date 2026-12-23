@@ -1,4 +1,5 @@
-"""Looks in Postgres: table `bench_looks`, one row per tool call that took a look."""
+"""Looks in Postgres, one row per tool call that took a look: table `bench_looks` for a person turn's, `bench_job_looks`
+for a bench job's."""
 
 import logging
 from collections.abc import Generator
@@ -9,7 +10,7 @@ from typing import Any
 import psycopg
 
 from ..db.database import Database, DatabaseUnavailable
-from .looks import Look, Looks, LooksUnavailable, NewLook
+from .looks import JobLook, Look, Looks, LooksUnavailable, NewLook
 
 log = logging.getLogger("ashley.looks")
 _LOOK = ("id, household_id, conversation_id, turn_id, call_id, bench_id, piece_id, sha256, media_type, size, "
@@ -55,6 +56,23 @@ class PostgresLooks(Looks):
             async with self._database.connection() as conn:
                 cur = await conn.execute("SELECT count(*) FROM bench_looks WHERE turn_id = %s AND household_id = %s "
                                          "AND call_id <> %s", (turn_id, household_id, except_call))
+                row = await cur.fetchone()
+        assert row is not None
+        return int(row[0])
+
+    async def keep_for_job(self, look: JobLook) -> None:
+        with _translated():
+            async with self._database.connection() as conn:
+                await conn.execute("INSERT INTO bench_job_looks (household_id, job_id, call_id, piece_id, sha256, "
+                                   "media_type, size) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                                   (look.household_id, look.job_id, look.call_id, look.piece_id, look.sha256,
+                                    look.media_type, look.size))
+
+    async def taken_by_job(self, household_id: int, job_id: int) -> int:
+        with _translated():
+            async with self._database.connection() as conn:
+                cur = await conn.execute("SELECT count(*) FROM bench_job_looks WHERE job_id = %s AND household_id = %s",
+                                         (job_id, household_id))
                 row = await cur.fetchone()
         assert row is not None
         return int(row[0])
