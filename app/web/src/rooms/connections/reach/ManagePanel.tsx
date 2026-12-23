@@ -18,6 +18,7 @@ import { Resources } from './Resources';
 import { hostOf, holderOf } from './sentence.ts';
 import { SettingsEditor } from '../settings/SettingsEditor';
 import { SettingsHistory } from './SettingsHistory';
+import { resourcesTerm } from './teeth.ts';
 import { removing, startRemoving } from './state';
 
 function Item({ term, children }: { term: string; children: ComponentChildren }) {
@@ -81,7 +82,7 @@ export function ManagePanel({ c, kind }: { c: HouseholdConnection; kind: Connect
         <About c={c} />
         <Held c={c} kind={kind} />
         <Access c={c} />
-        {c.resources.length > 0 && <Item term="Mailboxes"><Resources c={c} /></Item>}
+        {c.resources.length > 0 && <Item term={resourcesTerm(c.resources)}><Resources c={c} /></Item>}
       </dl>
       <AsksFirst connection={c.id} heading="Asks first" />
       {kind.has_settings && (!c.personal || !kind.holders.includes('household')) && (

@@ -35,6 +35,15 @@ test('a kind with no address says its one mailbox, and a mail bridge counts its 
   assert.equal(proton.address, null);
 });
 
+test('calendars do not take the one mailbox from under the sentence', () => {
+  const box = { ref: 'a@x', kind: 'mailbox' as const, name: 'a@x', shared: false };
+  const diary = { ref: 'd', kind: 'calendar' as const, name: 'Diary', shared: false };
+  const of = (resources: HouseholdConnection['resources']) =>
+    sentenceOf(conn({ kind: 'google', personal: true, resources }), kind({ name: 'google', title: 'Google', takes_address: false })).address;
+  assert.equal(of([diary, box, { ...diary, ref: 'e' }]), 'a@x');
+  assert.equal(of([diary]), null);
+});
+
 test('a label the person gave is the name, and an unknown kind still reads as a sentence', () => {
   const s = sentenceOf(conn({ kind: 'later', label: 'Spare', personal: true }), kind({ name: 'later', title: 'Later' }));
   assert.equal(text(s), 'She reaches Spare for Sam');
