@@ -4,6 +4,7 @@ exactly the columns marked so made null. The person erased has another of their
 household and one of another household beside them, each with the same rows."""
 
 import asyncio
+import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
@@ -13,7 +14,7 @@ from admin_role_support import Deployment, deployment, set_admin
 from ashley import logs
 from ashley.db.database import Database
 from ashley.people import admin
-from ashley.people.erase import Erasure
+from ashley.people.erase import Erased, Erasure
 from ashley.people import erase_steps
 from ashley.people.erase_steps import NAMED, Step
 from ashley.people.people import PeopleUnavailable
@@ -21,12 +22,13 @@ from ashley.people.postgres import LOCK
 from ashley.people.references import REFERENCES, Reference
 from contract.conversations_support import blocked_backend, events, holding, scalar
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
+from people_erase_bench_support import OF_BENCH
 from people_erase_rows_support import Marks, Seeds, Tables, after, dump, put_back
 from people_erase_support import Failing, Failure, erasure, opened, seed
 from psycopg import sql
 from removal_support import KEEP_DAYS, once
 
-SPLIT = 24
+SPLIT = 40
 """How many tests share out the connections of one erasure, each to be lost once."""
 
 
@@ -79,7 +81,11 @@ def rows(tables: Tables) -> int:
     return sum(map(len, tables.values()))
 
 
-def erase(home: Home) -> dict[str, int] | None:
+COVERED = {"voice_focus.person_id", "bench_jobs.person_id"}
+"""The plain steps that find nothing, since their rows go by a key with the bench they are on."""
+
+
+def erase(home: Home) -> Erased | None:
     return over(home.url, lambda database: erasure(database, KEEP_DAYS).erase(home.ben))
 
 
@@ -101,8 +107,9 @@ def test_the_rows_name_ben_through_every_reference(home: Home) -> None:
 
 
 def test_exactly_what_was_theirs_goes_and_every_other_row_is_untouched(home: Home) -> None:
-    changed = erase(home)
-    assert changed is not None and all(changed.values()), changed
+    done = erase(home)
+    assert done is not None and done.finished
+    assert {step for step, rows in done.changed.items() if rows == 0} == COVERED
     assert begun(home.url, home.ben)
     assert once(home.url, lambda r: r.restore(home.people.first, home.ben, home.people.ana)) == "expired"
     assert unmarked(home.url, home.ben) == after(home.before, home.marks)
@@ -117,7 +124,7 @@ def test_rows_taken_one_at_a_time_end_the_same(home: Home) -> None:
         counted = Failing(database, 0, "lost")
         assert await erasure(counted, KEEP_DAYS, 1).erase(home.ben) == whole
         return counted.asked
-    assert whole is not None and over(home.url, one_at_a_time) > len(whole) * 2, "a step must have run in batches"
+    assert whole is not None and over(home.url, one_at_a_time) > len(whole.changed) * 2, "a step must have run in batches"
     assert unmarked(home.url, home.ben) == after(home.before, home.marks)
 
 
@@ -170,8 +177,54 @@ def test_someone_not_due_loses_nothing(home: Home, state: str) -> None:
     assert dump(home.url) == before
 
 
+def shadow_ended(home: Home, at: str | None) -> int:
+    """Set when the shadow run on Ben's bench ended; None leaves it going. Answers the bench."""
+    return scalar(home.url, "UPDATE automation_shadows s SET ended_at = %s FROM benches b WHERE b.id = s.bench_id "
+                            "AND b.owner_id = %s RETURNING s.bench_id", (at, home.ben))
+
+
+def on_bench(tables: Tables, bench: int) -> Tables:
+    """The rows of `bench` in the tables whose rows are only ever on a bench."""
+    return {table: [row for row in tables[table] if json.loads(row).get("bench_id", json.loads(row).get("id")) == bench]
+            for table in OF_BENCH}
+
+
+def test_a_bench_whose_shadow_run_is_going_is_left_whole_and_the_erasure_is_not_finished_until_it_ends(
+        home: Home, capsys: pytest.CaptureFixture[str]) -> None:
+    logs.setup()
+    bench = shadow_ended(home, None)
+    going = on_bench(dump(home.url), bench)
+    assert all(going.values())
+    first = erase(home)
+    assert first is not None and not first.finished and first.waiting == {"benches": 1}
+    assert first.changed["connections"] > 0, "the steps after it still run"
+    assert on_bench(dump(home.url), bench) == going
+    assert shadow_ended(home, "2026-01-02T00:00Z") == bench
+    second = erase(home)
+    assert second is not None and second.finished
+    assert unmarked(home.url, home.ben) == after(home.before, home.marks)
+    out = capsys.readouterr().out
+    (waiting,), (finished,) = events(out, "people.erase_waiting"), events(out, "people.erase_finished")
+    assert (waiting["left"], finished["left"]) == ("1", "0")
+
+
+def test_a_write_under_way_on_a_bench_is_waited_for_and_goes_with_it(home: Home) -> None:
+    async def scenario() -> Erased | None:
+        lock = "SELECT id, household_id FROM benches WHERE owner_id = %s ORDER BY id FOR UPDATE"
+        async with opened(home.url) as database, holding(home.url, lock, (home.ben,)) as writing:
+            waiting = asyncio.create_task(erasure(database, KEEP_DAYS).erase(home.ben))
+            await blocked_backend(home.url)
+            await writing.execute("INSERT INTO bench_reactions (bench_id, household_id, to_seq) SELECT id, household_id, 9 "
+                                  "FROM benches WHERE owner_id = %s", (home.ben,))
+            await writing.commit()
+            return await waiting
+    done = asyncio.run(asyncio.wait_for(scenario(), 25))
+    assert done is not None and done.finished
+    assert unmarked(home.url, home.ben) == after(home.before, home.marks)
+
+
 def test_someone_put_back_while_the_erasure_waits_loses_nothing(home: Home) -> None:
-    async def scenario() -> tuple[dict[str, int] | None, Tables]:
+    async def scenario() -> tuple[Erased | None, Tables]:
         async with opened(home.url) as database, holding(home.url, LOCK, ()) as restoring:
             waiting = asyncio.create_task(erasure(database, KEEP_DAYS).erase(home.ben))
             await blocked_backend(home.url)
@@ -179,8 +232,8 @@ def test_someone_put_back_while_the_erasure_waits_loses_nothing(home: Home) -> N
             await restoring.commit()
             before = dump(home.url)
             return await waiting, before
-    changed, before = asyncio.run(asyncio.wait_for(scenario(), 25))
-    assert changed is None
+    done, before = asyncio.run(asyncio.wait_for(scenario(), 25))
+    assert done is None
     assert dump(home.url) == before
 
 
@@ -193,7 +246,7 @@ def test_one_already_begun_is_finished_though_the_period_was_since_made_longer(h
 def test_a_reference_to_clear_is_emptied_and_its_row_stays(home: Home) -> None:
     voice = [Reference("household_voices", "person_id", "key", "clear")]
     changed = over(home.url, lambda database: Erasure(database, KEEP_DAYS, voice).erase(home.ben))
-    assert changed == {"household_voices.person_id": 1}
+    assert changed == Erased({"household_voices.person_id": 1}, {})
     after = unmarked(home.url, home.ben)
     (was,) = set(home.before["household_voices"]) - set(after["household_voices"])
     assert set(after["household_voices"]) - set(home.before["household_voices"]) == {

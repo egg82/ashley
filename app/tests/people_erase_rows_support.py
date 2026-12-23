@@ -82,5 +82,6 @@ def put_back(url: str, person: int, marks: Marks) -> None:
                                  "jsonb_populate_record(NULL::{t}, %s) ON CONFLICT DO NOTHING").format(
                                      t=sql.Identifier(table), c=stored), (text(row),))
         for table, row, columns in marks.emptied:
-            conn.execute(sql.SQL("UPDATE {} SET {} WHERE id = %s").format(sql.Identifier(table), sql.SQL(", ").join(
-                sql.SQL("{} = %s").format(sql.Identifier(c)) for c in columns)), (*(row[c] for c in columns), row["id"]))
+            conn.execute(sql.SQL("UPDATE {} t SET {} WHERE to_jsonb(t) = %s::jsonb").format(
+                sql.Identifier(table), sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(c)) for c in columns)),
+                (*(row[c] for c in columns), text({**row, **dict.fromkeys(columns)})))
