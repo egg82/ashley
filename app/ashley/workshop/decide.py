@@ -287,11 +287,7 @@ def _edit(state: BenchState, piece: Piece, command: Edit, rules: Rules) -> Effec
         return "confirmed_measurement"
     if refused is None:
         refused = _citation(state, piece.text.body, text.body, command.by, kind, rules)
-    if refused is not None:
-        return refused
-    vouched = (kind.format == "interactive" and piece.outside and command.by.person_id is not None
-               and text.body != piece.text.body)
-    return Edited(piece.id, piece.text, text, command.by.outside, vouched)
+    return refused if refused is not None else Edited(piece.id, piece.text, text, command.by.outside)
 
 
 def _run(piece: Piece, command: Run, rules: Rules) -> Effect | Reason:
