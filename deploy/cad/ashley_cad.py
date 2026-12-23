@@ -20,8 +20,9 @@ An existing model on the bench (an uploaded STL, 3MF or STEP file piece) is `exi
     holder = existing(7)
     show(joined(holder, clip))
 
-`study` declares a weak-points study of a part, which `show` solves (`ashley_fea`) into the report's `fea` section, a
-stress-coloured `out/stress_<part>.glb` and the check `fea_safety_factor:<part>`.
+`study` declares a weak-points study of a part, which `show` solves (`ashley_fea`) in a simulation run into the report's
+`fea` section, a stress-coloured `out/stress_<part>.glb` and the check `fea_safety_factor:<part>`; in any other run the
+section lists the study as `not_asked`.
 
 `check` records a comparison of a number the script measured on its geometry; the app judges it from the numbers and
 the measurement's source, so nothing here says pass or fail."""
@@ -245,12 +246,12 @@ def check(name: str, actual: float, op: str, target: float, *, tolerance: float 
 
 def study(part: str, material: str, fixed: dict[str, Any], loads: dict[str, tuple[Any, Sequence[float]]], *,
           mesh_mm: float | None = None, min_safety_factor: float = 2.0, max_nodes: int | None = None) -> None:
-    """Declare a weak-points study of the part `part` (the name `show` is given it by), solved by `show`: `material` is a
-    key of `materials.json` ("PLA", "PETG"), `fixed` maps names to faces of the part's own shape that are held, and
-    `loads` maps names to `(face, (fx, fy, fz))`, a force in newtons spread over that face. `mesh_mm` is the element
-    size (default: coarse, chosen from the part), `min_safety_factor` what the check `fea_safety_factor:<part>` asks of
-    the low safety factor, `max_nodes` lowers the mesh a study may solve. The report's `fea` section says what it
-    found or why it could not."""
+    """Declare a weak-points study of the part `part` (the name `show` is given it by), solved by `show` when the run is a
+    simulation: `material` is a key of `materials.json` ("PLA", "PETG"), `fixed` maps names to faces of the part's own
+    shape that are held, and `loads` maps names to `(face, (fx, fy, fz))`, a force in newtons spread over that face.
+    `mesh_mm` is the element size (default: coarse, chosen from the part), `min_safety_factor` what the check
+    `fea_safety_factor:<part>` asks of the low safety factor, `max_nodes` lowers the mesh a study may solve. The report's
+    `fea` section says what it found or why it could not."""
     import ashley_fea
 
     if not fixed or not loads:
@@ -462,6 +463,7 @@ def show(*parts: Any) -> None:
     import build123d as bd  # imported late: OCP takes seconds to load and a script that fails earlier need not pay
 
     settings = _print_settings()
+    allowed = ashley_fea.limits()
     named = _named(parts, None if settings is None else settings["roles"])
     forms = _forms(parts)
     if not named:
@@ -486,7 +488,7 @@ def show(*parts: Any) -> None:
     missing = [s.part for s in _studies if s.part not in {n for n, _, _ in named}]
     if missing:
         raise ValueError(f"a study names part {missing[0]!r}, which show() was not given; it has {[n for n, _, _ in named]}")
-    studied, study_checks = ashley_fea.run(_studies, {n: s for n, s, _ in named}, out) if _studies else (None, [])
+    studied, study_checks = ashley_fea.run(_studies, {n: s for n, s, _ in named}, out, allowed) if _studies else (None, [])
     apart = _apart_checks([n for n, _, _ in named], overlaps, forms)
     report = {"unit": "mm", "parts": [_part_report(n, s, r, forms.get(n)) for n, s, r in named], "triangles": triangles,
               "checks": _checks + apart + print_checks + study_checks, "overlaps": overlaps,

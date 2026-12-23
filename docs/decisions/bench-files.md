@@ -456,8 +456,8 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     unconfirmed, a softer signal of the kind she had already read past; a failed run cannot be missed and costs one
     re-run.
 - **A weak-points study is a linear static finite-element solve inside the CAD image, in its helper, and says when it has
-  no answer.** A script declares `study(part, material, fixed, loads)` on faces of the part's own shape; `show` meshes
-  that part with gmsh into second-order tetrahedra and solves it with scikit-fem (`deploy/cad/ashley_fea.py`, `ashley_fem.py`), writing the
+  no answer.** A script declares `study(part, material, fixed, loads)` on faces of the part's own shape; in a simulation
+  run `show` meshes that part with gmsh into second-order tetrahedra and solves it with scikit-fem (`deploy/cad/ashley_fea.py`, `ashley_fem.py`), writing the
   report's `fea` section (peak von Mises stress and its point and nearest named face, largest deflection, the mesh, a safety
   factor as a low-to-high range), `out/stress_<part>.glb` (the surface coloured by stress, kept as any GLB artifact is) and
   the check `fea_safety_factor:<part>`. Materials are `deploy/cad/materials.json`, each value from a maker's data sheet
@@ -466,17 +466,27 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   gives none) and URL; two sheets that differ are both kept, and a figure no source states is `value: null` with a note,
   never a number borrowed from another material. Prints are weaker across layers, which stack along Z as the print check
   models them: the solve takes the along-layer stiffness and the safety factor is against the across-layer yield less its
-  stated tolerance (`low`) and at it (`high`). A study that cannot be answered (`too_large` past `MAX_NODES`, `mesh_failed`,
-  `not_solved` when the residual exceeds `1e-6`, `over_time`, `face_not_found`, `unknown_material`) carries a
-  `skip_reason` and a `detail` and no number, and adds no check. The solver is held to a cantilever's closed-form tip
+  stated tolerance (`low`) and at it (`high`). A study that cannot be answered (`too_large` past the run's node limit,
+  `mesh_failed`, `not_solved` when the residual exceeds `1e-6`, `over_time`, `face_not_found`, `unknown_material`, or
+  `not_asked`) carries a `skip_reason` and a `detail` and no number, and adds no check.
+  A simulation run is one with a `sim.json` in the script's working folder, `{"profile": "fea", "max_nodes": n,
+  "budget_s": n}`; without it `show` solves nothing and lists each declared study as `not_asked`. A `sim.json` that
+  cannot be read, names another profile or gives a limit that is not a positive whole number within the image's ceiling
+  fails the run, never a default. The image's ceilings are 6000 mesh nodes and 40 s. Under the `build123d` profile's
+  1 GiB and one CPU (its `memory.peak`, on a workstation, not yet under gVisor on a node), bulky solids of 5,900 nodes
+  peaked at up to 790 MiB and took up to 23 s a study; at 7,500 the peak reached the 1 GiB limit (the worst solid
+  tried), and at 3,000 it was 580 MiB and 7 s. The solver runs one BLAS thread: with one for each host core a solve
+  that takes 19 s ran past 150 s. `budget_s` covers all of a run's studies: a solve is started only if 25 s, scaled by
+  its nodes over 6000, are left, because it cannot be stopped. The solver is held to a cantilever's closed-form tip
   deflection and root stress (`deploy/cad/test_ashley_fea.py`). All FEA-specific code is in the CAD image, so a
   simulation run (`bench_simulate`, #147) stays a script, an image and a place, and FEA is its first profile.
-  Built here: the helper. A run has a purpose (`code_runs.purpose`, `ashley.runs.model.DESIGN` or a simulation's name), and
+  Built here: the helper and `sim.json`. An image with this helper solves nothing until the app writes `sim.json`, so it
+  is pinned (`CAD_IMAGE`) only after that. A run has a purpose (`code_runs.purpose`, `ashley.runs.model.DESIGN` or a simulation's name), and
   a piece's latest run, the files its next run starts with and the prune are keyed on it, so a simulation never stands for
   the design run; `Runs.sims_on_bench` reads the simulations. A pod from before the purpose takes a newer simulation for
   the design run and prunes the design run for it, so nothing may make a simulation until every pod on both sites reads
   the purpose: `bench_simulate` lands in a later rollout than this. Not built: `bench_simulate`, `sims.json`,
-  and the view as a bench piece; until then a study runs in the design run's own quota.
+  and the view as a bench piece; until then the pinned image solves a study in the design run's own quota.
   Her method for asking for and reading one is the `engineering` seed skill, which the `3d` skill points to.
   Rejected: CalculiX, which Debian 13 no longer packages (`calculix-ccx` has no candidate; only its test files are
   there), leaving a source build in a slim image. Rejected: a solver of our own, when scikit-fem is maintained and

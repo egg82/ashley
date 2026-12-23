@@ -56,7 +56,7 @@ def hand_over(work: Path, models: dict[int, str], left_out: list[dict] | None = 
 
 def run(script: str, facts: dict | None = FACTS, models: dict[int, str] | None = None,
         left_out: list[dict] | None = None, printing: dict | None = SHIPPED,
-        facts_file: str = "facts.json") -> tuple[subprocess.CompletedProcess[str], Path]:
+        facts_file: str = "facts.json", sim: str | None = None) -> tuple[subprocess.CompletedProcess[str], Path]:
     work = Path(tempfile.mkdtemp(dir="/work"))
     if facts is not None:
         (work / facts_file).write_text(json.dumps(facts))
@@ -64,6 +64,8 @@ def run(script: str, facts: dict | None = FACTS, models: dict[int, str] | None =
         (work / "print.json").write_text(json.dumps(printing))
     if models is not None:
         hand_over(work, models, left_out)
+    if sim is not None:
+        (work / "sim.json").write_text(sim)
     done = subprocess.run([sys.executable, "-B", "-c", script], cwd=work, capture_output=True, text=True)
     return done, work / "out"
 
