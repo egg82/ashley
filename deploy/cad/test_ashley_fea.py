@@ -224,17 +224,17 @@ class BadSim(unittest.TestCase):
             refused.append((json.dumps({k: v for k, v in ASKED.items() if k != key}), says))
         script = f"""
 from pathlib import Path
-import ashley_fea
+import ashley_cad, ashley_fea
 for sim, says in {refused!r}:
     Path("sim.json").write_text(sim)
     try:
-        ashley_fea.limits()
+        ashley_cad.limits()
     except ValueError as e:
         assert "sim.json" in str(e) and says in str(e), (sim, str(e))
     else:
         raise AssertionError(f"taken: {{sim}}")
 Path("sim.json").write_text({SIM!r})
-assert ashley_fea.limits() == ashley_fea.Limits(6000, 40)
+assert ashley_cad.limits() == ashley_fea.Limits(6000, 40)
 """
         done, _ = run(script)
         self.assertEqual(done.returncode, 0, done.stderr)
