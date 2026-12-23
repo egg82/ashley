@@ -3589,7 +3589,8 @@ export interface components {
         };
         /**
          * ActionIds
-         * @description The `ids` picked for one `action` of an entity-per-action setting.
+         * @description The `ids` picked for one `action` of an entity-per-action setting, or for one entity of a device-per-entity
+         *     one.
          */
         ActionIds: {
             /** Action */
@@ -4069,6 +4070,16 @@ export interface components {
             domain: string;
             /** Device Class */
             device_class: string | null;
+        };
+        /**
+         * CatalogueTurnerInfo
+         * @description A device that pans or tilts: its id as `device` and the `name` to show.
+         */
+        CatalogueTurnerInfo: {
+            /** Device */
+            device: string;
+            /** Name */
+            name: string;
         };
         /**
          * ChatAttachment
@@ -4629,6 +4640,8 @@ export interface components {
             entities: components["schemas"]["CatalogueEntityInfo"][];
             /** Actions */
             actions: components["schemas"]["CatalogueActionInfo"][];
+            /** Turners */
+            turners: components["schemas"]["CatalogueTurnerInfo"][];
             /**
              * Read At
              * Format: date-time
@@ -4901,6 +4914,20 @@ export interface components {
             wanted: components["schemas"]["DeviceControlWanted"][];
             /** Base Version */
             base_version: number;
+        };
+        /**
+         * DevicePerEntityField
+         * @description For each entity picked from those of `domains`, one of the devices the catalogue lists in `turners`. The value's
+         *     `per_action` holds one row per entity: `action` is the entity's id and `ids` its one device.
+         */
+        DevicePerEntityField: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "device_per_entity";
+            /** Domains */
+            domains: string[];
         };
         /**
          * DevicesResponse
@@ -8399,7 +8426,7 @@ export interface components {
             /** Key */
             key: string;
             /** Field */
-            field: components["schemas"]["EntityListField"] | components["schemas"]["ActionListField"] | components["schemas"]["EntityPerActionField"] | components["schemas"]["PortSwitchField"];
+            field: components["schemas"]["EntityListField"] | components["schemas"]["ActionListField"] | components["schemas"]["EntityPerActionField"] | components["schemas"]["DevicePerEntityField"] | components["schemas"]["PortSwitchField"];
             /**
              * Decides
              * @enum {string}

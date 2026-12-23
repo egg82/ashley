@@ -10,6 +10,7 @@ const house: ConnectionCatalogue = {
     thing('script.bed', 'Bedtime'), thing('lock.front', 'Front door'), thing('calendar.family', 'Family'), thing('calendar.work', 'Work'), thing('switch.rack', 'Server rack'), thing('light.den', 'Den'), thing('camera.porch', 'Porch'), thing('printer.1', 'Shed printer'), thing('printer.2', 'Loft printer')],
   actions: [{ name: 'script.where', domain: 'script', looks_up_only: false }, { name: 'script.bed', domain: 'script', looks_up_only: false },
     { name: 'weather.get_forecasts', domain: 'weather', looks_up_only: true }, { name: 'light.turn_on', domain: 'light', looks_up_only: false }],
+  turners: [],
   read_at: '2026-11-07T00:00:00Z',
 };
 
