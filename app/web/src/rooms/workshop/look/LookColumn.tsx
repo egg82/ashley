@@ -6,7 +6,7 @@ import { ordered } from '../model/layout';
 import { Photographed, Plan } from '../pieces/plan';
 import { PieceBody } from '../pieces/renderers';
 
-export function LookColumn({ view, rules }: LookPage) {
+export function LookColumn({ view, rules }: Pick<LookPage, 'view' | 'rules'>) {
   const held = new Map([...view.shelf, ...view.pieces].map((p) => [p.id, p]));
   const superseded = new Set(view.pieces.map((p) => p.version_of));
   const shown = ordered(view.pieces).filter((p) => !superseded.has(p.id));
