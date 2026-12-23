@@ -18289,6 +18289,20 @@
           "calendar_connected": {
             "type": "boolean",
             "title": "Calendar Connected"
+          },
+          "weather": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KioskWeather"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weather_connected": {
+            "type": "boolean",
+            "title": "Weather Connected"
           }
         },
         "type": "object",
@@ -18297,10 +18311,12 @@
           "away",
           "needs_attention",
           "calendar",
-          "calendar_connected"
+          "calendar_connected",
+          "weather",
+          "weather_connected"
         ],
         "title": "HouseGlance",
-        "description": "The house at a glance for a signed-in person. `home` is the first names of the household's people who are home:\nempty when everyone known is away, null when it cannot be known. `away` is the mapped people who are not home, each with\nthe zone they are in, null when `home` is. `calendar` is today's and tomorrow's events as the\nkiosk's glance gives them, null when they could not be read or `calendar_connected` is false (the household lists no\ncalendar)."
+        "description": "The house at a glance for a signed-in person. `home` is the first names of the household's people who are home:\nempty when everyone known is away, null when it cannot be known. `away` is the mapped people who are not home, each with\nthe zone they are in, null when `home` is. `calendar` is today's and tomorrow's events as the\nkiosk's glance gives them, null when they could not be read or `calendar_connected` is false (the household lists no\ncalendar). `weather` and `weather_connected` are as the kiosk's glance gives them."
       },
       "HousePrinter": {
         "properties": {
@@ -19424,6 +19440,20 @@
               }
             ],
             "title": "Calendar"
+          },
+          "weather": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KioskWeather"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weather_connected": {
+            "type": "boolean",
+            "title": "Weather Connected"
           }
         },
         "type": "object",
@@ -19432,10 +19462,77 @@
           "not_connected",
           "locale",
           "clock",
-          "calendar"
+          "calendar",
+          "weather",
+          "weather_connected"
         ],
         "title": "KioskGlance",
-        "description": "What the kiosk shows at a glance, shared things only. `home` is the first names of the household's people who\nare home: empty when everyone known is away, null when it cannot be known. `not_connected` names the glance's\nsources that have nothing behind them yet, which the page shows as not connected, never with sample data.\n`locale` (BCP 47) and `clock` are how the household writes dates and times, null when the household could not be\nread; the time itself is the tablet's own. `calendar` is today's and tomorrow's events of the calendars the household\nlisted, in order, title and time only; empty when there are none, null when they could not be read or `calendar` is\nin `not_connected`."
+        "description": "What the kiosk shows at a glance, shared things only. `home` is the first names of the household's people who\nare home: empty when everyone known is away, null when it cannot be known. `not_connected` names the glance's\nsources that have nothing behind them yet, which the page shows as not connected, never with sample data.\n`locale` (BCP 47) and `clock` are how the household writes dates and times, null when the household could not be\nread; the time itself is the tablet's own. `calendar` is today's and tomorrow's events of the calendars the household\nlisted, in order, title and time only; empty when there are none, null when they could not be read or `calendar` is\nin `not_connected`. `weather_connected` is false when the household has picked no weather source; `weather` is\nnull then, and also when the one it picked could not be read."
+      },
+      "KioskHour": {
+        "properties": {
+          "wall_time": {
+            "type": "string",
+            "title": "Wall Time"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "clear",
+                  "partly_cloudy",
+                  "cloudy",
+                  "fog",
+                  "windy",
+                  "rain",
+                  "heavy_rain",
+                  "thunderstorm",
+                  "lightning",
+                  "sleet",
+                  "snow",
+                  "hail",
+                  "exceptional"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "rain_chance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rain Chance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wall_time",
+          "temperature",
+          "condition",
+          "rain_chance"
+        ],
+        "title": "KioskHour",
+        "description": "One hour ahead: `wall_time` is its start as `HH:MM` on the household's wall clock, `rain_chance` a percentage,\nnull when the source gives none."
       },
       "KioskLayout": {
         "properties": {
@@ -19537,7 +19634,85 @@
           "size"
         ],
         "title": "KioskPiece",
-        "description": "One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`),\n`order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,\n`medium` a half, `large` three quarters, `full` the row)."
+        "description": "One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`),\n`order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,\n`medium` a half, `large` three quarters, `full` the row)."
+      },
+      "KioskWeather": {
+        "properties": {
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature"
+          },
+          "temperature_unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "°C",
+                  "°F"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature Unit"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "clear",
+                  "partly_cloudy",
+                  "cloudy",
+                  "fog",
+                  "windy",
+                  "rain",
+                  "heavy_rain",
+                  "thunderstorm",
+                  "lightning",
+                  "sleet",
+                  "snow",
+                  "hail",
+                  "exceptional"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Read At"
+          },
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/KioskHour"
+            },
+            "type": "array",
+            "title": "Hours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "temperature",
+          "temperature_unit",
+          "condition",
+          "read_at",
+          "hours"
+        ],
+        "title": "KioskWeather",
+        "description": "The weather as it was read at `read_at`. `condition` is null when the source's word is none of these;\n`temperature_unit` is null with no temperature; `hours` start with the one under way."
       },
       "LexiconRefused": {
         "properties": {

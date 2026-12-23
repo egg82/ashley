@@ -36,6 +36,7 @@ from ashley.senses.presence import Presence
 from ashley.settings import Settings
 from ashley.tools.everyday import Everyday
 from ashley.tools.tools import Tools
+from ashley.weather.weather import Weather
 from ashley.workshop.workshop import Workshop
 from fastapi.testclient import TestClient
 from live_support import FakeLive
@@ -102,7 +103,8 @@ def _app(wired: Fakes, devices: FakeDevices, cookie: str | None = TOKEN, live: F
     for interface, fake in ((People, wired.people), (Presence, wired.presence), (Conversations, wired.conversations),
                             (Inference, wired.inference), (Tools, wired.tools), (Devices, devices),
                             (Workshop, FakeScreenControls({(DEVICE.id, DEVICE.household_id): (LIGHT,)})),
-                            (InFlight, InFlight.null()), (Runs, NullRuns()), (Everyday, Everyday.null())):
+                            (InFlight, InFlight.null()), (Runs, NullRuns()), (Everyday, Everyday.null()),
+                            (Weather, Weather.null())):
         services.register(interface, fake)
     client = TestClient(app, base_url=PUBLIC, headers={"origin": PUBLIC})
     if cookie is not None:
@@ -267,8 +269,9 @@ def test_the_glance_names_only_the_household_people_home(client: TestClient, wir
     wired.presence.answer = frozenset({ALANA.id, 99})
     body = client.get("/api/kiosk/glance").json()
     assert KioskGlance.model_validate(body) == KioskGlance(home=["Alana"], not_connected=["calendar", "reminders"],
-                                                           locale="en-US", clock="24h", calendar=None)
-    assert set(body) == {"home", "not_connected", "locale", "clock", "calendar"}
+                                                           locale="en-US", clock="24h", calendar=None, weather=None,
+                                                           weather_connected=False)
+    assert set(body) == {"home", "not_connected", "locale", "clock", "calendar", "weather", "weather_connected"}
 
 
 def test_the_glance_carries_the_calendar_once_a_source_answers(client: TestClient, wired: Fakes) -> None:

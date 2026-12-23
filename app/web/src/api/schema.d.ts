@@ -5539,7 +5539,7 @@ export interface components {
          *     empty when everyone known is away, null when it cannot be known. `away` is the mapped people who are not home, each with
          *     the zone they are in, null when `home` is. `calendar` is today's and tomorrow's events as the
          *     kiosk's glance gives them, null when they could not be read or `calendar_connected` is false (the household lists no
-         *     calendar).
+         *     calendar). `weather` and `weather_connected` are as the kiosk's glance gives them.
          */
         HouseGlance: {
             /** Home */
@@ -5551,6 +5551,9 @@ export interface components {
             calendar: components["schemas"]["KioskEvent"][] | null;
             /** Calendar Connected */
             calendar_connected: boolean;
+            weather: components["schemas"]["KioskWeather"] | null;
+            /** Weather Connected */
+            weather_connected: boolean;
         };
         /**
          * HousePrinter
@@ -6028,7 +6031,8 @@ export interface components {
          *     `locale` (BCP 47) and `clock` are how the household writes dates and times, null when the household could not be
          *     read; the time itself is the tablet's own. `calendar` is today's and tomorrow's events of the calendars the household
          *     listed, in order, title and time only; empty when there are none, null when they could not be read or `calendar` is
-         *     in `not_connected`.
+         *     in `not_connected`. `weather_connected` is false when the household has picked no weather source; `weather` is
+         *     null then, and also when the one it picked could not be read.
          */
         KioskGlance: {
             /** Home */
@@ -6041,6 +6045,24 @@ export interface components {
             clock: ("12h" | "24h") | null;
             /** Calendar */
             calendar: components["schemas"]["KioskEvent"][] | null;
+            weather: components["schemas"]["KioskWeather"] | null;
+            /** Weather Connected */
+            weather_connected: boolean;
+        };
+        /**
+         * KioskHour
+         * @description One hour ahead: `wall_time` is its start as `HH:MM` on the household's wall clock, `rain_chance` a percentage,
+         *     null when the source gives none.
+         */
+        KioskHour: {
+            /** Wall Time */
+            wall_time: string;
+            /** Temperature */
+            temperature: number | null;
+            /** Condition */
+            condition: ("clear" | "partly_cloudy" | "cloudy" | "fog" | "windy" | "rain" | "heavy_rain" | "thunderstorm" | "lightning" | "sleet" | "snow" | "hail" | "exceptional") | null;
+            /** Rain Chance */
+            rain_chance: number | null;
         };
         /**
          * KioskLayout
@@ -6079,7 +6101,7 @@ export interface components {
         };
         /**
          * KioskPiece
-         * @description One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`),
+         * @description One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`),
          *     `order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,
          *     `medium` a half, `large` three quarters, `full` the row).
          */
@@ -6095,6 +6117,26 @@ export interface components {
              * @enum {string}
              */
             size: "small" | "medium" | "large" | "full";
+        };
+        /**
+         * KioskWeather
+         * @description The weather as it was read at `read_at`. `condition` is null when the source's word is none of these;
+         *     `temperature_unit` is null with no temperature; `hours` start with the one under way.
+         */
+        KioskWeather: {
+            /** Temperature */
+            temperature: number | null;
+            /** Temperature Unit */
+            temperature_unit: ("°C" | "°F") | null;
+            /** Condition */
+            condition: ("clear" | "partly_cloudy" | "cloudy" | "fog" | "windy" | "rain" | "heavy_rain" | "thunderstorm" | "lightning" | "sleet" | "snow" | "hail" | "exceptional") | null;
+            /**
+             * Read At
+             * Format: date-time
+             */
+            read_at: string;
+            /** Hours */
+            hours: components["schemas"]["KioskHour"][];
         };
         /**
          * LexiconRefused
