@@ -39,7 +39,7 @@ const AUTO = {
   actions: [{ action: 'switch.turn_on', target: { entity_id: 'switch.balcony_pump' } }, { delay: { seconds: 40 } }, { action: 'switch.turn_off', target: { entity_id: 'switch.balcony_pump' } }, { action: 'notify.send_message', data: { message: 'The balcony is watered.' } }, { choose: [{ conditions: [], sequence: [] }] }],
 };
 const SESSION = (n: number) => ({ source: 'herdr', session: `00000000-0000-4000-8000-00000000000${n}` });
-const JOB = { job: 7, worker: 'agent', state: 'running', started: at(14), deadline: at(-46), finished: null, outputs: [], files_refused: 0, reason: null };
+const JOB = { job: 7, worker: 'agent', state: 'running', started: at(14), deadline: at(-46), finished: null, outputs: [], files_refused: 0, reason: null, machine: null, placed_by: 'sandbox', why: 'Only bench tools are needed', estimate_minutes: 5 };
 const FACTS = { items: [
   { name: 'stud_spacing', value: 40.6, unit: 'cm', source: 'measured', tolerance: 0.2, ref: 'Stud finder, twice' }, { name: 'board_weight', value: 11.4, unit: 'kg', source: 'datasheet' },
   { name: 'wall_plaster', value: 12, unit: 'mm', source: 'guessed' }, { kind: 'choice', name: 'fixing', label: 'Fixing', value: 'Timber screw', source: 'stated' }, { name: 'rear_gap', value: 15, unit: 'mm', source: 'accepted' }] };
@@ -88,6 +88,6 @@ export const SAMPLES: Sample[] = [
   file('markdown', 'file', 'balcony-notes.md', 'Balcony notes'), file('code', 'file', 'moisture.py', 'Sensor script'), file('table', 'file', 'readings.csv', 'Soil readings'), file('text', 'file', 'packing.txt', 'Packing'), file('long', 'file', 'pump-log.txt', 'Pump log'),
   file('pdf', 'file', 'pump.pdf', 'Pump datasheet'), file('other', 'file', 'bracket.zip', 'Bracket files'), file('unreachable', 'file', 'readings.csv', 'Last year’s readings', false),
   file('full', 'clip', 'drill.mp4', 'Drilling the pilot'), file('full', 'audio', 'bench-note.wav', 'Note from the bench'), file('unreachable', 'audio', 'bench-note.wav', 'Lost recording', false),
-  of('running', 'job', 'Rendering the bracket', JOB), of('done', 'job', 'Shelf research', { ...JOB, state: 'done', finished: at(2), outputs: [...DONE.map((p) => p.id), 99_999], files_refused: 1 }), of('failed', 'job', 'Print estimate', { ...JOB, worker: 'claude_code', state: 'timed_out', finished: at(2) }),
+  of('running', 'job', 'Rendering the bracket', JOB), of('done', 'job', 'Shelf research', { ...JOB, state: 'done', finished: at(2), outputs: [...DONE.map((p) => p.id), 99_999], files_refused: 1 }), of('failed', 'job', 'Print estimate', { ...JOB, worker: 'claude_code', state: 'timed_out', finished: at(2), machine: 'workstation', placed_by: 'fit_busy_unknown', why: 'The slicer and the printer profiles are only on that machine, and the run is too long for the sandbox', estimate_minutes: null }),
   of('unlisted', 'hologram', 'From a newer Ashley', 'A body this page has no kind for.'),
 ];
