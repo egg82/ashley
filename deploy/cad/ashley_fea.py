@@ -5,8 +5,9 @@ result is a `fea` section of the report and `out/stress_<part>.glb`, the part's 
 A study names the part, a material of `materials.json`, the faces held fixed and the forces on faces, all by the
 build123d faces of the part's own shape. Print layers stack along Z (the orientation the print check uses), and prints
 are weaker across layers than along them, so the one isotropic material is solved with the along-layer stiffness and its
-safety factor is taken against the across-layer yield, less its stated tolerance: conservative for a load along any
-axis. A study that cannot be answered is reported with a `skip_reason` and no numbers; it is never a stress of zero.
+safety factor is taken against the across-layer strength: conservative for a load along any axis. The maker's sheets give
+that strength two ways that disagree (a pulled Z-axis bar, and interlayer adhesion by the maker's own method), so the factor
+is a range from the weakest of the two to the bar's yield. A study that cannot be answered is reported with a `skip_reason` and no numbers; it is never a stress of zero.
 
 Studies are solved only in a run whose `sim.json` asks for the profile `fea` (`ashley_cad.limits`). In any other run each
 declared study is listed as `not_asked`."""
@@ -188,9 +189,10 @@ def _where(point: Any, mesh: dict[str, Any]) -> dict[str, Any]:
 
 
 def _strength(material: dict[str, Any]) -> tuple[float, float]:
-    """The across-layer yield less its tolerance and the yield itself, MPa: the low and high of the safety factor."""
-    row = material["yield_across_layers_mpa"]
-    return row["value"] - row["tolerance"], row["value"]
+    """What the layers hold, MPa, as the low and high of the safety factor: the lower of the across-layer yield and the
+    interlayer adhesion, each less its tolerance, and the yield itself."""
+    bar, adhesion = material["yield_across_layers_mpa"], material["interlayer_adhesion_mpa"]
+    return min(r["value"] - r["tolerance"] for r in (bar, adhesion)), bar["value"]
 
 
 def run_one(study: Study, shape: Any, allowed: Limits, deadline: float) -> tuple[dict[str, Any], bytes]:
@@ -226,8 +228,9 @@ def run_one(study: Study, shape: Any, allowed: Limits, deadline: float) -> tuple
             "min_safety_factor": study.min_safety_factor,
             "basis": {"strength_across_layers_mpa": [low, high], "layer_axis": "Z", "material_source": found["source"],
                       "assumed": [k for k, row in found.items() if isinstance(row, dict) and row.get("assumed")],
-                      "note": "isotropic solve with the along-layer stiffness; the safety factor is against the across-layer yield "
-                              "less its tolerance (low) and at it (high), because prints are weaker across layers than along them. "
+                      "note": "isotropic solve with the along-layer stiffness; the safety factor is against the strength across "
+                              "layers, where prints are weakest: the lower of the Z-axis yield and the interlayer adhesion, each "
+                              "less its tolerance (low), and the Z-axis yield (high). "
                               "A peak at a fixed edge or a load edge can be a sharp-corner artefact of the mesh."}}, \
         _stress_view(mesh, got.von_mises)
 

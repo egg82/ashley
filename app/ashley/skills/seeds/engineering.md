@@ -74,8 +74,9 @@ Where `bench_simulate` is not among your tools, the run solves the studies itsel
 Each study has one entry: `studies` from `bench_simulate`, or else the report's `fea` section. Read it, and every
 `skip_reason` in it, before saying anything.
 
-- **A safety factor is a range, `low` to `high`.** It is the material's across-layer strength (less its stated
-  tolerance for `low`) over the peak stress. Report the range and the strength it is against. Below 1 the part yields
+- **A safety factor is a range, `low` to `high`.** It is the material's strength across layers over the peak
+  stress. The range is wide because the maker measured that strength two ways that disagree: `low` takes the weaker,
+  `high` the stronger. Report the range and the strength it is against. Below 1 the part yields
   under that load; the check `fea_safety_factor:<part>` asks `low` to reach `min_safety_factor`, and the app judges it
   as any check. The helper's default minimum is 2, a choice and not a rule: ask the person how much margin they want.
 - **Say where it fails first**: the peak stress's point and the named face nearest it, and what that tells the person to

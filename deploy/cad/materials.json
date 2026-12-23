@@ -9,6 +9,7 @@
       "youngs_modulus_mpa": {"value": 2200, "tolerance": 100, "note": "horizontal specimen"},
       "yield_along_layers_mpa": {"value": 50.8, "tolerance": 2.4, "note": "horizontal specimen"},
       "yield_across_layers_mpa": {"value": 37.6, "tolerance": 4.0, "note": "vertical Z-axis specimen"},
+      "interlayer_adhesion_mpa": {"value": 17, "tolerance": 3, "note": "the maker's own method, not described on the sheet", "source": "https://www.matterhackers.com/r/xFvGl8", "sheet": "data sheet 1.1, 2022-07-27, a reseller's copy"},
       "poisson_ratio": {"value": 0.35, "assumed": true, "note": "not in the data sheet; assumed, and it moves stress very little"},
       "heat_deflection_c": [
         {"value": 55, "tolerance": null, "load_mpa": 0.45, "standard": "ISO 75", "conditions": null, "orientation": null, "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PRUSA_PLA_TechSheet_ENG.pdf", "sheet": "data sheet 1.0, 2018-09-20"},
@@ -44,6 +45,7 @@
       "youngs_modulus_mpa": {"value": 1500, "tolerance": 100, "note": "horizontal specimen"},
       "yield_along_layers_mpa": {"value": 47.0, "tolerance": 2.0, "note": "horizontal specimen"},
       "yield_across_layers_mpa": {"value": 30.0, "tolerance": 5.0, "note": "vertical Z-axis specimen"},
+      "interlayer_adhesion_mpa": {"value": 18, "tolerance": 4, "note": "the maker's own method, not described on the sheet", "source": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf", "sheet": "data sheet 1.1, 2022-02-16"},
       "poisson_ratio": {"value": 0.35, "assumed": true, "note": "not in the data sheet; assumed, and it moves stress very little"},
       "heat_deflection_c": [
         {"value": 68, "tolerance": null, "load_mpa": 0.45, "standard": "ISO 75", "conditions": null, "orientation": null, "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PETG_TechSheet_ENG.pdf", "sheet": "data sheet, undated"},
