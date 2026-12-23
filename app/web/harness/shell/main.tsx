@@ -4,6 +4,7 @@
 // page is not on (the presence pill and the Follow and Stay bar). `/chat/5` is a chat with a document, a 3D model and a code piece
 // under its turns, three saves in the panel, one with a newer version (`long=1` gives it a long title); `?offered=none` empties the board's Would like to lane; `/chat/6` is one with nothing yet; `/chat?all=…` lists them
 // all (`everyChat`). Chat 5 has a checklist: `?lines=3` or `?lines=12-18` highlights lines of its code piece, `?list=open|done|long` sets what is ticked, `?tickfail=1` refuses a tick and `?shut=1` closes its bench; `?turns=…` gives the Home Assistant connection settings (`connectionSettings.ts`); `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`. `/?signin=failed|unmapped|removed` is the sign-in page of a sign-in that came back refused.
+// `?capture=<file name>` puts a capture of that file in chat 5, read by the app's own code where `captures.py` serves the page.
 // Built by `node harness/shell/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
@@ -28,6 +29,7 @@ import '../../src/rooms/her/board/boardPage.css';
 import '../../src/rooms/chat/chat.css';
 import '../../src/rooms/workshop/workshop.css';
 import '../../src/rooms/workshop/pieces/chart.css';
+import '../../src/rooms/workshop/pieces/capture.css';
 import '../../src/rooms/workshop/pieces/checklist.css';
 import '../../src/rooms/project/project.css';
 import '../../src/rooms/memory/memory.css';
@@ -256,10 +258,12 @@ function renamed(init?: RequestInit): void {
   if (command.type === 'rename') PROJECT_BENCH.bench.title = BENCHES[0]!.title = command.title;
 }
 
+const served = window.fetch.bind(window);
 window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   await new Promise((r) => setTimeout(r, 100));
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.origin);
   if (url.pathname === '/api/benches/1/commands') renamed(init);
+  if (url.pathname.endsWith('/pieces/50/capture')) return served(`/harness/capture${url.search}&name=${q.get('capture')}`, init);
   return answer(url.pathname, init?.method ?? 'GET', url.search, init);
 };
 

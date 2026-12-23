@@ -37,7 +37,7 @@ export function LookPage({ token }: { token: string }) {
     <AsSheet.Provider value={true}>
       <LookSide.Provider value={sideNamed(new URLSearchParams(location.search).get('view'))}>
         <div class="look-page">
-          <LookColumn view={page.view} rules={page.rules} />
+          <LookColumn view={page.view} rules={page.rules} captures={page.captures} />
         </div>
       </LookSide.Provider>
     </AsSheet.Provider>

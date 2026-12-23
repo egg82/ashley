@@ -13,6 +13,7 @@ import '../../src/rooms/her/chat.css';
 import '../../src/rooms/chat/chat.css';
 import '../../src/rooms/workshop/workshop.css';
 import '../../src/rooms/workshop/pieces/chart.css';
+import '../../src/rooms/workshop/pieces/capture.css';
 import '../../src/rooms/workshop/pieces/checklist.css';
 import type { BenchPiece } from '../../src/api/types';
 import { benchOf, KINDS, modelPiece } from '../fixtures';

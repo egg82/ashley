@@ -35,6 +35,7 @@ const KINDS = [
   { name: 'site', family: 'stored', label: 'Site', max_chars: 2000, format: 'site', language: null },
   { name: 'video', family: 'stored', label: 'Video', max_chars: 2000, format: 'video', language: null },
   { name: 'image', family: 'large', label: 'Image', max_chars: 2000, format: 'image', language: null },
+  { name: 'capture', family: 'stored', label: 'Capture', max_chars: 20000, format: 'capture', language: null },
   { name: 'checklist', family: 'stored', label: 'Checklist', max_chars: 20000, format: 'checklist', language: null },
 ];
 const LINK_KINDS = [{ name: 'part_of', label: 'Part of' }, { name: 'depends_on', label: 'Depends on' }, { name: 'version_of', label: 'Version of' }];
@@ -101,7 +102,11 @@ function pictured(params: URLSearchParams) {
   })];
 }
 
+/** Piece 50, a capture, when `?capture=` names one (`captures.py`). */
+const captured = (name: string | null) => (name === null ? [] : [piece(50, 'capture', 'Trace from the bench', JSON.stringify({ file: 51 }))]);
+
 const PIECES = [
+  ...captured(new URLSearchParams(location.search).get('capture')),
   ...pictured(new URLSearchParams(location.search)),
   piece(48, 'checklist', 'Shelf shopping and steps', listed(new URLSearchParams(location.search).get('list'))),
   piece(41, 'document', 'Load notes',
@@ -148,7 +153,7 @@ const OLDER = {
 const NEWER = {
   id: 53, state: 'open', started_at: at(20, '10:10'), last_activity_at: at(20, '10:25'), turns: [
     turn(503, 'person', 'Draw the bracket with a curved rib, and check the drop at 45 kg.', at(20, '10:10')),
-    turn(504, 'ashley', 'The curved rib gives you 14 mm more clearance. With the thicker plate, the estimated drop is now **0.72 mm** at 45 kg.', at(20, '10:16'), [42, 43, ...PIECES.filter((p) => p.id === 49).map((p) => p.id)]),
+    turn(504, 'ashley', 'The curved rib gives you 14 mm more clearance. With the thicker plate, the estimated drop is now **0.72 mm** at 45 kg.', at(20, '10:16'), [42, 43, ...PIECES.filter((p) => p.id === 49 || p.id === 50).map((p) => p.id)]),
     turn(505, 'person', 'Good. I made the plate thicker, and I will print it tonight.', at(20, '10:25'), [44]),
     turn(506, 'ashley', 'That should hold. Tell me how the print comes out.', at(20, '10:26')),
   ] };
