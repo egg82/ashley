@@ -15,6 +15,8 @@
     addEventListener('unhandledrejection', (e) => parent.postMessage({ ashley: 'error', message: String(e.reason) }, '*'));
     addEventListener('keydown', (e) => { if (e.key === 'Escape') parent.postMessage({ ashley: 'leave' }, '*'); }, true);
   `;
+  // Ahead of her page too: Firefox looks up the host of a plain link with no script, and her page cannot turn it back on.
+  const NO_PREFETCH = '<meta http-equiv="x-dns-prefetch-control" content="off">';
   let inner = null;
   addEventListener('message', (e) => {
     const said = e.data && e.data.ashley;
@@ -31,7 +33,7 @@
     inner.setAttribute('sandbox', 'allow-scripts');
     inner.title = 'The page';
     inner.onload = () => parent.postMessage({ ashley: 'shown' }, '*');
-    inner.srcdoc = `<!doctype html><meta charset="utf-8"><script>${PRELUDE}<\/script><style>${style}</style>${html}`;
+    inner.srcdoc = `<!doctype html><meta charset="utf-8">${NO_PREFETCH}<script>${PRELUDE}<\/script><style>${style}</style>${html}`;
     document.body.append(inner);
   });
   if (parent !== window) parent.postMessage({ ashley: 'ready' }, '*');

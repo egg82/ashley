@@ -19,5 +19,4 @@ sherpa-onnx==2.0.1
 pywebpush==2.5.0
 Pillow==13.0.0
 PyYAML==6.0.3
-justhtml==3.21.0
 cryptography==50.0.2
