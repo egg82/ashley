@@ -1,4 +1,5 @@
-"""A proposal that lapsed unanswered is raised again once: `proposals.resurfaced_at`, when it was, null until then."""
+"""A proposal that lapsed unanswered is raised again once: `proposals.resurfaced_at`, when it was, null until then.
+Those already lapsed go: a no to them was not recorded, so they cannot be told from the unanswered."""
 
 from alembic import op
 
@@ -7,6 +8,7 @@ down_revision: str | None = "0166"
 
 
 def upgrade() -> None:
+    op.execute("DELETE FROM proposals WHERE created_at < now() - interval '1 day'")
     op.execute("ALTER TABLE proposals ADD COLUMN resurfaced_at timestamptz")
 
 

@@ -8,6 +8,7 @@ import pytest
 from ashley.senses.proposal_payloads import REMINDERS, MoneyRule
 from ashley.senses.proposals import Proposal
 from contract.conversations_support import run, scalar
+from contract.memory_support import second_chance_spent
 from rsh_support import ACT, AT, BRIEF, DENVER, READ, RULE, Shelf, body, home, offered, proposed, remind_args, stored, use
 
 
@@ -199,6 +200,7 @@ def test_proposing_a_reminder_that_acts_drops_proposals_older_than_the_ttl_and_k
                            "WHERE conversation_id = 1 RETURNING 1) SELECT count(*) FROM u")
             scalar(db_url, "WITH u AS (UPDATE proposals SET created_at = now() - interval '12 hours' "
                            "WHERE conversation_id = 2 RETURNING 1) SELECT count(*) FROM u")
+            second_chance_spent(db_url)
             await use(h.tools(turn=(3, 10), shelf=shelf), "remind", remind_args(tools=["lamp_on"]))
             assert scalar(db_url, "SELECT array_agg(conversation_id ORDER BY conversation_id) FROM proposals") == [2, 3]
 

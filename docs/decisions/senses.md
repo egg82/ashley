@@ -281,6 +281,9 @@ Senses (which owns the gate `proposal_gate`), Tools (`ReminderTools`, `HouseChan
   once her answer to that turn is stored and said something: a turn that failed or was kept quiet leaves it to come up
   after another time limit. Used and lapsed, it is deleted with no line. Rejected: releasing the claim when a turn fails
   (a lost pod releases nothing).
+- **A no is a tool call, as a yes is.** `decline_reminder` and `house_decline`, offered beside `arm_reminder` and
+  `house_confirm`, take the proposal and do nothing with it, as `decline` does for held calls: the row is gone, so what was
+  refused never comes up again. Whether they said no is the call, never words matched in their message or her reply.
 - **Taking is one gate.** `take` refuses `none`, `same_turn` or `expired` by `ashley.senses.proposals.refusal`: turn
   ids and the age of the proposal (`proposal_gate.gate`), and for a reminder to schedule also its first time having
   come. It consumes the proposal, and of two takes at once one wins. `proposed_at` is stored as given, which the TTL

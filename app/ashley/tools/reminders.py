@@ -4,8 +4,9 @@ or set by them), only where the reply reaches the speaker alone (`private`), sin
 Each is a wake she sets for herself (`ashley.senses.wakes.Wakes.schedule`, `edit`), fired by the `wakes` singleton;
 `remind_on_money`, offered where the household has connected Sure, sets one that waits on money coming in or going out
 (`ashley.senses.deposits`). A reminder may name the tools its turn uses (`usable`, the tools the speaker has in this
-turn): one that acts is only proposed, as a money rule is, and `arm_reminder` agrees it from a later person turn. Times
-are wall-clock times in the household's zone. Logs `tools.call` with the tool, outcome and wake id, never an argument."""
+turn): one that acts is only proposed, as a money rule is, and `arm_reminder` agrees it from a later person turn,
+where `decline_reminder` drops it on their no. Times are wall-clock times in the household's zone. Logs `tools.call`
+with the tool, outcome and wake id, never an argument."""
 
 import time
 from collections.abc import Awaitable, Callable, Mapping
@@ -62,7 +63,7 @@ class ReminderTools(Tools):
         deposits = await self._sees_deposits()
         can_arm = await self._can_arm()
         return Catalogue((remind, *((specs.remind_on_money(names),) if deposits else ()),
-                          *((specs.ARM_SPEC,) if can_arm else ()), specs.LIST_SPEC, specs.CANCEL_SPEC,
+                          *((specs.ARM_SPEC, specs.DECLINE_SPEC) if can_arm else ()), specs.LIST_SPEC, specs.CANCEL_SPEC,
                           specs.change_reminder(acting)),
                          specs.INSTRUCTIONS + (specs.ACTING if acting else "") + specs.PRIVATE
                          + (specs.ON_MONEY_INSTRUCTIONS if deposits else "") + (specs.ARM_INSTRUCTIONS if can_arm else ""))
@@ -80,7 +81,8 @@ class ReminderTools(Tools):
         """Never raises: an unknown tool, a bad argument, a time passed, or the store or People out of reach is an
         error result."""
         started = time.monotonic()
-        allowed = ((specs.REMIND, specs.LIST, specs.CANCEL, specs.CHANGE, specs.ON_MONEY, specs.ARM)
+        allowed = ((specs.REMIND, specs.LIST, specs.CANCEL, specs.CHANGE, specs.ON_MONEY, specs.ARM,
+                    specs.DECLINE)
                    if self._private else (specs.REMIND,))
         if call.name not in allowed:
             return bench_results.failed(call, started, "unknown_tool", f"no tool named {call.name}")
@@ -90,8 +92,8 @@ class ReminderTools(Tools):
                 return await self._remind(call, started, household)
             if call.name == specs.ON_MONEY:
                 return await self._on_money(call, started, household)
-            if call.name == specs.ARM:
-                return await self._arm(call, started)
+            if call.name in (specs.ARM, specs.DECLINE):
+                return await self._answered(call, started)
             if call.name == specs.LIST:
                 return await self._list(call, started, household)
             if call.name == specs.CHANGE:
@@ -239,13 +241,17 @@ class ReminderTools(Tools):
         return bench_results.ok(call, started, {"when": describe(rule), "armed": False,
                                                 "next": "tell the person this rule in plain words; arm it after they answer in a later message"})
 
-    async def _arm(self, call: ToolCall, started: float) -> ToolResult:
+    async def _answered(self, call: ToolCall, started: float) -> ToolResult:
+        """The person's yes (`arm_reminder`) or no (`decline_reminder`) to the pending proposal: either consumes it, and a
+        no does nothing else, so it never comes up again."""
         check_names(call.arguments, specs.ARM_SPEC)
         if self._turn is None:
             raise ToolsUnavailable("no turn to arm in")
         try:
             proposal = await services.get(Proposals).take(self._speaker_id, self._turn[0], REMINDERS, self._turn[1],
                                                           CONFIG.proposal_ttl_s)
+            if call.name == specs.DECLINE:
+                return bench_results.ok(call, started, {"dropped": True})
             return await self._agreed(call, started, proposal)
         except ProposalRefused as e:
             return bench_results.failed(call, started, e.reason, _REFUSALS[e.reason])

@@ -13,6 +13,7 @@ from ashley.senses.proposals import Proposal, ProposalRefused, refusal
 from ashley.senses.repeat import Repeat
 from ashley.senses.wakes import Reminder
 from contract.conversations_support import run, scalar
+from contract.memory_support import second_chance_spent
 from rsh_support import BRIEF, Home, home, now
 
 TTL = 600.0
@@ -204,6 +205,7 @@ def test_a_proposal_older_than_its_time_is_dropped_when_another_is_stored(db_url
     async def go() -> None:
         async with home(db_url) as h:
             await h.proposals.propose(proposal(h, 1, 10, age_s=86_400.0 * 3), 10**9)
+            second_chance_spent(db_url)
             await h.proposals.propose(proposal(h, 2, 10), TTL)
             assert int(scalar(db_url, "SELECT count(*) FROM proposals")) == 1
 
