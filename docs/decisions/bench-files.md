@@ -555,8 +555,15 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   CAD imports again (about 2 s) and a fork deadlocked. The print check is not compared, and no motion is swept. Under the
   `build123d` profile's limits (on a workstation) a corner of a joined and bored STL took 0.5 to 1.2 s. Rejected:
   rewriting `facts.json` per corner, which redesigns the part around the corner so it always fits; a list of varying
-  names on each check, which the built-in checks have no author to give. Not built: the app's half. The image is pinned
-  only after that, and her method names `real` only once the pinned image has it, since an older one fails the import.
+  names on each check, which the built-in checks have no author to give.
+  - **The app judges a fit from its numbers.** The `tolerance` profile gives 32 corners and 40 s, meant for every
+    printed role that can meet an object. `ashley.workshop.tolerance_report` reads the report's section strictly, and
+    each check is `fail` when it does not hold at the middle or a corner; `unfinished` when nothing failed but not every
+    corner showed it holding; `unconfirmed` when it holds and any varied row is guessed (whatever `rests_on` says) or a
+    name it rests on is not confirmed; else `pass`. `bench_simulate` gives her these as `checks` in place of the
+    report's own, which are the middle run's and would read as passes, and says each skip and shortfall. The card has
+    one line a check, naming the sizes it fails at. Her method names `real` only once the pinned image has it, since an
+    older one fails the import; until then a fit varies nothing and says so.
 - **Her 3D method is the `3d` skill, and whether a model fits the real object is the bench turn's own judgement.** The
   seed `app/ashley/skills/seeds/3d.md` is the method: facts first, each with its source, the model built from
   them with `ashley_cad`, a `check` for every fit, the report read before anything is said, `bench_look` after, and an
