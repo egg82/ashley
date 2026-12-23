@@ -202,8 +202,19 @@ there, so the person is not left on an empty bench while her answer sits in chat
   - **The client brings the highlight into view once for each new one**: inside the text's own scroll box, smoothly
     unless motion is reduced, and again when the piece first shows after a reload. Her mark lands on the piece
     ("pointed at this") and, scrolled out of view, the line at the foot of the pieces takes the person there, as for
-    any change of hers. Other kinds (a line range of code, a region) will need a location of their own beside
-    `Passage`; one is built, below.
+    any change of hers. Other kinds (a region of an image) will need a location of their own beside
+    `Passage`; two are built, below.
+  - **A code piece's location is a run of lines** (`Point.lines`, `code_lines.Lines`): first and last line of the piece's
+    text at that version, counted from 1. She names the words here too: `bench_point` takes a `quote` that must occur
+    once, may run over several lines and marks every line it has characters of (`code_lines.locate`);
+    `bench_read_piece` numbers no lines, so numbers of hers would be counted by hand. Lines are taken only on a code
+    piece whose source is shown. A model's and a circuit's source is folded away, so a mark there would not be seen:
+    she points at a model by part and cannot point at a circuit. The read serves it as `BenchPiece.line_pointer`, under
+    the same version rule, and a person's `clear_point` takes it away. The refusals are the passage's (`not_reader`,
+    `bad_passage`), reworded, because a bench's log is served with its refusal reasons as a closed set and a pod from
+    before a new reason could not read the bench. Such a pod reads a logged Point with lines as one that points at
+    nothing. The page marks the lines in the code block, which then wraps and scrolls in its own box like a reader's
+    text, and says which lines in words.
   - **A model's location is a part by name** (`Point.part`, the garage's "this one", #436): a part's name as the
     piece's latest run reported it (`ReportPart.name`), which the client already draws in the run's own frame, so a
     marker sits on the part without a second geometry. `bench_point` takes `part` and checks it against that report in

@@ -31,12 +31,11 @@ from . import rules as workshop_rules
 from .commands import Run
 from .model import Owner, Piece
 from .model_report import REPORT
-from .rules import MODEL_LANGUAGE, Rules
+from .rules import CIRCUIT_LANGUAGE, MODEL_LANGUAGE, Rules
 from .workshop import Applied, Workshop, WorkshopError
 
 CONFIG = runs_config.load()
 RULES = workshop_rules.load()
-CIRCUIT_LANGUAGE = "circuit"
 
 
 class CannotRun(WorkshopError):
