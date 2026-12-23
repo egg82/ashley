@@ -32,7 +32,8 @@ INSTRUCTIONS = (
     "Something to try, where a control changes a result (a slider calculator, a small simulation), is an interactive "
     "piece (kind interactive): its body is one HTML page with its style and script inline. Numbers only to read are a "
     "chart and a flow is a diagram. The page can load nothing from a network, keeps nothing between visits, and runs "
-    "in a box about 420px high; draw with the CSS variables --ink, --muted, --paper, --raised, --rule, --accent and "
+    "in a box about 420px high and, on a phone, 350px wide: the control and the result it changes come first and fit in "
+    "that together; draw with the CSS variables --ink, --muted, --paper, --raised, --rule, --accent and "
     "--font, which carry the screen's light or dark colours. "
     "A logic trace or a waveform in a file piece is shown by a capture piece (kind capture), body "
     '{"file": <the file piece\'s id>}. '
