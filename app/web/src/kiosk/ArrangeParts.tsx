@@ -8,7 +8,7 @@ import { grab, wasDrag } from './drag';
 
 const NAMES: Record<LayoutKind, string> = {
   clock: 'Clock', home: "Who's home", conversation: 'Conversation', controls: 'Controls', attention: 'Needs attention',
-  printer: 'Printer', agenda: 'Today and tomorrow', weather: 'Weather',
+  printer: 'Printer', agenda: 'Today and tomorrow', weather: 'Weather', board: 'Done lately',
 };
 
 export const pinnedWords = (p: KioskPiece) => (p.pinned_here ? 'pinned here' : 'pinned');
