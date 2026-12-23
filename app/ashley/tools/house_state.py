@@ -27,7 +27,7 @@ DESCRIPTION = (
     "readings, for the devices you were given. This is the tool for retrieving live context. all true includes every "
     "other thing the house has (helpers, diagnostics, devices not listed for you), which house_find also looks up. Its arguments "
     "narrow it like a map: none gives every area with a one-line summary by domain; area alone gives every domain in "
-    "that area; domain (with or without area), or name, gives the devices themselves with their states and, when known, changed: when the state last changed. Use area and "
+    "that area; domain (with or without area), or name, gives the devices themselves with their states and, when known, state_since: since when it has had that state. Use area and "
     "domain values exactly as an answer shows them. Every list in an answer is the whole list: when the full answer "
     "would be too long it shows less of each (names without states, or counts), complete is false and narrow_by "
     "names the arguments to add. "

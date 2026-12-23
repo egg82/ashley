@@ -53,25 +53,25 @@ def _door(changed: datetime | None) -> State:
 ])
 def test_changed_is_the_household_local_stamp(denver: None, changed: datetime, shown: str) -> None:
     [door] = _read([_door(changed)], domain="binary_sensor")
-    assert door["changed"] == shown and door["state"] == "on"
+    assert door["state_since"] == shown and door["state"] == "on"
 
 
 @pytest.mark.usefixtures("denver")
 def test_no_changed_time_shows_no_changed_field() -> None:
     [door] = _read([_door(None)], domain="binary_sensor")
-    assert "changed" not in door and "None" not in json.dumps(door)
+    assert "state_since" not in door and "None" not in json.dumps(door)
 
 
 def test_an_unreachable_zone_shows_no_changed_field() -> None:
     [door] = _read([_door(datetime(2026, 11, 1, 9, 0, tzinfo=UTC))], domain="binary_sensor")
-    assert "changed" not in door
+    assert "state_since" not in door
 
 
 @pytest.mark.usefixtures("denver")
 def test_every_entity_in_a_list_carries_its_own_time() -> None:
     things = [replace(_door(datetime(2026, 11, 1, 9, 0, tzinfo=UTC)), id="binary_sensor.a", name="A Door"),
               replace(_door(None), id="binary_sensor.b", name="B Door")]
-    got = {e["names"]: e.get("changed") for e in _read(things, domain="binary_sensor")}
+    got = {e["names"]: e.get("state_since") for e in _read(things, domain="binary_sensor")}
     assert got == {"A Door": "Sun 1 Nov 2026 02:00", "B Door": None}
 
 
@@ -81,4 +81,4 @@ def test_the_house_tools_read_carries_it_for_the_household_they_serve() -> None:
     tools = HouseTools(house, Rules((), (), irreversible.load()), house_look_config.load(),
                        CONFIG, "", HOUSEHOLD)
     result = asyncio.run(tools.call(ToolCall("c1", "house_state", {"name": "door"})))
-    assert json.loads(result.content)["entities"][0]["changed"] == "Sun 1 Nov 2026 02:00"
+    assert json.loads(result.content)["entities"][0]["state_since"] == "Sun 1 Nov 2026 02:00"
