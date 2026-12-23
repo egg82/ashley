@@ -93,10 +93,19 @@ class Checkpoint:
         return replace(self.progress, done={**self.progress.done, **lost}) if lost else self.progress
 
 
+def _inbound_kept(inbound: Inbound) -> dict[str, Any]:
+    """`inbound` as stored. `tells_next` is left out unless set: a pod of a version without the field refuses a
+    checkpoint naming it, and would drop every turn it took over during a rollout."""
+    kept = asdict(replace(inbound, attachment=None))
+    if not inbound.tells_next:
+        del kept["tells_next"]
+    return kept
+
+
 def dumps(checkpoint: Checkpoint) -> str:
     progress = checkpoint.progress
     return json.dumps({
-        "inbound": asdict(replace(checkpoint.inbound, attachment=None)),
+        "inbound": _inbound_kept(checkpoint.inbound),
         "conversation_id": checkpoint.conversation_id,
         "said_id": checkpoint.said_id,
         "speaker_id": checkpoint.speaker_id,
