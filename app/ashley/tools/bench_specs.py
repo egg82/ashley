@@ -29,6 +29,8 @@ INSTRUCTIONS = (
     '{"type": "line"|"bar"|"scatter", "x": {"type": "number"|"time"|"category", "label", "unit"}, "y": {"label", '
     '"unit"}, "series": [{"name", "points": [[x, y]]}], "note", "source"}; a bar chart takes category x, and a '
     "missing y is null. "
+    "A logic trace or a waveform in a file piece is shown by a capture piece (kind capture), body "
+    '{"file": <the file piece\'s id>}. '
     "A list the person works through (shopping, packing, steps) is a checklist piece (kind checklist): its body is JSON "
     '{"items": [{"id": 1, "text": "Flour", "done": false, "group": "Dry", "how_much": "500 g"}]}, group and how_much '
     "optional, an item's id a positive integer it keeps; they tick items on their screen, and you tick by editing done. "
