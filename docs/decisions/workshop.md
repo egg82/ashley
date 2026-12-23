@@ -571,18 +571,27 @@ sandboxed frame after a prelude that removes WebRTC and WebTransport. A page wri
 words is marked (`outside`) and starts only when a person says so; the mark stays for good, as every other piece's
 does. A job's worker carries no mark, so it cannot make one.
 
-**Why.** A control that changes a result cannot be drawn from data alone without the server knowing every formula. 25
-ways for a page to reach the network, navigate or load something were run against the card and the served frame:
+The server refuses a page with a `<link>` or `<iframe>` tag, read by the standard library's parser, and the frame turns
+DNS prefetch off ahead of her page.
 
-| Browser | Got out of an unsandboxed frame (the control) | Got out as built |
-|---|---|---|
-| Chromium | 24 of 25 | WebRTC from a frame the script makes: with `srcdoc`, or a `javascript:` address |
-| Firefox | 23 of 25 | WebRTC from a `srcdoc` frame the script makes |
-| WebKit | 25 of 25 | WebRTC from a `srcdoc` frame the script makes; a `preconnect` link |
+**Why.** A control that changes a result cannot be drawn from data alone without the server knowing every formula. WebKit
+connects for a static `preconnect` link and Firefox looks up a plain link's host, both with no script, and a nested
+frame's document gets neither the prelude nor the prefetch setting. 33 ways for a page to reach the network, navigate
+or load something were run against the card and the served frame, with every name lookup recorded:
 
-No policy or prelude stops either. Both take a page written to get out, and what it could send is what is already on
-that page; a `preconnect` is plain markup naming a host, so it needs no script. A way the control did not get out in a
-browser (`preconnect` outside WebKit) is not shown to be stopped there.
+| Browser | Got out of an unsandboxed frame (the control) | Refused by the server | Got out as built |
+|---|---|---|---|
+| Chromium | 25 of 33 | 6 | WebRTC from a frame the script makes: with `srcdoc`, or a `javascript:` address |
+| Firefox | 28 of 33 | 6 | WebRTC from a `srcdoc` frame the script makes |
+| WebKit | 30 of 33 | 6 | WebRTC from a `srcdoc` frame the script makes; a lookup for a link the script makes; a `<link>` hidden inside an SVG `<style>` |
+
+The `<link>` check catches an ordinary page's link, not one hidden from that parser on purpose. What still gets out takes
+a page written to get out, and what it could send is what is already on that page. A way the control did not get out in a
+browser is not shown to be stopped there: Chromium showed no lookup for a `dns-prefetch` link or a plain link, and
+WebKit none for a plain link.
+
+A loop that never ends freezes Ashley's tab in Playwright's Firefox, WebKit and headless-shell Chromium, and not in its
+full Chromium, which gave the frame a process of its own. There is no watchdog.
 
 **Rejected.** Sliders and formulas described as data, with no script: it closes the last gap and draws only what was
 planned for. One sandboxed frame with a "no network" policy: the page could still send itself to another address.
