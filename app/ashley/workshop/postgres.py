@@ -261,10 +261,10 @@ class PostgresWorkshop(PostgresChatBenches, Workshop):
                     raise BenchNotFound(str(bench_id))
                 return TurnChanges(bench[0].title, await changes_of_turn(conn, bench_id, turn))
 
-    async def unseen(self, pause_s: float, limit: int, listed: int) -> tuple[Unseen, ...]:
+    async def unseen(self, pause_s: float, limit: int, listed: int, tick_pause_s: float = 0.0) -> tuple[Unseen, ...]:
         with translated():
             async with self._database.connection() as conn:
-                return await reactions.unseen(conn, pause_s, limit, listed)
+                return await reactions.unseen(conn, pause_s, limit, listed, tick_pause_s)
 
     async def search(self, owner: Owner, query: str, limit: int) -> tuple[Match, ...]:
         if limit < 1:

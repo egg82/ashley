@@ -271,10 +271,11 @@ class Workshop(ChatBenches, Service, TurnReads):
         WorkshopUnavailable. Reads only."""
 
     @abstractmethod
-    async def unseen(self, pause_s: float, limit: int, listed: int) -> tuple[Unseen, ...]:
+    async def unseen(self, pause_s: float, limit: int, listed: int, tick_pause_s: float = 0.0) -> tuple[Unseen, ...]:
         """At most `limit` open benches where a person's accepted commands came after the last one she has seen (the
         newest `bench_reactions` record; a bench no reaction has covered counts from its first command), the newest of
-        them decided at least `pause_s` ago, the longest quiet first. Each lists its latest `listed` commands. Her own
+        them decided at least `pause_s` ago (at least `tick_pause_s` too, when it is longer and every one of them is a
+        `tick` or an `add_item`), the longest quiet first. Each lists its latest `listed` commands. Her own
         commands never count. Raises WorkshopUnavailable. Reads only."""
 
     @abstractmethod
@@ -364,7 +365,7 @@ class NullWorkshop(Workshop):
     async def log(self, owner: Owner, bench_id: int) -> list[Logged]:
         raise WorkshopUnavailable("no workshop is wired")
 
-    async def unseen(self, pause_s: float, limit: int, listed: int) -> tuple[Unseen, ...]:
+    async def unseen(self, pause_s: float, limit: int, listed: int, tick_pause_s: float = 0.0) -> tuple[Unseen, ...]:
         raise WorkshopUnavailable("no workshop is wired")
 
     async def search(self, owner: Owner, query: str, limit: int) -> tuple[Match, ...]:

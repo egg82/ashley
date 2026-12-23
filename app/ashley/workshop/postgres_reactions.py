@@ -12,15 +12,17 @@ _PERSON = "c.person_id IS NOT NULL AND c.outcome = 'accepted' AND c.command->>'t
 _PIECE = "COALESCE(c.effect->>'piece_id', c.effect->'piece'->>'id')::integer"
 
 
-async def unseen(conn: Conn, pause_s: float, limit: int, listed: int) -> tuple[Unseen, ...]:
-    """The open benches with a person's accepted commands after their last record, the newest quiet for `pause_s`."""
+async def unseen(conn: Conn, pause_s: float, limit: int, listed: int, tick_pause_s: float) -> tuple[Unseen, ...]:
+    """The open benches with a person's accepted commands after their last record, the newest quiet for `pause_s`, or for
+    `tick_pause_s` if longer when all of those are ticks and added items."""
     cur = await conn.execute(
         "WITH seen AS (SELECT b.id, b.household_id, b.owner_id, coalesce((SELECT max(r.to_seq) FROM bench_reactions r "
         "WHERE r.bench_id = b.id), 0) AS after FROM benches b WHERE b.closed_at IS NULL AND b.owner_id IS NOT NULL) "
         "SELECT s.id, s.household_id, s.owner_id, s.after, max(c.seq), count(*), max(c.at) AS last_at FROM seen s "
         f"JOIN bench_commands c ON c.bench_id = s.id AND c.seq > s.after AND {_PERSON} "
         "GROUP BY s.id, s.household_id, s.owner_id, s.after "
-        "HAVING max(c.at) <= now() - make_interval(secs => %s) ORDER BY last_at, s.id LIMIT %s", (pause_s, limit))
+        "HAVING max(c.at) <= now() - make_interval(secs => CASE WHEN bool_and(c.command->>'type' IN ('tick', 'add_item')) "
+        "THEN greatest(%s, %s) ELSE %s END) ORDER BY last_at, s.id LIMIT %s", (pause_s, tick_pause_s, pause_s, limit))
     found = await cur.fetchall()
     return tuple([Unseen(int(r[0]), int(r[1]), int(r[2]), int(r[3]), int(r[4]), int(r[5]),
                          await _done(conn, int(r[0]), int(r[3]), int(r[4]), listed)) for r in found])
