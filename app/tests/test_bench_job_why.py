@@ -10,6 +10,7 @@ import pytest
 from ashley import logs, services
 from ashley.errands.bench_jobs import BenchJobs, Job
 from ashley.errands.jobs_config import CONFIG
+from ashley.workshop import job_body
 from ashley.workshop.workshop import Workshop
 from bench_jobs_support import Jobs, db_url as db_url, jobs_world, migrated_template as migrated_template
 from contract.conversations_support import run
@@ -122,3 +123,10 @@ def test_a_reason_of_two_lines_or_an_estimate_that_is_no_count_is_refused(db_url
                 assert got.is_error and got.content.startswith("bad_arguments"), extra
             assert await services.get(BenchJobs).unfinished() == ()
     run(go())
+
+
+def test_a_job_body_written_before_the_hand_off_was_kept_is_still_one() -> None:
+    new = json.loads(job_body.body_of(job_body.JobBody(1, "agent", "Shelf", "done", None, None, None, (), 0, None)))
+    old = {k: v for k, v in new.items() if k not in ("machine", "placed_by", "why", "estimate_minutes")}
+    assert job_body.well_formed(json.dumps(new)) and job_body.well_formed(json.dumps(old))
+    assert not job_body.well_formed(json.dumps({**old, "why": None}))
