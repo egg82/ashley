@@ -73,7 +73,7 @@ def agree_inbound(signed_in: SignedIn, body: AgreeRequest) -> Inbound:
 
 
 def decline_inbound(signed_in: SignedIn, body: AgreeRequest) -> Inbound:
-    """`agree_inbound` for a tap on Not now: the proposal named in `decline`, never in `agree`."""
+    """`agree_inbound` for a tap on No thanks: the proposal named in `decline`, never in `agree`."""
     return replace(agree_inbound(signed_in, body), agree=None, decline=body.proposal_id)
 
 

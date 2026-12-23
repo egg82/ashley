@@ -30,7 +30,7 @@
   "why_held": "Why it waits: {why}",
   "why_ran": "It was done without asking, because: {why}\nSay in your own words what you changed and why.",
   "agreed_turn": "Agreed.",
-  "declined_turn": "Not now.",
+  "declined_turn": "No thanks.",
   "agreed_ran": "done",
   "agreed_failed": "did not work",
   "agreed_declined": "they said no",

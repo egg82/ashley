@@ -137,7 +137,7 @@ class Inbound:
     whatever its origin: the action judge's words are read from it only with the origin `inherited` (`channels.judge_words`).
     `agree` is the id of the proposal a person tapped Agree on: set only by the web adapter's
     agree route, with an empty `text`, it makes the turn a command to carry out what was proposed (`channels.agree`) with no
-    model step, and it never goes through `respond`. `decline` is the one they tapped Not now on, set only by its decline
+    model step, and it never goes through `respond`. `decline` is the one they tapped No thanks on, set only by its decline
     route: the same command turn, which drops the proposal and carries out nothing. Two fields, so a runner that knows only
     `agree` can never read a no as a yes. At most one is set. `attachment` is the block the person pasted or forwarded with the message, stored on their turn apart from `text`
     (`Turn.attachment`) and read by her with it; the adapter that sets it sets `taint` `pasted` when `channels.pasted`

@@ -33,7 +33,7 @@ class BoardUnavailable(Exception):
 @dataclass(frozen=True)
 class Pending:
     """A proposal still waiting for the person's OK: `summary` is written by code from its payload (`proposal_words.said`),
-    `tap` whether Agree and Not now can be a tap (`tappable`), `conversation_id` and `turn_id` where it was made, and `headlines` the held calls' labels, which name
+    `tap` whether Agree and No thanks can be a tap (`tappable`), `conversation_id` and `turn_id` where it was made, and `headlines` the held calls' labels, which name
     nothing private (`Receipt.headline`). `unasked` is True where she offered it with nobody asking."""
 
     id: int

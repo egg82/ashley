@@ -299,7 +299,7 @@ Senses (which owns the gate `proposal_gate`), Tools (`ReminderTools`, `HouseChan
   ones included: each topic has its own time limit (the reminder tools', the house tools' and `Outside`'s configs), so the
   reader judges with `refusal` against the limit of the tool that proposed it (`ashley.channels.board`). The board
   (`GET /api/work`, "The board's read model") lists them as `proposal` items. Each is answered there by a tap, Agree or
-  Not now (`Every proposal is answered by a tap`), or in words in the conversation it was made in.
+  No thanks (`Every proposal is answered by a tap`), or in words in the conversation it was made in.
 - **The payload's own limits are the payload's.** A reminder's brief (1 to `MAX_BRIEF`, no NUL), its tool count, and a
   money rule's having no repeat are checked by `proposal_payloads.check` before anything is replaced.
 - Rejected: one proposal per conversation across topics, which would let a reminder proposal silently replace a house
