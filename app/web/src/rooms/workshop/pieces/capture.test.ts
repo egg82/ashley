@@ -65,7 +65,10 @@ test('a window is asked for once it settles, one at a time, the newest last', as
   const told: boolean[] = [];
   const asks = asker((w) => { asked.push(w?.start); return new Promise<string>((done) => answers.push(() => done('ok'))); }, (_, more) => told.push(more));
   const rest = () => new Promise((done) => setTimeout(done, SETTLE_MS + 60));
-  for (const start of [1, 2, 3]) asks.want({ start, end: 9 });
+  for (const start of [1, 2, 3]) {
+    asks.want({ start, end: 9 });
+    await new Promise((done) => setTimeout(done, 40));
+  }
   await rest();
   assert.deepEqual(asked, [3]);
   asks.want({ start: 4, end: 9 });
