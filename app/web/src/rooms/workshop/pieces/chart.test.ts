@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chartOf, numberTicks, stopsOf, timeTicks, xRange, yAxis } from './chart.ts';
+import { chartOf, num, numberTicks, stopsOf, timeTicks, xRange, yAxis } from './chart.ts';
 import type { ChartData } from './chart.ts';
 
 const chart = (extra: Partial<ChartData> = {}): ChartData => ({
@@ -52,4 +52,8 @@ test('time ticks stay few and inside the range, from minutes to years', () => {
     assert.ok(ticks.length >= 1 && ticks.length <= 5, `${days} days: ${ticks.length}`);
     assert.ok(ticks.every((t) => t.at >= from && t.at <= to), `${days} days`);
   }
+});
+
+test('a unit follows its number, a currency sign goes before it, and % has no space', () => {
+  assert.deepEqual([num(4.4, 'kg'), num(18, '£'), num(-3, '$'), num(40, '%'), num(7)], ['4.4 kg', '£18', '-$3', '40%', '7']);
 });
