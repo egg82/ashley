@@ -32,11 +32,12 @@ from datetime import UTC, datetime
 from ... import logs, services
 from ...cameras.cameras import Cameras
 from ...cameras.detection_settings import load
-from ...cameras.model import CamerasFailed, NoSuchCamera, NotConnected, Runout
+from ...cameras.model import CamerasFailed, NoSuchCamera, NotConnected
 from ...live.screens import Screens
 from ...people.people import People
 from ...people.quiet import held
 from ...senses.outside_record import Cause
+from ...senses.wake_records import FilamentOut
 from ...senses.wakes import DetectionWake, Outcome
 from ...tools.camera_specs import LOOK
 from ..devices import Devices
@@ -80,7 +81,7 @@ def note(wake: DetectionWake, device: Device, title: str | None) -> str:
             f"{device.place}, where whoever is near may hear it: say nothing private. It is said only if you set `says` to reply.")
 
 
-def _runout(runout: Runout, title: str | None) -> str:
+def _runout(runout: FilamentOut, title: str | None) -> str:
     printer, slot = ("unknown" if v is None else json.dumps(v, ensure_ascii=False) for v in (title, runout.slot))
     paused = "unknown" if runout.paused is None else "yes" if runout.paused else "no"
     return f"printer={printer}, ran_out_slot={slot}, print_paused={paused}"

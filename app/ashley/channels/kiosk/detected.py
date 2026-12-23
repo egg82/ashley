@@ -35,6 +35,7 @@ from ...cameras.model import (CamerasFailed, CamerasUnavailable, Detection, Dete
 from ...connections.connections import Connections, ConnectionsUnavailable
 from ...connections.kinds import ConnectionKinds
 from ...live.screens import ScreensUnavailable
+from ...senses.wake_records import FilamentOut
 from ...senses.wakes import DetectionWake, Wakes, WakesUnavailable
 from ..devices import DevicesUnavailable
 from . import feed
@@ -123,9 +124,10 @@ async def _decide(household_id: int, detection: Detection, settings: DetectionSe
 async def _told(household_id: int, detection: Detection) -> None:
     """Store the wake her turn on `detection` is. Raises WakesUnavailable."""
     known = await _known(household_id, detection.camera_id)
+    out = detection.runout
     received = await services.get(Wakes).detected(
         DetectionWake(household_id, detection.camera_id, detection.kind, detection.at, known, detection.print_name,
-                      detection.runout))
+                      None if out is None else FilamentOut(out.slot, out.paused)))
     logs.info(log, "camera.detection_wake", household=household_id, camera=_short(detection.camera_id),
               kind=detection.kind, new=received.new, known=-1 if known is None else len(known))
 
