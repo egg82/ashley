@@ -137,10 +137,11 @@ breaking her.
   line under her answer, "Not measured: 500 to 650 feet.", where it puts the line saying where she looked
   (`ChatConversationTurn.unmeasured_figures`); a usual value gets the same line, which is true of it too. A kiosk is
   sent none. `respond.done` counts them (`unmeasured`), never the figures. The field adds 457 characters to the reply
-  schema Anthropic is sent on a text turn (its token count is not measured) and nothing on a spoken one. Measured with
+  schema Anthropic is sent on a text turn (179 tokens, counted on Sonnet) and nothing on a spoken one. Measured with
   `gemini-4-hydrogen` on the reply-figures cases, her list held 24 of the 27 unsourced figures the judge found (the
   other three were unit conversions or clock times) and none of 58 sourced ones; the fallback model (Sonnet) misses
-  more, mostly the time of day and second units, and also listed no sourced one. It does not change what she says.
+  more, mostly the time of day and second units, and also listed no sourced one. It does not change what she says:
+  over the reply-figures cases that no tool measured, 20 of 32 replies passed with the field and 21 without.
   - Rejected: asking her again, told which figures nothing measured. She repeats them, since to her they are general
     knowledge.
   - Rejected: a list of every figure with its source. It labels no better and is longer.
