@@ -41,6 +41,18 @@ class PieceLinesPointer(BaseModel):
     last: int = Field(ge=1)
 
 
+class PieceRegionPointer(BaseModel):
+    """The region of an image piece she outlined: a rectangle in fractions of the upright picture's width and height,
+    from (`x`, `y`) at its top left, `w` wide and `h` tall, inside the picture. `seq` is the command that put it up. Null
+    when there is none, or the piece has changed since."""
+
+    seq: int
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    w: float = Field(gt=0, le=1)
+    h: float = Field(gt=0, le=1)
+
+
 class PiecePartPointer(BaseModel):
     """The part of a model piece she pointed at: `part`, a part's name in its latest run's report (`ReportPart.name`).
     `seq` is the command that pointed at it. Null when there is none, or the piece has changed since."""

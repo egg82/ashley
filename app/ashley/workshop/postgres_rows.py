@@ -136,7 +136,7 @@ async def changes(conn: Conn, bench_id: int) -> dict[int, Change]:
 
 
 async def pointers(conn: Conn, bench_id: int) -> dict[int, Pointer]:
-    """Each piece's latest accepted Point that put a passage, lines or a part up, by piece id: what a screen highlights while
+    """Each piece's latest accepted Point that put a passage, lines, a region or a part up, by piece id: what a screen highlights while
     the piece is still at that version. A later Point that took it away leaves the piece with none."""
     cur = await conn.execute(
         "SELECT DISTINCT ON (effect->>'piece_id') seq, effect FROM bench_commands WHERE bench_id = %s "
@@ -144,8 +144,8 @@ async def pointers(conn: Conn, bench_id: int) -> dict[int, Pointer]:
     found: dict[int, Pointer] = {}
     for seq, raw in await cur.fetchall():
         effect = decode_effect(raw)
-        if isinstance(effect, Pointed) and (effect.passage, effect.part, effect.lines) != (None, None, None):
-            found[effect.piece_id] = Pointer(int(seq), effect.version, effect.passage, effect.part, effect.lines)
+        if isinstance(effect, Pointed) and (effect.passage, effect.part, effect.lines, effect.region) != (None, None, None, None):
+            found[effect.piece_id] = Pointer(int(seq), effect.version, effect.passage, effect.part, effect.lines, effect.region)
     return found
 
 

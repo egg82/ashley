@@ -213,7 +213,7 @@ def _bench(inbound: Inbound, person: int, bench: int, arrival: Arrival | None, c
                                 results=results,
                                 said=None if conversation_id is None else said_links.by_people(conversation_id),
                                 turns=None if conversation_id is None else said_links.turns_by_people(conversation_id),
-                                turn_id=None if turn is None else turn[1])
+                                turn_id=None if turn is None else turn[1], conversation_id=conversation_id)
     found["tidy"] = BenchTidyTools(bench)
     found["automations"] = BenchAutomationTools(household, person, bench)
     found["skills"] = BenchSkillTools(household, person, bench)
