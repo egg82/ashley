@@ -62,7 +62,7 @@ def messages(carried: Iterable[Turn], said: Turn, household: Household,
     that text on a line of its own: the code runs it brought (`history_runs.carried`). A turn of hers with receipts
     ends with the line that says so (`history_receipts.line`), after those, and a person's agreeing turn with the line
     for what became of the calls (`history_receipts.agreed_line`). `note`, when set, ends `said` on a line of its own."""
-    names = {p.id: p.name for p in household.people}
+    names = {p.id: p.name for p in household.ever}
     zone = ZoneInfo(household.timezone)
     where = places or {}
     turns = tuple(carried)
@@ -76,7 +76,7 @@ def said_before(relevant: Iterable[Turn], household: Household) -> tuple[str, ..
     """One line per relevant older turn, in the order given: `(<stamp>) <name>: <text>`, `You` for hers, the household's name for its own and
     `Someone` for a speaker not known; a turn of hers with receipts is followed by their line (`history_receipts.line`),
     and an agreeing turn by its outcome's (`history_receipts.agreed_line`)."""
-    names = {p.id: p.name for p in household.people}
+    names = {p.id: p.name for p in household.ever}
     zone = ZoneInfo(household.timezone)
     return tuple(f"({stamp(t.at, zone)}) {_who(t, names, household)}: {t.text}{history_receipts.after(t)}" for t in relevant)
 

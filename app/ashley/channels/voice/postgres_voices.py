@@ -33,8 +33,9 @@ class PostgresVoices(Voices):
         try:
             async with self._database.connection() as conn:
                 cur = await conn.execute(
-                    "SELECT person_id, vector::real[] FROM voiceprints WHERE household_id = %s AND model = %s "
-                    "ORDER BY person_id, created_at, id",
+                    "SELECT v.person_id, v.vector::real[] FROM voiceprints v JOIN people p ON p.id = v.person_id "
+                    "WHERE v.household_id = %s AND v.model = %s AND p.removed_at IS NULL "
+                    "ORDER BY v.person_id, v.created_at, v.id",
                     (household_id, model),
                 )
                 rows = await cur.fetchall()

@@ -17,7 +17,7 @@ from .people import PeopleUnavailable
 
 Outcome = Literal["set", "not_found", "last_admin"]
 """`set`: the person is now as asked (also when they already were); `not_found`: no person of that household has that
-id; `last_admin`: refused, since it would leave the deployment with no admin."""
+id, or they were removed from it; `last_admin`: refused, since it would leave the deployment with no admin."""
 
 
 class Admins(Service):
@@ -27,7 +27,7 @@ class Admins(Service):
 
     @abstractmethod
     async def ensure_one(self, household_id: int) -> int | None:
-        """When no person of the deployment is an admin, make the earliest person of `household_id` (the lowest id) one
+        """When no person of the deployment is an admin (a removed one never is), make the earliest person of `household_id` (the lowest id) one
         and answer their id; None when an admin already existed or that household has nobody. Any number of calls at
         once make at most one admin. Raises PeopleUnavailable."""
 

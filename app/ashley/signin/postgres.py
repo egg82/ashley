@@ -20,7 +20,8 @@ _FIND = (
     "s.last_seen_at < now() - make_interval(mins => %(touch)s) "
     "FROM sessions s JOIN accounts a ON a.id = s.account_id "
     "JOIN people p ON p.id = a.person_id AND p.household_id = a.household_id "
-    "WHERE s.token_sha256 = %(hash)s AND s.expires_at > now() AND s.last_seen_at > now() - make_interval(days => %(idle)s)"
+    "WHERE s.token_sha256 = %(hash)s AND p.removed_at IS NULL AND s.expires_at > now() "
+    "AND s.last_seen_at > now() - make_interval(days => %(idle)s)"
 )
 _CLOSE = (
     "WITH gone AS (DELETE FROM sessions WHERE token_sha256 = %s RETURNING id, account_id) "
@@ -31,6 +32,7 @@ _CLOSE = (
 _OPEN = (
     "WITH made AS (INSERT INTO sessions (token_sha256, account_id, household_id, expires_at, admin) "
     "SELECT %s, a.id, a.household_id, now() + make_interval(days => %s), %s FROM accounts a "
+    "JOIN people p ON p.id = a.person_id AND p.removed_at IS NULL "
     "WHERE a.system = %s AND a.external_id = %s RETURNING id, account_id) "
     "SELECT m.id, p.id, p.household_id, p.name, p.admin FROM made m JOIN accounts a ON a.id = m.account_id "
     "JOIN people p ON p.id = a.person_id AND p.household_id = a.household_id"

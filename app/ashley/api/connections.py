@@ -107,7 +107,7 @@ def _kinds(signed_in: Person) -> list[ConnectionKindInfo]:
 async def _people(household_id: int) -> dict[int, WirePerson]:
     found = await services.get(People).household(household_id)
     return {} if found is None else {
-        p.id: wire_person(p) for p in found.people}
+        p.id: wire_person(p) for p in found.ever}
 
 
 def _missing_scopes(c: Connection) -> list[str]:

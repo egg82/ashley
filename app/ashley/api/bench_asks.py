@@ -31,7 +31,7 @@ async def asks_of(owner: Owner, turn_ids: Collection[int]) -> list[TurnAsk]:
     except (ConversationsUnavailable, PeopleUnavailable):
         logs.warning(log, "bench.asks_unavailable", turns=len(turn_ids))
         return []
-    names = {} if household is None else {p.id: p.name for p in household.people}
+    names = {} if household is None else {p.id: p.name for p in household.ever}
     asked = [t for t in found if t.author != "ashley"]
     heard = [t for t in asked if heard_by(t, owner.person_id)]
     logs.info(log, "bench.asks", turns=len(asked), withheld=len(asked) - len(heard))

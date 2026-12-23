@@ -34,7 +34,7 @@ class Sessions(Service):
     @abstractmethod
     async def open(self, system: str, external_id: str, admin_group: bool | None = None) -> Opened | None:
         """Open a session for the person the account maps to (`accounts`, written by `python -m ashley.people`); None,
-        opening nothing, when no person has that account: it is never guessed. Expired sessions are swept first.
+        opening nothing, when no person has that account, which is never guessed, or theirs was removed. Expired sessions are swept first.
         `admin_group` is what the provider's admin group said at this sign-in (`Identity.admin_group`): None when no
         group is configured, so the app's own record decides; otherwise it is stored on this session and on every other
         live session of the person, which alone decide whether they are an admin while those sessions last, and as the
@@ -43,8 +43,8 @@ class Sessions(Service):
 
     @abstractmethod
     async def find(self, token: str) -> SignedIn | None:
-        """The live session `token` names, and records its use; None when it names none, or one past its expiry or
-        idle for too long. Raises SessionsUnavailable."""
+        """The live session `token` names, and records its use; None when it names none, one past its expiry or
+        idle for too long, or a removed person's. Raises SessionsUnavailable."""
 
     @abstractmethod
     async def close(self, token: str) -> SignedIn | None:

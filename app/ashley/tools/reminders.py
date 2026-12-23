@@ -282,7 +282,7 @@ class ReminderTools(Tools):
     async def _list(self, call: ToolCall, started: float, household: Household) -> ToolResult:
         check_names(call.arguments, specs.LIST_SPEC)
         found = await services.get(Wakes).reminders(self._household_id, self._speaker_id)
-        names = {p.id: p.name for p in household.people}
+        names = {p.id: p.name for p in household.ever}
         zone = ZoneInfo(household.timezone)
         return bench_results.ok(call, started, {"reminders": [_shown(s, names, zone) for s in found]},
                                 count=len(found))

@@ -12,15 +12,15 @@ from .postgres import translated
 log = logging.getLogger("ashley.people")
 _LOCK = "SELECT pg_advisory_xact_lock(hashtextextended('people:admin', 0))"
 _ENSURE = (
-    "UPDATE people SET admin = true WHERE id = (SELECT min(id) FROM people WHERE household_id = %s) "
-    "AND NOT EXISTS (SELECT 1 FROM people WHERE admin) RETURNING id"
+    "UPDATE people SET admin = true WHERE id = (SELECT min(id) FROM people WHERE household_id = %s AND removed_at IS NULL) "
+    "AND NOT EXISTS (SELECT 1 FROM people WHERE admin AND removed_at IS NULL) RETURNING id"
 )
-_GRANT = "UPDATE people SET admin = true WHERE id = %s AND household_id = %s RETURNING old.admin"
+_GRANT = "UPDATE people SET admin = true WHERE id = %s AND household_id = %s AND removed_at IS NULL RETURNING old.admin"
 _REVOKE = (
-    "UPDATE people SET admin = false WHERE id = %(id)s AND household_id = %(household)s "
-    "AND (NOT admin OR EXISTS (SELECT 1 FROM people WHERE admin AND id <> %(id)s)) RETURNING old.admin"
+    "UPDATE people SET admin = false WHERE id = %(id)s AND household_id = %(household)s AND removed_at IS NULL "
+    "AND (NOT admin OR EXISTS (SELECT 1 FROM people WHERE admin AND removed_at IS NULL AND id <> %(id)s)) RETURNING old.admin"
 )
-_EXISTS = "SELECT 1 FROM people WHERE id = %s AND household_id = %s"
+_EXISTS = "SELECT 1 FROM people WHERE id = %s AND household_id = %s AND removed_at IS NULL"
 
 
 class PostgresAdmins(Admins):

@@ -46,7 +46,7 @@ async def hand(inbound: Inbound, conversation_id: int, said_id: int, handed: Col
     if not fresh:
         return []
     household = await services.get(People).household(inbound.household_id)
-    names: dict[int | None, str] = {} if household is None else {p.id: p.name for p in household.people}
+    names: dict[int | None, str] = {} if household is None else {p.id: p.name for p in household.ever}
     logs.info(log, "respond.steered", conversation=conversation_id, messages=len(fresh))
     return [(t.id, Message("person", f"{names.get(t.speaker_id, 'They')} just said: {t.text}")) for t in fresh]
 
