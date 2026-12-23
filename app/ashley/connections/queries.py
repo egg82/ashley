@@ -42,6 +42,8 @@ REPLACE = (
 RELABEL = f"UPDATE connections SET label = %(label)s WHERE id = %(id)s RETURNING {COLUMNS}"
 DESCRIBE = f"UPDATE connections SET description = %(description)s WHERE id = %(id)s RETURNING {COLUMNS}"
 REMOVE = f"DELETE FROM connections WHERE id = %(id)s AND {VISIBLE} RETURNING kind"
+FORGET_LOGS = ("DELETE FROM connection_settings_log l WHERE NOT EXISTS "
+               "(SELECT 1 FROM connections c WHERE c.id = l.connection_id)")
 SEED = (
     "INSERT INTO connections (household_id, kind, label, base_url, secret) "
     "SELECT id, %(kind)s, %(label)s, %(base_url)s, %(secret)s FROM households WHERE id = %(household)s "

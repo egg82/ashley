@@ -6,11 +6,12 @@ whose vault outlives its pod"). The keeper has no session: its credential is the
 - `PUT /vault`: 200 `Written`, a write-back, taken only at the generation the keeper read and the current epoch.
 - `POST /heartbeat`: 204, the pod is alive; the answer an old pod stops Bridge on.
 - `POST /events`: 200 `Applied`, an account's state or sync event.
+- `POST /unnamed`: 200 `UnnamedAccounts`, which of the users Bridge holds the record has no account for.
 
 Refusals: 401 `unauthorized` (a token that is not the epoch's), 409 `refused` (the epoch is not current, or a write-back is
 at a generation the record has moved past), 503 `unavailable` (the database is unreachable or read-only). A keeper treats
 the 409 and the 503 alike: it stops Bridge. Logs `proton_bridge.written_back` (epoch, generation, bytes),
-`proton_bridge.refused` (epoch, call, reason) and `proton_bridge.sync` (epoch, account id, event); never a token, an address
+`proton_bridge.refused` (epoch, call, reason) and `proton_bridge.sync` (epoch, account id, event) and `proton_bridge.unnamed` (epoch, held, unnamed, both counts); never a token, an address
 or the vault."""
 
 import base64
@@ -22,7 +23,8 @@ from fastapi.responses import JSONResponse
 
 from .. import logs, services
 from ..mail.proton_bridge import BridgeUnavailable, ProtonBridge
-from .mail_bridge_models import Applied, Heartbeat, KeeperEvent, KeeperVault, VaultWrite, Written
+from .mail_bridge_models import (Applied, HeldAccounts, Heartbeat, KeeperEvent, KeeperVault, UnnamedAccounts, VaultWrite,
+                                 Written)
 from .models import ErrorResponse
 
 router = APIRouter()
@@ -124,3 +126,21 @@ async def event(body: KeeperEvent, authorization: Bearer = None) -> Applied | JS
         return _error(503, "unavailable", "the record cannot be written")
     logs.info(log, "proton_bridge.sync", epoch=body.epoch, account=account, kind=body.sync or body.state)
     return Applied(applied=account is not None)
+
+
+@router.post(PREFIX + "/unnamed", response_model=UnnamedAccounts, responses=_ERRORS)
+async def unnamed(body: HeldAccounts, authorization: Bearer = None) -> UnnamedAccounts | JSONResponse:
+    """200 `UnnamedAccounts`; 401; 409 `refused`; 503 `unavailable`, which names nobody."""
+    refused = await _refusal("unnamed", body.epoch, authorization)
+    if refused is not None:
+        return refused
+    try:
+        found = await services.get(ProtonBridge).unnamed(body.epoch, tuple(body.user_ids))
+    except BridgeUnavailable:
+        logs.warning(log, "proton_bridge.refused", epoch=body.epoch, call="unnamed", reason="unavailable")
+        return _error(503, "unavailable", "the record cannot be reached")
+    if found is None:
+        return _error(409, "refused", "that epoch is not current")
+    if found:
+        logs.info(log, "proton_bridge.unnamed", epoch=body.epoch, held=len(body.user_ids), unnamed=len(found))
+    return UnnamedAccounts(unnamed=list(found))

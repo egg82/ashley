@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 from keeper_grpc import GrpcBridge
-from keeper_link import LoginEvent, Reason
+from keeper_link import BridgeError, LoginEvent, Reason, UserInfo
 
 
 def _request(**fields: object) -> dict[str, object]:
@@ -110,3 +110,15 @@ def test_a_verified_login_asks_bridge_to_use_the_details_it_kept() -> None:
     assert stub.sent[-1][1]["useHvDetails"] is True
     bridge.login("someone@proton.me", "pw")
     assert "useHvDetails" not in stub.sent[-1][1]
+
+
+def test_a_change_reported_for_a_user_bridge_no_longer_has_is_no_event_and_no_failure(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """Bridge reports a deleted user as changed; a raise here would end the event stream."""
+    def gone(user_id: str) -> UserInfo:
+        raise BridgeError("GetUser: not found")
+
+    bridge, _ = _bridge()
+    monkeypatch.setattr(bridge, "user", gone)
+    event = _event("userChanged", userChanged=SimpleNamespace(userID="u1"))
+    assert getattr(bridge, "_user_events")(event) == []

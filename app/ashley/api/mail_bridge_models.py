@@ -56,12 +56,28 @@ class Heartbeat(BaseModel):
     certificate_sha256: Annotated[str, StringConstraints(pattern="^[0-9a-f]{64}$")] | None = None
 
 
+ProtonUserId = Annotated[NoNul, StringConstraints(min_length=1, max_length=200)]
+
+
+class HeldAccounts(BaseModel):
+    """The Proton users Bridge holds in the pod of `epoch`."""
+
+    epoch: int
+    user_ids: Annotated[list[ProtonUserId], Field(max_length=1000)]
+
+
+class UnnamedAccounts(BaseModel):
+    """Those of the users asked about that the record holds no account for."""
+
+    unnamed: list[str]
+
+
 class KeeperEvent(BaseModel):
     """What Bridge reported about one Proton account (`user_id`), in `epoch`: its `state`, or a `sync` event with its
     `progress` (0 to 1) for a `progress` event. Exactly one of `state` and `sync`."""
 
     epoch: int
-    user_id: Annotated[NoNul, StringConstraints(min_length=1, max_length=200)]
+    user_id: ProtonUserId
     state: Literal["connected", "signed_out", "locked"] | None = None
     sync: Literal["started", "progress", "finished"] | None = None
     progress: Annotated[float, Field(ge=0, le=1)] | None = None

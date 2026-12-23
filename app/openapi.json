@@ -3701,6 +3701,93 @@
         }
       }
     },
+    "/api/mail-bridge/keeper/unnamed": {
+      "post": {
+        "summary": "Unnamed",
+        "description": "200 `UnnamedAccounts`; 401; 409 `refused`; 503 `unavailable`, which names nobody.",
+        "operationId": "unnamed",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeldAccounts"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnnamedAccounts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: not the token of that epoch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`refused`: the epoch is not current, or the generation is stale",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the record cannot be written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a body or query outside the schema gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/mail-bridge/login": {
       "post": {
         "summary": "Start Login",
@@ -18110,6 +18197,31 @@
         "title": "Heartbeat",
         "description": "The pod of `epoch` is alive, with the SHA-256 (hex) of the TLS certificate Bridge serves IMAP and SMTP under."
       },
+      "HeldAccounts": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "title": "Epoch"
+          },
+          "user_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "User Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "epoch",
+          "user_ids"
+        ],
+        "title": "HeldAccounts",
+        "description": "The Proton users Bridge holds in the pod of `epoch`."
+      },
       "HouseAttention": {
         "properties": {
           "waiting_on_you": {
@@ -26903,6 +27015,23 @@
         ],
         "title": "UnlinkRequest",
         "description": "Take away the link of `kind` from piece `from_id` to piece `to_id`; refused as a link is, and `not_linked` when\nthere is no such link."
+      },
+      "UnnamedAccounts": {
+        "properties": {
+          "unnamed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unnamed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unnamed"
+        ],
+        "title": "UnnamedAccounts",
+        "description": "Those of the users asked about that the record holds no account for."
       },
       "UnsaveRequest": {
         "properties": {
