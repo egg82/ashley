@@ -35,6 +35,8 @@ FLOOR = 180
 
 def cited(text: str) -> list[tuple[int, str]]:
     """(line, title) for each citation in a file's text."""
+    if "decisions" not in text:  # the pattern is slow, and few files hold the word both its forms start with
+        return []
     return [(text.count("\n", 0, m.start()) + 1, CONTINUATION.sub(" ", m.group(1)).strip()) for m in CITE.finditer(text)]
 
 
