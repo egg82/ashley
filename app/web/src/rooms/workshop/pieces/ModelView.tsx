@@ -38,8 +38,8 @@ export function ModelView({ piece, kind }: { piece: BenchPiece; kind: PieceKind 
   if (!piece.body.trim()) return <div class="pbody"><span class="meta">Empty. Edit to write in it.</span></div>;
   const out = outputOf(piece);
   const glb = out ? artifactNamed(out, GLB) : null;
-  // A design run has no study's check, so "no checks" would deny the verdict on the line above.
-  const onlyStudies = out?.report?.checks.length === 0 && anySolved(piece.simulations);
+  // A design run has no simulation's check, so "no checks" would deny the verdict on the line above.
+  const onlySimulated = out?.report?.checks.length === 0 && anySolved(piece.simulations);
   return (
     <div class="pbody bleed pmodel">
       {glb?.url && piece.last_run
@@ -47,7 +47,7 @@ export function ModelView({ piece, kind }: { piece: BenchPiece; kind: PieceKind 
         : <Empty piece={piece} />}
       <div class="ppad">
         <ModelSims piece={piece} />
-        {out && !onlyStudies && <ModelChecks report={out.report} />}
+        {out && !onlySimulated && <ModelChecks report={out.report} />}
         {out?.report && <ModelPrint report={out.report} />}
         <details class="pfold">
           <summary class="meta">Source</summary>
