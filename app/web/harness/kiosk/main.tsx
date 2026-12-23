@@ -23,7 +23,7 @@ const turn = (id: number, author: 'person' | 'ashley', text: string, m: number) 
 const DEVICE = { id: 3, name: 'Hall tablet', place: 'hallway' };
 const GLANCE = {
   home: ['Maya', 'Theo'], not_connected: [], locale: 'en-GB', clock: '24h',
-  calendar: [{ title: 'Dentist', day: 'today', time: '15:30' }, { title: "Jonah's party", day: 'tomorrow', time: '14:00' }],
+  calendar: [{ title: 'Dentist', day: 'today', time: '15:30', until_time: null }, { title: "Jonah's party", day: 'tomorrow', time: '14:00', until_time: null }],
 };
 const CONTROLS = [
   { name: 'living-lights', label: 'Living room', on: true },

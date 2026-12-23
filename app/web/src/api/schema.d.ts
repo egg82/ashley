@@ -6011,7 +6011,8 @@ export interface components {
         /**
          * KioskEvent
          * @description One calendar event on the household's wall clock: `time` is `HH:MM`, null for an all-day event and for one that
-         *     began before today.
+         *     began before today. `until_time` is the `HH:MM` such a timed event ends today, null otherwise: with both null it
+         *     holds for the whole of its day.
          */
         KioskEvent: {
             /** Title */
@@ -6023,6 +6024,8 @@ export interface components {
             day: "today" | "tomorrow";
             /** Time */
             time: string | null;
+            /** Until Time */
+            until_time: string | null;
         };
         /**
          * KioskGlance

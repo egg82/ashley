@@ -199,7 +199,7 @@ This is the Ledger's and Printing's shape, and only reads exist.
   after it begins, so "what's on today" holds the trip already under way. One that ends as the window begins is out, an
   all-day event's `end` is the day after its last, and one with no end counts by its start. A reader never files such an
   event under a day before its window: the tool marks it `began_earlier`, the kiosk's glance shows it under today with no
-  time. Home Assistant's `get_events` already answers this way; Google's adapter filters to it.
+  start time, with "Until" and the time when it ends that day. Home Assistant's `get_events` already answers this way; Google's adapter filters to it.
 - **Google's calendars are resources of the Google connection** (`ashley.calendars.google_calendars.GoogleCalendars`, in
   `RoutedCalendars`' `listed`), listed and shared apart from the mailbox. The consent asks `calendar.readonly`; a
   connection made before it shows the scope as missing until its person reconnects, and one without it lists no calendar

@@ -24,6 +24,11 @@ export function whenOf(time: string | null, wording: string = locale()): string 
   return new Date(Date.UTC(2000, 0, 1, h, m)).toLocaleTimeString(wording, { hour: hour(), minute: '2-digit', timeZone: 'UTC' });
 }
 
+/** An event under way that ends today says until when; `whenOf` words the rest. */
+function spanOf(e: KioskEvent): string {
+  return e.until_time === null ? whenOf(e.time) : `Until ${whenOf(e.until_time)}`;
+}
+
 const DAYS = [['today', 'Today'], ['tomorrow', 'Tomorrow']] as const;
 
 /** `read` is undefined before the calendars are read and null when the read failed. Today's rows come first, each day's
@@ -35,7 +40,7 @@ export function agendaView(read: AgendaRead | null | undefined): AgendaView {
   if (read.events === null) return { state: 'unknown' };
   const events = read.events;
   const rows = DAYS.flatMap(([day, name]) => events.filter((e) => e.day === day).map((e, i) => (
-    { key: `${day}-${i}-${e.title}`, title: e.title, when: `${name} · ${whenOf(e.time)}` }
+    { key: `${day}-${i}-${e.title}`, title: e.title, when: `${name} · ${spanOf(e)}` }
   )));
   return rows.length ? { state: 'events', rows } : { state: 'clear' };
 }
