@@ -8,7 +8,6 @@ SUMMARY: Mapping[str, str] = {
     "everyday": "the house's lights, devices and lists, search and places, and what she remembers",
     "readers": "send readers to look several things up at once",
     "errand": "set when she looks again at an errand",
-    "look_into": "look into something slow after this reply, and tell them next time",
     "method": "a standing errand's method",
     "bench": "read and edit the pieces of a bench",
     "tidy": "mark a tidy finding on a bench as fine",
