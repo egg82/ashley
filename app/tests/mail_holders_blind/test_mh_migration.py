@@ -144,3 +144,21 @@ def test_the_key_by_kind_keeps_every_mailbox_and_the_older_code_still_upserts(em
     put(url, cid, "team@x.test", "calendar", "Team")
     command.downgrade(alembic_config(url), before)
     assert rows(url, cid) == [held[0], ("shared@x.test", "mailbox", "Renamed", True)]
+
+
+def test_dropping_the_key_on_the_ref_alone_keeps_every_row_and_lets_a_calendar_have_its_mailboxs_ref(
+        empty_database: str) -> None:
+    url = empty_database
+    this, before = revision_named("resource_ref_key")
+    command.upgrade(alembic_config(url), before)
+    cid = connection(url)
+    put(url, cid, "kept@x.test", name="Kept", shared=False)
+    put(url, cid, "shared@x.test", name="Shared", shared=True)
+    held = [("kept@x.test", "mailbox", "Kept", False), ("shared@x.test", "mailbox", "Shared", True)]
+    command.upgrade(alembic_config(url), this)
+    assert rows(url, cid) == held
+    put(url, cid, "kept@x.test", "calendar", "Mine")
+    with pytest.raises(psycopg.errors.UniqueViolation):
+        put(url, cid, "kept@x.test", "calendar", "Again")
+    command.downgrade(alembic_config(url), before)
+    assert rows(url, cid) == held

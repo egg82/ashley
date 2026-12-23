@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import psycopg
 import pytest
 from ashley.connections.connections import Connections, ConnectionsUnavailable, LabelTaken, NotAdder, TooMany
-from ashley.connections.model import Connection, Holder, Listed
+from ashley.connections.model import Connection, Holder, Listed, ResourceKind
 from ashley.connections.postgres import PostgresConnections
 from ashley.connections.resources import ConnectionResources, HeldByHousehold, Use
 from ashley.connections.resources_postgres import PostgresConnectionResources
@@ -232,6 +232,21 @@ def test_listing_keeps_a_flag_renames_and_drops_what_the_service_no_longer_names
             assert dict(await resources.of_household(home.household, home.alana)).keys() == {made.id}
             assert await resources.of_household(home.household, home.sam) == {}
 
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("kind", ["mailbox", "calendar"])
+def test_sharing_a_mailbox_or_the_calendar_of_the_same_ref_leaves_the_other_kept(
+        db_url: str, home: Home, kind: ResourceKind) -> None:
+    async def scenario() -> None:
+        async with stores(db_url) as (connections, resources):
+            made = await google(connections, resources, home)
+            await resources.listed(made.id, home.household, [Listed(BOX.ref, "calendar", "Mine")], "calendar")
+            assert await resources.share(made.id, home.household, home.alana, BOX.ref, True, kind) is not None
+            held = (await resources.of_household(home.household, home.alana))[made.id]
+            assert {r.kind: r.shared for r in held} == {"mailbox": kind == "mailbox", "calendar": kind == "calendar"}
+            await resources.listed(made.id, home.household, [], "calendar")
+            assert [r.kind for r in (await resources.of_household(home.household, home.alana))[made.id]] == ["mailbox"]
     asyncio.run(scenario())
 
 
