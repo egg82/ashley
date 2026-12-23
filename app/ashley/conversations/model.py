@@ -6,9 +6,9 @@ from datetime import datetime
 from typing import Literal
 
 from ..cause import Cause
-from ..receipts import AgreedCall, AgreedOutcome, Fact, Receipt, Receipts, Shown
+from ..receipts import AgreedCall, AgreedOutcome, Fact, Receipt, Receipts, Shown, trail
 
-__all__ = ["AgreedCall", "AgreedOutcome", "Fact", "Receipt", "Receipts", "Shown"]
+__all__ = ["AgreedCall", "AgreedOutcome", "Fact", "Receipt", "Receipts", "Shown", "trail"]
 
 Kind = Literal["command", "chat", "brainstorm"]
 """Set in code by whoever opens the conversation; it decides length, model and channels downstream."""
