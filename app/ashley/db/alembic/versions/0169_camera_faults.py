@@ -4,7 +4,7 @@ the time its detection carries, and when it was last seen."""
 from alembic import op
 
 revision: str = "0169"
-down_revision: str | None = "0166"
+down_revision: str | None = "0168"
 
 
 def upgrade() -> None:
