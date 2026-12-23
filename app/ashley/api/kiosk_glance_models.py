@@ -11,11 +11,13 @@ from ..weather.model import Condition, Unit
 
 class KioskEvent(BaseModel):
     """One calendar event on the household's wall clock: `time` is `HH:MM`, null for an all-day event and for one that
-    began before today."""
+    began before today. `until_time` is the `HH:MM` such a timed event ends today, null otherwise: with both null it
+    holds for the whole of its day."""
 
     title: str
     day: Literal["today", "tomorrow"]
     time: str | None
+    until_time: str | None
 
 
 class KioskHour(BaseModel):

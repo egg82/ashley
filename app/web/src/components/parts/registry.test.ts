@@ -76,7 +76,7 @@ test('every kind has a part, and the kiosk layout accepts all but the person\'s'
 
 test('a kiosk layout may place the agenda, which is drawn from its source', () => {
   assert.ok(KINDS.includes('agenda'));
-  const agenda = { agenda: signal({ connected: true, events: [{ title: 'Bins out', day: 'today', time: null }] }) };
+  const agenda = { agenda: signal({ connected: true, events: [{ title: 'Bins out', day: 'today', time: null, until_time: null }] }) };
   const tree = parts.Agenda({ source: agenda }) as Node;
   const list = find(tree, (n) => n.type === parts.AgendaList)[0]!;
   assert.match(textOf(parts.AgendaList(list.props)), /Bins out.*Today · All day/);

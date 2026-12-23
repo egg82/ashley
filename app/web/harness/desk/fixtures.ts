@@ -42,9 +42,9 @@ export function glanceOf(kind: string): HouseGlance {
     weather: null,
     calendar_connected: true,
     calendar: [
-      { title: 'Iris, climbing', day: 'today', time: '18:30' },
-      { title: 'Bins out', day: 'today', time: null },
-      { title: 'Iris, dentist', day: 'tomorrow', time: '15:30' },
+      { title: 'Iris, climbing', day: 'today', time: '18:30', until_time: null },
+      { title: 'Bins out', day: 'today', time: null, until_time: null },
+      { title: 'Iris, dentist', day: 'tomorrow', time: '15:30', until_time: null },
     ],
   };
 }

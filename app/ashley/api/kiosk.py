@@ -141,7 +141,7 @@ async def kiosk_glance(device: Kiosk) -> KioskGlance:
                        not_connected=["reminders"] if agenda != "not_connected" else ["calendar", "reminders"],
                        locale=seen.locale, clock=seen.clock,
                        weather=weather_of(seen.weather), weather_connected=seen.weather != "not_connected",
-                       calendar=None if isinstance(agenda, str) else [KioskEvent(title=e.title, day=e.day, time=e.at) for e in agenda])
+                       calendar=None if isinstance(agenda, str) else [KioskEvent(title=e.title, day=e.day, time=e.at, until_time=e.until_time) for e in agenda])
 
 
 @router.get("/api/kiosk/layout", response_model=KioskLayout, responses=_PAIRED)
