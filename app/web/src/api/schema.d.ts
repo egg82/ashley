@@ -3401,6 +3401,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/benches/{bench_id}/pieces/{piece_id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Piece Print
+         * @description 200 `PrintShown`, whatever the print service answered; 401 `unauthorized`; 404 `not_found`; 503 `unavailable`.
+         */
+        get: operations["piece_print"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{token}": {
         parameters: {
             query?: never;
@@ -4536,7 +4556,7 @@ export interface components {
              */
             code: "refused" | "in_project";
             /** Reason */
-            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked") | null;
+            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked") | null;
             /** Detail */
             detail: string;
         };
@@ -4931,7 +4951,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
             /** Seq */
             seq: number;
             /** Detail */
@@ -6922,7 +6942,7 @@ export interface components {
              */
             type: "add" | "remove" | "move" | "edit" | "run" | "propose" | "install" | "archive" | "restore" | "undo" | "rename" | "cue" | "point" | "surfaced" | "link" | "unlink" | "save" | "unsave" | "tick" | "add_item";
             /** Outcome */
-            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked");
+            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked");
             /** Piece Id */
             piece_id: number | null;
             /** By Turn */
@@ -7783,7 +7803,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "checklist" | "diagram" | "chart" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session" | "camera";
+            format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "checklist" | "diagram" | "chart" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session" | "camera" | "print";
             /** Language */
             language: string | null;
         };
@@ -7970,6 +7990,31 @@ export interface components {
             type: "port_switches";
             /** Ports */
             ports: string[];
+        };
+        /**
+         * PrintShown
+         * @description A print piece as it stands now. `state`: `queued` (waiting to be started), `printing`, `finished`, `failed`,
+         *     `cancelled`, `skipped`, `not_found` (the print queue has no such entry), `unreachable` (the print service could not
+         *     be read) or `refused` (it turned the household's key away). `print_name` and `printer_name` are null when the service
+         *     gives none. `printer` is the printer while it prints this entry, with how far along it is; null otherwise. `ended_at`
+         *     is when the print ended, as the service states it. `again_ms`: how long the page waits before it asks again, 0 for a
+         *     state that will not change.
+         */
+        PrintShown: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "printing" | "finished" | "failed" | "cancelled" | "skipped" | "not_found" | "unreachable" | "refused";
+            /** Print Name */
+            print_name?: string | null;
+            /** Printer Name */
+            printer_name?: string | null;
+            printer?: components["schemas"]["HousePrinter"] | null;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Again Ms */
+            again_ms: number;
         };
         /**
          * ProtonAccount
@@ -9530,7 +9575,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
         };
         /**
          * TurnRefused
@@ -9547,7 +9592,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
             /** Refused */
             refused: components["schemas"]["TurnRefusal"][];
             /** Detail */
@@ -20835,6 +20880,65 @@ export interface operations {
                 };
             };
             /** @description `unavailable`: the bench or the camera's service cannot be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    piece_print: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bench_id: number;
+                piece_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintShown"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no print piece of this person's has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the bench cannot be read */
             503: {
                 headers: {
                     [name: string]: unknown;

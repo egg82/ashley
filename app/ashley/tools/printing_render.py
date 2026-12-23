@@ -53,9 +53,10 @@ def spools(found: StockPage[Spool]) -> dict[str, object]:
 
 
 def queued(done: Queueing) -> dict[str, object]:
-    """What became of a queued print: `outcome` (`queued`, `not_found`, `rejected`), and for a queued one its entry's id
-    and place, and that it is staged."""
+    """What became of a queued print: `outcome` (`queued`, `not_found`, `rejected`), and for a queued one its entry's id,
+    when it was made and its place, and that it is staged."""
     return _set({"outcome": done.outcome, "item_id": done.item_id, "position": done.position,
+                 "queued_at": None if done.queued_at is None else done.queued_at.isoformat(),
                  "staged": True if done.outcome == "queued" else None})
 
 
