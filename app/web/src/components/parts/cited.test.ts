@@ -31,8 +31,8 @@ test('a cited ref is followed where the same Find result would be', () => {
 test('a turn, a bench, a piece and a shelved piece are read into their words and day', async () => {
   const read = (place: CitedPlace) => readCited(source(), place, NOW);
   assert.deepEqual(await read(turn('3/30')), { what: 'From a conversation', words: 'the key is under the pot', from: 'Alana', day: 'Dec 2' });
-  assert.deepEqual(await read(bench('4')), { what: 'A bench', words: 'Shed light', from: null, day: 'Nov 5' });
-  assert.deepEqual(await read(bench('4/9')), { what: 'A piece on a bench', words: 'Wiring notes', from: 'Shed light', day: 'Dec 1' });
+  assert.deepEqual(await read(bench('4')), { what: 'A project', words: 'Shed light', from: null, day: 'Nov 5' });
+  assert.deepEqual(await read(bench('4/9')), { what: 'A result', words: 'Wiring notes', from: 'Shed light', day: 'Dec 1' });
   assert.equal(((await read(bench('4/10'))) as { words: string }).words, 'Old sketch');
 });
 
