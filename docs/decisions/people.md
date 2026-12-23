@@ -134,8 +134,8 @@ A person with `people.removed_at` set is not of the household, though their row 
 ## Every reference to a person says what erasing them does to it
 
 `app/ashley/people/references.py` lists each column that refers to a person, with one outcome, for the job that erases
-a removed person to read; nothing erases one yet. What only they could see is deleted; what the household shares stays
-and still names their row, which is never deleted.
+a removed person to read; nothing erases one yet ("Erasing a person is a plan built from the list"). What only they
+could see is deleted; what the household shares stays and still names their row, which is never deleted.
 
 - **A gate holds the list to the migrated schema** (`app/tests/test_person_references.py`): a key to `people` with no
   entry, an entry whose key is gone, and a `bigint` column named like a person's that is neither listed nor marked as
@@ -145,6 +145,24 @@ and still names their row, which is never deleted.
   column named some other way, so a change that stores a person id that way adds its entry.
 - Rejected: `ON DELETE` rules on the keys. The row is not deleted, and a key cannot say that what happens depends on who
   could hear a turn.
+
+## Erasing a person is a plan built from the list
+
+`app/ashley/people/erase.py` erases what was a removed person's alone once they can no longer be put back. **It is not
+finished and nothing starts it**: `erase_steps.NOT_BUILT` names the references it cannot erase yet, and it refuses to be
+built while there are any.
+
+- **The steps come from `REFERENCES`.** A row deleted or emptied whoever could see it needs only its entry there; any other
+  outcome is carried by a step written by hand. A reference no step carries stops the plan, so a new column cannot be
+  left behind without a word.
+- **Every transaction asks again whether they are due**, behind the `people:admin` lock and by the clock, and marks the
+  erasure begun (`people.erasing_at`). A restore asks the same question behind the same lock, so of the two the first to
+  hold it decides.
+- **An interrupted erasure starts again from the first step.** Each finds nothing left of what it had finished, so no
+  progress is kept.
+- **A wake for them that another person set stays**, since its maker still sees it listed; so does another person's
+  proposal that names them. `memory_writes` stays too: it says how far a conversation has been read, and without it a
+  shared one would be remembered twice.
 
 ## Removing a person shuts them out at once and ends what is running
 
@@ -173,8 +191,8 @@ panel promises no erasure.
   removal ended: they sign in again, turn notifications on again, ask again for what was unanswered or proposed, and hand
   out cancelled jobs again. A Claude Code session of a cancelled job stays open on their machine until they are back.
 - **An admin is told what it touches, in counts** (`GET /api/people/{id}/removal`): their chats not deleted, projects,
-  current private facts and facts about them no one else owns, connections, reminders still to fire and watches not
-  ended, never a title or a text. An automation they installed is the house's, so it is named, by Home Assistant's name
+  current private facts and facts about them no one else owns, connections, reminders still to fire that no one else set
+  and watches not ended, never a title or a text. An automation they installed is the house's, so it is named, by Home Assistant's name
   for it; when the house cannot be asked, the automations are null, "could not be asked", and the rest of the read
   stands. `GET /api/people/removed` lists who is removed and until when.
 - Rejected: deleting the row. The keys to it refuse that, and cascading them would delete the other half of shared

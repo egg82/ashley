@@ -3,8 +3,8 @@
 
 from alembic import op
 
-revision: str = "0174"
-down_revision: str | None = "0173"
+revision: str = "0175"
+down_revision: str | None = "0174"
 
 
 def upgrade() -> None:

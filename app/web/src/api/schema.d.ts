@@ -7829,8 +7829,8 @@ export interface components {
          *     chat's own pieces are not one. `own_facts`: what she holds now as their private or discreet memory, and every
          *     fact about them that no one else owns; older versions of a fact go with it uncounted. `own_connections`: every
          *     connection of theirs, one they shared with the household included; one they gave the household stays.
-         *     `own_reminders`: reminders for them still to fire; those they set for someone else still fire and are not
-         *     counted. `own_watches`: their watches that have not ended. `automations`: those they installed from a project
+         *     `own_reminders`: reminders for them still to fire that no one else set; one someone else set for them, or they
+         *     set for someone else, stays and is not counted. `own_watches`: their watches that have not ended. `automations`: those they installed from a project
          *     that Home Assistant still has, switched on or off; they keep running. It is null when they installed some and Home
          *     Assistant could not be asked which it still has; an empty list says there are none. `proton_mailbox`: whether
          *     Proton Bridge holds an account of theirs, which it goes on syncing until the account is signed out. `keep_days`:
