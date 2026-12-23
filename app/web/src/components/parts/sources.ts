@@ -3,6 +3,7 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { BenchSummary, ErrandCard, FindResults, HouseAttention, HouseAway, HouseFix, HousePrinter, KioskControl, ListedDevice, MemoryFact, PastConversation, Voiceprint } from '../../api/types';
 
+import type { AgendaRead } from './agendaView';
 import type { EnrolState } from './enrolView';
 
 export type ControlState = 'running' | 'done' | 'failed' | 'busy';
@@ -20,6 +21,11 @@ export interface HomeSource {
   home: ReadonlySignal<readonly string[] | null | undefined>;
   /** Who is not, each with the household's zone they are in (null for none): only a person's own screens have it. */
   away?: ReadonlySignal<readonly HouseAway[] | null | undefined>;
+}
+
+export interface AgendaSource {
+  /** Today's and tomorrow's events: null when the read failed, undefined before it is. */
+  agenda: ReadonlySignal<AgendaRead | null | undefined>;
 }
 
 export interface AttentionSource {

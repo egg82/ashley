@@ -4,13 +4,13 @@ import type { PartSources } from '../components/parts/registry';
 import { send } from '../rooms/her/chat';
 import { errandSource } from './errands';
 import { findSource } from './find';
-import { houseAttention, houseControls, houseHome } from './house';
+import { houseAgenda, houseAttention, houseControls, houseHome } from './house';
 import { householdFacts } from './facts';
 import { personSource } from './person';
 import { housePrinters } from './printers';
 
 export const PERSON_SOURCES: PartSources = {
-  controls: houseControls, home: houseHome, attention: houseAttention, printer: housePrinters, person: personSource, fact: householdFacts,
+  controls: houseControls, home: houseHome, attention: houseAttention, printer: housePrinters, agenda: houseAgenda, person: personSource, fact: householdFacts,
   find: findSource((words) => void send(words)),
   errand: { ...errandSource, ask: (words) => void send(words) },
   conversation: () => null,

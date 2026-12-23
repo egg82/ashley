@@ -2,6 +2,7 @@
 // its own grid and arrangement and draws each placed kind through `drawPart`; a part brought up beside her words is
 // drawn the same way, with the `ref` her turn named it by (`BroughtUp`).
 import type { ComponentChildren } from 'preact';
+import { Agenda } from './Agenda';
 import { Attention } from './Attention';
 import { Clock } from './Clock';
 import { Controls } from './Controls';
@@ -15,7 +16,7 @@ import { Person } from './Person';
 import { Printer } from './Printer';
 import { Web, webOf } from './Web';
 import { printerView } from './printerView';
-import type { AttentionSource, ControlsSource, ErrandSource, FactSource, FindSource, HomeSource, PersonSource, PrinterSource } from './sources';
+import type { AgendaSource, AttentionSource, ControlsSource, ErrandSource, FactSource, FindSource, HomeSource, PersonSource, PrinterSource } from './sources';
 
 /** What a shell hands the parts it draws. The conversation is each shell's own surface, so it supplies it. */
 export interface PartSources {
@@ -23,6 +24,7 @@ export interface PartSources {
   home: HomeSource;
   attention: AttentionSource;
   printer: PrinterSource;
+  agenda: AgendaSource;
   /** Only a signed-in person's screens have one; the kiosk draws no person part. */
   person?: PersonSource;
   /** Only a signed-in person's screens have one; the kiosk draws no fact part. */
@@ -42,6 +44,7 @@ interface PartType {
 
 export const PARTS: Record<PartKind, PartType> = {
   clock: { draw: () => <Clock /> },
+  agenda: { draw: (s) => <Agenda source={s.agenda} /> },
   home: { draw: (s) => <Home source={s.home} /> },
   controls: { draw: (s) => <Controls source={s.controls} /> },
   attention: { draw: (s) => <Attention source={s.attention} /> },

@@ -7,7 +7,7 @@ import { ApiError } from '../api/client';
 import { fixHouseAttention, getHouseControls, getHouseGlance, pressHouseControl } from '../api/house';
 import type { HouseGlance, KioskControl } from '../api/types';
 import { pressWith } from '../components/parts/press';
-import type { AttentionSource, ControlState, ControlsSource, HomeSource } from '../components/parts/sources';
+import type { AgendaSource, AttentionSource, ControlState, ControlsSource, HomeSource } from '../components/parts/sources';
 import { onResync, onThreadTurn } from './live';
 import { load as reloadSession } from './session';
 
@@ -46,8 +46,9 @@ export const houseControls: ControlsSource = {
   states,
   press: pressWith({ states, run: pressHouseControl, reread: readControls, handled: signedOut }),
 };
-/** The glance as read, for blocks the parts' sources do not cover. */
-export const houseGlance = computed(() => glance.value);
+export const houseAgenda: AgendaSource = {
+  agenda: computed(() => glance.value && { connected: glance.value.calendar_connected, events: glance.value.calendar }),
+};
 export const houseHome: HomeSource = { home: computed(() => glance.value?.home), away: computed(() => glance.value?.away) };
 const fixStates = signal<Readonly<Record<string, ControlState>>>({});
 const fixing = pressWith({
