@@ -106,6 +106,12 @@ def test_their_connection_is_not_read(home: Deployment, read: str) -> None:
     stops_and_comes_back(home.url, home.ben, probes[read])
 
 
+def test_the_sharing_of_their_mailbox_is_not_changed(home: Deployment) -> None:
+    held = connection(home, "google")
+    stops_and_comes_back(home.url, home.ben, lambda db: PostgresConnectionResources(db).share(
+        held, home.first, home.ben, "ben@box.test", True))
+
+
 def test_a_connection_they_gave_the_household_stays_the_household_s(home: Deployment) -> None:
     held = connection(home, "google", "household")
     removed(home.url, home.ben)
