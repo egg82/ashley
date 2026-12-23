@@ -4,6 +4,9 @@ import { UNDONE } from '../../rooms/her/board/offers';
 import { RowWhen } from '../../rooms/her/board/RowWhen';
 import type { DoneSource } from './sources';
 
+/** The person's board's words, but no one is addressed: whoever passes reads this screen. */
+const SAID = { ...UNDONE, waiting_on_you: 'Undo waits on a yes' };
+
 function Rows({ read }: { read: DoneSource['done']['value'] }) {
   if (read === undefined) return <span class="meta">Reading…</span>;
   if (read === null) return <span class="unk">can’t be read</span>;
@@ -11,9 +14,9 @@ function Rows({ read }: { read: DoneSource['done']['value'] }) {
   return (
     <ul class="b-rows">
       {read.map((row) => (
-        <li key={row.id} class={`b-row${row.undone_how && row.undone_how !== 'waiting_on_you' ? ' undone' : ''}`}>
+        <li key={row.id} class={`b-row${row.undone_how === 'undone' ? ' undone' : ''}`}>
           <span class="b-title">{row.summary}</span>
-          <RowWhen at={row.at} how={row.undone_how} word={row.undone_how && (UNDONE[row.undone_how] ?? null)} />
+          <RowWhen at={row.at} how={row.undone_how} word={row.undone_how && (SAID[row.undone_how] ?? null)} />
         </li>
       ))}
     </ul>
