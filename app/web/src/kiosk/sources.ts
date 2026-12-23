@@ -1,10 +1,16 @@
 // The kiosk's data sources for the shared parts, backed by its signals and its cookie routes.
 import { computed, signal } from '@preact/signals';
-import type { AttentionSource, ControlsSource, HomeSource, PrinterSource } from '../components/parts/sources';
+import type { AgendaSource, AttentionSource, ControlsSource, HomeSource, PrinterSource } from '../components/parts/sources';
 import { controls, controlStates, glance, press } from './state';
 
 export const kioskControls: ControlsSource = { controls, states: controlStates, press };
 export const kioskHome: HomeSource = { home: computed(() => glance.value?.home) };
+export const kioskAgenda: AgendaSource = {
+  agenda: computed(() => {
+    const seen = glance.value;
+    return seen && { connected: !seen.not_connected.includes('calendar'), events: seen.calendar };
+  }),
+};
 /** What needs a person is theirs, and the device's routes read none of it, so a kiosk shows it as unknown. */
 export const kioskAttention: AttentionSource = { attention: signal(null) };
 /** The device's routes read no printers, so a kiosk shows a printer as unknown. */

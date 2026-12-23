@@ -27,7 +27,6 @@
 .house-attn .k-attn-fix { margin-left: auto; }
 .house-attn .k-attn > li + li { border-top: 1px solid var(--line); }
 .house-page .k-controls .k-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.house-page .today-list { gap: 10px; font-size: 15px; }
 .house-printers { display: grid; gap: 12px; }
 .house-printer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .house-printer-grid .k-printer-top h2 { font-size: 17px; }
