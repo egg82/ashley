@@ -1,0 +1,14 @@
+{
+  "max_bytes": 67108864,
+  "max_seconds": 15,
+  "max_line_bytes": 65536,
+  "max_channels": 64,
+  "max_vars": 4096,
+  "max_scope_depth": 32,
+  "max_name_chars": 80,
+  "max_marks": 40000,
+  "buckets": 800,
+  "max_buckets": 2000,
+  "at_once": 2,
+  "kept_summaries": 64
+}

@@ -8,6 +8,7 @@
   "wake": {"family": "stored", "label": "Wake rule", "max_chars": 4000, "format": "wake"},
   "diagram": {"family": "stored", "label": "Diagram", "max_chars": 20000, "format": "diagram"},
   "chart": {"family": "stored", "label": "Chart", "max_chars": 50000, "format": "chart"},
+  "capture": {"family": "stored", "label": "Capture", "max_chars": 20000, "format": "capture", "outside": true},
   "facts": {"family": "stored", "label": "Facts", "max_chars": 50000, "format": "facts"},
   "checklist": {"family": "stored", "label": "Checklist", "max_chars": 20000, "format": "checklist"},
   "site": {"family": "live", "label": "Site", "max_chars": 2000, "format": "site", "outside": true},

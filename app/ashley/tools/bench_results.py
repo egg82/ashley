@@ -99,6 +99,10 @@ HINTS: dict[Reason, str] = {
     "already_saved": "that piece is already saved; nothing changed",
     "not_saved": "that piece is not saved, so there is nothing to unsave",
     "bad_camera": 'a camera piece\'s body is {"connection": <n>, "camera": "<id>"}, both as cameras gives them',
+    "bad_capture": 'a capture piece\'s body is {"file": <piece id>}, the id of a file piece on this bench holding a VCD, '
+                   'a CSV sigrok-cli wrote or a Keysight XY-value CSV; any other file is first rewritten as a VCD in a run. '
+                   'Only what the file leaves out may be added: "sample_rate" (samples a second) and "channels" '
+                   '[{"name" as in the file, "label", "unit"}], never a guess',
     "bad_print": 'a print piece\'s body is {"print": "<item_id>", "queued_at": "<queued_at>"}, both as printing_queue '
                  'answered',
     "bad_session": 'a session piece\'s body is {"source": "herdr", "session": "<id>"} and, for a person with more '

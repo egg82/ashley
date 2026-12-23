@@ -13151,6 +13151,129 @@
         }
       }
     },
+    "/api/benches/{bench_id}/pieces/{piece_id}/capture": {
+      "get": {
+        "summary": "Piece Capture",
+        "description": "200 `CaptureShown`: the window `start` to `end`, in the unit the last answer told, cut to the capture (all of it when\nleft out or empty), in about `buckets` stretches; 401 `unauthorized`; 404 `not_found`; 503 `unavailable`.",
+        "operationId": "piece_capture",
+        "parameters": [
+          {
+            "name": "bench_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Bench Id"
+            }
+          },
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Piece Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "name": "buckets",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2000,
+              "minimum": 1,
+              "default": 800,
+              "title": "Buckets"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureShown"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no capture piece of this person's has that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the bench cannot be read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/files/{token}": {
       "get": {
         "summary": "Get File",
@@ -15910,6 +16033,393 @@
         "title": "CameraShown",
         "description": "A camera piece as it is now. `state`: `live` (open a feed with `ice_servers` and `data_channel`, as for a screen's\nfeed), `still` (`picture`, a `data:` URL, `taken` when its source states a time), `no_picture` (the camera gives none\nnow), `gone` (no camera that may be shown here has that id) or `unreachable` (its service did not answer). `title` is\nthe camera's, null when it could not be had. `again_ms`: how long the page waits before it asks again."
       },
+      "CaptureChannel": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "logic",
+              "value"
+            ],
+            "title": "Sort"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "unit_given": {
+            "type": "boolean",
+            "title": "Unit Given"
+          },
+          "stepped": {
+            "type": "boolean",
+            "title": "Stepped"
+          },
+          "change_count": {
+            "type": "integer",
+            "title": "Change Count"
+          },
+          "narrowest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapturePulse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lowest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest"
+          },
+          "highest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "level_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Before"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapturePoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapturePoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/CaptureEdges"
+            },
+            "type": "array",
+            "title": "Edges"
+          },
+          "spreads": {
+            "items": {
+              "$ref": "#/components/schemas/CaptureSpread"
+            },
+            "type": "array",
+            "title": "Spreads"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "sort",
+          "unit",
+          "unit_given",
+          "stepped",
+          "change_count",
+          "narrowest",
+          "lowest",
+          "highest",
+          "missing",
+          "level_before",
+          "before",
+          "after",
+          "edges",
+          "spreads"
+        ],
+        "title": "CaptureChannel",
+        "description": "One channel. `name` is the file's; `label` what the piece says it is. `sort` is `logic` (`edges` in the window) or\n`value` (`spreads`). `unit` is null when neither the file nor the piece states one, and `unit_given` says it is the\npiece's. Over the whole file: `change_count` of a logic channel's level, its `narrowest` pulse, a value channel's `lowest`\nand `highest`, and how many of its samples are `missing`. In the window: `level_before` it (null when not told yet),\nand the samples just `before` and `after` it. A `stepped` channel's value holds until the next."
+      },
+      "CaptureEdges": {
+        "properties": {
+          "first_at": {
+            "type": "number",
+            "title": "First At"
+          },
+          "last_at": {
+            "type": "number",
+            "title": "Last At"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "level_after": {
+            "type": "string",
+            "title": "Level After"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "first_at",
+          "last_at",
+          "count",
+          "level_after"
+        ],
+        "title": "CaptureEdges",
+        "description": "A logic channel's changes of level in one stretch of the window: when the first and the last were, how many, and\nthe level after them (`0`, `1`, `x` unknown, `z` undriven). `count` is 0 where the channel's level is first told."
+      },
+      "CapturePoint": {
+        "properties": {
+          "at_time": {
+            "type": "number",
+            "title": "At Time"
+          },
+          "sample": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "at_time",
+          "sample"
+        ],
+        "title": "CapturePoint",
+        "description": "One sample beside the window: its time and value, null when missing."
+      },
+      "CapturePulse": {
+        "properties": {
+          "at_time": {
+            "type": "number",
+            "title": "At Time"
+          },
+          "width": {
+            "type": "number",
+            "title": "Width"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "at_time",
+          "width"
+        ],
+        "title": "CapturePulse",
+        "description": "A channel's shortest time between two changes of level: when it began and how long it lasted."
+      },
+      "CaptureShown": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "shown",
+              "empty",
+              "damaged",
+              "unread",
+              "too_large",
+              "too_slow",
+              "gone",
+              "unreachable"
+            ],
+            "title": "State"
+          },
+          "made_as": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "vcd",
+                  "sigrok_csv",
+                  "xy_csv"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made As"
+          },
+          "time_unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "s",
+                  "samples"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Unit"
+          },
+          "time_given": {
+            "type": "boolean",
+            "title": "Time Given",
+            "default": false
+          },
+          "span_start": {
+            "type": "number",
+            "title": "Span Start",
+            "default": 0
+          },
+          "span_end": {
+            "type": "number",
+            "title": "Span End",
+            "default": 0
+          },
+          "window_start": {
+            "type": "number",
+            "title": "Window Start",
+            "default": 0
+          },
+          "window_end": {
+            "type": "number",
+            "title": "Window End",
+            "default": 0
+          },
+          "left_out": {
+            "type": "integer",
+            "title": "Left Out",
+            "default": 0
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/CaptureChannel"
+            },
+            "type": "array",
+            "title": "Channels",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "CaptureShown",
+        "description": "A capture reduced to one window. `state`: `shown`; `empty` (a capture holding no samples); `damaged` (it breaks its\nformat after `span_end`, and what came before is here); `unread` (not a format this reads); `too_large`;\n`too_slow`; `gone` (the file piece is not on the bench, or its bytes are gone); `unreachable` (try again). Only the\nfirst three have a `made_as`, the file's format. Every time is in `time_unit`: `s`, `samples` (the file states no\ntime, so a sample's place in it) or null (a number whose unit the file does not state). `time_given` says seconds\ncome from the piece's sample rate, not the file. `span_start` to `span_end` is the whole capture, `window_start` to\n`window_end` what is here. `left_out` counts channels in the file that are not shown."
+      },
+      "CaptureSpread": {
+        "properties": {
+          "at_time": {
+            "type": "number",
+            "title": "At Time"
+          },
+          "lowest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest"
+          },
+          "highest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest"
+          },
+          "first_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Value"
+          },
+          "last_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "at_time",
+          "lowest",
+          "highest",
+          "first_value",
+          "last_value"
+        ],
+        "title": "CaptureSpread",
+        "description": "A value channel's samples in one stretch of the window, the first at `at_time`: their lowest and highest, null when the\nfile marks all of them missing, and the first and last, each null when that one is missing."
+      },
       "CatalogueActionInfo": {
         "properties": {
           "name": {
@@ -16406,7 +16916,8 @@
                   "not_checklist",
                   "bad_checklist",
                   "no_such_item",
-                  "already_ticked"
+                  "already_ticked",
+                  "bad_capture"
                 ]
               },
               {
@@ -17310,7 +17821,8 @@
               "not_checklist",
               "bad_checklist",
               "no_such_item",
-              "already_ticked"
+              "already_ticked",
+              "bad_capture"
             ],
             "title": "Reason"
           },
@@ -21910,7 +22422,8 @@
                   "not_checklist",
                   "bad_checklist",
                   "no_such_item",
-                  "already_ticked"
+                  "already_ticked",
+                  "bad_capture"
                 ]
               }
             ],
@@ -21972,15 +22485,23 @@
           },
           "rules": {
             "$ref": "#/components/schemas/WorkshopKinds"
+          },
+          "captures": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CaptureShown"
+            },
+            "type": "object",
+            "title": "Captures"
           }
         },
         "type": "object",
         "required": [
           "view",
-          "rules"
+          "rules",
+          "captures"
         ],
         "title": "LookPage",
-        "description": "What the page a browser pod photographs reads (`GET /api/look/{token}`): the bench as its owner sees it, or one\npiece of it, and the kinds the page needs to draw a piece, which the session-only kinds route would not give it."
+        "description": "What the page a browser pod photographs reads (`GET /api/look/{token}`): the bench as its owner sees it, or one\npiece of it, and the kinds the page needs to draw a piece, which the session-only kinds route would not give it. `captures` is what each\ncapture piece shows, by its id, for the same reason."
       },
       "MapRequest": {
         "properties": {
@@ -24171,7 +24692,8 @@
               "job",
               "session",
               "camera",
-              "print"
+              "print",
+              "capture"
             ],
             "title": "Format"
           },
@@ -28293,7 +28815,8 @@
               "not_checklist",
               "bad_checklist",
               "no_such_item",
-              "already_ticked"
+              "already_ticked",
+              "bad_capture"
             ],
             "title": "Reason"
           }
@@ -28363,7 +28886,8 @@
               "not_checklist",
               "bad_checklist",
               "no_such_item",
-              "already_ticked"
+              "already_ticked",
+              "bad_capture"
             ],
             "title": "Reason"
           },

@@ -20,6 +20,8 @@ from ashley.main import create_app
 from ashley.people.model import Person
 from ashley.settings import Settings
 from ashley.signin.model import SignedIn
+from ashley.workshop import bench_file, rules as bench_rules
+from ashley.workshop.model import HER, Owner
 from ashley.workshop.workshop import Workshop
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from contract.conversations_support import household, person
@@ -145,3 +147,20 @@ def test_a_bad_expired_or_page_token_serves_no_picture_and_a_down_store_is_503(d
             assert r.client.get(links.PICTURE_PATH + token).status_code == 404
         store.down = True
         assert r.client.get(links.PICTURE_PATH + picture_token(r)).status_code == 503
+
+
+def test_a_look_page_carries_what_each_capture_shows(db_url: str) -> None:
+    with rig(db_url) as r:
+        services.register(ObjectStore, MemoryStore())
+        trace = b"$timescale 1 ns $end $var wire 1 ! D0 $end $enddefinitions $end #0 0! #5 1! #6 0! #1000"
+        assert r.client.portal is not None
+        _, sent = r.client.portal.call(bench_file.add_file, Owner(r.home, r.owner), r.bench, HER, trace, "t.vcd", "text/plain",
+                                       bench_rules.load())
+        added = r.client.post(f"/api/benches/{r.bench}/commands", json={
+            "type": "add", "kind": "capture", "title": "trace", "body": f'{{"file": {sent.piece_id}}}'})
+        piece = int(added.json()["piece_id"])
+        for token in (r.token(), r.token(piece)):
+            captures = r.get(token).json()["captures"]
+            assert list(captures) == [str(piece)]
+            assert (captures[str(piece)]["state"], captures[str(piece)]["channels"][0]["change_count"]) == ("shown", 2)
+        assert r.get(r.token(r.pieces[0])).json()["captures"] == {}
