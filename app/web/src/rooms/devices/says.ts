@@ -5,9 +5,9 @@ const SAYS: Record<Refusal, string> = {
   admin_only: 'Only an admin can change that.',
   refused: "A device of that kind can't take that.",
   not_found: 'That device is gone.',
-  invalid: "That didn't look right. Check it and try again.",
+  invalid: "Check what you entered and try again.",
   unavailable: "Can't reach her right now. Try again in a moment.",
-  failed: "That didn't go through.",
+  failed: "That didn't go through. Try again.",
 };
 
 export const said = (r: Refusal): string => SAYS[r];

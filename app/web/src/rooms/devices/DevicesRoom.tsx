@@ -87,7 +87,7 @@ export function DevicesRoom() {
     <div class="set dvs">
       <div class="set-head">
         <h1>Devices</h1>
-        {state === 'ready' && devices.value.length > 0 && <span class="meta">{devices.value.length} sign in · by room</span>}
+        {state === 'ready' && devices.value.length > 0 && <span class="meta">{devices.value.length} {devices.value.length === 1 ? 'device' : 'devices'} · by room</span>}
         {state === 'ready' && devices.value.length > 0 && <span class="dv-heard meta">last heard: <span class="unk">not recorded</span></span>}
         {!down && <span class="set-dock"><HerMark size={30} /></span>}
       </div>

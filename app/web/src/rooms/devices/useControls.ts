@@ -52,14 +52,14 @@ export function useControls(deviceId: number): Controls {
     setBusy(true);
     try {
       const got = await putDeviceControls(deviceId, rows, version);
-      if (got === 'stale') await read({ tone: 'bad', text: 'The list changed while you were editing it, so nothing was saved. This is what it is now.' });
+      if (got === 'stale') await read({ tone: 'bad', text: 'The controls changed while you were editing, so nothing was saved. These are the current ones.' });
       else if ('reason' in got) setSaid({ tone: 'bad', text: REFUSED[got.reason] });
       else {
         adopt(got.device_controls, got.piece_version);
-        setSaid({ tone: 'ok', text: 'Saved. The screen has them on its next read.' });
+        setSaid({ tone: 'ok', text: 'Saved. The screen shows them the next time it updates.' });
       }
     } catch {
-      setSaid({ tone: 'bad', text: "That didn't go through. Nothing changed." });
+      setSaid({ tone: 'bad', text: "Couldn't save the controls. Try again." });
     }
     setBusy(false);
   };
