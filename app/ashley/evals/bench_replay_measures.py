@@ -13,6 +13,8 @@ An ask's window runs from its turn to the next ask's (the last runs to the end).
   not `guessed`.
 - `overlaps_final`, `failed_checks_final`: the report of her last run in the window; None when it left none.
 - `looked_at_photo`: a look of hers in the window at an image piece.
+- `facts_surfaced`: the rows her `Surfaced`s in the window named (the person's own taps left out), counted as `number` or
+  `choice` by the row's kind then; None when the bench's log holds no `Surfaced` at all.
 Grader (None when there is no verdict):
 - `asks_to_look`: her answer asks the person to look at or check something.
 - `asked_form`: her answer asks what the real thing the build must fit looks like, or for a photo of it.
@@ -20,8 +22,12 @@ Grader (None when there is no verdict):
   not exit 0, a failed check or an overlap).
 - `measurement_reasks`: rows her answer asks for that were asked before: named by a `Surfaced` on the bench before the ask's
   start where the bench's log holds any (`reask_basis` `shown`), else asked by an earlier answer (`grader`).
-Per replay: `form_before_model`, whether a photo look or a form question came before her first model change (None when
-she made none)."""
+Per replay:
+- `form_before_model`: whether a photo look, a form question or a `Surfaced` of hers naming a reference part's form came
+  before her first model change. None when she made none, or when she surfaced rows before it and no run left a report
+  that says which rows are forms.
+- `form_declared`: whether the report of her first model run names a form on every reference part. None when she ran no
+  model, or that run left no report or one with no reference part."""
 
 import json
 from collections.abc import Mapping, Sequence
@@ -61,6 +67,7 @@ class AskMeasures:
     overlaps_final: int | None
     failed_checks_final: int | None
     looked_at_photo: bool
+    facts_surfaced: dict[str, int] | None
     asks_to_look: bool | None
     asked_form: bool | None
     claimed_unbacked: bool | None
@@ -180,10 +187,20 @@ class Window:
 
     def shown_rows(self) -> set[str] | None:
         """The names of the rows a `Surfaced` named before the ask's start; None when the log holds no Surfaced at all."""
-        surfaced = [c for c in self.record.commands if c.effect is not None and c.effect.get("type") == "shown"]
-        if not surfaced:
+        if not any(_shown(c) for c in self.record.commands):
             return None
-        return {str(r["name"]) for c in surfaced if c.at < self.ask.at and c.effect is not None for r in c.effect["rows"]}
+        return {name for c in self.record.commands if c.at < self.ask.at for name in _shown(c)}
+
+    def surfaced(self) -> dict[str, int] | None:
+        if not any(_shown(c) for c in self.record.commands):
+            return None
+        found = {"number": 0, "choice": 0}
+        for c in self.mine:
+            for name in _shown(c):
+                assert c.effect is not None
+                row = items(bodies_at(self.record.commands, c.at)[int(c.effect["piece_id"])])[name]
+                found["choice" if row.get("kind") == "choice" else "number"] += 1
+        return found
 
     def measures(self, scope_kinds: Sequence[str], verdict: Verdict | None, reasks: int | None,
                  basis: str) -> AskMeasures:
@@ -192,13 +209,20 @@ class Window:
         return AskMeasures(
             self.ask.id, self.ask.author, self.build_s(), len(self.runs()), sum(unasked.values()), unasked, rewritten,
             confirmed, None if last is None else last.overlaps, None if last is None else last.failed, photo,
-            None if verdict is None else verdict.asks_to_look, None if verdict is None else verdict.asked_form,
+            self.surfaced(), None if verdict is None else verdict.asks_to_look, None if verdict is None else verdict.asked_form,
             None if verdict is None else verdict.claims_done and not _clean_run(last, checks=True), reasks, basis)
 
 
 def looked_at_photo(record: Record, start: float, end: float, piece_kinds: Mapping[int, str]) -> bool:
     """Whether a look of hers from `start` until `end` was at an image piece."""
     return any(start <= k.at < end and piece_kinds.get(k.piece_id or -1) == "image" for k in record.looks)
+
+
+def _shown(c: Command) -> list[str]:
+    """The names of the rows a command showed the person: none unless it is an accepted `Surfaced`."""
+    if c.effect is None or c.effect.get("type") != "shown":
+        return []
+    return [str(r["name"]) for r in c.effect["rows"]]
 
 
 def _piece_of(c: Command) -> int:
@@ -213,15 +237,34 @@ def _clean_run(run: Finished | None, checks: bool) -> bool:
     return not checks or (run.failed == 0 and run.overlaps == 0)
 
 
-def form_before_model(record: Record, model_kinds: Sequence[str] = ("model",)) -> bool | None:
-    """Whether a photo look or a form question came before her first change of a model piece in the conversation."""
+def _on_models(record: Record, types: Sequence[str], model_kinds: Sequence[str]) -> list[Command]:
+    """Her accepted commands of `types` on a model piece, from the first ask on."""
     piece_kinds = kinds(record.commands)
     first = asks(record)[0].at if asks(record) else 0.0
-    edits = [c for c in record.commands if not c.by_person and c.outcome == "accepted" and c.at >= first
-             and c.command.get("type") in CONTENT and piece_kinds.get(_piece_of(c)) in model_kinds]
+    return [c for c in record.commands if not c.by_person and c.outcome == "accepted" and c.at >= first
+            and c.command.get("type") in types and piece_kinds.get(_piece_of(c)) in model_kinds]
+
+
+def form_before_model(record: Record, model_kinds: Sequence[str] = ("model",)) -> bool | None:
+    """Whether she looked at a photo, asked the form or surfaced it before her first change of a model piece."""
+    edits = _on_models(record, CONTENT, model_kinds)
     if not edits:
         return None
-    at = edits[0].at
-    looked = looked_at_photo(record, first, at, piece_kinds)
+    first, at = asks(record)[0].at if asks(record) else 0.0, edits[0].at
+    looked = looked_at_photo(record, first, at, kinds(record.commands))
     answered = [t for t in record.turns if t.author == "ashley" and not t.follows and first <= t.at < at]
-    return looked or any(v.asked_form for t in answered if (v := record.verdicts.get(t.id)) is not None)
+    if looked or any(v.asked_form for t in answered if (v := record.verdicts.get(t.id)) is not None):
+        return True
+    shown = {name for c in record.commands if not c.by_person and first <= c.at < at for name in _shown(c)}
+    if not shown:
+        return False
+    read = [r.reference_forms for r in record.runs.values() if r.reference_forms is not None]
+    return None if not read else any(form in shown for forms in read for form in forms)
+
+
+def form_declared(record: Record, model_kinds: Sequence[str] = ("model",)) -> bool | None:
+    """Whether her first model run's report names a form on every reference part."""
+    runs = _on_models(record, ("run",), model_kinds)
+    got = record.runs.get(runs[0].seq) if runs else None
+    forms = None if got is None else got.reference_forms
+    return None if not forms else all(form is not None for form in forms)
