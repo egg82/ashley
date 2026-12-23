@@ -147,12 +147,18 @@ at the next one:
 | `busy` | whether herdr lists a session `working` |
 | `tools` | those of `bench_tools` found on `PATH` |
 | `usb` (`id` as `vendor:product`, `product`) | `idVendor`, `idProduct` and `product` under `/sys/bus/usb/devices`; root hubs left out |
+| `images` (`repository:tag` each), `images_omitted` | `podman images --filter dangling=false --format '{{.Repository}}\t{{.Tag}}'`, 5 second limit; the registry's host is dropped |
 
 A value the bridge could not read is `null` (`gpus` when `nvidia-smi` failed or timed out, `usb` when the bus cannot be
-listed), never `0` or empty. The bridge still cannot run an arbitrary command, and the report does not change that: each
-probe is a fixed read of a kernel file, or `nvidia-smi` with fixed arguments and a timeout. A tool in `bench_tools` is only
+listed, `images` and `images_omitted` without podman or when it failed or timed out), never `0` or empty. The bridge still cannot run an arbitrary command, and the report does not change that: each
+probe is a fixed read of a kernel file, or `nvidia-smi` or `podman images` with fixed arguments and a timeout. A tool in `bench_tools` is only
 looked up on `PATH`, never run. No serial number, file content or environment value is read. A USB `product` is text the
 device chose, so it is cut to 64 printable ASCII characters and Ashley treats the report as words from outside.
+
+`images` are those of the user the bridge runs as (rootless podman keeps its own store). Only the repository and tag are
+read, no digest, label or environment, and the registry's host is dropped because a private one names your network. An
+image pulled by digest is listed by its repository alone. At most 128 names of at most 128 characters are listed;
+`images_omitted` counts the rest, and any name that is not spelled like an image's.
 
 `bench_tools` is a list of program names in `config.json`, default `pio`, `sigrok-cli`, `podman`, `docker`, `python3`.
 Extend it with the instruments' tools (`ccx`, `openocd`) and restart the service; a name with a path or a space is refused
@@ -209,14 +215,16 @@ list are read. Typing into a session herdr does not list is not seen.
 
 ## Upgrading
 
-0.6.0 adds `GET /v1/cameras` and its stills; nothing else changed, and the settings file is the same. A bridge older than
+0.7.0 adds `images` and `images_omitted` to the machine report; the settings file is the same. A machine reports its
+images once its bridge is 0.7.0 and `podman` is on the service's `PATH` for the user it runs as; until then Ashley reads
+them as unknown. 0.6.0 adds `GET /v1/cameras` and its stills; nothing else changed, and the settings file is the same. A bridge older than
 0.6.0 answers `not_found` to the camera calls, and Ashley shows that machine with no cameras. (0.5.0 added `GET /v1/machine`
 and the optional `bench_tools` setting.) From a checkout of this repository at the new version:
 
 ```bash
 ~/.local/share/ashley-herdr-bridge/venv/bin/pip install --upgrade ./bridge/herdr
 systemctl --user restart ashley-herdr-bridge
-~/.local/share/ashley-herdr-bridge/venv/bin/pip show ashley-herdr-bridge | grep '^Version'   # 0.6.0
+~/.local/share/ashley-herdr-bridge/venv/bin/pip show ashley-herdr-bridge | grep '^Version'   # 0.7.0
 journalctl --user -u ashley-herdr-bridge -n 3                                                  # call=serve status=listening
 ```
 

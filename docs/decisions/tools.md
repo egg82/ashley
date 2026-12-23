@@ -197,7 +197,12 @@ close, nothing else. A session she handed work to going `blocked` or finishing i
   GPUs, whether a session is working, which of the bridge's configured `bench_tools` are on `PATH`, and the USB devices by
   `vendor:product` id and product string, each read live from a fixed source (kernel files, `nvidia-smi` with fixed
   arguments); a value it could not read is `null`, never zero. It runs nothing a caller or the config names: a tool is
-  only looked up, and no serial, file content or environment value is read. The person's own sentences about the machine
+  only looked up, and no serial, file content or environment value is read. It also answers the container images of the
+  bridge's user (`podman images`, dangling left out) as `repository:tag`, so she can see which solvers are ready there
+  before handing work over. The registry's host is dropped, since a private one names the household's network; no digest,
+  label or environment is read; the list is bounded and says how many it left out; without podman, or on a failure or
+  timeout, it is `null`, as it is from a bridge older than 0.7.0. Which image solves what is her judgement: nothing in
+  code matches on an image's name. The person's own sentences about the machine
   are `connections.description` on its connection (`takes_description` on the kind), household text edited in the
   connections room: not a `connection_settings` value, which holds lists of the service's ids on a household's connection,
   and a herdr connection is a person's. She reads both through `claude_machines`, which is `outside` because a USB

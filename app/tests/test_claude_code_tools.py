@@ -299,7 +299,8 @@ def test_the_machine_report_comes_from_the_real_bridge_over_tls(world: World) ->
     got = say(tools_for(), "claude_machines", {})
     assert not got.is_error
     report = json.loads(got.content)["machines"][0]["report"]
-    assert set(report) == {"hostname", "os", "kernel", "cpu", "memory_mb", "gpus", "session_busy", "tools", "usb"}
+    assert set(report) == {"hostname", "os", "kernel", "cpu", "memory_mb", "gpus", "session_busy", "tools", "usb",
+                           "container_images", "container_images_omitted"}
     assert isinstance(report["cpu"]["cores"], int) and report["session_busy"] is True
 
 

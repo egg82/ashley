@@ -1,7 +1,7 @@
 """`claude_machines`: each of the person's machines by the label and description they gave it and what the machine can
 do now (`ashley.herdr.model.MachineReport`), so a job that needs a GPU, an instrument or a tool goes to the machine that
 has it. The description is the household's own text. The report is read live from the bridge and carries device-made
-strings (a USB product name), so the tool's result is outside words (`outside=True`); a call that names no machine
+strings (a USB product name, a container image's name), so the tool's result is outside words (`outside=True`); a call that names no machine
 reads them all, and a machine whose report cannot be read is listed without one, saying why."""
 
 import logging
@@ -22,7 +22,9 @@ def wire(r: MachineReport) -> dict[str, object]:
         "memory_mb": {"total": r.memory_total_mb, "available": r.memory_available_mb},
         "gpus": None if r.gpus is None else [{"model": g.model, "memory_mb": g.memory_mb} for g in r.gpus],
         "session_busy": r.busy, "tools": list(r.tools),
-        "usb": None if r.usb is None else [{"id": u.id, "product": u.product} for u in r.usb]}
+        "usb": None if r.usb is None else [{"id": u.id, "product": u.product} for u in r.usb],
+        "container_images": None if r.images is None else list(r.images),
+        "container_images_omitted": r.images_omitted}
 
 
 async def row(machine: Machine) -> dict[str, object]:
