@@ -173,6 +173,17 @@ built while there are any.
 - **A wake for them that another person set stays**, since its maker still sees it listed; so does another person's
   proposal that names them. `memory_writes` stays too: it says how far a conversation has been read, and without it a
   shared one would be remembered twice.
+- **A bench of theirs goes whole**, one a transaction, whoever changed it; only its owner can read one. What they did on the
+  household's bench stays. A skill version they wrote stays, without the bench it was written on. A look at their bench
+  stays under a turn that stays, naming a bench that is gone.
+- **An automation they installed keeps running in the house**: the erasure asks Home Assistant for nothing. Its install record
+  goes with the bench, so nobody can undo it from here, and a wake rule on another's bench no longer lists it as a sender.
+  Their own wake rules go too, so an event only they answered wakes nobody.
+- **A bench with a shadow run still going waits for a later run**, since the shadow job needs the bench to take the shadow out
+  of the house. The erasure's answer says so: `Erased.finished` is false while any bench of theirs is left, however it
+  came to be left, and a person is not erased until a run answers true.
+- **A connection of theirs goes with its settings and their history**, which has no key to it. One they gave the household
+  stays.
 
 ## Removing a person shuts them out at once and ends what is running
 

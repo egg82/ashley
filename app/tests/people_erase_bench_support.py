@@ -53,7 +53,7 @@ def _filled(seeds: Seeds, household: int, person: int, bench: int, goes: int | N
     skill = {**on, "family": "skill", "kind": f"on{bench}", "version": 1, "body": "b", "what": "w", "why": "w",
              "status": "live", "base_version": 0, "person_id": person}
     if goes is None:
-        seeds.put("skill_versions", **skill)
+        seeds.put("skill_versions", None, **skill)
     else:
         seeds.put_emptied("skill_versions", goes, ("bench_id",), **skill)
 
