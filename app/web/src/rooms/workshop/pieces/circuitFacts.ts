@@ -48,6 +48,17 @@ export function splitRules(rules: readonly CircuitErcRule[]): { errors: CircuitE
   return { errors: rules.filter((r) => r.severity === 'error'), others: rules.filter((r) => r.severity !== 'error') };
 }
 
+/** Whether everything but the board passed. The board has a verdict of its own, beside its own findings. */
+export function schematicDone(c: RunCircuit): boolean {
+  return c.not_done.every((why) => why === 'board');
+}
+
+export function schematicVerdict(c: RunCircuit): string {
+  const passed = schematicDone(c);
+  if (!c.board) return passed ? 'Passed the checks' : 'Did not pass the checks';
+  return passed ? 'The schematic passed the checks' : 'The schematic did not pass the checks';
+}
+
 export function circuitTally(c: RunCircuit): string {
   const of = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
   return `${of(c.erc_errors, 'electrical error')} · ${of(c.erc_warnings, 'warning')}`;
