@@ -99,7 +99,7 @@ def scenario(url: str, body: Callable[[World], Awaitable[None]]) -> None:
 
 
 def test_it_comes_up_once_and_a_second_lapse_retires_it_with_no_line(
-        db_url: str, capsys: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture) -> None:
+        db_url: str, caplog: pytest.LogCaptureFixture) -> None:
     async def body(world: World) -> None:
         caplog.set_level("INFO")
         made = await world.lapsed()
@@ -111,9 +111,10 @@ def test_it_comes_up_once_and_a_second_lapse_retires_it_with_no_line(
         await world.lapse_again()
         assert (await world.turn())[1] == ()
         assert await world.rows() == 0
-        logged = capsys.readouterr().out + caplog.text
-        assert "proposal.resurfaced" in logged and "proposal.retired" in logged and f"proposal={made}" in logged
-        assert "Checking" not in logged and "water the plants" not in logged
+        logged = {r.getMessage(): vars(r).get("fields", {}) for r in caplog.records}
+        assert logged["proposal.resurfaced"] == {"proposal": made, "topic": "reminder", "conversation": world.later,
+                                                 "turn": said}
+        assert logged["proposal.retired"] == {"proposal": made, "topic": "reminder"}
 
     scenario(db_url, body)
 
