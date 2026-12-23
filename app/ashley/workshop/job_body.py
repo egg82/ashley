@@ -3,7 +3,7 @@
 `title`, `state`, `started`, `deadline` and `finished` (ISO times or None), `outputs` (the ids of the pieces it made
 that are worth a look), `files_refused` (a count) and `reason` (a slug or None, why it ended); and where and why it was
 handed off: `machine` (its name, None in her own sandbox), `placed_by` (the rule's slug), `why` (her line) and
-`estimate_minutes`, each None when not known."""
+`estimate_minutes`, each None when not known and all four absent from a body written before they were kept."""
 
 import json
 from dataclasses import dataclass
@@ -12,7 +12,8 @@ from .automation_config import object_of
 from .json_shape import list_of
 
 _FIELDS = frozenset(("job", "worker", "title", "state", "started", "deadline", "finished", "outputs", "files_refused",
-                     "reason", "machine", "placed_by", "why", "estimate_minutes"))
+                     "reason"))
+_HANDED = frozenset(("machine", "placed_by", "why", "estimate_minutes"))
 _TIMES = ("started", "deadline", "finished")
 
 
@@ -49,12 +50,12 @@ def well_formed(body: str) -> bool:
         raw = object_of(json.loads(body))
     except ValueError:
         return False
-    if raw is None or frozenset(raw) != _FIELDS:
+    if raw is None or frozenset(raw) not in (_FIELDS, _FIELDS | _HANDED):
         return False
     outputs, refused = list_of(raw["outputs"]), raw["files_refused"]
     return (_int_or_none(raw["job"]) and all(isinstance(raw[k], str) for k in ("worker", "title", "state"))
-            and all(raw[k] is None or isinstance(raw[k], str) for k in (*_TIMES, "reason", "machine", "placed_by", "why"))
-            and _int_or_none(raw["estimate_minutes"])
+            and all(raw.get(k) is None or isinstance(raw[k], str) for k in (*_TIMES, "reason", "machine", "placed_by", "why"))
+            and _int_or_none(raw.get("estimate_minutes"))
             and outputs is not None and all(type(o) is int for o in outputs)
             and type(refused) is int and refused >= 0)
 

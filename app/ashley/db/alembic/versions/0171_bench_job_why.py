@@ -5,7 +5,7 @@ take. All null for a job made before, and the last two when she gave none."""
 from alembic import op
 
 revision: str = "0171"
-down_revision: str | None = "0166"
+down_revision: str | None = "0170"
 
 
 def upgrade() -> None:
