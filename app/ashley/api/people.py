@@ -103,13 +103,12 @@ def _removed(p: Gone) -> RemovedPerson:
 
 
 @router.get("/api/people/{person_id}/removal", response_model=RemovalPreview, responses={
-    **_READ, **ADMIN_ONLY, 404: _WRITE[404], 422: _WRITE[422],
-    503: {"model": ErrorResponse, "description": "`unavailable`: the database could not be reached, or they installed "
-          "automations and Home Assistant could not be asked which it still has"}})
+    **_READ, **ADMIN_ONLY, 404: _WRITE[404], 422: _WRITE[422]})
 async def preview_removal(signed_in: Admin, person_id: int) -> RemovalPreview | JSONResponse:
     """What `DELETE /api/people/{person_id}` would touch: 200 `RemovalPreview`; 401 `unauthorized`; 403 `admin_only`;
-    404 `not_found`, also for someone removed already; 503 `unavailable`, never a preview with a part missing, and no
-    bar to removing them. It answers for the caller too, whom the DELETE refuses."""
+    404 `not_found`, also for someone removed already; 503 `unavailable` when the database could not be reached, which
+    is no bar to removing them. A house that cannot be asked leaves `automations` null and the rest of the preview
+    whole. It answers for the caller too, whom the DELETE refuses."""
     household_id = signed_in.person.household_id
     try:
         found = await services.get(RemovalReads).footprint(household_id, person_id)
@@ -118,11 +117,10 @@ async def preview_removal(signed_in: Admin, person_id: int) -> RemovalPreview | 
     except PeopleUnavailable:
         return _unavailable()
     named = await installed_names(household_id, found.automations)
-    if named is None:
-        return _error(503, "unavailable", "Home Assistant could not be asked about their automations; try again shortly")
     return RemovalPreview(private_chats=found.chats, projects=found.projects, own_facts=found.facts,
                           own_connections=found.connections, own_reminders=found.reminders, own_watches=found.watches,
-                          automations=[InstalledAutomation(automation_id=i, name=n) for i, n in named],
+                          automations=None if named is None
+                          else [InstalledAutomation(automation_id=i, name=n) for i, n in named],
                           proton_mailbox=found.proton_mailbox, keep_days=found.keep_days)
 
 

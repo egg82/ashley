@@ -1517,8 +1517,9 @@ export interface paths {
         /**
          * Preview Removal
          * @description What `DELETE /api/people/{person_id}` would touch: 200 `RemovalPreview`; 401 `unauthorized`; 403 `admin_only`;
-         *     404 `not_found`, also for someone removed already; 503 `unavailable`, never a preview with a part missing, and no
-         *     bar to removing them. It answers for the caller too, whom the DELETE refuses.
+         *     404 `not_found`, also for someone removed already; 503 `unavailable` when the database could not be reached, which
+         *     is no bar to removing them. A house that cannot be asked leaves `automations` null and the rest of the preview
+         *     whole. It answers for the caller too, whom the DELETE refuses.
          */
         get: operations["preview_removal"];
         put?: never;
@@ -7773,10 +7774,11 @@ export interface components {
          *     connection of theirs, one they shared with the household included; one they gave the household stays.
          *     `own_reminders`: reminders for them still to fire; those they set for someone else still fire and are not
          *     counted. `own_watches`: their watches that have not ended. `automations`: those they installed from a project
-         *     that Home Assistant still has, switched on or off; they keep running. `proton_mailbox`: whether Proton Bridge
-         *     holds an account of theirs, which it goes on syncing until the account is signed out. `keep_days`: for how many
-         *     days after removal they can be put back. Nothing is erased yet when that period ends: the erasure is not built,
-         *     so a panel does not say anything has been erased.
+         *     that Home Assistant still has, switched on or off; they keep running. It is null when they installed some and Home
+         *     Assistant could not be asked which it still has; an empty list says there are none. `proton_mailbox`: whether
+         *     Proton Bridge holds an account of theirs, which it goes on syncing until the account is signed out. `keep_days`:
+         *     for how many days after removal they can be put back. Nothing is erased yet when that period ends: the erasure is
+         *     not built, so a panel does not say anything has been erased.
          */
         RemovalPreview: {
             /** Private Chats */
@@ -7792,7 +7794,7 @@ export interface components {
             /** Own Watches */
             own_watches: number;
             /** Automations */
-            automations: components["schemas"]["InstalledAutomation"][];
+            automations: components["schemas"]["InstalledAutomation"][] | null;
             /** Proton Mailbox */
             proton_mailbox: boolean;
             /** Keep Days */
@@ -14583,7 +14585,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description `unavailable`: the database could not be reached, or they installed automations and Home Assistant could not be asked which it still has */
+            /** @description `unavailable`: the database could not be reached */
             503: {
                 headers: {
                     [name: string]: unknown;
