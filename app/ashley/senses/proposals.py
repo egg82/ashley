@@ -21,7 +21,8 @@ class ProposalsUnavailable(Exception):
 class Proposal[P: Payload]:
     """`payload` proposed to the person `made_by` in the person turn `turn_id` of `conversation_id` at `proposed_at`, for
     `household_id`. `id` is the stored row's, set on a proposal read back and None on one about to be proposed; it is not part of a
-    proposal's equality."""
+    proposal's equality. `resurfaced` says it was brought up again after lapsing (`Proposals.resurface`): `conversation_id`,
+    `turn_id` and `proposed_at` are then that second raising's, so it is taken as a fresh one is."""
 
     household_id: int
     made_by: int
@@ -30,6 +31,7 @@ class Proposal[P: Payload]:
     proposed_at: datetime
     payload: P
     id: int | None = field(default=None, compare=False)
+    resurfaced: bool = field(default=False, compare=False)
 
 
 class ProposalRefused(Exception):
@@ -58,7 +60,7 @@ class Proposals(Service):
     @abstractmethod
     async def propose[P: Payload](self, proposal: Proposal[P], ttl_s: float) -> int:
         """Store `proposal`, replacing `made_by`'s earlier ones of its topic in its conversation (the latest is the one that
-        can be taken), and drop the topic's that are older than `ttl_s`; its id. Raises ValueError for a payload
+        can be taken), and retire the topic's whose second chance is older than `ttl_s` (`retire`); its id. Raises ValueError for a payload
         `proposal_payloads.check` refuses, ProposalsUnavailable."""
 
     @abstractmethod
@@ -78,6 +80,19 @@ class Proposals(Service):
     async def of(self, made_by: int) -> tuple[Proposal[Payload], ...]:
         """Every proposal `made_by` made that nobody has taken or replaced, in any conversation and topic, newest first,
         those past their time limit among them (`refusal` judges). Raises ProposalsUnavailable."""
+
+    @abstractmethod
+    async def resurface(self, proposal: Proposal[Payload], conversation_id: int, turn_id: int) -> bool:
+        """Move the lapsed `proposal`, as `of` gave it, to the person turn `turn_id` of `conversation_id` with its time
+        limit starting now. False, changing nothing, when it is gone or was raised since it was read, or when her answer
+        to the turn that raised it again is stored (it had its second chance). A raising no answer of hers followed (the
+        turn failed, or she was kept quiet) may be made once more. Raises ProposalsUnavailable."""
+
+    @abstractmethod
+    async def retire(self, proposal: Proposal[Payload]) -> bool:
+        """Drop the lapsed `proposal`, as `of` gave it, when it can no longer be offered: it had its second chance (her
+        answer to the turn that raised it again is stored), or the time it was proposed for has come. Logs
+        `proposal.retired` (proposal, topic); whether it did. Raises ProposalsUnavailable."""
 
     @abstractmethod
     async def find[P: Payload](self, proposal_id: int, topic: Topic[P]) -> Proposal[P] | None:
@@ -106,6 +121,12 @@ class NullProposals(Proposals):
         raise ProposalsUnavailable("proposals are not wired")
 
     async def of(self, made_by: int) -> tuple[Proposal[Payload], ...]:
+        raise ProposalsUnavailable("proposals are not wired")
+
+    async def resurface(self, proposal: Proposal[Payload], conversation_id: int, turn_id: int) -> bool:
+        raise ProposalsUnavailable("proposals are not wired")
+
+    async def retire(self, proposal: Proposal[Payload]) -> bool:
         raise ProposalsUnavailable("proposals are not wired")
 
     async def find[P: Payload](self, proposal_id: int, topic: Topic[P]) -> Proposal[P] | None:

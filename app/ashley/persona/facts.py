@@ -38,6 +38,10 @@ OVERHEARD = ("A device in this room heard your name and woke, and what it heard 
 WAITING = ("Held for {name}'s OK and not done, each as the app showed it to them. When their message says yes to it, "
            "call `carry_out`; when it says no, call `decline`. Asked what is waiting, name it plainly.")
 WAITING_LINE = "Waiting for their OK: "
+RESURFACED = ("You proposed this to {name} and its time ran out with no answer: they did not say yes or no, and nothing was "
+              "done. It is open again. Put it to them in your reply. Carry it out only when a later message of theirs "
+              "says yes.")
+RESURFACED_LINE = "Proposed and unanswered: "
 REMEMBERED = ("What you learned in earlier conversations that may bear on this message. Put the id of each one your "
               "reply relies on in `used_facts`. One marked (only if asked) you answer when asked about it directly, "
               "and never bring up yourself.")
@@ -153,6 +157,14 @@ def waiting(lines: tuple[str, ...], speaker: Person | None) -> str | None:
     if not lines or speaker is None:
         return None
     return WAITING.format(name=speaker.name) + "\n" + "\n".join(WAITING_LINE + line for line in lines)
+
+
+def resurfaced(lines: tuple[str, ...], speaker: Person | None) -> str | None:
+    """What lapsed unanswered and is open again: the line saying so, then `RESURFACED_LINE` and each line; nothing when
+    there are none or the speaker is unknown."""
+    if not lines or speaker is None:
+        return None
+    return RESURFACED.format(name=speaker.name) + "\n" + "\n".join(RESURFACED_LINE + line for line in lines)
 
 
 def tools_now(text: str | None) -> str | None:
