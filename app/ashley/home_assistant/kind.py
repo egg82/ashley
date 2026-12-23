@@ -11,7 +11,7 @@ from .homes import SCHEMES, HomeAssistantFailed, Homes, HomesUnavailable, Reason
 from .house import HouseUnavailable
 from .house_values import (CAMERA_INVERT_PAN, CAMERA_INVERT_TILT, CAMERA_TURNS, CONSEQUENTIAL, DISCREET_CALENDARS,
                            GLANCE_CALENDARS, HOUSEHOLD_READS, LOOK_CAMERAS, READS, SERVICE_READS,
-                           WEATHER_ENTITIES)
+                           WEATHER_ENTITIES, GLANCE_LISTS)
 
 
 _REFUSED: dict[Reason, Refusal] = {"refused": "key_refused", "unreachable": "unreachable",
@@ -57,7 +57,8 @@ SETTINGS = (
     Setting(CAMERA_TURNS, DevicePerEntity(("camera",)), "tier"),
     Setting(CAMERA_INVERT_PAN, EntityList(("camera",)), "plain"),
     Setting(CAMERA_INVERT_TILT, EntityList(("camera",)), "plain"),
-    Setting(WEATHER_ENTITIES, EntityList(("weather",)), "plain"))
+    Setting(WEATHER_ENTITIES, EntityList(("weather",)), "plain"),
+    Setting(GLANCE_LISTS, EntityList(("todo",)), "plain"))
 
 HOME_ASSISTANT = ConnectionKind(
     name="home_assistant", title="Home Assistant", what="the house",

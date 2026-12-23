@@ -25,6 +25,11 @@ class Todos(Service):
         with counts and duration_ms, never an item."""
 
     @abstractmethod
+    async def picked(self, household_id: int) -> str | None:
+        """The id of the list a person picked for the household's screens, None when none is picked. Only connections
+        the household itself holds are asked. Raises NotConnected, TodosUnavailable."""
+
+    @abstractmethod
     async def change(self, household_id: int, list_id: str, change: Change) -> None:
         """Apply `change` to the list `list_id` of the connection that holds it. Raises NoSuchList, NotConnected,
         TodosUnavailable, TodosFailed. Logs `todo.change` with the op, source and duration_ms, never an item."""
@@ -41,6 +46,9 @@ class NullTodos(Todos):
         return False
 
     async def board(self, household_id: int, only: tuple[str, ...] | None = None) -> Board:
+        raise NotConnected
+
+    async def picked(self, household_id: int) -> str | None:
         raise NotConnected
 
     async def change(self, household_id: int, list_id: str, change: Change) -> None:

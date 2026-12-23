@@ -1,9 +1,11 @@
-"""The hallway tablet's glance: who of the household is home, by first name, how the household writes its clock and the
-weather.
+"""The hallway tablet's glance: who of the household is home, by first name, how the household writes its clock, the
+weather and the list it picked.
 Who is home is shown to whoever stands in the hallway, which is a house's own knowledge; nothing else about anyone is.
 The calendar is today's and tomorrow's events of the calendars the household listed, title and time only, read on each
 glance (the page reads on a timer) through `Calendar`; reminders have no source yet, so the route says so rather than
 showing any.
+The list (`shared_list`) is the one a person picked, its open items only and never who added one; only the kiosk reads
+it, and it goes to no prompt.
 The weather is read through `Weather` beside the others and given up on after `WEATHER_WAIT_S`, so a source that hangs
 costs the glance no more than that and takes nothing else with it.
 
@@ -25,6 +27,7 @@ from ...senses.calendar import Calendar, CalendarEvent
 from ...senses.presence import Place, Presence
 from ...weather.model import Condition, Forecast, NotConnected, Unit, WeatherUnavailable
 from ...weather.weather import Weather
+from .glance_reads import picked_list
 
 log = logging.getLogger("ashley.channels.kiosk")
 
@@ -32,6 +35,8 @@ log = logging.getLogger("ashley.channels.kiosk")
 MAX_EVENTS = 8
 MAX_HOURS = 12
 WEATHER_WAIT_S = 3.0
+MAX_ITEMS = 8
+LIST_WAIT_S = 3.0
 
 
 @dataclass(frozen=True)
@@ -96,6 +101,25 @@ class Glance:
     calendar: Agenda = "unknown"
     away: tuple[Away, ...] | None = None
     weather: Sky = "unknown"
+
+
+@dataclass(frozen=True)
+class SharedList:
+    """The first `MAX_ITEMS` open items of the picked list, `more` counting the open ones left out."""
+
+    title: str
+    items: tuple[str, ...]
+    more: int
+
+
+Listing = SharedList | Literal["not_connected", "not_picked", "unknown"]
+
+
+async def shared_list(household_id: int) -> Listing:
+    read = await picked_list(household_id, LIST_WAIT_S)
+    if isinstance(read, str):
+        return read
+    return SharedList(read.title, read.open_items[:MAX_ITEMS], max(0, len(read.open_items) - MAX_ITEMS))
 
 
 async def glance(household_id: int, now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> Glance:
