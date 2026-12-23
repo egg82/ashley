@@ -9,7 +9,7 @@ from urllib.parse import quote, urlsplit
 import httpx2
 
 from . import sigv4
-from .store import CHUNK, ObjectStore, StoreUnavailable
+from .store import CHUNK, ObjectStore, Source, StoreUnavailable
 
 _NS = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 
@@ -37,6 +37,19 @@ class S3Store(ObjectStore):
 
     async def put(self, key: str, data: bytes) -> int:
         reply = await self._send("PUT", self._path(key), {}, data)
+        if reply.status_code != 200:
+            raise StoreUnavailable(f"put answered {reply.status_code}")
+        return 1
+
+    async def put_stream(self, key: str, source: Source, size: int, sha256: str) -> int:
+        """The server is told the length and the hash first, and keeps nothing that does not match both."""
+        path = self._path(key)
+        headers = {**sigv4.sign_payload("PUT", self._host, path, {}, sha256, *self._keys, self._clock()),
+                   "content-length": str(size)}
+        try:
+            reply = await self._http.put(self._base + path, content=source(), headers=headers)
+        except httpx2.HTTPError as e:
+            raise StoreUnavailable(type(e).__name__) from e
         if reply.status_code != 200:
             raise StoreUnavailable(f"put answered {reply.status_code}")
         return 1

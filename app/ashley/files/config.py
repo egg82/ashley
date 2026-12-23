@@ -1,10 +1,11 @@
 """What the object store takes and hands out, data in `files.json` beside this module:
-- `max_bytes`, the largest file taken (one is read into memory whole);
+- `max_bytes`, the largest file taken (a person's upload is staged in parts, `staging`; other readers and writers of a file hold it whole);
 - `link_ttl_s`, how long a download link lives at most (`links`);
 - `repair_interval_s`, how often the repair singleton compares the copies (`repair`);
 - `sweep_interval_s`, how often the sweep singleton looks for bytes no piece names, and `sweep_grace_s`, how old bytes
   must be before it may delete them (`sweep`);
-- `kept_ttl_s`, how long a kept file and its handle last (`kept`): the sweep deletes one this old, and not before;
+- `kept_ttl_s`, how long a kept file and its handle last (`kept`): the sweep deletes one this old, and not before; the
+  parts an unfinished upload left go at the same age (`staging`);
 - `types`, each media type a file may be, as signatures: every `[offset, hex]` pair of its `magic` must match the
   file's bytes at that offset; `image` says the page may show it in place; an optional `piece` (`clip` or `audio`) names
   the kind of piece a player shows it as; an optional `member` is a name a zip must also hold, and `binary_stl` says the

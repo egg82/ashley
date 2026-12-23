@@ -4,11 +4,12 @@ holds and another lacks. Losing a site loses no file and stops no upload."""
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Coroutine, Mapping
 from datetime import datetime
+from typing import Any
 
 from .. import logs
-from .store import ObjectStore, StoreUnavailable
+from .store import ObjectStore, Source, StoreUnavailable
 
 log = logging.getLogger("ashley.files")
 
@@ -26,7 +27,14 @@ class MirroredStore(ObjectStore):
 
     async def put(self, key: str, data: bytes) -> int:
         """Raises StoreUnavailable when no store took it; a store that did not logs `files.copy_failed`."""
-        results = await asyncio.gather(*(s.put(key, data) for s in self._stores), return_exceptions=True)
+        return await self._written([s.put(key, data) for s in self._stores])
+
+    async def put_stream(self, key: str, source: Source, size: int, sha256: str) -> int:
+        """As `put`: every store opens `source` for itself, so one that fails or is slow costs the others nothing."""
+        return await self._written([s.put_stream(key, source, size, sha256) for s in self._stores])
+
+    async def _written(self, writes: list[Coroutine[Any, Any, int]]) -> int:
+        results = await asyncio.gather(*writes, return_exceptions=True)
         copies = sum(1 for r in results if not isinstance(r, BaseException))
         for index, r in enumerate(results):
             if isinstance(r, BaseException):
@@ -34,6 +42,14 @@ class MirroredStore(ObjectStore):
         if copies == 0:
             raise StoreUnavailable("no store took the write")
         return copies
+
+    async def put_one(self, key: str, data: bytes) -> ObjectStore:
+        for index, store in enumerate(self._stores):
+            try:
+                return await store.put_one(key, data)
+            except StoreUnavailable as e:
+                logs.warning(log, "files.copy_failed", store=index, error=type(e).__name__)
+        raise StoreUnavailable("no store took the write")
 
     async def get(self, key: str) -> bytes | None:
         """Raises StoreUnavailable when no store answered; a store that failed is skipped for the next."""

@@ -11,12 +11,25 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     kept by `ashley.files.intake.take` and added by an ordinary Add (`ashley.workshop.bench_file.add_file`), so the piece
     is live, logged and undoable like any other. The name and the type the browser gave ride in the headers `X-File-Name`
     (percent-encoded) and `X-File-Type`, never in the URL or the logs; the body type is `application/octet-stream`,
-    which a cross-site form cannot send (`ashley.api.person.Uploading`). It is read into memory whole (to judge, hash
-    and keep it), so the size is bounded: `max_bytes`, 100 MiB, enough for several minutes of phone video; a longer
-    request is 413, by `Content-Length` or as its body streams in. Serving has no such bound: `GET /api/files/{token}`
+    which a cross-site form cannot send (`ashley.api.person.Uploading`). The size is bounded: `max_bytes`, 100 MiB,
+    enough for several minutes of phone video; a longer request is 413, by `Content-Length` or as its body streams in. Serving has no such bound: `GET /api/files/{token}`
     streams from the store (`ObjectStore.size` and `ObjectStore.stream`, an S3 ranged GET), so a download or a seek
-    never holds the file in the pod. Streaming the upload too (the hash names the key, so it would need a staging key)
-    is not built.
+    never holds the file in the pod.
+  - **An upload is never whole in the pod** (`ashley.files.intake.take_stream`, `ashley.files.staging`). Its key is its
+    hash, known only at the end, so each full 4 MiB part is an ordinary object under `staged/` until then; the file is
+    hashed and judged as it passes (`ashley.files.sniff.Sniffer`; a zip's member is found by walking its directory,
+    `ashley.files.zip_directory`). Then one PUT per site streams it back out of the parts to its key
+    (`ObjectStore.put_stream`), its length and hash told first, so the server keeps nothing cut short or altered. A file
+    of one part or less is never staged. What she makes is in hand already and goes through `take`, judged by the same
+    rules.
+    - Parts go to one site, the first that takes one (`ObjectStore.put_one`): they are scratch, and with the other site
+      unreachable every mirrored part would wait out a timeout. If that site fails before the end the upload is a 503.
+    - Parts are deleted when the upload ends, however it ends; what a dead pod or store leaves goes by age, at
+      `kept_ttl_s`, in the kept files' sweep (`sweep.expire_staged`). Logs: `files.staged_left` (parts),
+      `files.staged_swept` and `files.staged_sweep_failed`, as the kept files'.
+    - Rejected: a temporary file, since the pod's one writable place is a 64 MiB `/tmp`; an S3 multipart upload, which
+      needs its key at the start and, left unfinished, is in no listing a sweep reads; one staging object and a server-side
+      copy, since a PUT must state its length and a body need not.
   - **Content decides the type, not the client** (`ashley.files.sniff`, signatures and limits in
     `ashley/files/files.json`): a signature of the config (PNG, JPEG, GIF, WebP, PDF, zip), else UTF-8 text with no
     control characters (`text/plain`, or `text/csv`, `text/markdown` or `application/json` when the client named it), else

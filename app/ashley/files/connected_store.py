@@ -15,7 +15,7 @@ from ..connections.connections import Connections, ConnectionsUnavailable
 from ..connections.kinds import FIRST_HOUSEHOLD
 from .mirror import MirroredStore
 from .s3 import S3Store
-from .store import ObjectStore, StoreUnavailable
+from .store import ObjectStore, Source, StoreUnavailable
 from .store_kind import NAME, Keys, keys_of
 
 log = logging.getLogger("ashley.files")
@@ -65,6 +65,12 @@ class ConnectedStore(ObjectStore):
 
     async def put(self, key: str, data: bytes) -> int:
         return await (await self.current()).put(key, data)
+
+    async def put_stream(self, key: str, source: Source, size: int, sha256: str) -> int:
+        return await (await self.current()).put_stream(key, source, size, sha256)
+
+    async def put_one(self, key: str, data: bytes) -> ObjectStore:
+        return await (await self.current()).put_one(key, data)
 
     async def get(self, key: str) -> bytes | None:
         return await (await self.current()).get(key)

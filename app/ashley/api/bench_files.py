@@ -9,7 +9,7 @@ from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
 
 from ..chats.chats import ChatsUnavailable
-from ..files.intake import Reason, Refused
+from ..files.intake import Reason, Refused, take_stream
 from ..files.store import StoreUnavailable
 from ..workshop import bench_file
 from ..workshop.workshop import BenchClosed, BenchNotFound, WorkshopUnavailable
@@ -31,17 +31,11 @@ def _error(status: int, code: Literal["closed", "too_large", "unsupported", "ref
     return JSONResponse(status_code=status, content=ErrorResponse(code=code, detail=detail).model_dump())
 
 
-async def read_body(request: Request, limit: int) -> bytes | None:
-    """The request's body, None when it is longer than `limit`."""
+def says_too_long(request: Request, limit: int) -> bool:
+    """Whether the request's `Content-Length` is over `limit`, so its body need not be read; a body that gives none, or a
+    false one, is counted as it arrives (`files.intake.take_stream`)."""
     length = request.headers.get("content-length")
-    if length is not None and length.isdigit() and int(length) > limit:
-        return None
-    body = bytearray()
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > limit:
-            return None
-    return bytes(body)
+    return length is not None and length.isdigit() and int(length) > limit
 
 
 @router.post("/api/benches/{bench_id}/files", response_model=CommandApplied, openapi_extra={"requestBody": {
@@ -61,14 +55,14 @@ async def upload_file(signed_in: Uploading, bench_id: int, request: Request,
     `turn_id` not of the person's own turns on the bench's chat; 503 `unavailable` (the workshop or the store could not
     be reached; nothing was added)."""
     owner = owner_of(signed_in)
-    data = await read_body(request, bench_file.CONFIG.max_bytes)
-    if data is None:
+    if says_too_long(request, bench_file.CONFIG.max_bytes):
         return _error(*CODES["too_large"])
     try:
         by = await by_of(owner, bench_id, turn_id)
         if by is None:
             return _error(422, "refused", NOT_YOURS)
-        _, applied = await bench_file.add_file(owner, bench_id, by, data, x_file_name, x_file_type, RULES)
+        stored = await take_stream(owner.household_id, request.stream(), x_file_name, x_file_type, bench_file.CONFIG)
+        applied = await bench_file.add_stored(owner, bench_id, by, stored, RULES)
     except Refused as e:
         return _error(*CODES[e.reason])
     except BenchNotFound:
