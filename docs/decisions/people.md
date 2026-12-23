@@ -172,8 +172,8 @@ database's clock. No panel offers either yet, and nothing is erased when the per
 - **An admin is told what it touches, in counts** (`GET /api/people/{id}/removal`): their chats not deleted, projects,
   current private facts and facts about them no one else owns, connections, reminders still to fire and watches not
   ended, never a title or a text. An automation they installed is the house's, so it is named, by Home Assistant's name
-  for it; when the house cannot be asked, the read fails rather than leave one out. `GET /api/people/removed` lists who
-  is removed and until when.
+  for it; when the house cannot be asked, the automations are null, "could not be asked", and the rest of the read
+  stands. `GET /api/people/removed` lists who is removed and until when.
 - Rejected: deleting the row. The keys to it refuse that, and cascading them would delete the other half of shared
   conversations.
 - Rejected: only unmapping their account. It ends sign-in and nothing else.
