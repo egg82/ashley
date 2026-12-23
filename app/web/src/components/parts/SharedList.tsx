@@ -15,7 +15,7 @@ function Body({ view }: { view: ListView }) {
           <li key={i}><span class="k-item">{row}</span></li>
         ))}
       </ul>
-      {view.more && <span class="meta">{view.more}</span>}
+      {view.total > 1 && <span class="meta">{`${view.total} in all`}</span>}
     </>
   );
 }

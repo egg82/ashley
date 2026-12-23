@@ -36,5 +36,5 @@ test('the shared list is a kiosk part with nothing to press and its items as pla
   const nodes = all.filter((n): n is Node => typeof n === 'object' && n !== null);
   assert.equal(nodes.filter((n) => ['button', 'input', 'a'].includes(n.type as string)).length, 0);
   assert.equal(nodes.filter((n) => n.props?.dangerouslySetInnerHTML !== undefined).length, 0);
-  assert.ok(all.includes('<b>Oat milk</b>') && all.includes('and 6 more'));
+  assert.ok(all.includes('<b>Oat milk</b>') && all.includes('7 in all'));
 });

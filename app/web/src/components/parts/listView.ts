@@ -14,7 +14,7 @@ export type ListView =
   | { state: 'not_picked' }
   | { state: 'not_connected' }
   | { state: 'empty'; title: string }
-  | { state: 'items'; title: string; rows: readonly string[]; more: string | null };
+  | { state: 'items'; title: string; rows: readonly string[]; total: number };
 
 /** `read` is undefined before the glance is read and null when it could not be. */
 export function listView(read: ListRead | null | undefined): ListView {
@@ -23,5 +23,5 @@ export function listView(read: ListRead | null | undefined): ListView {
   if (read?.state !== 'shown' || !read.list) return { state: 'unknown' };
   const { title, open_items, more_open } = read.list;
   if (!open_items.length) return { state: 'empty', title };
-  return { state: 'items', title, rows: open_items, more: more_open > 0 ? `and ${more_open} more` : null };
+  return { state: 'items', title, rows: open_items, total: open_items.length + more_open };
 }
