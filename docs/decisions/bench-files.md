@@ -467,7 +467,7 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   `not_asked`) carries a `skip_reason` and a `detail` and no number, and adds no check.
   A simulation run is one with a `sim.json` in the script's working folder, `{"profile": "fea", "max_nodes": n,
   "budget_s": n}`; without it `show` solves nothing and lists each declared study as `not_asked`. A `sim.json` that
-  cannot be read, names another profile or gives a limit that is not a positive whole number within the image's ceiling
+  cannot be read, names a profile the image does not run or gives a limit that is not a positive whole number within the image's ceiling
   fails the run, never a default. The image's ceilings are 6000 mesh nodes and 40 s. Under the `build123d` profile's
   1 GiB and one CPU (its `memory.peak`, on a workstation, not yet under gVisor on a node), bulky solids of 5,900 nodes
   peaked at up to 790 MiB and took up to 23 s a study; at 7,500 the peak reached the 1 GiB limit (the worst solid
@@ -487,6 +487,26 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   Rejected: CalculiX, which Debian 13 no longer packages (`calculix-ccx` has no candidate; only its test files are
   there), leaving a source build in a slim image. Rejected: a solver of our own, when scikit-fem is maintained and
   measured against the same closed form. Rejected: first-order tetrahedra, which lock in bending.
+- **A motion sweep is the second simulation profile: the CAD helper moves a model's own parts through declared positions
+  and reports where they share volume.** A script declares `motion(name, parts, at, steps=, span=)`: `at(x)` gives a
+  build123d Location (or one for each named part) that moves the part's shape from where it is drawn, never a re-modelled
+  part, and each motion leaves the other parts as drawn. It is solved only when `sim.json` is `{"profile": "motion",
+  "max_steps": n, "budget_s": n}`, read by `ashley_cad.limits` for both profiles with the same refusals; any other run
+  lists it `not_asked`, as a motion run does each study. The report's `motion` section has one entry per motion, solved
+  (`steps`, `span`, `largest_step_mm`, `largest_step_deg`, `overlaps` per pair with the first and last position, the
+  largest volume and where, and the volume the pair shares as drawn; `clearance`, the smallest gap among pairs that never
+  overlap) or skipped (`skip_reason` one of `not_asked`, `too_many_steps`, `over_time`, `nothing_to_hit`, and `detail`),
+  never both, and a solved one adds the check `motion_overlap:<name>`, resting on every reference part's form. The overlap
+  and its noise floor are `show`'s own, and as there a pair that overlaps by design is not excused: it is one entry, with
+  what it shares as drawn beside it. Every pair that moves against each other is compared, past the number `show`
+  compares. Nothing between two positions is seen; `largest_step_mm` bounds how far any point moved. A sweep the budget
+  cuts short reports no part of itself, so it cannot read as clear; clearances are measured after every sweep, and one cut
+  short is null with `clearance_skipped`. The ceilings are 1440 steps and 40 s. Under the `build123d` profile's 1 GiB and
+  one CPU (`memory.peak`, on a workstation, not under gVisor on a node) a two-part printed hinge took about 20 ms a
+  position and 30 s at 1440 steps, at 260 MiB; a pair of 165-hole plates peaked at 642 MiB, the most seen; and the gap
+  between two faceted spheres takes a second or more a position, which is why it goes last. Not built: the app's half
+  (the profile in `sims.json`, the readout of the `motion` section, the card, and her method for declaring one). The
+  image is pinned (`CAD_IMAGE`) only after the app that writes `sim.json` is live on both sites.
 - **Her 3D method is the `3d` skill, and whether a model fits the real object is the bench turn's own judgement.** The
   seed `app/ashley/skills/seeds/3d.md` is the method: facts first, each with its source, the model built from
   them with `ashley_cad`, a `check` for every fit, the report read before anything is said, `bench_look` after, and an
