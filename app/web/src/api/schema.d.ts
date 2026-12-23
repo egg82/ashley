@@ -3421,6 +3421,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/benches/{bench_id}/pieces/{piece_id}/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Piece Capture
+         * @description 200 `CaptureShown`: the window `start` to `end`, in the unit the last answer told, cut to the capture (all of it when
+         *     left out or empty), in about `buckets` stretches; 401 `unauthorized`; 404 `not_found`; 503 `unavailable`.
+         */
+        get: operations["piece_capture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files/{token}": {
         parameters: {
             query?: never;
@@ -4359,6 +4380,156 @@ export interface components {
             again_ms: number;
         };
         /**
+         * CaptureChannel
+         * @description One channel. `name` is the file's; `label` what the piece says it is. `sort` is `logic` (`edges` in the window) or
+         *     `value` (`spreads`). `unit` is null when neither the file nor the piece states one, and `unit_given` says it is the
+         *     piece's. Over the whole file: `change_count` of a logic channel's level, its `narrowest` pulse, a value channel's `lowest`
+         *     and `highest`, and how many of its samples are `missing`. In the window: `level_before` it (null when not told yet),
+         *     and the samples just `before` and `after` it. A `stepped` channel's value holds until the next.
+         */
+        CaptureChannel: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string | null;
+            /**
+             * Sort
+             * @enum {string}
+             */
+            sort: "logic" | "value";
+            /** Unit */
+            unit: string | null;
+            /** Unit Given */
+            unit_given: boolean;
+            /** Stepped */
+            stepped: boolean;
+            /** Change Count */
+            change_count: number;
+            narrowest: components["schemas"]["CapturePulse"] | null;
+            /** Lowest */
+            lowest: number | null;
+            /** Highest */
+            highest: number | null;
+            /** Missing */
+            missing: number;
+            /** Level Before */
+            level_before: string | null;
+            before: components["schemas"]["CapturePoint"] | null;
+            after: components["schemas"]["CapturePoint"] | null;
+            /** Edges */
+            edges: components["schemas"]["CaptureEdges"][];
+            /** Spreads */
+            spreads: components["schemas"]["CaptureSpread"][];
+        };
+        /**
+         * CaptureEdges
+         * @description A logic channel's changes of level in one stretch of the window: when the first and the last were, how many, and
+         *     the level after them (`0`, `1`, `x` unknown, `z` undriven). `count` is 0 where the channel's level is first told.
+         */
+        CaptureEdges: {
+            /** First At */
+            first_at: number;
+            /** Last At */
+            last_at: number;
+            /** Count */
+            count: number;
+            /** Level After */
+            level_after: string;
+        };
+        /**
+         * CapturePoint
+         * @description One sample beside the window: its time and value, null when missing.
+         */
+        CapturePoint: {
+            /** At Time */
+            at_time: number;
+            /** Sample */
+            sample: number | null;
+        };
+        /**
+         * CapturePulse
+         * @description A channel's shortest time between two changes of level: when it began and how long it lasted.
+         */
+        CapturePulse: {
+            /** At Time */
+            at_time: number;
+            /** Width */
+            width: number;
+        };
+        /**
+         * CaptureShown
+         * @description A capture reduced to one window. `state`: `shown`; `empty` (a capture holding no samples); `damaged` (it breaks its
+         *     format after `span_end`, and what came before is here); `unread` (not a format this reads); `too_large`;
+         *     `too_slow`; `gone` (the file piece is not on the bench, or its bytes are gone); `unreachable` (try again). Only the
+         *     first three have a `made_as`, the file's format. Every time is in `time_unit`: `s`, `samples` (the file states no
+         *     time, so a sample's place in it) or null (a number whose unit the file does not state). `time_given` says seconds
+         *     come from the piece's sample rate, not the file. `span_start` to `span_end` is the whole capture, `window_start` to
+         *     `window_end` what is here. `left_out` counts channels in the file that are not shown.
+         */
+        CaptureShown: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "shown" | "empty" | "damaged" | "unread" | "too_large" | "too_slow" | "gone" | "unreachable";
+            /** Made As */
+            made_as?: ("vcd" | "sigrok_csv" | "xy_csv") | null;
+            /** Time Unit */
+            time_unit?: ("s" | "samples") | null;
+            /**
+             * Time Given
+             * @default false
+             */
+            time_given: boolean;
+            /**
+             * Span Start
+             * @default 0
+             */
+            span_start: number;
+            /**
+             * Span End
+             * @default 0
+             */
+            span_end: number;
+            /**
+             * Window Start
+             * @default 0
+             */
+            window_start: number;
+            /**
+             * Window End
+             * @default 0
+             */
+            window_end: number;
+            /**
+             * Left Out
+             * @default 0
+             */
+            left_out: number;
+            /**
+             * Channels
+             * @default []
+             */
+            channels: components["schemas"]["CaptureChannel"][];
+        };
+        /**
+         * CaptureSpread
+         * @description A value channel's samples in one stretch of the window, the first at `at_time`: their lowest and highest, null when the
+         *     file marks all of them missing, and the first and last, each null when that one is missing.
+         */
+        CaptureSpread: {
+            /** At Time */
+            at_time: number;
+            /** Lowest */
+            lowest: number | null;
+            /** Highest */
+            highest: number | null;
+            /** First Value */
+            first_value: number | null;
+            /** Last Value */
+            last_value: number | null;
+        };
+        /**
          * CatalogueActionInfo
          * @description An action the service offers (`domain.name`). `looks_up_only`: the service itself says it only returns data and
          *     changes nothing.
@@ -4558,7 +4729,7 @@ export interface components {
              */
             code: "refused" | "in_project";
             /** Reason */
-            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked") | null;
+            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked" | "bad_capture") | null;
             /** Detail */
             detail: string;
         };
@@ -4953,7 +5124,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked" | "bad_capture";
             /** Seq */
             seq: number;
             /** Detail */
@@ -6944,7 +7115,7 @@ export interface components {
              */
             type: "add" | "remove" | "move" | "edit" | "run" | "propose" | "install" | "archive" | "restore" | "undo" | "rename" | "cue" | "point" | "surfaced" | "link" | "unlink" | "save" | "unsave" | "tick" | "add_item";
             /** Outcome */
-            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked");
+            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked" | "bad_capture");
             /** Piece Id */
             piece_id: number | null;
             /** By Turn */
@@ -6955,11 +7126,16 @@ export interface components {
         /**
          * LookPage
          * @description What the page a browser pod photographs reads (`GET /api/look/{token}`): the bench as its owner sees it, or one
-         *     piece of it, and the kinds the page needs to draw a piece, which the session-only kinds route would not give it.
+         *     piece of it, and the kinds the page needs to draw a piece, which the session-only kinds route would not give it. `captures` is what each
+         *     capture piece shows, by its id, for the same reason.
          */
         LookPage: {
             view: components["schemas"]["BenchDetail"];
             rules: components["schemas"]["WorkshopKinds"];
+            /** Captures */
+            captures: {
+                [key: string]: components["schemas"]["CaptureShown"];
+            };
         };
         /**
          * MapRequest
@@ -7805,7 +7981,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "checklist" | "diagram" | "chart" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session" | "camera" | "print";
+            format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "checklist" | "diagram" | "chart" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session" | "camera" | "print" | "capture";
             /** Language */
             language: string | null;
         };
@@ -9595,7 +9771,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked" | "bad_capture";
         };
         /**
          * TurnRefused
@@ -9612,7 +9788,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_camera" | "bad_print" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked" | "bad_capture";
             /** Refused */
             refused: components["schemas"]["TurnRefusal"][];
             /** Detail */
@@ -20941,6 +21117,69 @@ export interface operations {
                 };
             };
             /** @description `not_found`: no print piece of this person's has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a path or body outside its model gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the bench cannot be read */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    piece_capture: {
+        parameters: {
+            query?: {
+                start?: number | null;
+                end?: number | null;
+                buckets?: number;
+            };
+            header?: never;
+            path: {
+                bench_id: number;
+                piece_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureShown"];
+                };
+            };
+            /** @description `unauthorized`: no live session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: no capture piece of this person's has that id */
             404: {
                 headers: {
                     [name: string]: unknown;
