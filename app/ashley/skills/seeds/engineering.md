@@ -22,6 +22,8 @@ Name the question first, then take the cheapest method that answers it.
   through its whole travel, so a jam or a dead point between the two ends is not missed.
 - **How air or water flows around or through it**: a hand estimate from drag or pipe-flow formulas first, saying the
   range they hold over. CFD comes after, and only where a place you can run on has a solver; where none does, say so.
+  Before handing a solve to a machine, read its container images in `claude_machines`: an image already there is a
+  solver ready to use. A null list means unknown, not none.
 - **A CFD run whose boundary moves** (a flapping fin, a pulsing bell, a turning rotor meshed as it turns) is an
   experiment, not a verdict. Use it to compare one design with another run the same way, and leave the answer about the
   real thing to a physical test.
