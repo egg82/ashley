@@ -102,3 +102,15 @@ def test_an_event_is_a_state_or_a_sync_and_progress_goes_with_progress(client: T
 def test_an_event_for_a_user_no_connection_holds_changes_nothing(client: TestClient) -> None:
     got = client.post(f"{PATH}/events", json={"epoch": 1, "user_id": "nobody", "state": "signed_out"}, headers=AUTH)
     assert got.status_code == 200 and got.json() == {"applied": False}
+
+
+def test_unnamed_answers_only_the_current_epochs_keeper_and_names_nobody_when_it_cannot_read(
+        client: TestClient, db_url: str) -> None:
+    body = {"epoch": 1, "user_ids": ["u-1"]}
+    assert client.post(f"{PATH}/unnamed", json=body, headers=AUTH).json() == {"unnamed": ["u-1"]}
+    assert client.post(f"{PATH}/unnamed", json=body).status_code == 401
+    assert client.post(f"{PATH}/unnamed", json={**body, "epoch": 0}, headers=AUTH).status_code == 409
+    with psycopg.connect(db_url, autocommit=True) as conn:
+        conn.execute("ALTER TABLE proton_bridge_accounts RENAME TO away")
+    got = client.post(f"{PATH}/unnamed", json=body, headers=AUTH)
+    assert got.status_code == 503 and "unnamed" not in got.json()

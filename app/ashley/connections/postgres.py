@@ -208,6 +208,8 @@ class PostgresConnections(Connections):
                 cur = await conn.execute(queries.REMOVE, {"id": connection_id, "household": household_id,
                                                           "person": person_id})
                 row = await cur.fetchone()
+                if row is not None:
+                    await conn.execute(queries.FORGET_LOGS)
         if row is not None:
             logs.info(log, "connections.removed", household=household_id, kind=row[0], connection=connection_id)
         return row is not None

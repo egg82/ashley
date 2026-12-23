@@ -43,6 +43,7 @@ class FakeApp:
     events: list[dict[str, object]] = field(default_factory=lambda: list[dict[str, object]]())
     beats: list[str | None] = field(default_factory=lambda: list[str | None]())
     forced: dict[str, int | None] = field(default_factory=lambda: dict[str, int | None]())
+    unnamed: set[str] = field(default_factory=lambda: set[str]())
 
     def transport(self, method: str, url: str, headers: Mapping[str, str], body: bytes | None,
                   timeout: float) -> tuple[int, bytes]:
@@ -69,6 +70,8 @@ class FakeApp:
             return 200, json.dumps({"generation": self.generation}).encode()
         if path == "heartbeat":
             self.beats.append(data["certificate_sha256"])
+        if path == "unnamed":
+            return 200, json.dumps({"unnamed": [u for u in data["user_ids"] if u in self.unnamed]}).encode()
         if path == "events":
             self.events.append(data)
             return 200, b'{"applied": true}'

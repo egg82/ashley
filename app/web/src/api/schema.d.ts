@@ -975,6 +975,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mail-bridge/keeper/unnamed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unnamed
+         * @description 200 `UnnamedAccounts`; 401; 409 `refused`; 503 `unavailable`, which names nobody.
+         */
+        post: operations["unnamed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mail-bridge/login": {
         parameters: {
             query?: never;
@@ -5483,6 +5503,16 @@ export interface components {
             certificate_sha256?: string | null;
         };
         /**
+         * HeldAccounts
+         * @description The Proton users Bridge holds in the pod of `epoch`.
+         */
+        HeldAccounts: {
+            /** Epoch */
+            epoch: number;
+            /** User Ids */
+            user_ids: string[];
+        };
+        /**
          * HouseAttention
          * @description What needs the person, each null when it cannot be read today and never false for that: `waiting_on_you` is how
          *     many of their open works only they can move (`GET /api/work`); `printer_faults` how many printers report a fault, null
@@ -9182,6 +9212,14 @@ export interface components {
             to_id: number;
         };
         /**
+         * UnnamedAccounts
+         * @description Those of the users asked about that the record holds no account for.
+         */
+        UnnamedAccounts: {
+            /** Unnamed */
+            unnamed: string[];
+        };
+        /**
          * UnsaveRequest
          * @description Take the save off piece `piece_id`, on the layout or the shelf. Refused `no_such_piece` for one on neither,
          *     `not_saved` when it is not saved.
@@ -12663,6 +12701,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Applied"];
+                };
+            };
+            /** @description `unauthorized`: not the token of that epoch */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `refused`: the epoch is not current, or the generation is stale */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description a body or query outside the schema gets FastAPI's own validation error, which is not this schema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `unavailable`: the record cannot be written */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unnamed: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeldAccounts"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnnamedAccounts"];
                 };
             };
             /** @description `unauthorized`: not the token of that epoch */

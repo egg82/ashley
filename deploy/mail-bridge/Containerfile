@@ -14,7 +14,7 @@ RUN apt-get update \
  && apt-get purge -y curl && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/* /tmp/bridge.deb
 RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir grpcio==1.80.0 grpcio-tools==1.80.0
-COPY bridge.proto keeper.py keeper_app.py keeper_files.py keeper_grpc.py keeper_link.py keeper_log.py keeper_process.py keeper_relay.py keeper_serve.py /opt/keeper/
+COPY bridge.proto keeper.py keeper_app.py keeper_files.py keeper_grpc.py keeper_link.py keeper_log.py keeper_orphans.py keeper_process.py keeper_relay.py keeper_serve.py /opt/keeper/
 RUN cd /opt/keeper && /opt/venv/bin/python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. bridge.proto \
  && /opt/venv/bin/python -c "import keeper, keeper_process, bridge_pb2, bridge_pb2_grpc"
 RUN useradd -m -u 1000 bridge

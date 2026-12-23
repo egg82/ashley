@@ -75,6 +75,7 @@ keeper.POLL_S = 0.02
 
 class Link:
     def watch(self, on_event): pass
+    def users(self): return []
     def close(self): pass
     def export_certificate(self, directory): raise BridgeError("no gRPC in the suite")
 

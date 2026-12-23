@@ -147,14 +147,20 @@ class GrpcBridge:
         if which == "syncFinishedEvent":
             return [UserEvent(user.syncFinishedEvent.userID, sync="finished")]
         if which in ("userChanged", "userBadEvent"):
-            return [self._state_of(getattr(user, which).userID)]
+            return self._state_of(getattr(user, which).userID)
         if which == "userDisconnected":
             name = user.userDisconnected.username
-            return [self._state_of(u.id) for u in self._call("GetUserList", self._empty).users if u.username == name]
+            return [found for u in self._call("GetUserList", self._empty).users if u.username == name
+                    for found in self._state_of(u.id)]
         return []
 
-    def _state_of(self, user_id: str) -> UserEvent:
-        return UserEvent(user_id, state=self.user(user_id).state)
+    def _state_of(self, user_id: str) -> list[UserEvent]:
+        """Empty when Bridge cannot say, as for a user it has just deleted and still reports as changed."""
+        try:
+            return [UserEvent(user_id, state=self.user(user_id).state)]
+        except BridgeError:
+            emit("proton_bridge.user_state_unknown")
+            return []
 
 
 def _channel(grpc: Any, cfg: dict[str, Any]) -> Any:

@@ -11,6 +11,8 @@ import pytest
 from alembic import command
 from ashley import services
 from ashley.connections.kinds import ConnectionKinds
+from ashley.connections.postgres import PostgresConnections
+from ashley.connections.sealing import VERSION, Sealer
 from ashley.connections.settings import SettingsInvalid
 from ashley.connections.settings_postgres import PostgresSettingsReader
 from ashley.connections.settings_write import RETAIN_DAYS, VersionConflict
@@ -30,9 +32,10 @@ def household(url: str, name: str = "home") -> tuple[int, int]:
     return home, int(scalar(url, "INSERT INTO people (household_id, name) VALUES (%s, 'A') RETURNING id", (home,)))
 
 
-def connection(url: str, home: int, kind: str = "home_assistant", person: int | None = None) -> int:
+def connection(url: str, home: int, kind: str = "home_assistant", person: int | None = None, label: str = "") -> int:
     return int(scalar(url, "INSERT INTO connections (household_id, kind, label, base_url, secret, person_id) "
-                           "VALUES (%s, %s, '', 'http://ha.test', '\\x00', %s) RETURNING id", (home, kind, person)))
+                           "VALUES (%s, %s, %s, 'http://ha.test', '\\x00', %s) RETURNING id",
+                      (home, kind, label, person)))
 
 
 def run(url: str, scenario: Callable[[PostgresSettingsReader, PostgresSettingsWriter], Coroutine[Any, Any, None]]) -> None:
@@ -240,15 +243,26 @@ def test_settings_that_cannot_be_read_are_none_not_an_error(db_url: str) -> None
     run(db_url, scenario)
 
 
-def test_removing_the_connection_removes_its_settings_and_keeps_the_log_until_retention(db_url: str) -> None:
+def test_removing_the_connection_removes_its_settings_and_history_and_history_left_behind_earlier(db_url: str) -> None:
     home, person = household(db_url)
-    cid = connection(db_url, home)
+    cid, kept, gone = (connection(db_url, home, label=label) for label in ("a", "b", "c"))
 
     async def scenario(reader: PostgresSettingsReader, writer: PostgresSettingsWriter) -> None:
-        await writer.put(HOME_ASSISTANT, cid, home, person, 0, {"reads": ["script.a"]})
-        scalar(db_url, "DELETE FROM connections WHERE id = %s RETURNING 1", (cid,))
-        assert int(scalar(db_url, "SELECT count(*) FROM connection_settings")) == 0
+        for each in (cid, kept, gone):
+            await writer.put(HOME_ASSISTANT, each, home, person, 0, {"reads": ["script.a"]})
+        scalar(db_url, "DELETE FROM connections WHERE id = %s RETURNING 1", (gone,))
+        pool = PoolDatabase(db_url)
+        await pool.open()
+        try:
+            connections = PostgresConnections(pool, Sealer({VERSION: bytes(32)}))
+            assert not await connections.remove(cid, home + 1, person)
+            assert int(scalar(db_url, "SELECT count(*) FROM connection_settings_log")) == 3
+            assert await connections.remove(cid, home, person)
+        finally:
+            await pool.close()
+        assert int(scalar(db_url, "SELECT count(*) FROM connection_settings")) == 1
         assert int(scalar(db_url, "SELECT count(*) FROM connection_settings_log")) == 1
+        assert len(await reader.history(kept, home, 10)) == 1
 
     run(db_url, scenario)
 

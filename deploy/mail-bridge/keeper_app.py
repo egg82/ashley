@@ -2,7 +2,7 @@
 Every call carries the pod's epoch and token. A refusal (the app answered, and said no: 401, 409, 503 or anything else
 not 2xx) is `Refused`; an app that could not be reached or answered too slowly is `AppUnreachable`. The keeper treats the
 first as the end of Bridge at once, and the second as the end after `fence_s` of none answered; a write-back that cannot
-be made is the end either way."""
+be made is the end either way. Asking which accounts are unnamed ends nothing."""
 
 import base64
 import json
@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 PREFIX = "/api/mail-bridge/keeper"
 
@@ -76,6 +76,14 @@ class AppClient:
         self._call("POST", "/events", {"epoch": self._epoch, "user_id": user_id, "state": state, "sync": sync,
                                        "progress": progress})
 
+    def unnamed(self, user_ids: list[str]) -> frozenset[str]:
+        """Those of `user_ids` the record names no account for. Raises `Refused` for an answer that does not say."""
+        got = self._call("POST", "/unnamed", {"epoch": self._epoch, "user_ids": user_ids})
+        found = got.get("unnamed")
+        if not isinstance(found, list):
+            raise Refused(200)
+        return frozenset(str(u) for u in cast("list[object]", found))
+
     def _call(self, method: str, path: str, body: Mapping[str, Any] | None) -> dict[str, Any]:
         headers = {"Authorization": f"Bearer {self._token}", "Content-Type": "application/json"}
         data = None if body is None else json.dumps(body).encode()
@@ -85,7 +93,10 @@ class AppClient:
             raise AppUnreachable(type(e).__name__) from e
         if not 200 <= status < 300:
             raise Refused(status)
-        return {} if not raw else dict(json.loads(raw))
+        try:
+            return {} if not raw else dict(json.loads(raw))
+        except (ValueError, TypeError) as e:
+            raise Refused(status) from e
 
 
 def _encode(blob: bytes) -> str:
