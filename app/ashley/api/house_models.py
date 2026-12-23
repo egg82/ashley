@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .kiosk_glance_models import KioskEvent
+from .kiosk_glance_models import KioskEvent, KioskWeather
 
 
 class HouseFix(BaseModel):
@@ -54,13 +54,15 @@ class HouseGlance(BaseModel):
     empty when everyone known is away, null when it cannot be known. `away` is the mapped people who are not home, each with
     the zone they are in, null when `home` is. `calendar` is today's and tomorrow's events as the
     kiosk's glance gives them, null when they could not be read or `calendar_connected` is false (the household lists no
-    calendar)."""
+    calendar). `weather` and `weather_connected` are as the kiosk's glance gives them."""
 
     home: list[str] | None
     away: list[HouseAway] | None
     needs_attention: HouseAttention
     calendar: list[KioskEvent] | None
     calendar_connected: bool
+    weather: KioskWeather | None
+    weather_connected: bool
 
 
 class HousePrinter(BaseModel):

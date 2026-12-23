@@ -32,7 +32,7 @@ from . import chat
 from .chat_models import KioskMessage
 from .live import EventStream, stream_to
 from .kiosk_device import Kiosk, counted, device_for, pair, same_site_write
-from .kiosk_glance_models import KioskEvent, KioskGlance
+from .kiosk_glance_models import KioskEvent, KioskGlance, weather_of
 from .kiosk_layout_models import KioskLayout, KioskPiece
 from .models import (ChatConversation, ChatReply, ChatRequest, ErrorResponse, KioskControl, KioskControlDone,
                      KioskControls, KioskDevice, KioskPairRequest)
@@ -140,6 +140,7 @@ async def kiosk_glance(device: Kiosk) -> KioskGlance:
     return KioskGlance(home=None if seen.home is None else list(seen.home),
                        not_connected=["reminders"] if agenda != "not_connected" else ["calendar", "reminders"],
                        locale=seen.locale, clock=seen.clock,
+                       weather=weather_of(seen.weather), weather_connected=seen.weather != "not_connected",
                        calendar=None if isinstance(agenda, str) else [KioskEvent(title=e.title, day=e.day, time=e.at) for e in agenda])
 
 

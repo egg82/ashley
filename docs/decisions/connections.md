@@ -191,6 +191,21 @@ This is the Ledger's and Printing's shape, and only reads exist.
 - Rejected: a calendar tool per source, which is the "system in hiding" the port avoids. Rejected: moving `glance_calendars`
   onto the port's own setting in this change, which would reshape the kiosk's panel.
 
+## Weather is read through a neutral port
+
+The screens read `ashley.weather.weather.Weather`, never Home Assistant: neutral records (`ashley.weather.model`:
+`Forecast`, `Hour`, a closed `Condition`), with Home Assistant the first adapter (`ashley.home_assistant.weather.HaWeather`)
+behind `ashley.weather.routed.RoutedWeather`. It is shaped as Calendars are, and only reads exist. Another source (NOAA,
+Open-Meteo) is a kind that declares the port plus one registration.
+
+- **The `weather` port is `one`:** a glance shows one forecast, the first connection in kind registration order.
+- **A person picks the entity** in Home Assistant's `weather_entities` setting (`plain`); the first listed is read and the
+  Connections page lets one be picked. With none picked there is no weather line. Picked and unreadable says so, and a
+  word the port does not know is no condition rather than the nearest one.
+- **The glance reads it beside its other sources and gives up after `WEATHER_WAIT_S`.** A reading carries when it was
+  read, and a screen shows an old one with its time and no forecast.
+- **No tool.** She already reads weather through `house_ask`.
+
 ## To-do lists are read and changed through a neutral port
 
 Her to-do tools use `ashley.todos.todos.Todos`, never Home Assistant: neutral records (`ashley.todos.model`: `TodoList`,

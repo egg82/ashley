@@ -1,8 +1,12 @@
 """The wire shape of the kiosk's glance."""
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
+
+from ..channels.kiosk.glance import Sky
+from ..weather.model import Condition, Unit
 
 
 class KioskEvent(BaseModel):
@@ -13,6 +17,37 @@ class KioskEvent(BaseModel):
     time: str | None
 
 
+class KioskHour(BaseModel):
+    """One hour ahead: `wall_time` is its start as `HH:MM` on the household's wall clock, `rain_chance` a percentage,
+    null when the source gives none."""
+
+    wall_time: str
+    temperature: float | None
+    condition: Condition | None
+    rain_chance: int | None
+
+
+class KioskWeather(BaseModel):
+    """The weather as it was read at `read_at`. `condition` is null when the source's word is none of these;
+    `temperature_unit` is null with no temperature; `hours` start with the one under way."""
+
+    temperature: float | None
+    temperature_unit: Unit | None
+    condition: Condition | None
+    read_at: datetime
+    hours: list[KioskHour]
+
+
+def weather_of(sky: Sky) -> KioskWeather | None:
+    """The wire shape of the glance's weather; None when there is none to show."""
+    if isinstance(sky, str):
+        return None
+    return KioskWeather(temperature=sky.temperature, temperature_unit=sky.temperature_unit, condition=sky.condition,
+                        read_at=sky.read_at, hours=[
+                            KioskHour(wall_time=h.wall_time, temperature=h.temperature, condition=h.condition,
+                                      rain_chance=h.rain_chance) for h in sky.hours])
+
+
 class KioskGlance(BaseModel):
     """What the kiosk shows at a glance, shared things only. `home` is the first names of the household's people who
     are home: empty when everyone known is away, null when it cannot be known. `not_connected` names the glance's
@@ -20,10 +55,13 @@ class KioskGlance(BaseModel):
     `locale` (BCP 47) and `clock` are how the household writes dates and times, null when the household could not be
     read; the time itself is the tablet's own. `calendar` is today's and tomorrow's events of the calendars the household
     listed, in order, title and time only; empty when there are none, null when they could not be read or `calendar` is
-    in `not_connected`."""
+    in `not_connected`. `weather_connected` is false when the household has picked no weather source; `weather` is
+    null then, and also when the one it picked could not be read."""
 
     home: list[str] | None
     not_connected: list[Literal["calendar", "reminders"]]
     locale: str | None
     clock: Literal["12h", "24h"] | None
     calendar: list[KioskEvent] | None
+    weather: KioskWeather | None
+    weather_connected: bool

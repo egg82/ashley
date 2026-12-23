@@ -10,7 +10,8 @@ from ..connections.settings import ActionList, DevicePerEntity, EntityList, Enti
 from .homes import SCHEMES, HomeAssistantFailed, Homes, HomesUnavailable, Reason
 from .house import HouseUnavailable
 from .house_values import (CAMERA_INVERT_PAN, CAMERA_INVERT_TILT, CAMERA_TURNS, CONSEQUENTIAL, DISCREET_CALENDARS,
-                           GLANCE_CALENDARS, HOUSEHOLD_READS, LOOK_CAMERAS, READS, SERVICE_READS)
+                           GLANCE_CALENDARS, HOUSEHOLD_READS, LOOK_CAMERAS, READS, SERVICE_READS,
+                           WEATHER_ENTITIES)
 
 
 _REFUSED: dict[Reason, Refusal] = {"refused": "key_refused", "unreachable": "unreachable",
@@ -55,7 +56,8 @@ SETTINGS = (
     Setting(LOOK_CAMERAS, EntityList(("camera",)), "read"),
     Setting(CAMERA_TURNS, DevicePerEntity(("camera",)), "tier"),
     Setting(CAMERA_INVERT_PAN, EntityList(("camera",)), "plain"),
-    Setting(CAMERA_INVERT_TILT, EntityList(("camera",)), "plain"))
+    Setting(CAMERA_INVERT_TILT, EntityList(("camera",)), "plain"),
+    Setting(WEATHER_ENTITIES, EntityList(("weather",)), "plain"))
 
 HOME_ASSISTANT = ConnectionKind(
     name="home_assistant", title="Home Assistant", what="the house",
@@ -66,7 +68,8 @@ HOME_ASSISTANT = ConnectionKind(
     holders=frozenset({"household"}), schemes=SCHEMES, address_placeholder="http://homeassistant.local:8123",
     secret_field="token", secret_label="Long-lived access token, from your profile in Home Assistant",
     secret_noun="token", check=_check,
-    ports=frozenset({"house", "automations", "calendar", "todo", "camera"}), settings=SETTINGS, catalogue=_catalogue,
+    ports=frozenset({"house", "automations", "calendar", "todo", "camera", "weather"}),
+    settings=SETTINGS, catalogue=_catalogue,
     refusals={
         "bad_url": "the address is an http or https address of Home Assistant, with nothing after it but a path",
         "key_refused": "Home Assistant turned that token away; make a long-lived one on your profile there",
