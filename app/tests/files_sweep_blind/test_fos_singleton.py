@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from functools import partial
 
 from ashley.files import sweep
+from ashley.files.intake import PREFIX
 from ashley.files.mirror import MirroredStore
 from ashley import services
 from ashley.files.store import NullStore, ObjectStore
@@ -36,7 +37,7 @@ def test_run_passes_waits_the_configured_interval_and_goes_on_until_cancelled(db
                     raise asyncio.CancelledError
                 await asyncio.sleep(0)
 
-            task = asyncio.create_task(sweep.run(r.mirror, r.named, r.candidates, r.config, sleep))
+            task = asyncio.create_task(sweep.run(r.mirror, {PREFIX: r.named}, r.candidates, r.config, sleep))
             with suppress(asyncio.CancelledError):
                 await task
             assert waits == [CONFIG.sweep_interval_s] * 3
@@ -48,7 +49,7 @@ def test_run_passes_waits_the_configured_interval_and_goes_on_until_cancelled(db
 def test_cancelling_run_ends_it(db_url: str) -> None:
     async def scenario() -> None:
         async with rig(db_url) as r:
-            task = asyncio.create_task(sweep.run(r.mirror, r.named, r.candidates, r.config))
+            task = asyncio.create_task(sweep.run(r.mirror, {PREFIX: r.named}, r.candidates, r.config))
             await asyncio.sleep(0.3)
             task.cancel()
             with suppress(asyncio.CancelledError):
@@ -69,10 +70,10 @@ def test_of_two_pods_under_the_lease_only_one_sweeps(db_url: str) -> None:
             name = unique_name()
             url = _etcd()
             async with campaign(EtcdLease(url, here(), ttl=3, holder="a"), name,
-                                partial(sweep.run, pods[0], r.named, r.candidates, r.config)):
+                                partial(sweep.run, pods[0], {PREFIX: r.named}, r.candidates, r.config)):
                 await wait_until(lambda: any(s.of("listing") for s in r.sites))
                 async with campaign(EtcdLease(url, here(), ttl=3, holder="b"), name,
-                                    partial(sweep.run, pods[1], r.named, r.candidates, r.config)):
+                                    partial(sweep.run, pods[1], {PREFIX: r.named}, r.candidates, r.config)):
                     await asyncio.sleep(0.7)
                     assert not any(s.of("listing") for s in other)
                     assert all(s.of("listing") for s in r.sites)

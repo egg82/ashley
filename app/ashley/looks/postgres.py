@@ -10,6 +10,7 @@ from typing import Any
 import psycopg
 
 from ..db.database import Database, DatabaseUnavailable
+from .keys import key_of
 from .looks import JobLook, Look, Looks, LooksUnavailable, NewLook
 
 log = logging.getLogger("ashley.looks")
@@ -35,6 +36,11 @@ def _look(row: tuple[Any, ...]) -> Look:
 class PostgresLooks(Looks):
     def __init__(self, database: Database) -> None:
         self._database = database
+
+    async def storing(self, household_id: int, sha256: str) -> None:
+        with _translated():
+            async with self._database.connection() as conn:
+                await conn.execute("DELETE FROM file_orphans WHERE object_key = %s", (key_of(household_id, sha256),))
 
     async def keep(self, look: NewLook) -> int:
         with _translated():

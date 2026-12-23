@@ -1,10 +1,13 @@
-"""The sweep singleton: every `sweep_interval_s`, under the etcd lease, delete from each site's store (the one store, when there is one site) the bytes no piece
-names. The store is listed first and the references read after, so a piece committed during the pass is seen.
+"""The sweep singleton: every `sweep_interval_s`, under the etcd lease, delete from each site's store (the one store, when there is one site) the bytes nothing
+names, under each prefix it is given a reader of names for (`bench/`: a bench's files; `look/`: her looks' pictures).
+Each prefix is listed first and its names read after, so a row committed during the pass is seen.
 
 A key is deleted only when it is unreferenced, was last written at least `sweep_grace_s` ago on every site that holds
-it (an upload in flight is younger), and the pass before found it unreferenced and old enough too (`Candidates`, kept in
-Postgres since the next pass may run on another pod). A site that cannot be listed or deleted from is skipped for the
-pass and the others go on.
+it (bytes not yet named are younger), and the pass before found it unreferenced and old enough too (`Candidates`, kept in
+Postgres since the next pass may run on another pod). A writer that stores a key again takes it out of the candidates
+first (`looks.looks.Looks.storing`), so bytes written during a pass are not deleted by it. A site that cannot be listed or deleted
+from is skipped for the pass and the others go on. A prefix whose names cannot be read has nothing deleted and keeps its
+candidates, and the other prefixes are swept.
 
 Kept files (`kept`), under their own prefix, are swept by the same singleton after each pass, by age alone
 (`expire_kept`): each site's copy goes once the newest copy on any site is `kept_ttl_s` old, and not before, so at the
@@ -15,6 +18,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable, Mapping
+from contextlib import AbstractAsyncContextManager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
@@ -22,7 +26,6 @@ from typing import Protocol
 from .. import logs
 from .config import FilesConfig
 from .connected_store import ConnectedStore
-from .intake import PREFIX
 from .kept import PREFIX as KEPT_PREFIX
 from .mirror import MirroredStore
 from .store import ObjectStore, StoreUnavailable
@@ -30,6 +33,7 @@ from .store import ObjectStore, StoreUnavailable
 log = logging.getLogger("ashley.files")
 NAME = "files-sweep"
 Referenced = Callable[[], Awaitable[frozenset[str]]]
+Holding = Callable[[str], AbstractAsyncContextManager[bool]]
 
 
 class Candidates(Protocol):
@@ -41,10 +45,15 @@ class Candidates(Protocol):
         """Make `keys` the candidates for the next pass."""
         ...
 
+    def holding(self, key: str) -> AbstractAsyncContextManager[bool]:
+        """Whether `key` is still a candidate; while it is held, a writer taking it out of the candidates waits."""
+        ...
+
 
 @dataclass(frozen=True)
 class Swept:
-    """What one pass found: keys listed (across sites), unreferenced, and copies deleted (one per site)."""
+    """What one pass found under the prefixes it could judge: keys listed (across sites), unreferenced, and copies
+    deleted (one per site)."""
 
     seen: int
     unreferenced: int
@@ -56,7 +65,7 @@ def _sites(store: ObjectStore) -> tuple[ObjectStore, ...]:
     return store.stores if isinstance(store, MirroredStore) else (store,)
 
 
-async def _listed(stores: tuple[ObjectStore, ...], prefix: str = PREFIX) -> dict[int, Mapping[str, datetime]]:
+async def _listed(stores: tuple[ObjectStore, ...], prefix: str) -> dict[int, Mapping[str, datetime]]:
     """Each site's listing; a site that cannot be listed is logged and left out."""
     found: dict[int, Mapping[str, datetime]] = {}
     for index, store in enumerate(stores):
@@ -79,40 +88,75 @@ def _old_unreferenced(newest: Mapping[str, datetime], named: frozenset[str], cut
     return frozenset(key for key, at in newest.items() if key not in named and at <= cutoff)
 
 
-async def _delete_from(index: int, store: ObjectStore, keys: list[str]) -> frozenset[str]:
-    """The keys deleted from one site; it stops at the first failure, which is logged."""
+async def _delete_from(index: int, store: ObjectStore, keys: list[str],
+                       holding: Holding = lambda key: nullcontext(True)) -> frozenset[str]:
+    """The keys deleted from one site, of those `holding` still allows; it stops at the first failure, which is logged."""
     done: set[str] = set()
     for key in keys:
-        try:
-            await store.delete(key)
-        except StoreUnavailable:
-            logs.error(log, "files.sweep_delete_failed", exc=True, store=index)
-            break
+        async with holding(key) as still:
+            if not still:
+                continue
+            try:
+                await store.delete(key)
+            except StoreUnavailable:
+                logs.error(log, "files.sweep_delete_failed", exc=True, store=index)
+                break
         done.add(key)
     return frozenset(done)
 
 
-async def _pass(store: ObjectStore, referenced: Referenced, candidates: Candidates, config: FilesConfig,
-                now: datetime) -> Swept | None:
-    stores = _sites(store)
-    listings = await _listed(stores)
+async def _sweep_prefix(stores: tuple[ObjectStore, ...], prefix: str, referenced: Referenced,
+                        candidates: Candidates, before: frozenset[str], config: FilesConfig,
+                        now: datetime) -> tuple[Swept, frozenset[str]] | None:
+    """One prefix judged against the candidates `before`: what was found, and its candidates for the next pass. None
+    when no site could be listed."""
+    started = time.monotonic()
+    listings = await _listed(stores, prefix)
     if not listings:
         return None
     named = await referenced()
     newest = _newest(listings)
     eligible = _old_unreferenced(newest, named, now - timedelta(seconds=config.sweep_grace_s))
-    condemned = eligible & await candidates.load()
+    condemned = eligible & before
     survivors = set(eligible - condemned)
     deleted = 0
     for index, found in sorted(listings.items()):
-        started = time.monotonic()
-        gone = await _delete_from(index, stores[index], sorted(condemned & found.keys()))
+        site_started = time.monotonic()
+        gone = await _delete_from(index, stores[index], sorted(condemned & found.keys()), candidates.holding)
         deleted += len(gone)
         survivors |= condemned & found.keys() - gone
-        logs.info(log, "files.sweep_store", store=index, seen=len(found), unreferenced=len(found.keys() - named),
-                  deleted=len(gone), ms=int((time.monotonic() - started) * 1000))
-    await candidates.save(frozenset(survivors))
-    return Swept(len(newest), len(newest.keys() - named), deleted)
+        logs.info(log, "files.sweep_store", prefix=prefix.rstrip("/"), store=index, seen=len(found),
+                  unreferenced=len(found.keys() - named), deleted=len(gone),
+                  ms=int((time.monotonic() - site_started) * 1000))
+    swept = Swept(len(newest), len(newest.keys() - named), deleted)
+    logs.info(log, "files.swept", prefix=prefix.rstrip("/"), seen=swept.seen, unreferenced=swept.unreferenced,
+              deleted=swept.deleted, ms=int((time.monotonic() - started) * 1000))
+    return swept, frozenset(survivors)
+
+
+async def _pass(store: ObjectStore, referenced: Mapping[str, Referenced], candidates: Candidates, config: FilesConfig,
+                now: datetime) -> Swept | None:
+    stores = _sites(store)
+    before = await candidates.load()
+    judged: list[Swept] = []
+    keep: set[str] = set()
+    for prefix, names in referenced.items():
+        started = time.monotonic()
+        try:
+            found = await _sweep_prefix(stores, prefix, names, candidates, before, config, now)
+        except Exception:
+            logs.error(log, "files.sweep_failed", exc=True, prefix=prefix.rstrip("/"),
+                       ms=int((time.monotonic() - started) * 1000))
+            found = None
+        if found is None:
+            keep |= {key for key in before if key.startswith(prefix)}
+            continue
+        judged.append(found[0])
+        keep |= found[1]
+    if not judged:
+        return None
+    await candidates.save(frozenset(keep))
+    return Swept(sum(s.seen for s in judged), sum(s.unreferenced for s in judged), sum(s.deleted for s in judged))
 
 
 async def expire_kept(store: ObjectStore, config: FilesConfig,
@@ -142,11 +186,12 @@ async def expire_kept(store: ObjectStore, config: FilesConfig,
     return deleted
 
 
-async def run_once(store: ObjectStore, referenced: Referenced, candidates: Candidates, config: FilesConfig,
-                   clock: Callable[[], datetime] = lambda: datetime.now(UTC)) -> Swept | None:
-    """One pass; None when nothing could be judged (no site listed, or the references or candidates could not be
-    read or kept: a failure is logged with its frames and nothing is deleted). Logs `files.sweep_started`, one
-    `files.sweep_store` per site and `files.swept`; `files.sweep_skipped` when no store is connected."""
+async def run_once(store: ObjectStore, referenced: Mapping[str, Referenced], candidates: Candidates,
+                   config: FilesConfig, clock: Callable[[], datetime] = lambda: datetime.now(UTC)) -> Swept | None:
+    """One pass over the prefixes of `referenced`, each with its own reader of the keys named under it; None when no
+    prefix could be judged or the candidates could not be read or kept (a failure is logged with its frames). Logs
+    `files.sweep_started`, per prefix one `files.sweep_store` per site and `files.swept`; `files.sweep_skipped` when no
+    store is connected."""
     started = time.monotonic()
     try:
         store = await store.current() if isinstance(store, ConnectedStore) else store
@@ -155,17 +200,13 @@ async def run_once(store: ObjectStore, referenced: Referenced, candidates: Candi
         return None
     logs.info(log, "files.sweep_started")
     try:
-        swept = await _pass(store, referenced, candidates, config, clock())
+        return await _pass(store, referenced, candidates, config, clock())
     except Exception:
         logs.error(log, "files.sweep_failed", exc=True, ms=int((time.monotonic() - started) * 1000))
         return None
-    if swept is not None:
-        logs.info(log, "files.swept", seen=swept.seen, unreferenced=swept.unreferenced, deleted=swept.deleted,
-                  ms=int((time.monotonic() - started) * 1000))
-    return swept
 
 
-async def run(store: ObjectStore, referenced: Referenced, candidates: Candidates, config: FilesConfig,
+async def run(store: ObjectStore, referenced: Mapping[str, Referenced], candidates: Candidates, config: FilesConfig,
               sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
     """Pass, expire the kept files, wait, repeat, until cancelled."""
     while True:

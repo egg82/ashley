@@ -3,6 +3,7 @@
 skipped, and the sweep singleton expires them after each pass (`sweep.run`)."""
 
 import asyncio
+from contextlib import AbstractAsyncContextManager, nullcontext
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -95,9 +96,12 @@ def test_the_sweep_singleton_expires_kept_files_after_each_pass() -> None:
         async def save(self, keys: frozenset[str]) -> None:
             pass
 
+        def holding(self, key: str) -> AbstractAsyncContextManager[bool]:
+            return nullcontext(False)
+
     async def stop(seconds: float) -> None:
         raise asyncio.CancelledError
 
     with pytest.raises(asyncio.CancelledError):
-        asyncio.run(sweep.run(a, nothing_named, Candidates(), CONFIG, sleep=stop))
+        asyncio.run(sweep.run(a, {"bench/": nothing_named}, Candidates(), CONFIG, sleep=stop))
     assert a.objects == {}

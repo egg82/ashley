@@ -45,6 +45,23 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     `files.served`, `files.copy_failed`, `files.read_failed`, `files.repaired`, `files.repair_failed`, `files.sweep_started`,
     `files.sweep_store`, `files.swept`, `files.sweep_list_failed`, `files.sweep_delete_failed`, `files.sweep_failed`), never a name,
     a token or a byte.
+  - **The sweep takes each prefix with its own reader of names** (`ashley.files.sweep.run`): `bench/` from the benches and
+    runs (`ashley.workshop.file_references`), `look/` from `bench_looks` and `bench_job_looks`
+    (`ashley.looks.file_references`), so a picture goes however its last row went. One pass, one grace period, one table
+    of candidates, whose keys carry their prefix. Names that cannot be read delete nothing under that prefix and keep
+    its candidates; the other prefix is swept. Both counts are logged per prefix.
+    - A look's bytes are stored and its row written in the same call (`ashley.tools.bench_picture`), a turn's or a bench
+      job's, so the gap is one store write and one insert, far inside `sweep_grace_s`.
+    - The same picture has the same key, so a look can store again a key a pass has already condemned. Before the bytes,
+      `Looks.storing` takes the key out of the candidates; the sweep deletes a key only while
+      holding its candidate row. A bench's upload does not write this way yet.
+    - A repair running beside a delete can copy a key back from the site not yet deleted from. The copy is newly written,
+      so it goes again after `sweep_grace_s` and two passes, about 36 h.
+    - The first pass after this shipped only records candidates. A later one deletes all that was orphaned before, with
+      no cap: one delete at a time, each site stopping at its first failure. A restart runs a pass at once, so the two
+      passes can be close together.
+    - Rejected: recording a look's keys as its rows are deleted, which every way a row goes (cascades included) would
+      have to do and survive an interruption.
 - **A read that shortens its answer keeps the whole of it for her code.** A tool whose answer leaves records out hands
   all of them to `ashley.tools.kept.keep`, which stores them as JSON lines under `kept/<household>/<sha256>`
   (`ashley.files.kept`) and returns `{"kept", "rows", "fields"}` for the answer: a handle, the row count and the field
@@ -63,8 +80,8 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   (reason), `kept.unavailable` (kind), `files.kept_swept` (counts, ms) and `files.kept_sweep_failed`; never a record,
   a handle or a key. Rejected: the `bench/` prefix, under which the sweep's `sweep_grace_s` and two-pass rule would
   delete the file 30 to 36 hours on, and nothing could tell a kept file from an upload; the price of its own prefix is
-  that data she puts on a bench gets its own `bench/` copy. Rejected: expiry inside `run_once`, which the blind suite
-  pins to the intake prefix. Rejected: adding the prefix to `REPAIRED_PREFIXES`, since a read falls through to the
+  that data she puts on a bench gets its own `bench/` copy. Rejected: expiry inside `run_once`, which judges only
+  the prefixes it has a reader of names for. Rejected: adding the prefix to `REPAIRED_PREFIXES`, since a read falls through to the
   other site's copy and a repair would reset the age the expiry counts from.
 - **`bench_look` gives her eyes on the bench** (`ashley.tools.bench_look.BenchLookTools`, on a bench's talk while an
   object store is wired): a piece (`piece_id`) or the whole bench, returned as an image in the tool result
@@ -82,12 +99,12 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   and is the only credential; it is a different purpose from a file link. With no browser wired
   (`LOOK_IMAGE`, `LOOK_APP_URL`) only an image piece can be looked at.
   - **The picture is kept with the turn.** Its bytes go in the object store under `look/<household>/<sha256>`
-    (`ashley.looks.keys`), never under the files' `bench/` prefix, so a sweep of files no piece names cannot reach what
-    a person's history shows; an image piece's own bytes are copied there for the same reason. The row
+    (`ashley.looks.keys`), never under the files' `bench/` prefix, since what names a picture is its
+    row, not a piece; an image piece's own bytes are copied there for the same reason. The row
     (`ashley.looks.looks.Looks`, table `bench_looks`, unique per turn and call) names it, and the conversation routes
     serve it under her final answer as `ChatTurn.looks` with a picture link (`GET /api/looks/{token}`, a third
     purpose, ending in the files' `link_ttl_s` half-windows like a file link, not the look's own `link_ttl_s`). The files repair singleton keeps both prefixes whole on every site (`ashley.wiring_singletons.REPAIRED_PREFIXES`), so a look taken
-    on one site is served after a failover; the sweep's pass lists `bench/` only and never reaches a look.
+    on one site is served after a failover; the sweep deletes a picture once no look's row names it (above).
   - **A look need not be on a bench**: a still from a camera (`docs/decisions/connections.md`, "Cameras are looked through a
     neutral port") is kept the same way with a null `bench_id` and `piece_id`.
   - A model piece takes a `view` (`ashley/looks/views.json`, matched by the client's `SIDES`): the look's address carries

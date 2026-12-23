@@ -38,5 +38,6 @@ async def keep_for_job(household_id: int, job_id: int, call_id: str, piece_id: i
 
 async def _store(household_id: int, picture: Image) -> str:
     sha = hashlib.sha256(picture.data).hexdigest()
+    await services.get(Looks).storing(household_id, sha)
     await services.get(ObjectStore).put(key_of(household_id, sha), picture.data)
     return sha

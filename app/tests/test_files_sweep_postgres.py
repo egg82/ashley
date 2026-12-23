@@ -12,7 +12,7 @@ from ashley import services
 from ashley.db.database import Database
 from ashley.db.pool import PoolDatabase
 from ashley.files import config as files_config, sweep
-from ashley.files.intake import key_of
+from ashley.files.intake import PREFIX, key_of
 from ashley.files.memory import MemoryStore
 from ashley.files.mirror import MirroredStore
 from ashley.files.orphans import PostgresCandidates
@@ -106,7 +106,7 @@ async def test_an_upload_whose_piece_was_never_made_is_swept_after_two_passes(db
             return await named_keys(rules)
 
         mirror, candidates = MirroredStore([store]), PostgresCandidates()
-        await sweep.run_once(mirror, referenced, candidates, config)
+        await sweep.run_once(mirror, {PREFIX: referenced}, candidates, config)
         assert orphan in store.objects and await candidates.load() == {orphan}
-        await sweep.run_once(mirror, referenced, candidates, config)
+        await sweep.run_once(mirror, {PREFIX: referenced}, candidates, config)
         assert set(store.objects) == {key_of(alana.household_id, sha(PNG))} and await candidates.load() == frozenset()

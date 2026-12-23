@@ -3,14 +3,15 @@ row; a site that fails does not stop the others; a pass that cannot judge delete
 Also the store listing (`LastModified`) and delete the sweep stands on."""
 
 import logging
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 
 import httpx2
 import pytest
 from files_support import FakeS3, sync
 from ashley.files import config as files_config, sweep
-from ashley.looks.keys import key_of as look_key
+from ashley.files.intake import PREFIX
 from ashley.files.memory import MemoryStore
 from ashley.files.mirror import MirroredStore
 from ashley.files.s3 import S3Store
@@ -37,6 +38,10 @@ class Remembered:
     async def save(self, keys: frozenset[str]) -> None:
         self.keys = keys
 
+    @asynccontextmanager
+    async def holding(self, key: str) -> AsyncGenerator[bool]:
+        yield key in self.keys
+
 
 def put(store: MemoryStore, key: str, age_s: float) -> None:
     store.objects[key] = b"x"
@@ -51,7 +56,7 @@ def named(*keys: str) -> sweep.Referenced:
 
 
 async def once(sites: list[MemoryStore], referenced: sweep.Referenced, remembered: Remembered) -> sweep.Swept | None:
-    return await sweep.run_once(MirroredStore(list(sites)), referenced, remembered, CONFIG, lambda: NOW)
+    return await sweep.run_once(MirroredStore(list(sites)), {PREFIX: referenced}, remembered, CONFIG, lambda: NOW)
 
 
 def two_sites() -> tuple[MemoryStore, MemoryStore]:
@@ -68,18 +73,6 @@ async def test_an_old_unreferenced_key_goes_on_the_second_pass_from_every_site()
     assert first == sweep.Swept(1, 1, 0) and OLD in a.objects and OLD in b.objects and remembered.keys == {OLD}
     second = await once([a, b], named(), remembered)
     assert second == sweep.Swept(1, 1, 2) and OLD not in a.objects and OLD not in b.objects and remembered.keys == set()
-
-
-@sync
-async def test_a_look_key_is_never_swept_however_old_and_unnamed() -> None:
-    a, b = two_sites()
-    look = look_key(1, "d" * 64)
-    for site in (a, b):
-        put(site, look, 5 * GRACE)
-    remembered = Remembered()
-    for _ in range(3):
-        await once([a, b], named(), remembered)
-    assert look in a.objects and look in b.objects and remembered.keys == set()
 
 
 @sync
