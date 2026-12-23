@@ -66,3 +66,15 @@ async def pool(url: str, connect_timeout_s: float = 5.0) -> AsyncGenerator[PoolD
         yield db
     finally:
         await db.close()
+
+
+def second_chance_spent(url: str) -> None:
+    """Every stored proposal as one raised again when it was made and answered, so only its age keeps it."""
+    rows = scalar(url, "SELECT json_agg(DISTINCT jsonb_build_array(household_id, turn_id)) FROM proposals")
+    for household_id, turn_id in rows:
+        where, hers = conversation(url, household_id), turn_id + 1_000_000
+        scalar(url, "INSERT INTO turns (id, conversation_id, household_id, author, text) OVERRIDING SYSTEM VALUE "
+               "VALUES (%s, %s, %s, 'person', 'hello') RETURNING id", (turn_id, where, household_id))
+        scalar(url, "INSERT INTO turns (id, conversation_id, household_id, author, text, answers) OVERRIDING SYSTEM VALUE "
+               "VALUES (%s, %s, %s, 'ashley', 'shall I?', %s) RETURNING id", (hers, where, household_id, turn_id))
+    scalar(url, "WITH u AS (UPDATE proposals SET resurfaced_at = created_at RETURNING 1) SELECT count(*) FROM u")

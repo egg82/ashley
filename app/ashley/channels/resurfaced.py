@@ -12,7 +12,7 @@ from ..initiative.remark import RATES
 from ..people.model import Person
 from ..people.quiet import held
 from ..senses.focus import Focus, FocusUnavailable
-from ..senses.proposal_payloads import OUTSIDE, encode
+from ..senses.proposal_payloads import OUTSIDE, Payload, encode
 from ..senses.proposals import Proposal, Proposals, ProposalsUnavailable, refusal
 from . import board
 from .audience import owner_alone
@@ -38,7 +38,7 @@ async def lines(inbound: Inbound, who: Who, said: tuple[int, int] | None) -> tup
 async def _raised(speaker: Person, said: tuple[int, int], now: datetime) -> tuple[str, ...]:
     proposals = services.get(Proposals)
     found = await proposals.of(speaker.id)
-    due = []
+    due: list[Proposal[Payload]] = []
     for p in found:
         if p.household_id != speaker.household_id or refusal(p, p.turn_id + 1, now, board.ttl_s(p.payload)) != "expired":
             continue
@@ -54,7 +54,7 @@ async def _raised(speaker: Person, said: tuple[int, int], now: datetime) -> tupl
     return ()
 
 
-def _superseded(proposal: Proposal, found: tuple[Proposal, ...], conversation_id: int) -> bool:
+def _superseded(proposal: Proposal[Payload], found: tuple[Proposal[Payload], ...], conversation_id: int) -> bool:
     """Whether a later proposal of the same topic would be the one taken in `conversation_id` in place of `proposal`."""
     topic = encode(proposal.payload)[0]
     return any(p.id > proposal.id and encode(p.payload)[0] == topic
