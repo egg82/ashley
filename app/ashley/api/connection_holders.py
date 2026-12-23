@@ -17,9 +17,8 @@ from fastapi.responses import JSONResponse
 
 from .. import logs, services
 from ..connections.connections import Connections, ConnectionsUnavailable, LabelTaken, NotAdder, TooMany
-from ..connections.kinds import ConnectionKinds
 from ..connections.model import Connection, Holder, Resource
-from ..connections.resource_sync import sync
+from ..connections.resource_sync import listers, sync
 from ..connections.resources import ConnectionResources, HeldByHousehold
 from ..text import NoNul
 from .connection_models import ConnectionResource, ResourceShare
@@ -83,7 +82,7 @@ async def stored(connection_id: int, household_id: int, person_id: int) -> None:
 async def refreshed(household_id: int, person_id: int, found: tuple[Connection, ...]) -> None:
     """Read what each connection of a kind that lists resources reaches, and store it. A connection the service could
     not answer for keeps what it had."""
-    kinds = [c for c in found if _lists(c)]
+    kinds = [c for c in found if listers(c.kind)]
 
     async def one(connection: Connection) -> None:
         opened = await services.get(Connections).opened(connection.id, household_id, person_id)
@@ -94,11 +93,6 @@ async def refreshed(household_id: int, person_id: int, found: tuple[Connection, 
     failed = sum(isinstance(d, BaseException) for d in done)
     if failed:
         logs.warning(log, "connections.resources_unread", household=household_id, count=failed)
-
-
-def _lists(connection: Connection) -> bool:
-    kind = services.get(ConnectionKinds).get(connection.kind)
-    return kind is not None and kind.resources is not None
 
 
 @router.patch("/api/connections/{connection_id}/resources/{ref:path}", response_model=ConnectionResource,

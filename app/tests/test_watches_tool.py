@@ -47,7 +47,8 @@ class FakeReads(ToolReads):
     async def available(self, household_id: int, person_id: int) -> bool:
         return True
 
-    async def read(self, household_id: int, person_id: int, tool: str, arguments: Mapping[str, object]) -> ToolRead:
+    async def read(self, household_id: int, person_id: int, tool: str, arguments: Mapping[str, object],
+                   acts: bool) -> ToolRead:
         self.calls.append((household_id, person_id, tool, arguments))
         return self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
 

@@ -95,6 +95,11 @@ class Watch:
     method: str | None = None
     held_at: datetime | None = None
 
+    @property
+    def acts(self) -> bool:
+        """Whether its wake's turn may use tools that change things, rather than the ones that read alone."""
+        return self.armed_by == "handoff" or self.tools is not None
+
 
 @dataclass(frozen=True)
 class Baseline:

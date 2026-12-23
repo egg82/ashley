@@ -20,7 +20,8 @@ def _shown(value: date | datetime | None, zone: ZoneInfo) -> str | None:
 
 
 def _row(event: Event, zone: ZoneInfo) -> dict[str, object]:
-    row: dict[str, object | None] = {"title": event.title, "start": _shown(event.start, zone),
+    row: dict[str, object | None] = {"title": event.title, "untitled": event.title is None or None,
+                                     "start": _shown(event.start, zone),
                                      "end": _shown(event.end, zone), "all_day": event.all_day or None,
                                      "location": event.location, "calendar": event.calendar_id}
     return {k: v for k, v in row.items() if v is not None}

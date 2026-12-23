@@ -8,13 +8,20 @@ from ..connections.model import Opened
 from .model import Calendar, Event
 
 
-class CalendarSource(ABC):
-    @abstractmethod
-    async def calendars(self, opened: Opened) -> tuple[Calendar, ...]:
-        """The calendars the connection reaches. Raises CalendarsFailed."""
+class EventSource(ABC):
+    """An adapter whose calendars are resources of the connection, listed and gated as those are
+    (`ashley.connections.resources`): it is only asked for the events of calendars the turn may read."""
 
     @abstractmethod
     async def events(self, opened: Opened, calendars: tuple[Calendar, ...], start: datetime,
                      end: datetime) -> tuple[Event, ...]:
-        """The events of `calendars` (as `calendars` listed them) that start in [`start`, `end`), both aware, in no
+        """The events of `calendars` that start in [`start`, `end`), both aware, in no
         particular order. Raises CalendarsFailed."""
+
+
+class CalendarSource(EventSource):
+    """An adapter that names its calendars itself, open to every turn of the household that holds the connection."""
+
+    @abstractmethod
+    async def calendars(self, opened: Opened) -> tuple[Calendar, ...]:
+        """The calendars the connection reaches. Raises CalendarsFailed."""

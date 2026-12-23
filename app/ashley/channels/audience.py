@@ -1,6 +1,8 @@
 """Whether a reply reaches the speaker alone, which decides what may be offered on a turn that acts with a person's or
 their household's authority (the money tools). Read from the fields the adapter set, never from what was said."""
 
+from dataclasses import replace
+
 from ..connections.resources import Use
 from .model import Inbound
 
@@ -18,3 +20,11 @@ def use_of(inbound: Inbound) -> Use:
     """What the resource gate (`ConnectionResources.usable`) needs of a turn: its household, the speaker the channel
     names, and whether the reply reaches that speaker alone."""
     return Use(inbound.household_id, inbound.speaker_id, owner_alone(inbound))
+
+
+def calendar_use_of(inbound: Inbound) -> Use:
+    """`use_of` for reading calendars. A turn nobody is waiting on that may do more than read (a watch, reminder or wake
+    rule armed with tools) could put a kept calendar's events on a shared list, a screen or a reminder for someone else
+    with no one there to say so, so it reads the shared ones alone."""
+    use = use_of(inbound)
+    return replace(use, alone=False) if inbound.unprompted and not inbound.reads_only else use

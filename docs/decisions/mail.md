@@ -83,9 +83,8 @@ held only where agreement can follow, which `Outside` already requires.
 **The table** `connection_resources` holds `household_id` (as every table carries it), `connection_id` (cascading), `ref` (the service's own id, 1 to 200
 characters), `kind` (`mailbox`, or `calendar`, which no adapter lists yet), `name` (what the room shows), `shared`
 (boolean), unique on (`connection_id`, `kind`, `ref`), since a Google account's first calendar has its mailbox's `ref`:
-every write and the share name the kind, and a share that names none means the mailbox. The older key on
-(`connection_id`, `ref`) stays for one release, because the code before upserts on it and shares by `ref` alone; the
-release that lists calendars drops it. The service, not a table check, holds the rule that a connection's `person_id` agrees with its
+every write and the share name the kind, and a share that names none means the mailbox. Migration 0177 drops
+the older key on (`connection_id`, `ref`), one release after the code that upserted on it. The service, not a table check, holds the rule that a connection's `person_id` agrees with its
 kind's `holders`.
 
 **How the gate is built** (`ashley.connections.resources.ConnectionResources`, `ashley.connections.moves.move`):

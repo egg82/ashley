@@ -174,6 +174,16 @@ This is the Ledger's and Printing's shape, and only reads exist.
   (a person-written `taint` class setting, since removing a calendar from it widens what she may say). Her tool's instructions
   say a `discreet` calendar is answered about only when asked, never volunteered. A calendar has no owner here, so `members`
   and `private` are not produced; an adapter whose calendars belong to a person (Google's) will set them.
+- **A calendar its owner keeps goes through the resource gate** (`mail.md`, "Who holds a connection, and who sees what it
+  reaches"), like a mailbox. `Calendars.connected` and `agenda` take the turn's `Use`; for a connection kind in
+  `RoutedCalendars`' `listed`, `ashley.connections.ports.reached` asks `ConnectionResources.usable` which calendars the turn may
+  read, and one with none is not asked and not named in `unread`. A kept calendar is `private`, a shared one `shared`.
+- **A turn that acts with nobody there reads shared calendars alone** (`ashley.channels.audience.calendar_use_of`). A watch,
+  reminder or wake rule armed with tools replies to its person alone, but its tools can write a household to-do list, show
+  on a screen or remind someone else, so its turn, and a tool watch's own checks (`Watch.acts`), never see a kept
+  calendar. Giving tools to a live tool watch ends it and starts another, so its old baseline is not told to the turn.
+- **What a connection reaches besides its mailbox is listed by `ashley.connections.listers.ResourceListers`**, each kind read
+  and stored by itself, so a calendar read that fails leaves the mailbox and the stored calendars alone.
 - **One tool, `calendar_events`**, replaces nothing: before it she read calendars only through `house_ask` with
   `calendar.get_events`, which stays for what the house tools answer. It takes `from` (a day, the household's today unless
   given), `days` and one `calendar` id, reads in the household's own zone, and returns the calendars read and the events
