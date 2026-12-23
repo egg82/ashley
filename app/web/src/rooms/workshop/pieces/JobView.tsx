@@ -1,8 +1,9 @@
 // A bench job's card, written by the job runner: who works on it, what state it is in, when it began and must end, the
 // pieces it made, and a Cancel while it is still going. A body that is not a job's is shown as the text it is.
-import { useState } from 'preact/hooks';
+import { useContext, useState } from 'preact/hooks';
 import { cancelJob } from '../../../api/jobs';
 import { moment } from '../../memory/facts';
+import { Plan } from './plan';
 import { Foot, Status, type Tone } from './Status';
 
 type Job = { job: number | null; worker: string; state: string; started: string | null; deadline: string | null; finished: string | null; outputs: number[]; files_refused: number; reason: string | null };
@@ -21,6 +22,24 @@ function parsed(body: string): Job | null {
   }
 }
 
+function Made({ ids }: { ids: number[] }) {
+  const plan = useContext(Plan);
+  if (!plan) return <p class="meta">Made {ids.length === 1 ? '1 piece' : `${ids.length} pieces`}</p>;
+  const found = ids.map((id) => ({ id, piece: plan.find(id) }));
+  const gone = found.filter((f) => !f.piece).length;
+  return (
+    <div class="job-made">
+      <span class="meta">Made</span>
+      <ul>
+        {found.map(({ id, piece }) => piece && (
+          <li key={id}>{piece.go ? <button class="linkish" type="button" onClick={piece.go}>{piece.title}</button> : piece.title}</li>
+        ))}
+        {gone > 0 && <li class="meta">{gone === 1 ? '1 piece that is' : `${gone} pieces that are`} not here any more</li>}
+      </ul>
+    </div>
+  );
+}
+
 export function JobView({ bench, body, closed }: { bench: number; body: string; closed: boolean }) {
   const job = parsed(body);
   const [busy, setBusy] = useState(false);
@@ -31,14 +50,20 @@ export function JobView({ bench, body, closed }: { bench: number; body: string; 
     setBusy(true);
     void cancelJob(bench, job.job).finally(() => setBusy(false));
   };
+  const status = (
+    <Status tone={TONES[job.state] ?? 'unknown'} word={STATES[job.state] ?? job.state}>
+      {WORKERS[job.worker] ?? job.worker}{job.started ? ` · began ${moment(job.started)}` : ''}{job.finished ? ` · ended ${moment(job.finished)}` : job.deadline ? ` · stops by ${moment(job.deadline)}` : ''}
+    </Status>
+  );
+  const cancel = !ended && !closed && job.job !== null
+    && <button class="btn sm" type="button" disabled={busy} onClick={stop}>{busy ? 'Cancelling…' : 'Cancel'}</button>;
+  const alone = !job.outputs.length && !job.files_refused;
   return (
     <div class="pbody pstack">
-      <Status tone={TONES[job.state] ?? 'unknown'} word={STATES[job.state] ?? job.state}>
-        {WORKERS[job.worker] ?? job.worker}{job.started ? ` · began ${moment(job.started)}` : ''}{job.finished ? ` · ended ${moment(job.finished)}` : job.deadline ? ` · stops by ${moment(job.deadline)}` : ''}
-      </Status>
-      {job.outputs.length > 0 && <p class="meta">Made {job.outputs.length === 1 ? 'piece' : 'pieces'} {job.outputs.join(', ')}</p>}
+      {cancel && alone ? <Foot say={status}>{cancel}</Foot> : status}
+      {job.outputs.length > 0 && <Made ids={job.outputs} />}
       {job.files_refused > 0 && <p class="meta">{job.files_refused} returned {job.files_refused === 1 ? 'file was' : 'files were'} not taken</p>}
-      {!ended && !closed && job.job !== null && <Foot><button class="btn sm" type="button" disabled={busy} onClick={stop}>{busy ? 'Cancelling…' : 'Cancel'}</button></Foot>}
+      {cancel && !alone && <Foot>{cancel}</Foot>}
     </div>
   );
 }

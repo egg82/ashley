@@ -7,10 +7,11 @@ import { loadRules, rules } from '../../workshop/model/benches';
 import { looking } from '../../workshop/model/pointing';
 import { benchTalking, enterTalk, leaveTalk, talkSending, talkState } from '../../workshop/model/talk';
 import { KindIcon } from '../../workshop/pieces/KindIcon';
+import { Plan } from '../../workshop/pieces/plan';
 import { PieceBody } from '../../workshop/pieces/renderers';
 import { PieceTalk } from './PieceTalk';
 
-export function OnePiece({ bench, piece, back }: { bench: number; piece: number; back: () => void }) {
+export function OnePiece({ bench, piece, open, back }: { bench: number; piece: number; open: (piece: number) => void; back: () => void }) {
   const [held, setHeld] = useState(false);
   useEffect(() => {
     enterBench(bench);
@@ -30,6 +31,13 @@ export function OnePiece({ bench, piece, back }: { bench: number; piece: number;
   const shown = read?.pieces.find((p) => p.id === piece);
   const kind = rules.value?.kinds.find((k) => k.name === shown?.kind);
   const closed = read?.bench.closed_at != null;
+  const plan = {
+    find: (id: number) => {
+      const live = read?.pieces.find((p) => p.id === id);
+      const held = live ?? read?.shelf.find((p) => p.id === id);
+      return held && { title: held.title, go: live && (() => open(id)) };
+    },
+  };
   return (
     <div class="one-piece">
       <button class="btn one-back" type="button" onClick={back}><span aria-hidden="true">{'←'}</span> Back to the list</button>
@@ -45,7 +53,7 @@ export function OnePiece({ bench, piece, back }: { bench: number; piece: number;
         <>
           <article class="piece" data-piece={shown.id} data-family={kind?.family ?? 'unknown'} aria-label={shown.title}>
             <header><span class="ptype"><KindIcon kind={kind} /></span><span class="ptitle">{shown.title}</span></header>
-            <div class="pmain"><div><PieceBody bench={bench} piece={shown} kind={kind} closed /></div></div>
+            <div class="pmain"><div><Plan.Provider value={plan}><PieceBody bench={bench} piece={shown} kind={kind} closed /></Plan.Provider></div></div>
           </article>
           {!closed && <p class="meta one-about">What you say here is about this piece.</p>}
           {!closed && (

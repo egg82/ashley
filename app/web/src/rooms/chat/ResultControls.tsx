@@ -90,19 +90,18 @@ function LastRun({ last, version }: { last: PieceRun; version: number }) {
 
 function Runs({ piece, shown, run }: { piece: BenchPiece; shown: RunControls; run: (language: string) => void }) {
   const busy = running.value.has(piece.id);
+  const buttons = shown.languages.map((l) => (
+    <button key={l} class="btn sm" type="button" disabled={busy || !shown.runnable}
+      title={shown.runnable ? `Run as ${l}` : 'Nothing here that can be run'} onClick={() => run(l)}>
+      {busy ? 'Running…' : shown.languages.length > 1 ? `Run ${l}` : 'Run'}
+    </button>
+  ));
+  const status = shown.last ? null : <Status tone="off" word="Not run yet" />;
+  const oneRow = status !== null && buttons.length === 1;
   return (
     <section class="rc" aria-label={`Runs of ${piece.title}`} aria-busy={busy}>
-      {shown.last ? <LastRun last={shown.last} version={piece.piece_version} /> : <Status tone="off" word="Not run yet" />}
-      {shown.languages.length > 0 && (
-        <Foot>
-          {shown.languages.map((l) => (
-            <button key={l} class="btn sm" type="button" disabled={busy || !shown.runnable}
-              title={shown.runnable ? `Run as ${l}` : 'Nothing here that can be run'} onClick={() => run(l)}>
-              {busy ? 'Running…' : shown.languages.length > 1 ? `Run ${l}` : 'Run'}
-            </button>
-          ))}
-        </Foot>
-      )}
+      {shown.last ? <LastRun last={shown.last} version={piece.piece_version} /> : !oneRow && status}
+      {buttons.length > 0 && <Foot say={oneRow && status}>{buttons}</Foot>}
     </section>
   );
 }

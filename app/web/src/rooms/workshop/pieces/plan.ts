@@ -1,0 +1,7 @@
+// The pieces a body may name and go to, given by the page that draws it: `find` answers a piece's title, with `go` when
+// this page can bring it into view; nothing for a piece the page no longer holds. Null where no page gives one.
+import { createContext } from 'preact';
+
+export type Found = { title: string; go?: () => void };
+
+export const Plan = createContext<{ find: (id: number) => Found | undefined } | null>(null);

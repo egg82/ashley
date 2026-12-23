@@ -3,6 +3,7 @@
 import type { BenchPiece, LookPage } from '../../../api/types';
 import { PieceFrame, VersionChip } from '../../chat/PieceFrame';
 import { ordered } from '../model/layout';
+import { Plan } from '../pieces/plan';
 import { PieceBody } from '../pieces/renderers';
 
 export function LookColumn({ view, rules }: LookPage) {
@@ -14,22 +15,25 @@ export function LookColumn({ view, rules }: LookPage) {
     const older = p.version_of === null ? undefined : held.get(p.version_of);
     return <VersionChip number={p.version_number} from={older && `from v${older.version_number}`} />;
   };
+  const plan = { find: (id: number) => { const p = held.get(id); return p && { title: p.title }; } };
   return (
     <div class="chat-col">
       <header class="look-goal">
         <h1>{view.bench.title}</h1>
         <span class="meta">{shown.length === 1 ? '1 piece' : `${shown.length} pieces`}</span>
       </header>
-      <div class="chat-results">
-        {shown.map((p) => {
-          const kind = rules.kinds.find((k) => k.name === p.kind);
-          return (
-            <PieceFrame key={p.id} piece={p} kind={kind} chips={chip(p)}>
-              <PieceBody bench={view.bench.id} piece={p} kind={kind} closed />
-            </PieceFrame>
-          );
-        })}
-      </div>
+      <Plan.Provider value={plan}>
+        <div class="chat-results">
+          {shown.map((p) => {
+            const kind = rules.kinds.find((k) => k.name === p.kind);
+            return (
+              <PieceFrame key={p.id} piece={p} kind={kind} chips={chip(p)}>
+                <PieceBody bench={view.bench.id} piece={p} kind={kind} closed />
+              </PieceFrame>
+            );
+          })}
+        </div>
+      </Plan.Provider>
     </div>
   );
 }
