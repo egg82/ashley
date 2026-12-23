@@ -22,15 +22,6 @@ const motionStub: Plugin = {
   },
 };
 
-// The list of brought-up items draws from the signed-in page's sources, which read the browser as they load.
-const sessionStub: Plugin = {
-  name: 'session-stub',
-  setup(b) {
-    b.onResolve({ filter: /session\/parts$/ }, () => ({ path: 'session', namespace: 'session' }));
-    b.onLoad({ filter: /.*/, namespace: 'session' }, () => ({ contents: 'export const PERSON_SOURCES = {};', loader: 'js' }));
-  },
-};
-
 const dir = mkdtempSync(join(tmpdir(), 'parts-'));
 const outfile = join(dir, 'parts.mjs');
 await build({
@@ -45,7 +36,7 @@ await build({
   jsx: 'automatic',
   jsxImportSource: 'preact',
   logLevel: 'silent',
-  plugins: [motionStub, sessionStub],
+  plugins: [motionStub],
 });
 const parts = await import(pathToFileURL(outfile).href);
 
@@ -208,8 +199,9 @@ test('a brought-up item of a kind with no part draws nothing, neither card nor c
   const newer = { kind: 'not_a_kind_yet', ref: '9' };
   const printer = { kind: 'printer', ref: '01P' };
   for (const folded of [false, true]) {
-    assert.equal(parts.Brought({ items: [newer], folded }), null);
-    const drawn = find(parts.Brought({ items: [newer, printer], folded }), (n) => typeof n.props?.class === 'string' && n.props.class.split(' ')[0] === 'brought');
+    const shell = { printer: stubPrinter([]), conversation: () => null };
+    assert.equal(parts.Brought({ items: [newer], sources: shell, folded }), null);
+    const drawn = find(parts.Brought({ items: [newer, printer], sources: shell, folded }), (n) => typeof n.props?.class === 'string' && n.props.class.split(' ')[0] === 'brought');
     assert.equal((drawn[0]?.props?.children as unknown[]).length, 1);
   }
   const sources = { errand: {}, conversation: () => 'talk' };
@@ -344,7 +336,8 @@ test('the person card ends in links to where reminders, quiet hours and what she
 
 test('a cited web page shows its title and address as text, links only https with no referrer, and draws nothing for another scheme', () => {
   const sources = { controls: stubControls(), home: stubHome([]), attention: stubAttention(null), printer: stubPrinter(null), conversation: () => null };
-  const card = parts.Web({ url: 'https://example.org/lecture/tsp' });
+  const card = parts.Web({ url: 'https://example.org/lecture/tsp', link: true });
+  assert.deepEqual(find(parts.Web({ url: 'https://example.org/lecture/tsp' }), (n) => n.type === 'a'), []);
   const [link] = find(card, (n) => n.type === 'a');
   assert.equal(link?.props?.href, 'https://example.org/lecture/tsp');
   assert.equal(link?.props?.target, '_blank');
@@ -354,7 +347,7 @@ test('a cited web page shows its title and address as text, links only https wit
   const titled = parts.Web({ url: 'https://example.org/a', title: hostile });
   assert.match(textOf(titled), /<img src=x onerror=alert\(1\)>/);
   assert.deepEqual(find(titled, (n) => n.type === 'img' || 'dangerouslySetInnerHTML' in (n.props ?? {})), []);
-  const plain = parts.Web({ url: 'http://example.org/plain' });
+  const plain = parts.Web({ url: 'http://example.org/plain', link: true });
   assert.deepEqual(find(plain, (n) => n.type === 'a'), []);
   assert.match(textOf(plain), /http:\/\/example\.org\/plain/);
   for (const ref of ['javascript:alert(1)', 'ftp://example.org/a', 'not an address', undefined]) {

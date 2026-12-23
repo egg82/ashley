@@ -38,6 +38,11 @@ export interface PartSources {
   errand?: ErrandSource;
   /** Only a signed-in person's screens have one; the kiosk draws no cited turn, bench or piece. */
   cited?: CitedSource;
+  /** Set where one signed-in person is looking: their lines take their actions there and links lead out of the page.
+   * Unset, as on a shared screen, nothing does either. */
+  signedIn?: boolean;
+  /** Kinds this shell's routes cannot read: a layout draws them as unknown, and beside her words they are not drawn. */
+  unread?: readonly PartKind[];
   conversation: () => ComponentChildren;
 }
 
@@ -45,6 +50,8 @@ interface PartType {
   draw(sources: PartSources, ref?: string, title?: string | null): ComponentChildren;
   /** The words of the chip a brought-up part folds to; a part that is never brought up has none. */
   chip?(sources: PartSources, ref: string): string;
+  /** The source only a signed-in person's screens have, which a brought-up part of this kind needs. */
+  from?: 'person' | 'fact' | 'find' | 'errand' | 'cited';
 }
 
 export const PARTS: Record<PartKind, PartType> = {
@@ -62,33 +69,38 @@ export const PARTS: Record<PartKind, PartType> = {
     },
   },
   person: {
+    from: 'person',
     draw: (s, ref) => (s.person && (ref === undefined || s.person.owns(ref)) ? <Person source={s.person} /> : null),
     chip: () => 'What she knows about you',
   },
   fact: {
+    from: 'fact',
     draw: (s, ref) => (s.fact ? <Fact source={s.fact} factId={ref ?? ''} /> : null),
     chip: (s, ref) => {
       const text = s.fact ? factOf(s.fact.facts.value, ref)?.text : undefined;
       return text ? `Remembered · ${text.length > 40 ? `${text.slice(0, 39)}…` : text}` : 'Remembered';
     },
   },
-  find: { draw: (s) => (s.find ? <Find source={s.find} card={(ref) => drawPart('person', s, ref)} /> : null) },
+  find: { from: 'find', draw: (s) => (s.find ? <Find source={s.find} card={(ref) => drawPart('person', s, ref)} /> : null) },
   errand: {
+    from: 'errand',
     draw: (s, ref) => (s.errand && refOf(ref) ? <Errand source={s.errand} errandRef={ref!} brought={(item) => knownParts([item]).map((b) => (
       <details class="e-cited"><summary class="brought-chip">{chipOf(b.kind, s, b.ref)}</summary>{drawPart(b.kind, s, b.ref, b.title)}</details>
     ))} /> : null),
     chip: () => 'Errand',
   },
   turn: {
+    from: 'cited',
     draw: (s, ref) => (s.cited ? <Cited source={s.cited} kind="turn" citedRef={ref ?? ''} /> : null),
     chip: () => 'A past conversation',
   },
   bench: {
+    from: 'cited',
     draw: (s, ref) => (s.cited ? <Cited source={s.cited} kind="bench" citedRef={ref ?? ''} /> : null),
     chip: (_s, ref) => (ref.includes('/') ? 'A result' : 'A project'),
   },
   web: {
-    draw: (_s, ref, title) => <Web url={ref} title={title} />,
+    draw: (s, ref, title) => <Web url={ref} title={title} link={s.signedIn} />,
     chip: (_s, ref) => `Web · ${webOf(ref)?.site ?? 'page'}`,
   },
   conversation: { draw: (s) => s.conversation() },
@@ -101,6 +113,15 @@ function typeOf(kind: string): PartType {
 /** The items brought up beside her words that this page has a part for: a newer server's kind draws nothing. */
 export function knownParts<T extends { kind: string }>(items: readonly T[]): T[] {
   return items.filter((item) => Object.hasOwn(PARTS, item.kind));
+}
+
+/** The items brought up beside her words that these sources can fill: none of a person's without their source, and none
+ * of a kind the shell cannot read. */
+export function besideParts<T extends { kind: string }>(items: readonly T[], sources: PartSources): T[] {
+  return knownParts(items).filter((item) => {
+    const from = typeOf(item.kind).from;
+    return (!from || sources[from] !== undefined) && !sources.unread?.includes(item.kind as PartKind);
+  });
 }
 
 /** The part of `kind`, showing `ref` when it names one; a kind with no part draws the conversation. */

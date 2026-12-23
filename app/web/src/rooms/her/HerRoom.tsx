@@ -24,6 +24,7 @@ import { WhereYouLeftOff } from './home/WhereYouLeftOff';
 import { chatEarlier, earlierReset } from './past';
 import { Thread } from './Thread';
 import { useEarlier } from './useEarlier';
+import { PERSON_SOURCES } from '../../session/parts';
 
 function Down({ failed }: { failed: boolean }) {
   return (
@@ -69,7 +70,7 @@ export function HerRoom() {
           under={(c) => <ContinueChat conversation={c.id} standing={c} lines={c.lines} busy={false} />} />
       )}
       {ready && before > 0 && began && <Divider at={began} channel="web" place={null} />}
-      {ready && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open} answer={(words) => void send(words)} readBack={refresh} />}
+      {ready && <Thread lines={shown} name={person.value?.name ?? ''} thinking={thinking} conversation={open} answer={(words) => void send(words)} readBack={refresh} sources={PERSON_SOURCES} />}
       {ready && open !== null && <ContinueChat conversation={open} standing={standing.value} lines={shown} busy={sending.value || thinking} />}
       {ready && reading !== 'loading' && before === 0 && !shown.length && !thinking && (
         <p class="chat-quiet meta">Nothing yet. Whatever you say to her, here or anywhere else, shows up here.</p>
