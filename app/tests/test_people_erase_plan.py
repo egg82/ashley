@@ -20,8 +20,7 @@ def importers(imports: dict[str, set[str]], module: str) -> set[str]:
 
 def test_the_references_with_no_step_yet_are_these_and_stop_the_erasure() -> None:
     assert sorted(f"{table}.{column}" for table, column in NOT_BUILT) == [
-        "accounts.person_id", "automation_shadows.person_id", "bench_commands.person_id", "benches.owner_id",
-        "connections.person_id"]
+        "accounts.person_id"]
     with pytest.raises(Uncovered) as raised:
         Erasure(NullDatabase(), 30)
     assert sorted(raised.value.columns) == sorted(NOT_BUILT)
@@ -34,7 +33,8 @@ def test_every_other_reference_that_is_not_kept_has_one_step() -> None:
 
 def test_the_steps_written_by_hand_run_in_this_order() -> None:
     assert [step.name for step in plan(BUILT)][:len(NAMED)] == [
-        "facts", "fact_owners", "wakes", "messages", "threads", "work", "turns", "participants", "chats"]
+        "facts", "fact_owners", "wakes", "messages", "threads", "work", "turns", "participants", "chats",
+        "benches", "connections"]
 
 
 @pytest.mark.parametrize("new", [
