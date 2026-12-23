@@ -53,7 +53,8 @@ class Erasure:
 
     async def erase(self, person_id: int) -> Erased | None:
         """Run every step for the person, each in transactions of its own. None when they are not due, having changed
-        nothing. One that was interrupted, or is not `finished`, is run again from the first step. Raises PeopleUnavailable; what was already committed stays so."""
+        nothing. One that was interrupted, or is not `finished`, is run again from the first step. Raises PeopleUnavailable,
+        or the database's own error when a row written meanwhile refuses a step; what was already committed stays so."""
         started = time.monotonic()
         logs.info(log, "people.erase_started", person=person_id, steps=len(self._steps))
         changed: dict[str, int] = {}
