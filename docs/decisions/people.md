@@ -160,6 +160,16 @@ built while there are any.
   hold it decides.
 - **An interrupted erasure starts again from the first step.** Each finds nothing left of what it had finished, so no
   progress is kept.
+- **A step over many rows takes them in batches** (`erase_steps.BATCH`), each its own transaction that asks again, until it
+  finds none.
+- **A turn goes only when nobody else could read it.** One private to them goes, with what hangs on it; one private to
+  nobody goes only when nobody else took part in its conversation, since everyone who did has it on their page. What
+  stays loses its link to a turn that goes: a fact its source, an answer its question. A code run on a bench that is not
+  theirs is cut loose from the turn, not deleted, because the bench shows it to whoever uses it.
+- **Which facts go is said once** (`postgres_removal_reads.OWN_FACT`), and the panel's count reads the same condition. It
+  takes their `discreet` facts, and a shared fact about them that nobody else owns, though others can hear those. A fact is
+  judged by itself, never by the chain it is in.
+- **A conversation's row stays**, without their chat: facts cite it.
 - **A wake for them that another person set stays**, since its maker still sees it listed; so does another person's
   proposal that names them. `memory_writes` stays too: it says how far a conversation has been read, and without it a
   shared one would be remembered twice.

@@ -17,13 +17,16 @@ OWN_WAKE: LiteralString = "person_id = %(person)s AND (made_by IS NULL OR made_b
 """A wake for the person that nobody else set: the erasure deletes these, and a footprint counts the reminders of them.
 One another person set is listed to its maker, so it stays."""
 
+OWN_FACT: LiteralString = """(owner_id = %(person)s AND visibility IN ('private', 'discreet')
+     OR about_id = %(person)s AND (owner_id IS NULL OR owner_id = %(person)s))"""
+"""A fact the erasure deletes and a footprint counts. The one place that says so. Others can hear some of these: a `discreet`
+one if they ask, and a `shared` or `members` one about the person that nobody else owns."""
+
 _FOOTPRINT: LiteralString = f"""
 SELECT
     (SELECT count(*) FROM chats WHERE owner_id = p.id AND deleted_at IS NULL),
     (SELECT count(*) FROM benches WHERE owner_id = p.id AND listed),
-    (SELECT count(*) FROM facts WHERE household_id = p.household_id AND valid_to IS NULL
-        AND (owner_id = p.id AND visibility IN ('private', 'discreet')
-             OR about_id = p.id AND (owner_id IS NULL OR owner_id = p.id))),
+    (SELECT count(*) FROM facts WHERE household_id = p.household_id AND valid_to IS NULL AND {OWN_FACT}),
     (SELECT count(*) FROM connections WHERE person_id = p.id),
     (SELECT count(*) FROM wakes WHERE {OWN_WAKE} AND kind = 'reminder' AND settled_at IS NULL),
     (SELECT count(*) FROM watches WHERE person_id = p.id AND state <> 'ended'),

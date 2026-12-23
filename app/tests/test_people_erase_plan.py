@@ -6,7 +6,7 @@ import ast
 import pytest
 from ashley.db.database import NullDatabase
 from ashley.people.erase import Erasure
-from ashley.people.erase_steps import NOT_BUILT, Uncovered, plan
+from ashley.people.erase_steps import NAMED, NOT_BUILT, Uncovered, plan
 from ashley.people.references import Reference
 from people_erase_support import BUILT
 from source_tree import imported
@@ -21,9 +21,7 @@ def importers(imports: dict[str, set[str]], module: str) -> set[str]:
 def test_the_references_with_no_step_yet_are_these_and_stop_the_erasure() -> None:
     assert sorted(f"{table}.{column}" for table, column in NOT_BUILT) == [
         "accounts.person_id", "automation_shadows.person_id", "bench_commands.person_id", "benches.owner_id",
-        "chats.owner_id", "connections.person_id", "conversation_participants.person_id", "conversation_threads.thread",
-        "facts.about_id", "facts.owner_id", "outbox.thread", "turn_work.checkpoint", "turns.owner_id", "turns.shown",
-        "turns.speaker_id"]
+        "connections.person_id"]
     with pytest.raises(Uncovered) as raised:
         Erasure(NullDatabase(), 30)
     assert sorted(raised.value.columns) == sorted(NOT_BUILT)
@@ -32,6 +30,11 @@ def test_the_references_with_no_step_yet_are_these_and_stop_the_erasure() -> Non
 def test_every_other_reference_that_is_not_kept_has_one_step() -> None:
     carried = [column for step in plan(BUILT) for column in step.carries]
     assert sorted(carried) == sorted((r.table, r.column) for r in BUILT if r.outcome != "keep")
+
+
+def test_the_steps_written_by_hand_run_in_this_order() -> None:
+    assert [step.name for step in plan(BUILT)][:len(NAMED)] == [
+        "facts", "fact_owners", "wakes", "messages", "threads", "work", "turns", "participants", "chats"]
 
 
 @pytest.mark.parametrize("new", [
