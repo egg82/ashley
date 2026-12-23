@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any
 
 PREFIX = "/api/mail-bridge/keeper"
 
@@ -79,10 +79,10 @@ class AppClient:
     def unnamed(self, user_ids: list[str]) -> frozenset[str]:
         """Those of `user_ids` the record names no account for. Raises `Refused` for an answer that does not say."""
         got = self._call("POST", "/unnamed", {"epoch": self._epoch, "user_ids": user_ids})
-        found = got.get("unnamed")
-        if not isinstance(found, list):
-            raise Refused(200)
-        return frozenset(str(u) for u in cast("list[object]", found))
+        try:
+            return frozenset(str(u) for u in got["unnamed"])
+        except (KeyError, TypeError) as e:
+            raise Refused(200) from e
 
     def _call(self, method: str, path: str, body: Mapping[str, Any] | None) -> dict[str, Any]:
         headers = {"Authorization": f"Bearer {self._token}", "Content-Type": "application/json"}
