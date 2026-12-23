@@ -9,6 +9,6 @@
   "max_marks": 40000,
   "buckets": 800,
   "max_buckets": 2000,
-  "at_once": 2,
+  "at_once": 1,
   "kept_summaries": 64
 }

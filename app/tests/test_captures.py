@@ -2,6 +2,7 @@
 0.5.2) from its demo device; the oscilloscope's file is laid out as Keysight's help documents it."""
 
 import asyncio
+from collections.abc import AsyncGenerator, AsyncIterator
 from hashlib import sha256
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from ashley import services
 from ashley.files.memory import MemoryStore
 from ashley.files.store import ObjectStore
 from ashley.workshop.captures import read as reading
-from ashley.workshop.captures.model import MAX_BYTES, MAX_CHANNELS, MAX_LINE, MAX_MARKS, MAX_SCOPE_DEPTH, Clock
+from ashley.workshop.captures.model import AT_ONCE, MAX_BYTES, MAX_CHANNELS, MAX_LINE, MAX_MARKS, MAX_SCOPE_DEPTH, Clock
 from ashley.workshop.captures.read import Failure, Read, Summary
 
 FILES = Path(__file__).with_name("capture_files")
@@ -192,6 +193,39 @@ def test_channels_and_marks_are_bounded() -> None:
 def test_a_file_too_large_or_too_slow_says_so() -> None:
     assert asyncio.run(reading.read("k", MAX_BYTES + 1, whole)) == "too_large"
     assert got(vcd("#0 0!\n#1 1!\n#2\n"), seconds=0) == "too_slow"
+
+
+def test_two_files_are_never_read_at_the_same_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    files = [vcd(f"#0 0!\n#{n} 1!\n#9\n") for n in (3, 4)]
+    monkeypatch.setattr(reading, "_turn", asyncio.Semaphore(AT_ONCE))
+    open_now: list[int] = [0, 0]
+
+    class Counting(MemoryStore):
+        async def stream(self, key: str, first: int, last: int) -> AsyncIterator[bytes] | None:
+            held = await super().stream(key, first, last)
+
+            async def slowly() -> AsyncGenerator[bytes]:
+                open_now[0] += 1
+                open_now[1] = max(open_now)
+                await asyncio.sleep(0.01)
+                try:
+                    async for chunk in held or ():
+                        yield chunk
+                finally:
+                    open_now[0] -= 1
+            return slowly()
+
+    async def both() -> list[Read | Failure]:
+        store = Counting()
+        services.register(ObjectStore, store)
+        try:
+            for data in files:
+                await store.put(sha256(data).hexdigest(), data)
+            return await asyncio.gather(*(reading.read(sha256(d).hexdigest(), len(d), whole) for d in files))
+        finally:
+            services.unregister(ObjectStore)
+    assert all(isinstance(r, Read) for r in asyncio.run(both()))
+    assert open_now == [0, 1]
 
 
 def test_a_file_the_store_lost_is_gone_even_once_read() -> None:

@@ -575,8 +575,10 @@ is told as unknown, and a file that breaks its format shows what came before the
 (libsigrok `src/output/csv.c`), and Keysight's XY-value CSV (Infiniium help, "Waveform Files (XY Values) (.csv)"). A
 Miniware DS213's CSV is not read: no published layout was found. A run rewrites any other file as a VCD.
 
-**Bounds.** `captures.json`: 64 MiB, 15 s a read, two reads at once in a pod. On a loaded host a busy trace read at 5 to 9 MiB/s
-and a quiet one at 40, and a first read passes over the file twice, so a large busy file can answer `too_slow`.
+**Bounds.** `captures.json`: 64 MiB, 15 s a read, one read at a time in a pod, since parsing shares the process that
+answers people. On a loaded host a busy trace read at 5 to 9 MiB/s and a quiet one at 40, and a first read passes over the
+file twice, so a large busy file can answer `too_slow`. A window reads the file again from its start, so the page asks for
+one once a zoom or a drag has settled, and one at a time per card.
 
 **Why not a chart.** A chart's body is numbers she writes, at most 50,000 characters; a trace is millions of samples, and
 copying some of them into a body would lose the glitch it was taken to find.
