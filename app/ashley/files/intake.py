@@ -5,13 +5,15 @@ import hashlib
 import logging
 import re
 import time
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Literal
 from urllib.parse import unquote
 
 from .. import logs, services
 from .config import FilesConfig
-from .sniff import sniff
+from .sniff import Verdict, sniff
+from .staging import staged
 from .store import ObjectStore
 
 log = logging.getLogger("ashley.files")
@@ -58,17 +60,44 @@ async def take(household_id: int, data: bytes, raw_name: str, declared: str, con
     `declared` names a type the config knows and the bytes are another) and StoreUnavailable. Logs `files.stored`
     with the household, size, media type, copies and duration."""
     started = time.monotonic()
-    if not data:
-        raise Refused("empty")
-    if len(data) > config.max_bytes:
-        raise Refused("too_large")
-    verdict = sniff(data, declared, config)
-    if verdict.media_type is None:
-        assert verdict.why is not None
-        logs.info(log, "files.refused", household=household_id, size=len(data), reason=verdict.why)
-        raise Refused(verdict.why)
+    _within(len(data), config)
+    media_type = _judged(household_id, len(data), sniff(data, declared, config))
     sha = hashlib.sha256(data).hexdigest()
     copies = await services.get(ObjectStore).put(key_of(household_id, sha), data)
-    logs.info(log, "files.stored", household=household_id, size=len(data), media_type=verdict.media_type,
+    return _stored(household_id, Stored(sha, len(data), media_type, name_of(raw_name)), copies, started)
+
+
+async def take_stream(household_id: int, source: AsyncIterator[bytes], raw_name: str, declared: str,
+                      config: FilesConfig) -> Stored:
+    """As `take`, for a file that arrives in chunks and is never held whole (`staging`): `source` is read no further than
+    `max_bytes`, and nothing is under the file's key until all of it was judged. What `source` raises passes through."""
+    started = time.monotonic()
+    async with staged(household_id, config) as file:
+        async for chunk in source:
+            _within(file.size + len(chunk), config)
+            await file.add(chunk)
+        media_type = _judged(household_id, file.size, await file.verdict(declared))
+        copies = await file.keep(key_of(household_id, file.sha256))
+        return _stored(household_id, Stored(file.sha256, file.size, media_type, name_of(raw_name)), copies, started)
+
+
+def _within(size: int, config: FilesConfig) -> None:
+    if size > config.max_bytes:
+        raise Refused("too_large")
+
+
+def _judged(household_id: int, size: int, verdict: Verdict) -> str:
+    """The media type of a file of `size` bytes, or Refused."""
+    if not size:
+        raise Refused("empty")
+    if verdict.media_type is None:
+        assert verdict.why is not None
+        logs.info(log, "files.refused", household=household_id, size=size, reason=verdict.why)
+        raise Refused(verdict.why)
+    return verdict.media_type
+
+
+def _stored(household_id: int, file: Stored, copies: int, started: float) -> Stored:
+    logs.info(log, "files.stored", household=household_id, size=file.size, media_type=file.media_type,
               copies=copies, ms=int((time.monotonic() - started) * 1000))
-    return Stored(sha, len(data), verdict.media_type, name_of(raw_name))
+    return file
