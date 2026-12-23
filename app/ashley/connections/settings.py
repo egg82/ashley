@@ -5,7 +5,7 @@ a person writes them (`settings_write`), `plain` ones are preferences. `ports` i
 connection serves (`PORTS_OFF`): it widens or narrows what she can do, so only a person writes it too.
 
 A value is JSON: a list of ids (`EntityList`, `ActionList`) or an object from a declared action to a list of ids
-(`EntityListPerAction`). The service's own catalogue is advisory: `domains` filters what the room offers, and an id
+(`EntityListPerAction`) or from an entity to the one id of a device (`DevicePerEntity`). The service's own catalogue is advisory: `domains` filters what the room offers, and an id
 the service does not list now is kept, since a device may only be offline."""
 
 import re
@@ -20,6 +20,7 @@ SettingValues = Mapping[str, SettingValue]
 MAX_IDS = 200
 _ID = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
 _PORT = re.compile(r"^[a-z_]+$")
+_DEVICE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 @dataclass(frozen=True)
@@ -45,13 +46,20 @@ class EntityListPerAction:
 
 
 @dataclass(frozen=True)
+class DevicePerEntity:
+    """For each entity picked from those of `domains`, the id of one of the service's devices."""
+
+    domains: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class PortSwitches:
     """The ports of the connection's kind that a person may switch off: a list of port names from `ports`."""
 
     ports: tuple[str, ...]
 
 
-Field = EntityList | ActionList | EntityListPerAction | PortSwitches
+Field = EntityList | ActionList | EntityListPerAction | DevicePerEntity | PortSwitches
 Decides = Literal["taint", "tier", "read", "ports", "plain"]
 
 PORTS_OFF = "ports_off"
@@ -114,9 +122,31 @@ def _checked(key: str, field: Field, value: object) -> SettingValue:
             if ids:
                 per[action] = _ids(key, ids)
         return per
+    if isinstance(field, DevicePerEntity):
+        return _devices(key, field, value)
     if isinstance(value, dict):
         raise SettingsInvalid(key, "wrong_shape")
     return _ids(key, value)
+
+
+def _devices(key: str, field: DevicePerEntity, value: object) -> dict[str, list[str]]:
+    loose: Any = value
+    if not isinstance(value, dict):
+        raise SettingsInvalid(key, "wrong_shape")
+    pairs: dict[object, object] = dict(loose)
+    if len(pairs) > MAX_IDS:
+        raise SettingsInvalid(key, "too_many")
+    per: dict[str, list[str]] = {}
+    for entity, devices in pairs.items():
+        if not isinstance(entity, str) or not _ID.match(entity) or entity.partition(".")[0] not in field.domains:
+            raise SettingsInvalid(key, "bad_id")
+        if not devices:
+            continue
+        named = _ids(key, devices, _DEVICE)
+        if len(named) != 1:
+            raise SettingsInvalid(key, "wrong_shape")
+        per[entity] = named
+    return per
 
 
 def _ids(key: str, value: object, shape: re.Pattern[str] = _ID) -> list[str]:

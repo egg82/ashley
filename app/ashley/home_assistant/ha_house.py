@@ -13,11 +13,13 @@ from .client import HomeAssistant
 from .ha_changes import Changes
 from .ha_events import Events
 from .ha_live import HaLive
+from .ha_pan_tilt import pan_tilts
 from .ha_json import JsonObject, is_list, is_object, listed, moment, obj, rows, text
 from .ha_registry import Registries
 from .ha_rest import Rest
 from .ha_socket import Commands
-from .house import (ActionInfo, ConfigItem, ConfigKind, Event, House, HouseRejected, HouseUnavailable, LogEntry, Performed,
+from .house import (ActionInfo, ConfigItem, ConfigKind, Event, House, HouseRejected, HouseUnavailable, LogEntry, PanTilt,
+                    Performed,
                     Preview, Reading, Record, RecordKind, Series, Snapshot, State, Window)
 from .house_settings import HouseSettings
 
@@ -64,6 +66,9 @@ class HaHouse(House):
         placeholder image, not a frame."""
         caps = obj(await self._commands.run({"type": "camera/capabilities", "entity_id": camera}))
         return listed(caps.get("frontend_stream_types")) == ["web_rtc"]
+
+    async def pan_tilts(self) -> tuple[PanTilt, ...]:
+        return pan_tilts(*await asyncio.gather(self._registries.rows("entity"), self._registries.rows("device")))
 
     async def events(self, camera: str) -> tuple[Event, ...]:
         return await self._events.of(camera)

@@ -1,0 +1,6 @@
+{
+  "max_degrees": 180,
+  "settle_s": 4,
+  "poll_s": 2,
+  "deadline_s": 20
+}

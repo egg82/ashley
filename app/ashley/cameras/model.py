@@ -15,12 +15,14 @@ answer in time or a server error; `unrecognised`, the answer is not the service'
 @dataclass(frozen=True)
 class Camera:
     """One camera she may look through: `id` is the service's own, `title` what it is called there, `source` the kind of
-    connection that holds it and `connection_id` which one."""
+    connection that holds it and `connection_id` which one. `turns` is whether a person has set what pans or tilts
+    it."""
 
     id: str
     title: str
     source: str
     connection_id: int
+    turns: bool = False
 
 
 @dataclass(frozen=True)
@@ -166,6 +168,18 @@ class NoSuchCamera(Exception):
 
 class NoSuchRecording(Exception):
     """The camera holds no recording with that id."""
+
+
+NoTurnReason = Literal["no_device", "device_gone", "no_axis"]
+
+
+class NoTurn(Exception):
+    """The camera cannot be turned as asked: `no_device`, nobody set what turns it; `device_gone`, the service no longer
+    has that device; `no_axis`, the device does not move that way. Nothing moved."""
+
+    def __init__(self, reason: NoTurnReason) -> None:
+        super().__init__(reason)
+        self.reason: NoTurnReason = reason
 
 
 class NoStill(Exception):

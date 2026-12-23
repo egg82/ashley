@@ -5,11 +5,12 @@ from typing import Any
 
 from .. import services
 from ..connections.kinds import CatalogueUnavailable, ConnectionKind, Refusal
-from ..connections.model import CatalogueAction, CatalogueEntity, Catalogued, Opened
-from ..connections.settings import ActionList, EntityList, EntityListPerAction, Setting
+from ..connections.model import CatalogueAction, CatalogueEntity, Catalogued, CatalogueTurner, Opened
+from ..connections.settings import ActionList, DevicePerEntity, EntityList, EntityListPerAction, Setting
 from .homes import SCHEMES, HomeAssistantFailed, Homes, HomesUnavailable, Reason
 from .house import HouseUnavailable
-from .house_values import CONSEQUENTIAL, DISCREET_CALENDARS, GLANCE_CALENDARS, HOUSEHOLD_READS, LOOK_CAMERAS, READS, SERVICE_READS
+from .house_values import (CAMERA_INVERT_PAN, CAMERA_INVERT_TILT, CAMERA_TURNS, CONSEQUENTIAL, DISCREET_CALENDARS,
+                           GLANCE_CALENDARS, HOUSEHOLD_READS, LOOK_CAMERAS, READS, SERVICE_READS)
 
 
 _REFUSED: dict[Reason, Refusal] = {"refused": "key_refused", "unreachable": "unreachable",
@@ -36,10 +37,12 @@ async def _catalogue(opened: Opened) -> Catalogued:
         if home is None:
             raise CatalogueUnavailable("the household has no house")
         states, actions = await home.house.states(), await home.house.actions()
+        turners = await home.house.pan_tilts()
     except (HomesUnavailable, HouseUnavailable) as e:
         raise CatalogueUnavailable("the house did not answer") from e
     return Catalogued(tuple(CatalogueEntity(s.id, s.name, s.domain, _device_class(s.attributes)) for s in states),
-                      tuple(CatalogueAction(a.name, a.name.partition(".")[0], a.response == "only") for a in actions))
+                      tuple(CatalogueAction(a.name, a.name.partition(".")[0], a.response == "only") for a in actions),
+                      tuple(CatalogueTurner(p.device, p.name) for p in turners))
 
 
 SETTINGS = (
@@ -49,7 +52,10 @@ SETTINGS = (
     Setting(CONSEQUENTIAL, EntityList(()), "tier"),
     Setting(GLANCE_CALENDARS, EntityList(("calendar",)), "plain"),
     Setting(DISCREET_CALENDARS, EntityList(("calendar",)), "taint"),
-    Setting(LOOK_CAMERAS, EntityList(("camera",)), "read"))
+    Setting(LOOK_CAMERAS, EntityList(("camera",)), "read"),
+    Setting(CAMERA_TURNS, DevicePerEntity(("camera",)), "tier"),
+    Setting(CAMERA_INVERT_PAN, EntityList(("camera",)), "plain"),
+    Setting(CAMERA_INVERT_TILT, EntityList(("camera",)), "plain"))
 
 HOME_ASSISTANT = ConnectionKind(
     name="home_assistant", title="Home Assistant", what="the house",
