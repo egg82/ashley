@@ -4,10 +4,12 @@ and what the end of the turn needs (the speaker, the fact ids she was offered, t
 
 import base64
 import json
+import logging
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any, get_args
 
+from .. import logs
 from ..conversations.model import Shown
 from ..receipts import Citable, Receipt
 from ..inference.model import Entry, Image, Message, SystemPrompt, ToolCall, ToolCalls, ToolResult, ToolResults
@@ -22,6 +24,8 @@ from .tool_loop import Progress
 
 INTERRUPTED = ("This call was interrupted and may or may not have taken effect. Check before doing it again, and "
                "say so if you cannot tell.")
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -259,9 +263,16 @@ def _from_entry(raw: dict[str, Any]) -> Entry:
 
 
 def _from_result(raw: dict[str, Any]) -> ToolResult:
+    cards, records = raw.get("shown", ()), raw.get("citable", ())
+    shown = tuple(s for x in cards if (s := Shown.from_json(x)) is not None)
+    citable = tuple(Citable.from_json(c) for c in records)
+    skipped = len(cards) - len(shown) + sum(c["shown"] is not None and got.shown is None
+                                            for c, got in zip(records, citable, strict=True))
+    if skipped:
+        logs.info(log, "shown.skipped", count=skipped)
     return ToolResult(raw["call_id"], raw["content"], bool(raw["is_error"]),
                       tuple(Image(i["media_type"], base64.b64decode(i["data"])) for i in raw.get("images", [])),
-                      raw.get("outside"), shown=tuple(Shown.from_json(x) for x in raw.get("shown", ())),
-                      citable=tuple(Citable.from_json(c) for c in raw.get("citable", ())),
+                      raw.get("outside"), shown=shown,
+                      citable=citable,
                       changed=bool(raw.get("changed", False)),
                       receipts=tuple(Receipt.from_json(r) for r in raw.get("receipts", ())))
