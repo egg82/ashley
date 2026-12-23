@@ -20,8 +20,8 @@ test('the full board puts what waits on the person and her own work left, and th
     item({ lane: 'kept_quiet' as WorkItem['lane'], state: 'done' }),
   ];
   const c = columns(items, false);
-  assert.deepEqual(names(c.left), ['waiting', 'doing', 'on_her_own']);
-  assert.equal(c.left[2]!.items.length, 2);
+  assert.deepEqual(names(c.left), ['waiting', 'doing', 'on_her_own', 'would_like']);
+  assert.equal(c.left[3]!.name, 'Would like to');
   assert.deepEqual(names(c.right), ['done_untold', 'kept_quiet']);
 });
 

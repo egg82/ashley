@@ -37,6 +37,7 @@ export function Lanes({ open }: { open: number | null }) {
   return (
     <div class="home-lanes">
       <Lane lane="waiting" title="Waiting on you" link="Full board" empty="Nothing waits on you." open={open} />
+      {lanes(work.value, ['would_like']).length > 0 && <Lane lane="would_like" title="Would like to" link="Full board" empty="" open={open} />}
       <Lane lane="doing" title="She's doing now" link="Her board" empty="She isn't doing anything right now." open={open} />
     </div>
   );
