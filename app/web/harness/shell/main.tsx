@@ -3,7 +3,7 @@
 // looked at. Query: `att` needs (default), zero or unknown for the house glance; `cal` picks the glance's calendar (`../calendar.ts`); `away=1` has her working at a bench the
 // page is not on (the presence pill and the Follow and Stay bar). `/chat/5` is a chat with a document, a 3D model and a code piece
 // under its turns, three saves in the panel, one with a newer version (`long=1` gives it a long title); `?offered=none` empties the board's Would like to lane; `/chat/6` is one with nothing yet; `/chat?all=…` lists them
-// all (`everyChat`). Chat 5 has a checklist: `?list=open|done|long` sets what is ticked, `?tickfail=1` refuses a tick and `?shut=1` closes its bench; `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`. `/?signin=failed|unmapped|removed` is the sign-in page of a sign-in that came back refused.
+// all (`everyChat`). Chat 5 has a checklist: `?list=open|done|long` sets what is ticked, `?tickfail=1` refuses a tick and `?shut=1` closes its bench; `?turns=…` gives the Home Assistant connection settings (`connectionSettings.ts`); `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`. `/?signin=failed|unmapped|removed` is the sign-in page of a sign-in that came back refused.
 // Built by `node harness/shell/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
@@ -47,6 +47,7 @@ import type { WorkItem } from '../../src/api/types';
 import { NONE, priced, provider, response } from '../../src/rooms/spend/fixtures';
 import { FACTS, PRINTS } from '../person/fixtures';
 import { bracketGlb } from './glb';
+import { connectionSettings } from './connectionSettings';
 import { changeList, chatsAnswer, everyChat, CHAT_BENCH, FILED, KINDS_BODY, PROJECT_BENCH } from './chats';
 import { ASKING, CONTROLS, CONVERSATION, glanceOf, PRINTERS, WORK } from '../desk/fixtures';
 
@@ -201,7 +202,11 @@ function answer(path: string, method: string, search = '', init?: RequestInit): 
   if (path === '/api/people') return json(PEOPLE);
   if (path === '/api/trust') return json(TRUST);
   if (path === '/api/devices') return json({ devices: DEVICES });
-  if (path === '/api/connections') return json({ connections: CONNECTIONS, offered: KINDS, can_connect: true });
+  const turns = q.get('turns');
+  const offered = turns ? KINDS.map((k) => ({ ...k, has_settings: k.name === 'home_assistant' })) : KINDS;
+  if (path === '/api/connections') return json({ connections: CONNECTIONS, offered, can_connect: true });
+  const house = turns ? connectionSettings(path, method, turns) : null;
+  if (house) return json(house.body, house.status);
   if (path === '/api/accounts') return json({ accounts: [{ id: 1, system: 'discord', handle: 'samreed', unlinkable: true }], discord_linking: true });
   if (path === '/api/spend') return json(SPEND);
   if (method === 'PUT' && path.startsWith('/api/spend/budgets/')) return json({ budgets: [{ provider: 'anthropic', monthly_usd: 60 }] });

@@ -5,10 +5,11 @@ import { ApiError } from '../../../api/client';
 import { getCatalogue, getSettings, putSettings } from '../../../api/connectionSettings';
 import type { ConnectionCatalogue, ConnectionSettings } from '../../../api/types';
 import { draftOf, entriesOf, same, type Draft } from './draft';
+import { deviceGone } from './turns';
 
 /** `missing`: no such connection, or one with no settings. */
 export type SettingsLoad = 'loading' | 'ready' | 'missing' | 'failed';
-export type SettingsSaid = 'saved' | 'conflict' | 'refused' | 'failed' | null;
+export type SettingsSaid = 'saved' | 'conflict' | 'refused' | 'gone' | 'unanswered' | 'failed' | null;
 /** What the service has: not read yet, read at `read_at`, or not answering. */
 export type Offer = { state: 'loading' } | { state: 'unavailable' } | { state: 'ready'; catalogue: ConnectionCatalogue };
 
@@ -58,13 +59,15 @@ export async function save(id: number): Promise<void> {
   try {
     const got = await putSettings(id, { revision: read.revision, values: entriesOf(draft.value) });
     if ('reason' in got) {
-      said.value = 'refused';
+      said.value = deviceGone(got) ? 'gone' : 'refused';
+      if (said.value === 'gone') void loadHouse(id);
     } else {
       take(got);
       said.value = 'saved';
     }
   } catch (error) {
-    said.value = error instanceof ApiError && error.status === 409 ? 'conflict' : 'failed';
+    const status = error instanceof ApiError ? error.status : null;
+    said.value = status === 409 ? 'conflict' : status === 503 ? 'unanswered' : 'failed';
   } finally {
     saving.value = false;
   }
