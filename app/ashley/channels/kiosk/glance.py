@@ -1,12 +1,16 @@
-"""The hallway tablet's glance: who of the household is home, by first name, and how the household writes its clock.
+"""The hallway tablet's glance: who of the household is home, by first name, how the household writes its clock and the
+weather.
 Who is home is shown to whoever stands in the hallway, which is a house's own knowledge; nothing else about anyone is.
 The calendar is today's and tomorrow's events of the calendars the household listed, title and time only, read on each
 glance (the page reads on a timer) through `Calendar`; reminders have no source yet, so the route says so rather than
 showing any.
+The weather is read through `Weather` beside the others and given up on after `WEATHER_WAIT_S`, so a source that hangs
+costs the glance no more than that and takes nothing else with it.
 
 Logs `kiosk.people_unavailable` when the household could not be read; who is home is never logged (Presence logs its
 count), nor is an event's title (Calendar logs its count)."""
 
+import asyncio
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -19,11 +23,15 @@ from ...people.model import Clock, Household
 from ...people.people import People, PeopleUnavailable
 from ...senses.calendar import Calendar, CalendarEvent
 from ...senses.presence import Place, Presence
+from ...weather.model import Condition, Forecast, NotConnected, Unit, WeatherUnavailable
+from ...weather.weather import Weather
 
 log = logging.getLogger("ashley.channels.kiosk")
 
 
 MAX_EVENTS = 8
+MAX_HOURS = 12
+WEATHER_WAIT_S = 3.0
 
 
 @dataclass(frozen=True)
@@ -36,6 +44,30 @@ class GlanceEvent:
 
 
 Agenda = tuple[GlanceEvent, ...] | Literal["not_connected", "unknown"]
+
+
+@dataclass(frozen=True)
+class GlanceHour:
+    """One hour ahead, `wall_time` its start as `HH:MM` on the household's wall clock."""
+
+    wall_time: str
+    temperature: float | None
+    condition: Condition | None
+    rain_chance: int | None
+
+
+@dataclass(frozen=True)
+class GlanceWeather:
+    """The weather read at `read_at`, and the `hours` from the one under way on, at most `MAX_HOURS`."""
+
+    temperature: float | None
+    temperature_unit: Unit | None
+    condition: Condition | None
+    read_at: datetime
+    hours: tuple[GlanceHour, ...]
+
+
+Sky = GlanceWeather | Literal["not_connected", "unknown"]
 
 
 @dataclass(frozen=True)
@@ -53,13 +85,15 @@ class Glance:
     away, None when it cannot be known (Presence answered unknown, or the household could not be read). `locale` and
     `clock` are the household's (`Household`), None when it could not be read. `calendar` is today's and tomorrow's
     events in order, at most `MAX_EVENTS`; `not_connected` when the household lists no calendar, `unknown` when they
-    could not be read. `away` is the mapped people who are not home, ordered by person id, None when `home` is."""
+    could not be read. `weather` is `not_connected` when the household has picked no weather source, `unknown` when the one
+    it picked could not be read. `away` is the mapped people who are not home, ordered by person id, None when `home` is."""
 
     home: tuple[str, ...] | None
     locale: str | None
     clock: Clock | None
     calendar: Agenda = "unknown"
     away: tuple[Away, ...] | None = None
+    weather: Sky = "unknown"
 
 
 async def glance(household_id: int, now: Callable[[], datetime] = lambda: datetime.now(UTC)) -> Glance:
@@ -70,8 +104,9 @@ async def glance(household_id: int, now: Callable[[], datetime] = lambda: dateti
         return Glance(None, None, None)
     if household is None:
         return Glance(None, None, None)
-    home, away = await _presence(household)
-    return Glance(home, household.locale, household.clock, await _agenda(household, now()), away)
+    (home, away), agenda, sky = await asyncio.gather(
+        _presence(household), _agenda(household, now()), _weather(household, now()))
+    return Glance(home, household.locale, household.clock, agenda, away, sky)
 
 
 async def _presence(household: Household) -> tuple[tuple[str, ...] | None, tuple[Away, ...] | None]:
@@ -95,6 +130,31 @@ async def _agenda(household: Household, now: datetime) -> Agenda:
         return read
     shown = sorted((e for e in (_event(e, today, zone) for e in read) if e is not None), key=lambda e: e[0])
     return tuple(e[1] for e in shown[:MAX_EVENTS])
+
+
+async def _weather(household: Household, now: datetime) -> Sky:
+    try:
+        async with asyncio.timeout(WEATHER_WAIT_S):
+            found = await services.get(Weather).forecast(household.id)
+    except NotConnected:
+        return "not_connected"
+    except WeatherUnavailable:
+        return "unknown"
+    except TimeoutError:
+        logs.warning(log, "kiosk.weather_slow", household=household.id, waited_s=WEATHER_WAIT_S)
+        return "unknown"
+    try:
+        zone = ZoneInfo(household.timezone)
+    except ZoneInfoNotFoundError:
+        return "unknown"
+    return _sky(found, now, zone)
+
+
+def _sky(found: Forecast, now: datetime, zone: ZoneInfo) -> GlanceWeather:
+    ahead = sorted((h for h in found.hours if h.at + timedelta(hours=1) > now), key=lambda h: h.at)
+    hours = tuple(GlanceHour(h.at.astimezone(zone).strftime("%H:%M"), h.temperature, h.condition, h.rain_chance)
+                  for h in ahead[:MAX_HOURS])
+    return GlanceWeather(found.temperature, found.unit, found.condition, found.read_at, hours)
 
 
 def _event(event: CalendarEvent, today: date, zone: ZoneInfo) -> tuple[tuple[date, bool, str], GlanceEvent] | None:
