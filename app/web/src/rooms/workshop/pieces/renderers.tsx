@@ -1,6 +1,6 @@
 // How a piece's body is shown, chosen by its kind's data (`GET /api/workshop/kinds`), never by its name: a `stored`
 // kind's body is its content, shown by the kind's `format` (Markdown, plain text as typed, code in a block with her highlighted lines, `CodeView.tsx`, or an
-// automation's summary with its JSON, or a reader's page text with her highlight, `ReaderView.tsx`, or a diagram's Mermaid source drawn, `DiagramView.tsx`, or a chart's numbers drawn, `ChartView.tsx`, or a recipe as a card, `RecipeView.tsx`); a `live` kind's body is a reference shown as it is now: in a frame (`FrameView.tsx`), a Claude Code session's screen (`SessionView.tsx`) or a household camera (`CameraView.tsx`); a `large` kind's body names bytes the server keeps, shown by `FileView.tsx`; a
+// automation's summary with its JSON, or a reader's page text with her highlight, `ReaderView.tsx`, or a diagram's Mermaid source drawn, `DiagramView.tsx`, or a chart's numbers drawn, `ChartView.tsx`, or a recipe as a card, `RecipeView.tsx`); a `live` kind's body is a reference shown as it is now: in a frame (`FrameView.tsx`), a Claude Code session's screen (`SessionView.tsx`) or a household camera (`CameraView.tsx`); a `large` kind's body names bytes the server keeps, shown by `FileView.tsx` (an image with her outlined region, `PictureView.tsx`); a
 // kind the rules no longer list is shown as plain text, saying so.
 import type { BenchPiece, PieceKind } from '../../../api/types';
 import { languageNamed } from '../../../highlight/languages';
@@ -73,7 +73,7 @@ export function PieceBody({ bench, piece, kind, closed = false, reread = async (
   if (kind.format === 'checklist') return <ChecklistView bench={bench} piece={piece} closed={closed} reread={reread} />;
   if (kind.format === 'reader') return <ReaderView bench={bench} piece={piece} closed={closed} />;
   if (kind.format === 'clip' || kind.format === 'audio') return <MediaView bench={bench} piece={piece} video={kind.format === 'clip'} />;
-  if (kind.family === 'large') return <FileView piece={piece} />;
+  if (kind.family === 'large') return <FileView piece={piece} closed={closed} />;
   if (kind.format === 'chart') return <ChartView body={piece.body} />;
   return kind.family === 'live' ? <Live bench={bench} piece={piece} format={kind.format} /> : <Stored piece={piece} kind={kind} closed={closed} />;
 }

@@ -34,6 +34,7 @@ const KINDS = [
   { name: 'model', family: 'stored', label: '3D model', max_chars: 20000, format: 'code', language: 'build123d' },
   { name: 'site', family: 'stored', label: 'Site', max_chars: 2000, format: 'site', language: null },
   { name: 'video', family: 'stored', label: 'Video', max_chars: 2000, format: 'video', language: null },
+  { name: 'image', family: 'large', label: 'Image', max_chars: 2000, format: 'image', language: null },
   { name: 'checklist', family: 'stored', label: 'Checklist', max_chars: 20000, format: 'checklist', language: null },
 ];
 const LINK_KINDS = [{ name: 'part_of', label: 'Part of' }, { name: 'depends_on', label: 'Depends on' }, { name: 'version_of', label: 'Version of' }];
@@ -41,7 +42,7 @@ export const KINDS_BODY = { kinds: KINDS, link_kinds: LINK_KINDS, max_pieces: 40
 
 const piece = (id: number, kind: string, title: string, body: string, extra: object = {}) => ({
   id, kind, title, body, piece_version: 1, placement: { order: id }, changed_by: id, changed_at: at(20, '10:20'), changed_author: 'ashley',
-  changed_person_id: null, last_run: null, automation: null, video: null, reader: null, pointer: null, line_pointer: null, part_pointer: null, file: null, site: null,
+  changed_person_id: null, last_run: null, automation: null, video: null, reader: null, pointer: null, line_pointer: null, region_pointer: null, part_pointer: null, file: null, site: null,
   recipe: null, wake: null, version_number: 1, version_of: null, ...extra,
 });
 
@@ -81,7 +82,27 @@ function scripted(as: string | null) {
   return as === null ? {} : { body: lines.join('\n'), line_pointer: { seq: 8, first, last: last ?? first } };
 }
 
+// Piece 49's pictures, as `?picture=` names them; `rotated` is a JPEG stored 300 by 200 and tagged to be shown turned,
+// its red block top right as seen.
+const drawn = (w: number, h: number) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#3c5a8c"/><rect width="20%" height="20%" x="80%" fill="#c82828"/><circle cx="50%" cy="50%" r="10%" fill="#e6e6e6"/></svg>`)}`;
+const PICTURES: Record<string, string> = {
+  wide: drawn(1600, 500), tall: drawn(500, 1400),
+  rotated: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAYAAAAAAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCADIASwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDn6KKK8k/QAooooAKKKKACg0UGuzBf7xH5/keXm/8AuU/l+aEooor6I+ECiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAWiiivkT9PCiiigAooooAKDRQa7MF/vEfn+R5eb/wC5T+X5oSiiivoj4QKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigBaKKK+RP08KKKKACiiigAoNFBrswX+8R+f5Hl5v/ALlP5fmhKKKK+iPhAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAFoozRmvnfqWI/l/FH3f8Aa+C/n/B/5BRRmjNH1LEfy/ig/tfBfz/g/wDIKKM0Zo+pYj+X8UH9r4L+f8H/AJBQaM0ldGFwtanWUpLT5djgzHMcLWwsqdOV27dH3XkFFFFe0fJhRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAV7nXhle51x4rob0eoUUUVxnQFFFFABRRRQBynxE/wCQBB/19L/6A9eb16R8RP8AkAQf9fS/+gPXm9ejh/gOSr8QUUUVuZhRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAV7nXhle51x4rob0eoUUUVxnQFFFFABRRRQBynxE/5AEH/X0v/oD15vXpHxE/5AEH/X0v/oD15vXo4f4Dkq/EFFFFbmYUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFe514ZV7+3NX/wCgre/+BD/41hWpOpaxpTnynstFeNf25q//AEFb3/wIf/Gj+3NX/wCgre/+BD/41j9Vfc09sux7LRXjX9uav/0Fb3/wIf8Axo/tzV/+gre/+BD/AONH1V9w9sux7LRXjX9uav8A9BW9/wDAh/8AGj+3NX/6Ct7/AOBD/wCNH1V9w9sux3XxE/5AEH/X0v8A6A9eb1ZudSv7yMR3V7cToDuCyyswB9cE+9Vq6aUOSNjGcuZ3CiiitCQooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/Z',
+};
+
+/** Piece 49, an image, when `?picture=` asks for one, with `?region=x,y,w,h` outlined. */
+function pictured(params: URLSearchParams) {
+  const url = PICTURES[params.get('picture') ?? ''];
+  if (!url) return [];
+  const [x, y, w, h] = (params.get('region') ?? '').split(',').map(Number);
+  return [piece(49, 'image', 'Stud wall photo', '{}', {
+    file: { name: 'stud-wall.jpg', media_type: 'image/jpeg', size_bytes: 84000, image: true, url, expires_at: null },
+    region_pointer: params.has('region') ? { seq: 12, x, y, w, h } : null,
+  })];
+}
+
 const PIECES = [
+  ...pictured(new URLSearchParams(location.search)),
   piece(48, 'checklist', 'Shelf shopping and steps', listed(new URLSearchParams(location.search).get('list'))),
   piece(41, 'document', 'Load notes',
     '## What a shelf this size carries\n\nWith an **8 mm plate** the bracket holds about 45 kg before it drops more than 1 mm.\n\n- Curved rib: 14 mm more clearance\n- Two anchors per bracket, into the stud\n- Keep the plate flat; the rib is the part that bends'),
@@ -127,7 +148,7 @@ const OLDER = {
 const NEWER = {
   id: 53, state: 'open', started_at: at(20, '10:10'), last_activity_at: at(20, '10:25'), turns: [
     turn(503, 'person', 'Draw the bracket with a curved rib, and check the drop at 45 kg.', at(20, '10:10')),
-    turn(504, 'ashley', 'The curved rib gives you 14 mm more clearance. With the thicker plate, the estimated drop is now **0.72 mm** at 45 kg.', at(20, '10:16'), [42, 43]),
+    turn(504, 'ashley', 'The curved rib gives you 14 mm more clearance. With the thicker plate, the estimated drop is now **0.72 mm** at 45 kg.', at(20, '10:16'), [42, 43, ...PIECES.filter((p) => p.id === 49).map((p) => p.id)]),
     turn(505, 'person', 'Good. I made the plate thicker, and I will print it tonight.', at(20, '10:25'), [44]),
     turn(506, 'ashley', 'That should hold. Tell me how the print comes out.', at(20, '10:26')),
   ] };
