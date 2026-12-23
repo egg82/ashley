@@ -20,7 +20,7 @@ from ..tools.tools import Catalogue, Tools
 NAME = "find"
 PER_SOURCE = 8
 """How many records each source gives one search."""
-_CARDS: dict[Kind, ShownKind] = {"memory": "fact"}
+_CARDS: dict[Kind, ShownKind] = {"memory": "fact", "conversation": "turn", "workshop": "bench"}
 """The card each kind of record is shown as once cited; a kind with no card yet is cited without being shown."""
 _OUTSIDE: frozenset[Kind] = frozenset({"print", "transaction"})
 """Kinds whose text is written outside the household (a print file's name, a merchant), as their own tools mark them."""
@@ -67,4 +67,6 @@ def _record(n: int, found: Found) -> dict[str, object]:
 
 def _shown(found: Found) -> Shown | None:
     card = _CARDS.get(found.kind)
-    return None if card is None else Shown(card, found.ref)
+    if card is None:
+        return None
+    return Shown(card, f"{found.within}/{found.ref}" if card == "turn" else found.ref)

@@ -7,7 +7,7 @@ from typing import Any, Literal, get_args
 
 AgreedStatus = Literal["ran", "failed", "not_run", "declined"]
 _STATUSES: dict[str, AgreedStatus] = {s: s for s in get_args(AgreedStatus)}
-ShownKind = Literal["printer", "person", "fact", "web", "errand"]
+ShownKind = Literal["printer", "person", "fact", "web", "errand", "turn", "bench"]
 """The kinds of thing a turn of hers can bring up beside her words, each a card the client draws (its parts registry)."""
 _KINDS: dict[str, ShownKind] = {k: k for k in get_args(ShownKind)}
 
@@ -17,7 +17,9 @@ class Shown:
     """One thing brought up beside her words, set by code from a tool's result and never read from her text: its `kind`
     and `ref`, the id the kind's own read names it by (a printer's id as the printing manager gives it, a person's own id,
     a remembered fact's id, a web page's address as a search returned it, an errand as `errand:<id>` for one asked once
-    or `open_errand:<first check>` for one carried out over checks, the ids `GET /api/work/errands/{kind}/{id}` takes).
+    or `open_errand:<first check>` for one carried out over checks, the ids `GET /api/work/errands/{kind}/{id}` takes,
+    a turn of a past conversation as `<conversation id>/<turn id>`, a bench as its id and a piece on one as
+    `<bench id>/<piece id>`).
     A new kind ships only once this reader is live on every pod, because an older pod reads what a newer one stores."""
 
     kind: ShownKind
