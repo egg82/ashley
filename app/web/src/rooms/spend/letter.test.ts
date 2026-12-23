@@ -22,7 +22,7 @@ const month = response([
 
 test('the letter states the total as a lower bound, what it leaves out, the biggest provider and task, and the one balance', () => {
   assert.deepEqual(text(letterOf(month, 'month')), [
-    'Her calls this month cost the household at least $45.84, across 774 calls. 11 calls have no known price and 12 calls reported no usage, so they are not in that figure.',
+    'Her 774 calls this month cost the household at least $45.84. 11 calls have no known price and 12 calls reported no usage, so they are not in that figure.',
     'Anthropic took 95% of it. Brainstorm alone was at least $43.12.',
     'ElevenLabs has 243,632 characters left until Dec 3. The other 3 paid providers don’t say what is left.',
   ]);
@@ -30,7 +30,7 @@ test('the letter states the total as a lower bound, what it leaves out, the bigg
 
 test('every figure in the letter is marked and comes from the payload', () => {
   const figs = letterOf(month, 'month').flat().filter((r) => r.fig).map((r) => r.text);
-  assert.deepEqual(figs.slice(0, 3), ['$45.84', '774 calls', 'Anthropic']);
+  assert.deepEqual(figs.slice(0, 3), ['774 calls', '$45.84', 'Anthropic']);
 });
 
 test('a window with no calls says so and never gives a zero cost', () => {
@@ -49,7 +49,7 @@ test('calls that reported no usage, or have no price, give no cost to add up', (
 
 test('a total with nothing left out is stated flat, and a single provider takes all of it', () => {
   const one = response([provider('anthropic', 'Anthropic', { chat: { month: priced(3, 1.5) } }, { kind: 'local' })]);
-  assert.deepEqual(text(letterOf(one, 'month')), ['Her calls this month cost the household $1.50, across 3 calls.', 'Anthropic took all of it.']);
+  assert.deepEqual(text(letterOf(one, 'month')), ['Her 3 calls this month cost the household $1.50.', 'Anthropic took all of it.']);
 });
 
 test('balances that could not be read are named, and providers that give none are counted', () => {

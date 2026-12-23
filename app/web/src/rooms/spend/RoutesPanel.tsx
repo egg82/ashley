@@ -7,10 +7,10 @@ import { chooseRoute, loadSpendRoutes, spendRoutes, spendRoutesFailed, spendRout
 
 const SAID: Record<NonNullable<typeof spendRoutesSaid.value>, [string, 'ok' | 'bad']> = {
   saved: ['Saved. Every reply uses it within half a minute.', 'ok'],
-  not_household: ['A household does not choose the model for that task, so nothing was saved.', 'bad'],
+  not_household: ["Your household can't choose the model for that task. Nothing was saved.", 'bad'],
   not_offered: ['That model is no longer offered, so nothing was saved.', 'bad'],
   unwired: ["That model's provider has no key right now, so nothing was saved.", 'bad'],
-  failed: ["That didn't go through. Nothing changed.", 'bad'],
+  failed: ["Couldn't save that choice. Try again.", 'bad'],
 };
 
 function Said() {
@@ -57,7 +57,7 @@ function Fixed({ t }: { t: TaskRoutes }) {
     <div class="sp-says">
       <p>{taskName(t.task)} is answered by <code>{first ? first.model : 'no model'}</code></p>
       <Fallbacks t={t} />
-      <span class="meta sp-then">Fixed. It decides whether a change she wasn't asked for goes ahead, so only whoever runs this deployment moves it.</span>
+      <span class="meta sp-then">It decides whether a change she wasn't asked for goes ahead. Only whoever runs this deployment can change it.</span>
     </div>
   );
 }
@@ -69,12 +69,11 @@ export function RoutesPanel() {
   }, []);
   const r = spendRoutes.value;
   return (
-    <section class="sp-who" aria-label="Who answers">
-      <h2 class="label">Who answers</h2>
+    <section class="sp-who" aria-label="Models">
+      <h2 class="label">Models</h2>
       {!r && spendRoutesFailed.value && (
         <div class="sp-down" role="alert">
           <b>Couldn't read her model choices.</b>
-          <span class="meta">Nothing has changed. Try again.</span>
           <button class="btn sm" type="button" onClick={() => void loadSpendRoutes()}>Try again</button>
         </div>
       )}
@@ -82,7 +81,7 @@ export function RoutesPanel() {
       {r && r.choices.length === 0 && <p class="meta">No models are offered yet. Once she is connected to one, you choose here which answers chat.</p>}
       {r?.choices.map((t) => (t.household ? <Choice key={t.task} t={t} /> : <Fixed key={t.task} t={t} />))}
       <Said />
-      {r && r.choices.length > 0 && <p class="meta sp-foot">A model you choose is tried first. What it costs shows in the ledger under its provider, at its own price.</p>}
+      {r && r.choices.length > 0 && <p class="meta sp-foot">A model you choose is tried first. Its cost shows in the ledger under its provider.</p>}
     </section>
   );
 }

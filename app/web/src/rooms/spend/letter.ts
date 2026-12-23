@@ -37,10 +37,10 @@ function totalParagraph(s: SpendResponse, win: Win): Paragraph {
     case 'unpriced':
       return [t('She made '), f(callsOf(total.calls)), t(` ${when}, but none has a known price, so there is no cost to add up.`)];
     case 'measured':
-      return [t(`Her calls ${when} cost the household `), f(money(span.usd)), t(', across '), f(callsOf(total.calls)), t('.')];
+      return [t('Her '), f(callsOf(total.calls)), t(` ${when} cost the household `), f(money(span.usd)), t('.')];
     case 'partial':
       return [
-        t(`Her calls ${when} cost the household at least `), f(money(span.usd)), t(', across '), f(callsOf(total.calls)), t('.'),
+        t('Her '), f(callsOf(total.calls)), t(` ${when} cost the household at least `), f(money(span.usd)), t('.'),
         ...leftOutSentence(span.unpriced, span.noUsage),
       ];
   }
