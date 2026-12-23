@@ -28,7 +28,7 @@ from ..inference.model import Tier, ToolCall, ToolResult, ToolSpec
 from ..senses.outside_record import OutsideRecord, OutsideRecordUnavailable
 from ..senses.proposal_payloads import OUTSIDE, HeldCall, HeldCalls
 from ..senses.proposals import Proposal, ProposalRefused, Proposals, ProposalsUnavailable, refusal
-from . import outside_carry, outside_config, outside_done, outside_judging, outside_summary, tainted, unasked
+from . import outside_carry, outside_config, outside_done, outside_judging, outside_summary, proposal_args, tainted
 from .action_judge import Verdict
 from .outside_config import OutsideConfig
 from .outside_done import Standing
@@ -312,7 +312,7 @@ class Outside(Tools):
         st, turn = self._standing, self._turn
         if st is None or turn is None or not st.private:
             return self._refused(call, "needs_private", self._config.needs_private)
-        arguments: Mapping[str, Any] = unasked.without(call.name, outside_summary.plain(call.arguments))
+        arguments: Mapping[str, Any] = proposal_args.without(call.name, outside_summary.plain(call.arguments))
         if outside_summary.arguments_chars(arguments) > self._config.max_argument_chars:
             return self._refused(call, "too_long", self._config.too_long)
         try:
@@ -324,12 +324,12 @@ class Outside(Tools):
                 return self._refused(call, "too_many", self._config.too_many)
             label = await self._headline(call.name)
             try:
-                shown = await self._source.shown(call) or outside_summary.summary(label, arguments)
+                shown = await self._source.shown(replace(call, arguments=arguments)) or outside_summary.summary(label, arguments)
             except Unshown as e:
                 return self._refused(call, "unshown", str(e))
             calls = (*held, HeldCall(call.name, arguments, shown, why, label, bench))
             proposal = Proposal(st.household_id, st.speaker_id, turn[0], turn[1], datetime.now(UTC), HeldCalls(calls), unasked=st.nobody_asked)
-            stored = await services.get(Proposals).propose(proposal, self._config.proposal_ttl_s)
+            stored = await services.get(Proposals).propose(proposal_args.labelled(proposal, call.arguments, self._tainted), self._config.proposal_ttl_s)
         except ProposalsUnavailable:
             logs.warning(log, "outside.unavailable", conversation=turn[0], turn=turn[1], where="propose")
             return ToolResult(call.id, self._config.unavailable, True)

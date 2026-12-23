@@ -10,7 +10,7 @@ from ashley.api import chat
 from ashley.api.chat import agree_inbound
 from ashley.api.models import AgreeReply, AgreeRequest, ErrorResponse
 from ashley.api.person import person_signed_in
-from ashley.channels.agree import Agreed, AgreeRefusal, AgreeRefused, AgreeUnavailable
+from ashley.channels.agree import Agreed, AgreeRefusal, AgreeRefused, AgreeUnavailable, Waiting
 from ashley.channels.model import Inbound
 from ashley.conversations.model import AgreedCall, AgreedOutcome, Turn
 from ashley.main import create_app
@@ -102,8 +102,8 @@ def turn(id: int, author: str, answers: int | None = None, follows: bool = False
 
 
 def test_the_proposal_is_on_her_final_answer_to_the_turn_it_was_held_in_and_nowhere_else() -> None:
-    held = (41, 10)
+    held = Waiting(41, 10)
     turns = [turn(10, "person"), turn(11, "ashley", 10, follows=True), turn(12, "ashley", 10), turn(13, "ashley", 9),
              turn(14, "person", 10)]
-    assert [chat.agree_on(t, held) for t in turns] == [None, None, 41, None, None]
+    assert [chat.agree_on(t, held) for t in turns] == [None, None, held, None, None]
     assert [chat.agree_on(t, None) for t in turns] == [None] * 5

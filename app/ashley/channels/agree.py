@@ -215,7 +215,18 @@ def _topic(payload: Payload) -> Topic[Payload]:
     return next(t for t in TOPICS if t.name == name)
 
 
-async def waiting(person_id: int, household_id: int) -> tuple[int, int] | None:
+@dataclass(frozen=True)
+class Waiting:
+    """The proposal a person can agree to, the turn it was held in, and her names for Agree and No thanks (None for the
+    usual words)."""
+
+    id: int
+    turn_id: int
+    yes_label: str | None = None
+    no_label: str | None = None
+
+
+async def waiting(person_id: int, household_id: int) -> Waiting | None:
     """The proposal `person_id` can agree to now and the turn it was held in, for a page to show Agree under that turn's
     answer; None when none waits, it has lapsed, or the store cannot be read."""
     try:
@@ -227,4 +238,4 @@ async def waiting(person_id: int, household_id: int) -> tuple[int, int] | None:
         return None
     if refusal(found, found.turn_id + 1, datetime.now(UTC), outside_config.load().proposal_ttl_s) is not None:
         return None
-    return found.id, found.turn_id
+    return Waiting(found.id, found.turn_id, found.yes_label, found.no_label)

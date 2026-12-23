@@ -112,6 +112,21 @@ for (const [name, draw] of [
   }
 }
 
+test("her names are on the buttons under the held card, and never on buttons with no card above them", async (t) => {
+  t.after(() => { waits = 4; after = []; page.leaveChat(); });
+  const named = { id: 3, yes_label: 'Aye', no_label: 'Nay' };
+  const card = { ran: [], changed: [], proposal_id: null, choice_rows: [], held: [{ headline: 'Turn on the lamp', detail: null, why: null, bench_id: null }] };
+  for (const [receipts, labels] of [[card, ['Aye', 'Nay']], [null, ['Agree', 'No thanks']]] as const) {
+    waits = next++;
+    after = [{ ...named, agree: waits, receipts }];
+    page.enterChat(5);
+    await settled();
+    const buttons = buttonsIn(page.BenchCaption({ mark: null }));
+    for (const label of labels) assert.ok(buttons.some((b) => [b.props.children].flat().includes(label)), `${label} in ${drawn(page.BenchCaption({ mark: null }))}`);
+    page.leaveChat();
+  }
+});
+
 /** What `node` draws, as text, its own components drawn too: an element's class or a component's name, then its children. */
 function drawn(node: unknown): string {
   if (Array.isArray(node)) return node.map(drawn).join(' ');

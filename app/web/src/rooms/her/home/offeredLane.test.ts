@@ -71,6 +71,14 @@ for (const [name, draw] of [['Home', home], ['the phone', phone]] as const) {
 }
 
 for (const [name, draw] of [['Home', home], ['the phone', phone]] as const) {
+  test(`${name} puts her names on a row's two buttons, beside the line that says what would run`, () => {
+    holding({ ...WAITING, yes_label: 'Aye', no_label: 'Nay' });
+    assert.match(section(draw(), 'waiting'), /Asked and waiting.*>\s*Aye\s*<.*>\s*Nay\s*</s);
+    assert.doesNotMatch(section(draw(), 'waiting'), />\s*(Agree|No thanks)\s*</);
+  });
+}
+
+for (const [name, draw] of [['Home', home], ['the phone', phone]] as const) {
   test(`${name} keeps a row tapped No thanks in its place, saying Dropped, and no longer counts it`, async (t) => {
     t.after(() => page.forgetAnswers());
     holding(WAITING, item(4, 'waiting', 'Second in line'));

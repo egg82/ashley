@@ -3,6 +3,7 @@
 // code wrote, not to her description of it) with Agree. Once nothing waits any more the card stays, greyed, without
 // the button. Beside the person's Agree, once it is carried out, a quiet note says what became of each call.
 import type { WireAgreed, WireReceipt, WireReceipts } from '../../api/types';
+import type { Named } from '../../components/parts/TapButtons';
 import { AgreeButton } from './AgreeButton';
 import { copy } from './receiptCopy.ts';
 import { agreedLines, doneLine, hasMore, heldCard, opens, placeOf } from './receipts.ts';
@@ -48,8 +49,8 @@ export function Changed({ receipts }: { receipts: WireReceipts }) {
   );
 }
 
-export function Held({ receipts, agree, readBack }: {
-  receipts: WireReceipts; agree: number | undefined; readBack: () => Promise<void>;
+export function Held({ receipts, agree, named, readBack }: {
+  receipts: WireReceipts; agree: number | undefined; named: Named | undefined; readBack: () => Promise<void>;
 }) {
   const card = heldCard(receipts, agree);
   if (card === null) return null;
@@ -57,7 +58,7 @@ export function Held({ receipts, agree, readBack }: {
     <div class={`receipt receipt-held${card.agreeable ? '' : ' gone'}`} role="group" aria-label={copy.held}>
       <div class="receipt-title">{copy.held}</div>
       <ul class="receipt-list">{card.items.map((r, i) => <Detail key={i} receipt={r} />)}</ul>
-      {card.proposal !== undefined ? <AgreeButton proposal={card.proposal} readBack={readBack} /> : <p class="receipt-gone">{copy.gone}</p>}
+      {card.proposal !== undefined ? <AgreeButton proposal={card.proposal} named={named} readBack={readBack} /> : <p class="receipt-gone">{copy.gone}</p>}
     </div>
   );
 }

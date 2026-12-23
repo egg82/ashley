@@ -39,12 +39,15 @@ class ErrandCheck(BaseModel):
 class ErrandForYou(BaseModel):
     """A proposal made in one of the errand's check turns that waits for the person's yes: `id` is the one
     `POST /api/chat/agree` takes, `summary` code's line for what agreeing would do, `conversation_id` where to answer it
-    when `can_tap` is false."""
+    when `can_tap` is false. `yes_label` and `no_label` are her names for the two taps, null for the usual words and
+    wherever `can_tap` is false."""
 
     id: int
     summary: str
     conversation_id: int
     can_tap: bool
+    yes_label: str | None = None
+    no_label: str | None = None
 
 
 class ErrandAssumed(BaseModel):

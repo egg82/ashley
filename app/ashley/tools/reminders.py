@@ -29,7 +29,7 @@ from ..senses.repeat import LOCAL_FORMAT
 from ..senses.wakes import Reminder, Route, Scheduled, Wakes, WakesUnavailable
 from ..undo import Undo
 from . import bench_results, money_rule_args, reminder_agreed, reminder_shape as shape, reminder_specs as specs, standing_method
-from . import tainted, unasked as unasked_of
+from . import proposal_args, tainted
 from .bench_args import BadArguments, check_names
 from .errand_step import CONFIG as ERRAND
 from .tools import Catalogue, Tools, ToolsUnavailable
@@ -50,7 +50,7 @@ class ReminderTools(Tools):
         `usable` gives the tools the speaker has in this turn (not these ones): a reminder may name those, and with
         none it names none. `routable` says whether a device of the household may carry a `room` or `screen` route
         (raising ToolsUnavailable when that cannot be told); without it neither can be set. `unasked` is what code
-        knows of a proposal made here (`ashley.tools.unasked`)."""
+        knows of a proposal made here (`ashley.tools.proposal_args`)."""
         self._household_id, self._speaker_id, self._private, self._turn = household_id, speaker_id, private, turn
         self._usable, self._routable, self._unasked = usable, routable, unasked
 
@@ -164,8 +164,8 @@ class ReminderTools(Tools):
         try:
             payload = ReminderSchedule(reminder) if target is None else ReminderChange(reminder, target)
             await services.get(Proposals).propose(
-                Proposal(reminder.household_id, reminder.made_by, *self._turn, datetime.now(UTC), payload,
-                         unasked=unasked_of.of(call.arguments, self._unasked)),
+                proposal_args.marked(Proposal(reminder.household_id, reminder.made_by, *self._turn, datetime.now(UTC), payload),
+                                     call.arguments, self._unasked),
                 CONFIG.proposal_ttl_s)
         except ValueError as e:
             raise BadArguments("what is 1 to 500 characters") from e
@@ -234,8 +234,8 @@ class ReminderTools(Tools):
             if self._turn is None:
                 raise ToolsUnavailable("no turn to propose in")
             await services.get(Proposals).propose(
-                Proposal(reminder.household_id, reminder.made_by, *self._turn, reminder.due_at, MoneyRule(reminder, rule),
-                         unasked=unasked_of.of(args, self._unasked)),
+                proposal_args.marked(Proposal(reminder.household_id, reminder.made_by, *self._turn, reminder.due_at,
+                                              MoneyRule(reminder, rule)), args, self._unasked),
                 CONFIG.proposal_ttl_s)
         except ValueError as e:
             raise BadArguments(str(e)) from e

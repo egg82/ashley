@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 
 from .. import logs, services
 from ..channels import pasted, unprompted
-from ..channels.agree import AgreeRefusal, AgreeRefused, AgreeUnavailable, agree, waiting
+from ..channels.agree import AgreeRefusal, AgreeRefused, AgreeUnavailable, Waiting, agree, waiting
 from ..channels.model import Inbound
 from ..channels.respond import RespondRefused, RespondUnavailable, respond
 from ..connections.deployment_secrets import DeploymentSecrets
@@ -144,11 +144,11 @@ async def answer(inbound: Inbound) -> ChatReply | JSONResponse:
                      receipts=wire_receipts(out.receipts))
 
 
-def agree_on(turn: Turn, held: tuple[int, int] | None) -> int | None:
-    """The proposal `held` (its id and the turn it was held in) on her final answer to that turn, where its held receipt is."""
-    if held is None or turn.author != "ashley" or turn.follows or turn.answers != held[1]:
+def agree_on(turn: Turn, held: Waiting | None) -> Waiting | None:
+    """The proposal `held` on her final answer to the turn it was held in, where its held receipt is."""
+    if held is None or turn.author != "ashley" or turn.follows or turn.answers != held.turn_id:
         return None
-    return held[0]
+    return held
 
 
 async def _looks(household_id: int, conversation_id: int) -> list[Look]:
@@ -169,7 +169,7 @@ async def conversation(signed_in: Person, request: Request) -> ChatConversation 
                                  await waiting(person.id, person.household_id), asker=person.id)
 
 
-async def conversation_on(household_id: int, thread: str, request: Request, held: tuple[int, int] | None = None,
+async def conversation_on(household_id: int, thread: str, request: Request, held: Waiting | None = None,
                           touched: Touched | None = None, asker: int | None = None) -> ChatConversation | JSONResponse:
     """The open conversation on a web thread of the household, with the code runs and looks under her answers and the
     turns she is still working on, or 503 `unavailable`. The looks' links are minted under the app's link key. `held` is
@@ -196,7 +196,7 @@ def _read(read: ChatConversation, asker: int | None,
     return OwnConversation(**dict(read), chat_id=chat[0], continuable=chat[1])
 
 
-async def conversation_turns(household_id: int, found: Conversation, held: tuple[int, int] | None = None,
+async def conversation_turns(household_id: int, found: Conversation, held: Waiting | None = None,
                              touched: Touched | None = None) -> list[ChatConversationTurn]:
     """The turns of `found` as a web thread shows them, with the runs, looks and pieces under her answers. Raises
     ConversationsUnavailable, RunsUnavailable, InFlightUnavailable, WorkshopError."""
@@ -211,7 +211,9 @@ async def conversation_turns(household_id: int, found: Conversation, held: tuple
     return [ChatConversationTurn(id=t.id, author=t.author, text=t.text, at=t.at, follows=t.follows,
                                  continued_on=t.continued_on, attachment=wire_attachment(t.attachment),
                                  runs=shown.get(t.id, []), looks=seen.get(t.id, []), working=t.id in working,
-                                 agree=agree_on(t, held), voiced=t.spoken is not None,
+                                 agree=None if (on := agree_on(t, held)) is None else on.id,
+                                 yes_label=None if on is None else on.yes_label,
+                                 no_label=None if on is None else on.no_label, voiced=t.spoken is not None,
                                  receipts=wire_receipts(t.receipts),
                                  agreed=None if t.agreed is None else wire_agreed(t.agreed), piece_ids=under.get(t.id, []),
                                  brought_up=wire_brought_up(t.shown), answer_choices=list(t.choices))

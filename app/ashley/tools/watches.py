@@ -28,7 +28,7 @@ from ..watches.tool_target import target_of
 from ..watches.tool_watch import NAME as TOOL
 from ..watches.watches import Watches, WatchesUnavailable
 from . import (bench_results, reminder_shape as shape, standing_method, tainted, watch_agreed, watch_conditions,
-               watch_read, watch_sort, watch_specs as specs, unasked as unasked_of)
+               watch_read, watch_sort, watch_specs as specs, proposal_args)
 from .bench_args import BadArguments, check_names
 from .tools import Catalogue, Tools, ToolsUnavailable
 
@@ -38,7 +38,7 @@ class WatchTools(Tools):
                  turn: tuple[int, int] | None = None, usable: Callable[[], Tools] | None = None,
                  unasked: bool | None = None) -> None:
         """`turn` is the conversation and the person's turn she is answering; without it she can propose nothing.
-        `usable` gives the tools the speaker has in this turn (not these ones): a watch may name those. `unasked` is what code knows of a proposal made here (`ashley.tools.unasked`)."""
+        `usable` gives the tools the speaker has in this turn (not these ones): a watch may name those. `unasked` is what code knows of a proposal made here (`ashley.tools.proposal_args`)."""
         self._household_id, self._speaker_id, self._bench_id, self._turn = household_id, speaker_id, bench_id, turn
         self._usable, self._unasked = usable, unasked
 
@@ -120,8 +120,8 @@ class WatchTools(Tools):
                                  ask.standing, ask.when, ask.method)
         try:
             await services.get(Proposals).propose(
-                Proposal(ask.household_id, self._speaker_id, *self._turn, now, schedule,
-                         unasked=unasked_of.of(call.arguments, self._unasked)), DEPOSITS.proposal_ttl_s)
+                proposal_args.marked(Proposal(ask.household_id, self._speaker_id, *self._turn, now, schedule),
+                                     call.arguments, self._unasked), DEPOSITS.proposal_ttl_s)
         except ValueError as e:
             raise BadArguments(str(e)) from e
         except ProposalsUnavailable as e:

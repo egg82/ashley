@@ -87,7 +87,7 @@ function Answering({ item, proposal }: { item: WorkItem; proposal: number }) {
     await answerTap(proposal, tap, { row: placed(item, listed.value) });
     await loadWork();
   };
-  return <TapButtons working={answers.value.get(proposal)?.working ?? null} answer={(tap) => void press(tap)} />;
+  return <TapButtons named={item} working={answers.value.get(proposal)?.working ?? null} answer={(tap) => void press(tap)} />;
 }
 
 function Sub({ item }: { item: WorkItem }) {
