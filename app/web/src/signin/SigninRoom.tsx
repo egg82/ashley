@@ -17,6 +17,13 @@ function Refused({ outcome }: { outcome: string | undefined }) {
       </div>
     );
   }
+  if (outcome === 'removed') {
+    return (
+      <div class="si-note" role="status">
+        <b>You're no longer in this household here, but an admin of it can put you back.</b>
+      </div>
+    );
+  }
   if (outcome === 'failed') {
     return (
       <div class="si-note" role="status">
