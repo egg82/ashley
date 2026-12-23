@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { hour, locale } from '../../household/format';
 
-function useNow(everyMs: number): Date {
+/** This screen's time, read again every `everyMs`. */
+export function useNow(everyMs: number): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), everyMs);
