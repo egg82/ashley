@@ -267,3 +267,5 @@
 .mcheck[data-verdict="unconfirmed"] .mcheck-v { color: var(--text-2); }
 @media (max-width: 740px) { .mcheck { grid-template-columns: minmax(0, 1fr) auto; } .mcheck-v { grid-column: 1 / -1; } .mcheck-on { grid-column: 1 / -1; } }
 @media (max-width: 740px) { .mview-hint { display: none; } }
+/* a queued print, as the printer card says it: a long name wraps inside the card */
+.pbody.print .k-printer { grid-template-columns: minmax(0, 1fr); }
