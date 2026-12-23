@@ -5,6 +5,7 @@ import { Why } from './Why';
 import { CalendarsSection } from './CalendarsSection';
 import { CamerasSection } from './CamerasSection';
 import { ListsSection } from './ListsSection';
+import { ScreenListSection } from './ScreenListSection';
 import { LookupsSection } from './LookupsSection';
 import { NeedWordSection } from './NeedWordSection';
 import { TurnsSection } from './TurnsSection';
@@ -32,6 +33,7 @@ export function HaSettings({ id }: { id: number }) {
           <NeedWordSection house={catalogue} />
           <CalendarsSection house={catalogue} />
           <WeatherSection house={catalogue} />
+          <ScreenListSection house={catalogue} />
         </>
       )}
       <CamerasSection house={catalogue} />

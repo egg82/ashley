@@ -1,6 +1,6 @@
 // The kiosk with no server behind it, for looking at its parts: `fetch` answers the device routes from the fixtures
 // below and the live feed is a stub that never speaks. Query: `laid=1` answers a layout she arranged (clock, home,
-// controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `sky` its weather (`../weather.ts`), laid out too; `done` what she did lately (`several`, `states`, `long`, `none`, `unread`), laid out too, `doneSize` that piece's size; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read; `card` the seconds a card stays open (120); `talk` a conversation with cards beside her words (`TALKS`). Built by
+// controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `sky` its weather (`../weather.ts`), laid out too; `list` the shared list (`../list.ts`), laid out too at `listSize`; `done` what she did lately (`several`, `states`, `long`, `none`, `unread`), laid out too, `doneSize` that piece's size; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read; `card` the seconds a card stays open (120); `talk` a conversation with cards beside her words (`TALKS`). Built by
 // `node harness/kiosk/build.mjs <outdir>`, never into the app's bundle. A layout takes moves (Arrange), with `pinned`
 // naming pieces pinned to start with and `refuse=1` answering every move with a refusal. It imports only what main's
 // kiosk has, so the same file renders an older checkout for comparison.
@@ -13,6 +13,7 @@ import '../../src/kiosk/kiosk.css';
 import '../../src/speech/announce.css';
 import '../../src/camera/camera.css';
 import { CALENDARS } from '../calendar';
+import { listOf } from '../list';
 import { skyOf } from '../weather';
 import { kioskCard } from '../../src/camera/card';
 
@@ -98,6 +99,13 @@ const WITH_DONE = { ...LAYOUT, placed: [
 ] };
 if (q.get('done')) placed = WITH_DONE.placed.map((p) => ({ ...p, pinned: pinned.includes(p.id), pinned_here: pinned.includes(p.id) }));
 
+const WITH_LIST = { ...LAYOUT, placed: [
+  { id: 1, kind: 'clock', order: 0, size: 'small' }, { id: 8, kind: 'todo', order: 1, size: q.get('listSize') ?? 'medium' },
+  { id: 2, kind: 'home', order: 2, size: 'small' }, { id: 3, kind: 'controls', order: 3, size: 'full' },
+  { id: 4, kind: 'conversation', order: 4, size: 'full' },
+] };
+if (q.get('list')) placed = WITH_LIST.placed.map((p) => ({ ...p, pinned: pinned.includes(p.id), pinned_here: pinned.includes(p.id) }));
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 let fedAt = 0;
@@ -110,7 +118,7 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   if (path === '/api/kiosk/device') return json(DEVICE);
   if (path === '/api/kiosk/glance') {
     const cal = CALENDARS[q.get('cal') ?? ''];
-    return json({ ...GLANCE, ...skyOf(q.get('sky')), ...(cal && { calendar: cal.events, not_connected: cal.connected ? ['reminders'] : ['calendar', 'reminders'] }) });
+    return json({ ...GLANCE, ...skyOf(q.get('sky')), ...listOf(q.get('list')), ...(cal && { calendar: cal.events, not_connected: cal.connected ? ['reminders'] : ['calendar', 'reminders'] }) });
   }
   if (path === '/api/kiosk/board') {
     const rows = DONE[q.get('done') ?? ''];
@@ -120,7 +128,7 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
     const talk = TALKS[q.get('talk') ?? ''];
     return json(talk ? { ...CONVERSATION, turns: [...CONVERSATION.turns, ...talk] } : CONVERSATION);
   }
-  if (path === '/api/kiosk/layout') return json(q.get('laid') ? (q.get('done') ? served() : q.get('sky') ? WITH_WEATHER : q.get('cal') ? WITH_AGENDA : served()) : { laid_out: false, seq: 0, placed: [] });
+  if (path === '/api/kiosk/layout') return json(q.get('laid') ? (q.get('done') || q.get('list') ? served() : q.get('sky') ? WITH_WEATHER : q.get('cal') ? WITH_AGENDA : served()) : { laid_out: false, seq: 0, placed: [] });
   if (path === '/api/kiosk/layout/moves') return q.get('refuse') ? json({ code: 'refused' }, 409) : json(moved(JSON.parse(String(init?.body))));
   if (path === '/api/kiosk/controls') return json({ controls: CONTROLS });
   if (path.startsWith('/api/kiosk/controls/') && init?.method === 'POST') return json({ done: !path.endsWith('all-off') });
