@@ -11,8 +11,8 @@ from ..senses.wakes import MAX_BRIEF
 from .errand_step import CONFIG as ERRAND
 from .reminder_shape import ASSUMED, DELIVERY, DEVICE, PROPERTIES, TOOLS
 
-REMIND, LIST, CANCEL, ON_MONEY, ARM, CHANGE = ("remind", "reminders", "cancel_reminder", "remind_on_money",
-                                               "arm_reminder", "change_reminder")
+REMIND, LIST, CANCEL, ON_MONEY, ARM, CHANGE, DECLINE = ("remind", "reminders", "cancel_reminder", "remind_on_money",
+                                                        "arm_reminder", "change_reminder", "decline_reminder")
 DEFAULT_TIME = "09:00"
 """When a reminder asked for a day and no time fires: the household's 09:00."""
 
@@ -146,6 +146,10 @@ ARM_SPEC = ToolSpec(ARM, "Agree the latest thing you proposed to this person in 
                     "came after the one you proposed it in. Refused in the same message as the proposal, or once it "
                     "has expired. Returns the reminder's id.",
                     {"type": "object", "properties": {}}, outside=False, agrees=True)
+DECLINE_SPEC = ToolSpec(DECLINE, "Drop the latest thing you proposed to this person in this conversation, the one arm_reminder "
+                        "would agree, so it is never set. Call it only when their latest message says no to it. It cancels "
+                        "nothing that is already set.",
+                        {"type": "object", "properties": {}}, outside=False, agrees=True)
 LIST_SPEC = ToolSpec(LIST, "List the reminders for the person you are talking with or set by them, soonest first.",
                      {"type": "object", "properties": {}}, reads=True, outside=False)
 CANCEL_SPEC = ToolSpec(CANCEL, "Cancel one of their reminders by its id, from reminders; a repeating one stops for good.",
@@ -165,7 +169,8 @@ ACTING = (" A reminder can do something instead of only telling them: name the t
 ARM_INSTRUCTIONS = (
     " You proposed something earlier in this conversation and they have answered since. Agree it with "
     "arm_reminder only if their message says yes to it as you last stated it. An answer to a question, a "
-    "detail they supply (which account) or a change is not yes: say the rule again in one line and ask. Tell them it "
+    "detail they supply (which account) or a change is not yes: say the rule again in one line and ask. When their "
+    "message says no to it, call decline_reminder. Tell them it "
     "is set only once the call has succeeded. A yes is agreed by arm_reminder alone: proposing it again with remind, "
     "change_reminder or remind_on_money replaces your proposal and leaves nothing to agree.")
 ON_MONEY_INSTRUCTIONS = (

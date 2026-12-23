@@ -3,7 +3,7 @@ writes automations, scripts and helpers, creates areas, floors and labels and ch
 on her own. A change `home_assistant/irreversible.json` names (a delete, removing an integration, restarting or
 stopping the house, anything that destroys data) is not made: it is proposed (`senses.proposals`), she tells the
 person what it would do, and `house_confirm` is offered only in a later person turn of the conversation, where it
-carries out what was proposed and nothing else. Proposing and confirming need the reply to reach the speaker alone.
+carries out what was proposed and nothing else; `house_decline`, offered with it, drops it on their no. All three need the reply to reach the speaker alone.
 
 The `tools.call` line carries the tool, the outcome, the op, the kind and a wake-free proposal count; never an id, a name
 or a config."""
@@ -36,6 +36,7 @@ _IRREVERSIBLE = irreversible.load()
 _LOOK = load_look()
 CHANGE = "house_change"
 CONFIRM = "house_confirm"
+DECLINE = "house_decline"
 _ARGUMENTS = ("op", "kind", "id", "data", "ids", "name", "area", "domain")
 CHANGE_SPEC = ToolSpec(CHANGE, (
     "Change how the house is set up. op write: an automation or script (data the config object; id only to replace an existing one) or a helper (data "
@@ -58,11 +59,16 @@ CONFIRM_SPEC = ToolSpec(CONFIRM, (
     "Carry out the change you proposed to the person earlier in this conversation, now that they have answered. Only "
     "call it when their latest message says yes to exactly what you proposed; it does what was proposed and nothing else."),
     {"type": "object", "properties": {}}, outside=False, agrees=True)
+DECLINE_SPEC = ToolSpec(DECLINE, (
+    "Drop the change you proposed to the person earlier in this conversation, so it is never made. Only call it when "
+    "their latest message says no to it."),
+    {"type": "object", "properties": {}}, outside=False, agrees=True)
 INSTRUCTIONS = (
     "You may change the house's setup yourself with house_change: write automations, scripts and helpers, create areas, "
     "and rename or move entities. Deleting anything, removing an integration, or restarting or stopping the house needs "
     "the person's OK: house_change proposes it, you say what would be deleted or stopped, and you ask; do not claim it is "
-    "done. After they say yes, in their next message, house_confirm does it.")
+    "done. After they say yes, in their next message, house_confirm does it; after a no, "
+    "house_decline drops it.")
 
 
 class HouseChangeTools(Tools):
@@ -78,17 +84,17 @@ class HouseChangeTools(Tools):
         if await self._house() is None:
             return Catalogue((), None)
         confirmable = await self._can_confirm()
-        return Catalogue((CHANGE_SPEC, *((CONFIRM_SPEC,) if confirmable else ())), INSTRUCTIONS)
+        return Catalogue((CHANGE_SPEC, *((CONFIRM_SPEC, DECLINE_SPEC) if confirmable else ())), INSTRUCTIONS)
 
     async def connection(self, call: ToolCall) -> int | None:
-        """The household's connection serving `automations` for `house_change`; None for `house_confirm`, which carries out
-        what was agreed."""
+        """The household's connection serving `automations` for `house_change`; None for `house_confirm` and
+        `house_decline`, which answer what was proposed."""
         return await connection_of.of_port("automations", self._household_id) if call.name == CHANGE else None
 
     async def call(self, call: ToolCall) -> ToolResult:
         """Never raises: an unknown tool, a bad argument, no house or the house refusing is an error result."""
         started = time.monotonic()
-        if call.name not in (CHANGE, CONFIRM):
+        if call.name not in (CHANGE, CONFIRM, DECLINE):
             return _done(call, "unknown_tool", started, ToolResult(call.id, f"no tool named {call.name}", True))
         try:
             house = await self._house()
@@ -165,6 +171,8 @@ class HouseChangeTools(Tools):
         return _done(call, "proposed", started, ToolResult(call.id, body), op=change.op, kind=change.kind)
 
     async def _confirm(self, call: ToolCall, started: float, house: House) -> ToolResult:
+        """The person's yes (`house_confirm`) or no (`house_decline`) to the pending proposal: either consumes it, and a no
+        does nothing else, so it never comes up again."""
         if self._turn is None or not self._private:
             return _done(call, "unknown_tool", started, ToolResult(call.id, f"no tool named {call.name}", True))
         try:
@@ -172,6 +180,9 @@ class HouseChangeTools(Tools):
         except ProposalRefused as e:
             return _done(call, e.reason, started, ToolResult(call.id, _REFUSALS[e.reason], True))
         change = proposal.payload.change
+        if call.name == DECLINE:
+            return _done(call, "declined", started, ToolResult(call.id, _body(False, change, dropped=proposal.payload.summary)),
+                         op=change.op, kind=change.kind)
         done = await carry_out(house, change)
         return _done(call, "ok", started, ToolResult(call.id, _body(True, change, id=done, did=proposal.payload.summary),
                                                       changed=True),

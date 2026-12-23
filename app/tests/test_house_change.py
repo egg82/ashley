@@ -18,10 +18,11 @@ from ashley.home_assistant.house import Record
 from ashley.inference.model import ToolCall, ToolResult
 from ashley.senses.postgres_proposals import PostgresProposals
 from ashley.senses.proposals import Proposals
-from ashley.tools.house_change import CHANGE, CONFIRM, HouseChangeTools
+from ashley.tools.house_change import CHANGE, CONFIRM, DECLINE, HouseChangeTools
 from ashley.undo import Undo
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from contract.conversations_support import household, person, run, scalar
+from contract.memory_support import second_chance_spent
 from house_double_support import MemoryHouse, state
 
 import httpx2
@@ -138,13 +139,25 @@ def test_confirm_is_offered_only_from_a_later_turn_and_carries_out_what_was_prop
             assert await w.offered(w.alana, 1, 4) == [CHANGE]
             assert await w.offered(w.sam, 1, 6) == [CHANGE] and await w.offered(w.alana, 2, 6) == [CHANGE]
             assert await w.offered(w.alana, 1, 6, private=False) == [CHANGE]
-            assert await w.offered(w.alana, 1, 6) == [CHANGE, CONFIRM]
+            assert await w.offered(w.alana, 1, 6) == [CHANGE, CONFIRM, DECLINE]
             done = await w.ask(w.alana, 1, 6, CONFIRM)
             assert not done.is_error and body(done)["done"] is True and "Arrival" in body(done)["did"]
             assert "arrive" not in w.house.configs_of["automation"]
             again = await w.ask(w.alana, 1, 7, CONFIRM)
             assert again.is_error and again.content.startswith("there is no proposal")
             assert await w.offered(w.alana, 1, 7) == [CHANGE] and pending(db_url) == 0
+    run(go())
+
+
+def test_a_no_drops_what_was_proposed_from_a_later_turn_and_changes_nothing(db_url: str) -> None:
+    async def go() -> None:
+        async with world(db_url) as w:
+            await w.ask(w.alana, 1, 5, CHANGE, **DELETE)
+            assert (await w.ask(w.alana, 1, 5, DECLINE)).is_error and pending(db_url) == 1
+            no = await w.ask(w.alana, 1, 6, DECLINE)
+            assert body(no)["done"] is False and "Arrival" in body(no)["dropped"] and no.changed is False
+            assert pending(db_url) == 0 and "arrive" in w.house.configs_of["automation"]
+            assert (await w.ask(w.alana, 1, 7, CONFIRM)).is_error
     run(go())
 
 
@@ -258,6 +271,7 @@ def test_proposing_drops_what_is_older_than_the_limit_she_was_given_and_keeps_th
                            "WHERE conversation_id = 1 RETURNING 1) SELECT count(*) FROM u")
             scalar(db_url, "WITH u AS (UPDATE proposals SET created_at = created_at - interval '30 minutes' "
                            "WHERE conversation_id = 2 RETURNING 1) SELECT count(*) FROM u")
+            second_chance_spent(db_url)
             await w.ask(w.alana, 3, 5, CHANGE, **DELETE)
             assert scalar(db_url, "SELECT array_agg(conversation_id ORDER BY conversation_id) FROM proposals") == [2, 3]
 

@@ -15,6 +15,7 @@ from ashley.senses.wakes import Reminder
 from ashley.tools import reminder_specs as specs
 from ashley.tools.reminders import ReminderTools
 from cb_tools_support import CONVERSATION, Talk, money, proposal_args, stored
+from contract.memory_support import second_chance_spent
 from contract.conversations_support import person, run, scalar
 from criteria_blind_support import above, new_payer, payee
 from deposit_support import NOW, DepositSure, deposit, house
@@ -176,6 +177,7 @@ def test_proposing_again_drops_proposals_older_than_the_ttl(db_url: str) -> None
             await h.proposals.propose(stored(h, rule, 1, 10), TTL)
             await h.proposals.propose(stored(h, rule, 2, 10), TTL)
             assert await h.proposals.pending(h.alana, 1, REMINDERS) is not None
+            second_chance_spent(db_url)
             await h.proposals.propose(stored(h, rule, 3, 10), 0.0)
             assert await h.proposals.pending(h.alana, 1, REMINDERS) is None and await h.proposals.pending(h.alana, 2, REMINDERS) is None
 

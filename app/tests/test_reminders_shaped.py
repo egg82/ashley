@@ -211,6 +211,30 @@ def test_a_reminder_that_acts_is_only_proposed_and_is_set_when_they_agree_in_a_l
     run(go())
 
 
+def test_a_no_to_a_proposed_reminder_drops_it_from_a_later_turn_and_sets_nothing(db_url: str) -> None:
+    async def go() -> None:
+        async with world(db_url) as w:
+            db = PoolDatabase(db_url, connect_timeout_s=5.0)
+            await db.open()
+            proposals = PostgresProposals(db)
+            services.register(Proposals, proposals)
+            try:
+                body(await call(tools_for(w, turn=5), "remind", {"for": "Alana", "at": tomorrow_at(18), "what": BRIEF,
+                                                                 "tools": ["switch"]}))
+                assert (await call(tools_for(w, turn=5), "decline_reminder", {})).is_error
+                assert len(await proposals.of(w.alana)) == 1
+                offered = {s.name for s in (await tools_for(w, turn=6).catalogue()).specs}
+                assert {"arm_reminder", "decline_reminder"} <= offered
+                no = await call(tools_for(w, turn=6), "decline_reminder", {})
+                assert body(no) == {"dropped": True} and no.changed is False
+                assert await proposals.of(w.alana) == () and w.waiting() == []
+                assert (await call(tools_for(w, turn=7), "arm_reminder", {})).is_error
+            finally:
+                services.unregister(Proposals)
+                await db.close()
+    run(go())
+
+
 def test_a_reminder_that_only_looks_is_set_at_once_and_one_naming_a_tool_she_lacks_is_refused(db_url: str) -> None:
     async def go() -> None:
         async with world(db_url) as w:
