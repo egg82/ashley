@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 import pytest
 from ashley.db.pool import PoolDatabase
 from ashley.live.postgres_screens import LEFT_BEHIND_S, PostgresScreens
-from ashley.live.screens import Screens, ScreensUnavailable
+from ashley.live.screens import OpenScreen, Screens, ScreensUnavailable
 from contract.contract_support import unreachable_conninfo
 from contract.conversations_support import db_url as db_url, household, migrated_template as migrated_template
 from contract.conversations_support import person, run, scalar
@@ -71,18 +71,20 @@ def test_rows_left_by_dead_pods_are_removed_by_the_next_opening_and_current_ones
 def test_a_devices_screen_counts_while_open_and_is_no_persons(db_url: str) -> None:
     home = household(db_url)
     alana = person(db_url, home)
-    kiosk, other = device(db_url, home, "hall"), device(db_url, home, "den")
+    kiosk = device(db_url, home, "hall")
+    device(db_url, home, "den")
 
     async def go() -> None:
         async with stores(db_url) as screens:
             shown = await screens.device_opened(home, kiosk)
-            assert await screens.showing(kiosk, 60) and not await screens.showing(other, 60)
+            seen = (OpenScreen(None, kiosk, None),)
+            assert await screens.open_screens(home, 60) == seen   # the den, never opened, is not among them
             assert not await screens.looking(alana, 60)
             scalar(db_url, "WITH u AS (UPDATE live_screens SET seen_at = now() - interval '2 minutes' WHERE id = %s "
                            "RETURNING 1) SELECT count(*) FROM u", (shown,))
-            assert not await screens.showing(kiosk, 60)
+            assert await screens.open_screens(home, 60) == ()
             await screens.beat(shown)
-            assert await screens.showing(kiosk, 60)
+            assert await screens.open_screens(home, 60) == seen
             await screens.closed(shown)
-            assert not await screens.showing(kiosk, 60)
+            assert await screens.open_screens(home, 60) == ()
     run(go())
