@@ -78,7 +78,7 @@ function Versions({ k, off }: Pick<Props, 'k' | 'off'>) {
           );
         })}
       </ul>
-      {nowhere && <p class="meta" role="alert">Couldn’t find where that version is drawn.</p>}
+      {nowhere && <p class="meta" role="alert">Couldn’t find where that version is shown.</p>}
     </details>
   );
 }

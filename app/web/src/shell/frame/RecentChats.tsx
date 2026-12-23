@@ -24,7 +24,7 @@ export function RecentChats() {
         Recent chats
         <button class="sb-plus" type="button" aria-label="New chat" title="New chat" onClick={() => void start()}><Icon name="plus" /></button>
       </h2>
-      {failed && <p class="meta sb-note" role="alert">Didn't start a chat. Try again.</p>}
+      {failed && <p class="meta sb-note" role="alert">Couldn't start a chat. Try again.</p>}
       <ul class="sb-list">
         {chats.value.slice(0, SHOWN).map((c) => (
           <li key={c.id}><a class="sb-item sb-chat" href={chatPath(c.id)} aria-current={open === c.id ? 'page' : undefined}><span>{c.title}</span></a></li>

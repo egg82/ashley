@@ -16,7 +16,7 @@ export function RenameTitle({ edit, title, kind, label, max }: { edit: TitleEdit
           if (e.key === 'Escape') edit.cancel();
         }}
         onBlur={save} />
-      {edit.failed.value && <span class="meta title-failed" role="alert">Didn't rename. Try again.</span>}
+      {edit.failed.value && <span class="meta title-failed" role="alert">Couldn't rename it. Try again.</span>}
     </>
   );
 }

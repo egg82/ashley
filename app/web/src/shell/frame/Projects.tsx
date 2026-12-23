@@ -40,7 +40,7 @@ function Opening({ done }: { done: () => void }) {
           if (e.key === 'Escape') done();
         }} />
       <button class="btn sm primary" type="button" onClick={() => void go()}>Open</button>
-      {failed && <p class="meta sb-note" role="alert">Didn't open a project. Try again.</p>}
+      {failed && <p class="meta sb-note" role="alert">Couldn't make a new project. Try again.</p>}
     </div>
   );
 }

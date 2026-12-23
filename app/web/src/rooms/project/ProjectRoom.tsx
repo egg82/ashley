@@ -66,7 +66,7 @@ function Reopen({ id }: { id: number }) {
   };
   return (
     <>
-      {failed && <span class="meta" role="alert">Didn't reopen. Try again.</span>}
+      {failed && <span class="meta" role="alert">Couldn't reopen the project. Try again.</span>}
       <button class="btn sm primary" type="button" onClick={() => void go()}>Reopen</button>
     </>
   );
@@ -88,7 +88,7 @@ function Menu({ id, rename }: { id: number; rename: () => void }) {
           {!asking && <button class="btn sm ghost" type="button" onClick={() => setAsking(true)}>Close the project</button>}
           {asking && (
             <span class="chat-ask" role="group" aria-label="Close this project">
-              <span class="meta">{failed ? "Didn't close. Try again." : "It's kept, but leaves your projects."}</span>
+              <span class="meta">{failed ? "Couldn't close the project. Try again." : "It's kept, but leaves your projects."}</span>
               <button class="btn sm" type="button" onClick={() => void confirm()}>Close it</button>
               <button class="btn sm ghost" type="button" onClick={() => setAsking(false)}>Keep it open</button>
             </span>
@@ -167,7 +167,7 @@ function Page({ id }: { id: number }) {
             <ProjectLog bench={bench} />
             {closed ? <Reopen id={id} /> : <Menu id={id} rename={edit.start} />}
           </span>
-          {failed && <p class="meta pj-note" role="alert">Didn't start a chat. Try again.</p>}
+          {failed && <p class="meta pj-note" role="alert">Couldn't start a chat. Try again.</p>}
           {drops.why && <p class="meta pj-note" role="alert">{drops.why}</p>}
         </header>
         <div class="pj-grid">
