@@ -30,6 +30,11 @@ export function closeLarge(): void {
   at.value = null;
 }
 
+/** Whether piece `id` is the one shown large. */
+export function isLarge(id: number): boolean {
+  return at.value?.id === id;
+}
+
 const TABBABLE = 'button, a[href], input, textarea, select, [tabindex]:not([tabindex="-1"])';
 
 /** Tab stays among the overlay's own controls. */

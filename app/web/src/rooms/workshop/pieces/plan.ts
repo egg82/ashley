@@ -8,3 +8,6 @@ export const Plan = createContext<{ find: (id: number) => Found | undefined } | 
 
 /** True where the pieces are drawn to be photographed, where nothing of a job's session is read or shown. */
 export const Photographed = createContext(false);
+
+/** True for a card that lies under its own large view. */
+export const Covered = createContext(false);
