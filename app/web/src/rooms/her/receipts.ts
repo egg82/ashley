@@ -31,13 +31,21 @@ export function heldCard(receipts: WireReceipts | null | undefined, agree: numbe
 }
 
 const AGREED: readonly (readonly [WireAgreed['carried'][number]['status'], string])[] = [
-  ['ran', copy.done], ['failed', copy.failed], ['not_run', copy.notRun]];
+  ['ran', copy.done], ['failed', copy.failed], ['not_run', copy.notRun], ['declined', copy.dropped]];
 
-/** The quiet lines beside the person's Agree once it is carried out: one per outcome that some call had, "Done: <summary>,
+/** The quiet lines beside the person's answer once it is taken: one per outcome that some call had, "Done: <summary>,
  * <summary>", then what didn't work, then what can't be done from here; or the one line saying it was interrupted. */
 export function agreedLines(agreed: WireAgreed): string[] {
   if (agreed.interrupted) return [copy.interrupted];
   return AGREED.map(([status, label]) => [label, agreed.carried.filter((c) => c.status === status).map((c) => c.summary)] as const)
     .filter(([, summaries]) => summaries.length)
     .map(([label, summaries]) => `${label}: ${summaries.join(', ')}`);
+}
+
+/** What a row says once it is answered, where the thing is already named: the one word for what became of it, or the
+ * quiet lines when its calls came to different things. */
+export function outcomeLine(agreed: WireAgreed): string {
+  const came = new Set(agreed.carried.map((c) => c.status));
+  const only = AGREED.find(([status]) => came.size === 1 && came.has(status));
+  return only && !agreed.interrupted ? only[1] : agreedLines(agreed).join(' · ');
 }

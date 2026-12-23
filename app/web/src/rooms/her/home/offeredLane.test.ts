@@ -16,7 +16,8 @@ Object.assign(globalThis, {
 const built = await build({
   stdin: {
     contents: `export { Lanes } from './Lanes.tsx'; export { Pocket } from '../desk/Pocket.tsx';
-      export { work, workState } from '../../../session/work.ts'; export { h } from 'preact'; export { renderToString } from 'preact-render-to-string';`,
+      export { work, workState } from '../../../session/work.ts';
+      export { answerTap, forgetAnswers } from '../../../session/answers.ts'; export { h } from 'preact'; export { renderToString } from 'preact-render-to-string';`,
     resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts',
   },
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', jsx: 'automatic', jsxImportSource: 'preact',
@@ -24,6 +25,7 @@ const built = await build({
 });
 const page = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as
   typeof import('./Lanes') & typeof import('../desk/Pocket') & typeof import('../../../session/work') &
+  typeof import('../../../session/answers') &
   typeof import('preact') & typeof import('preact-render-to-string');
 
 const item = (id: number, lane: WorkItem['lane'], title: string): WorkItem => ({
@@ -53,7 +55,7 @@ for (const [name, draw] of [['Home', home], ['the phone', phone]] as const) {
   test(`${name} shows what she would like to do in its own lane, with its Agree, and not as waiting`, () => {
     holding(WAITING, OFFERED);
     const html = draw();
-    assert.match(section(html, 'would_like'), /Would like to.*Offered unasked.*>Agree</s);
+    assert.match(section(html, 'would_like'), /Would like to.*Offered unasked.*>\s*Agree\s*<.*>\s*No thanks\s*</s);
     assert.match(section(html, 'waiting'), /Asked and waiting/);
     assert.doesNotMatch(section(html, 'waiting'), /Offered unasked/);
     assert.match(section(html, 'waiting'), /class="b-count">(<!-- -->)?(· )?1</);
@@ -65,6 +67,20 @@ for (const [name, draw] of [['Home', home], ['the phone', phone]] as const) {
     assert.match(section(html, 'waiting'), /Asked and waiting/);
     assert.equal(section(html, 'would_like'), '');
     assert.doesNotMatch(html, /Would like to/);
+  });
+}
+
+for (const [name, draw] of [['Home', home], ['the phone', phone]] as const) {
+  test(`${name} keeps a row tapped No thanks in its place, saying Dropped, and no longer counts it`, async (t) => {
+    t.after(() => page.forgetAnswers());
+    holding(WAITING, item(4, 'waiting', 'Second in line'));
+    globalThis.fetch = (async () => new Response(JSON.stringify({ conversation_id: 3, agreed: { interrupted: false, carried: [{ summary: 's', status: 'declined' }] } }))) as typeof fetch;
+    await page.answerTap(1, 'decline', { row: { item: WAITING, at: 0 } });
+    holding(item(4, 'waiting', 'Second in line'));
+    const waiting = section(draw(), 'waiting');
+    assert.match(waiting, /Asked and waiting.*Dropped.*Second in line/s);
+    assert.equal(waiting.match(/No thanks/g)?.length, 1);
+    assert.match(waiting, /class="b-count">(<!-- -->)?(· )?1</);
   });
 }
 

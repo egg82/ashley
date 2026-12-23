@@ -22,7 +22,7 @@ const motionStub: Plugin = {
 const dir = mkdtempSync(join(tmpdir(), 'errand-'));
 const outfile = join(dir, 'errand.mjs');
 await build({
-  stdin: { contents: "export * from './Errand.tsx'; export * from './registry.tsx'; export * from '../../rooms/her/Choices.tsx';", resolveDir: import.meta.dirname, loader: 'ts' },
+  stdin: { contents: "export * from './Errand.tsx'; export * from './TapButtons.tsx'; export * from './registry.tsx'; export * from '../../rooms/her/Choices.tsx';", resolveDir: import.meta.dirname, loader: 'ts' },
   bundle: true, format: 'esm', outfile, jsx: 'automatic', jsxImportSource: 'preact', logLevel: 'silent', plugins: [motionStub],
 });
 const parts = await import(pathToFileURL(outfile).href);
@@ -78,7 +78,8 @@ function stub(calls: string[] = [], live: number | null = 44): ErrandSource {
     moved: signal(0),
     live: () => live,
     undo: async (id) => { calls.push(`undo ${id}`); return { note: 'Undone', alert: false }; },
-    agree: async (id) => { calls.push(`agree ${id}`); return { note: null, alert: false }; },
+    answers: signal(new Map()),
+    answer: (id, tap, errand) => { calls.push(`${tap} ${id} on ${errand.ref}: ${errand.summary}`); },
     cancel: async (id) => { calls.push(`cancel ${id}`); return { note: null, alert: false }; },
     confirm: async (id) => { calls.push(`confirm ${id}`); return { note: null, alert: false }; },
     ask: (words: string) => { calls.push(`ask ${words}`); },
@@ -120,15 +121,24 @@ test('pressing Undo takes back that step through the source', async () => {
   assert.deepEqual(calls, ['undo 70']);
 });
 
-test('what waits on the person shows Agree when a tap can do it, and Reply where she asked otherwise', async () => {
+test('what waits on the person shows Agree and No thanks when a tap can do it, and Reply where she asked otherwise', () => {
   const calls: string[] = [];
   const tree = view(CARD, stub(calls));
-  const text = textOf(tree);
-  assert.match(text, /Blinds up at 6:45.*Lights at 7.*Reply to her where she asked/);
-  const agree = acts(tree).filter((a) => a.props?.label === 'Agree');
-  assert.equal(agree.length, 1);
-  await (agree[0]?.props?.run as () => Promise<unknown>)();
-  assert.deepEqual(calls, ['agree 90']);
+  assert.match(textOf(tree), /Blinds up at 6:45.*Lights at 7.*Reply to her where she asked/);
+  const taps = find(tree, (n) => n.type === parts.TapButtons);
+  assert.equal(taps.length, 1);
+  (taps[0]?.props?.answer as (tap: string) => void)('decline');
+  assert.deepEqual(calls, ['decline 90 on open_errand:41: Install the automation "Blinds up at 6:45"']);
+});
+
+test('a line tapped on this card still says what came of it once the card no longer lists it', () => {
+  const said = { working: null, note: 'Dropped', alert: false, settled: true, errand: { ref: 'open_errand:41', summary: 'Water the ferns' } };
+  const source = { ...stub(), answers: signal(new Map([[95, said]])) };
+  const tree = view({ ...CARD, for_you: [] }, source);
+  assert.match(textOf(tree), /Water the ferns.*Dropped/);
+  assert.equal(find(tree, (n) => n.type === parts.TapButtons).length, 0);
+  assert.doesNotMatch(textOf(tree), /Reply to her/);
+  assert.doesNotMatch(textOf(view({ ...CARD, id: 42, for_you: [] }, source)), /Water the ferns/);
 });
 
 test('the next check still to come shows as what she is doing', () => {

@@ -3,15 +3,14 @@
 // board's own routes and words, and read the list again once they land. Where a tapped answer goes is the shell's (`ask`).
 import type { ActDone, ErrandSource } from '../components/parts/sources';
 import { refOf } from '../components/parts/errandView';
-import { agreeTo } from '../api/agree';
 import { undoAction } from '../api/board';
 import { ApiError, cancelReminder, confirmAssumed, getErrandCard } from '../api/client';
-import { whyNotAgreed } from '../rooms/her/agreeWhy';
 import { undoResult, whyNot } from '../rooms/her/board/offers';
+import { answers, answerTap } from './answers';
 import { load as reloadSession } from './session';
 import { loadWork, work } from './work';
 
-async function acted(act: () => Promise<string | null>, why: (status?: number, code?: string) => string = whyNot): Promise<ActDone> {
+async function acted(act: () => Promise<string | null>): Promise<ActDone> {
   try {
     const note = await act();
     void loadWork();
@@ -20,7 +19,7 @@ async function acted(act: () => Promise<string | null>, why: (status?: number, c
     const status = error instanceof ApiError ? error.status : undefined;
     if (status === 401) void reloadSession();
     if (status === 404 || status === 409) void loadWork();
-    return { note: why(status, error instanceof ApiError ? error.code : undefined), alert: true };
+    return { note: whyNot(status, error instanceof ApiError ? error.code : undefined), alert: true };
   }
 }
 
@@ -43,10 +42,8 @@ export const errandSource: Omit<ErrandSource, 'ask'> = {
     return work.value.find((i) => i.kind === 'open_errand' && i.errand_id === named.id)?.id ?? null;
   },
   undo: (action) => acted(async () => undoResult((await undoAction(action)).how)),
-  agree: (proposal) => acted(async () => {
-    await agreeTo({ proposal_id: proposal });
-    return null;
-  }, whyNotAgreed),
+  answers,
+  answer: (proposal, tap, errand) => void answerTap(proposal, tap, { errand }).then(() => loadWork()),
   cancel: (check) => acted(async () => {
     await cancelReminder(check);
     return null;

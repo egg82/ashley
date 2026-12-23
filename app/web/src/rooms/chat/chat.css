@@ -151,7 +151,7 @@
 .gb-mine { font-size: 20px; line-height: 1.4; overflow-wrap: anywhere; }
 .gb-mine p { margin: 0; }
 .gb-caption .m-err, .gb-caption .receipt-done { margin: 8px 0 0; font-size: 16px; }
-.gb .fact-option, .gb .agree-btn { min-height: 56px; padding: 10px 22px; font-size: 20px; }
+.gb .fact-option, .gb .tap > button { min-height: 56px; padding: 10px 22px; font-size: 20px; }
 .gb .choices { gap: 10px; }
 .gb .fact-option:not([aria-pressed="true"]) { color: var(--text); }
 .gb .receipt-held { font-size: 16px; }
