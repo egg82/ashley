@@ -14,7 +14,8 @@ import { chatBenchOf } from '../../shell/rooms';
 import { TalkButton, TalkLine } from '../../speech/TalkButton';
 import { Composer } from '../her/Composer';
 import { rules } from '../workshop/model/benches';
-import { glyphOf, PieceBody } from '../workshop/pieces/renderers';
+import { KindIcon } from '../workshop/pieces/KindIcon';
+import { PieceBody } from '../workshop/pieces/renderers';
 import { BenchCaption } from './BenchCaption';
 import { ResultControls } from './ResultControls';
 import { SaveToggle } from './Results';
@@ -58,7 +59,7 @@ function Chips({ picked }: { picked: number | undefined }) {
         return (
           <button key={p.id} class="gb-chip" type="button" aria-pressed={p.id === picked} title={p.title}
             onClick={() => { chosen.value = pickOf(p.id, top); }}>
-            <span class="chat-piece-glyph" aria-hidden="true">{glyphOf(kind)}</span>
+            <span class="chat-piece-glyph" aria-hidden="true"><KindIcon kind={kind} /></span>
             <span class="gb-chip-title">{p.title}</span>
             {version && <span class="meta">{version}</span>}
           </button>
@@ -83,7 +84,7 @@ function Stage() {
     <>
       <section class="gb-stage" id={`piece-${shown.id}`} aria-label={shown.title}>
         <header class="chat-piece-head">
-          <span class="chat-piece-glyph" aria-hidden="true">{glyphOf(kind)}</span>
+          <span class="chat-piece-glyph" aria-hidden="true"><KindIcon kind={kind} /></span>
           <b>{shown.title}</b>
           <span class="meta">{kind?.label ?? shown.kind}</span>
           <span class="chat-piece-tools"><SaveToggle key={shown.id} bench={at} piece={shown} /></span>

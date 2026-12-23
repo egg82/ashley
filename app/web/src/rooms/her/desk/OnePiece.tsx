@@ -6,7 +6,8 @@ import { benchState, detail, enterBench, leaveBench, loadBench } from '../../wor
 import { loadRules, rules } from '../../workshop/model/benches';
 import { looking } from '../../workshop/model/pointing';
 import { benchTalking, enterTalk, leaveTalk, talkSending, talkState } from '../../workshop/model/talk';
-import { glyphOf, PieceBody } from '../../workshop/pieces/renderers';
+import { KindIcon } from '../../workshop/pieces/KindIcon';
+import { PieceBody } from '../../workshop/pieces/renderers';
 import { PieceTalk } from './PieceTalk';
 
 export function OnePiece({ bench, piece, back }: { bench: number; piece: number; back: () => void }) {
@@ -43,7 +44,7 @@ export function OnePiece({ bench, piece, back }: { bench: number; piece: number;
       {read && shown && (
         <>
           <article class="piece" data-piece={shown.id} data-family={kind?.family ?? 'unknown'} aria-label={shown.title}>
-            <header><span class="ptype">{glyphOf(kind)}</span><span class="ptitle">{shown.title}</span></header>
+            <header><span class="ptype"><KindIcon kind={kind} /></span><span class="ptitle">{shown.title}</span></header>
             <div class="pmain"><div><PieceBody bench={bench} piece={shown} kind={kind} closed /></div></div>
           </article>
           {!closed && <p class="meta one-about">What you say here is about this piece.</p>}

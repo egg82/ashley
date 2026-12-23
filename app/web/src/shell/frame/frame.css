@@ -114,7 +114,8 @@
 .saved-thumb > canvas { visibility: hidden; }
 .saved-thumb.image > img { object-fit: cover; }
 .saved-thumb.diagram > svg { max-width: 100% !important; box-sizing: border-box; padding: 6px; }
-.saved-glyph { display: grid; place-items: center; width: 37px; height: 37px; border: 1px solid var(--edge); border-radius: 8px; color: var(--muted); font: 600 16px/1 var(--display); }
+.saved-glyph { display: grid; color: var(--muted); }
+.saved-glyph .ico { width: 37px; height: 37px; stroke-width: 1.3; }
 .saved-none { margin: 0; padding: 16px 20px; }
 @media (max-width: 740px) {
   .saved-panel { display: none; }

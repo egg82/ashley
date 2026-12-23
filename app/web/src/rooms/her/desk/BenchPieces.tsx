@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import { getBench } from '../../../api/benches';
 import type { BenchPiece } from '../../../api/types';
 import { loadRules, rules } from '../../workshop/model/benches';
-import { glyphOf } from '../../workshop/pieces/renderers';
+import { KindIcon } from '../../workshop/pieces/KindIcon';
 
 type Read = { state: 'closed' } | { state: 'loading' } | { state: 'failed' } | { state: 'ready'; pieces: readonly BenchPiece[] };
 
@@ -34,7 +34,7 @@ export function BenchPieces({ bench, look }: { bench: number; look: (piece: numb
           {read.pieces.map((p) => (
             <li key={p.id}>
               <button class="btn ghost b-piece" type="button" onClick={() => look(p.id)}>
-                <span class="ptype">{glyphOf(kinds.get(p.kind))}</span><span class="b-piece-t">{p.title}</span>
+                <span class="ptype"><KindIcon kind={kinds.get(p.kind)} /></span><span class="b-piece-t">{p.title}</span>
               </button>
             </li>
           ))}

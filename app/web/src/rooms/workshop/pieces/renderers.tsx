@@ -1,7 +1,7 @@
 // How a piece's body is shown, chosen by its kind's data (`GET /api/workshop/kinds`), never by its name: a `stored`
 // kind's body is its content, shown by the kind's `format` (Markdown, plain text as typed, code in a block, or an
 // automation's summary with its JSON, or a reader's page text with her highlight, `ReaderView.tsx`, or a diagram's Mermaid source drawn, `DiagramView.tsx`, or a recipe as a card, `RecipeView.tsx`); a `live` kind's body is a reference shown as it is now: in a frame (`FrameView.tsx`), or a Claude Code session's screen (`SessionView.tsx`); a `large` kind's body names bytes the server keeps, shown by `FileView.tsx`; a
-// kind the rules no longer list is shown as plain text, saying so. The glyph is the kind's label's first letter.
+// kind the rules no longer list is shown as plain text, saying so.
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { BenchPiece, PieceKind } from '../../../api/types';
@@ -21,11 +21,6 @@ import { MediaView } from './MediaView';
 import { ReaderView } from './ReaderView';
 import { RecipeView } from './RecipeView';
 import { isModel } from './modelFacts';
-
-/** The tile glyph for a kind: its label's first letter, or "?" for a kind the rules don't list. */
-export function glyphOf(kind: PieceKind | undefined): string {
-  return kind ? kind.label.slice(0, 1).toUpperCase() : '?';
-}
 
 /** The tallest a body shows before it is cut with a fade and a "Show all". */
 const CLAMP_PX = 360;
