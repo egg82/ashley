@@ -4,6 +4,9 @@
 // read or is not whole leaves the fixed page above. An unpaired screen shows the pairing form.
 import { useEffect } from 'preact/hooks';
 import { AshleyMark } from '../components/AshleyMark';
+import { ArrangeButton, ArrangeNote } from './ArrangeParts';
+import { arranging, leave, picked, touched } from './arrange';
+import { cancel } from './drag';
 import { CameraFeed } from '../camera/CameraFeed';
 import { kioskCard } from '../camera/card';
 import { Announcement } from '../speech/Announcement';
@@ -20,12 +23,13 @@ import { Talk } from './Talk';
 const WORD = { idle: 'idle', listening: 'listening', thinking: 'thinking', speaking: 'speaking', unreachable: "can't reach her" };
 
 // The head: the clock on the fixed page, a line saying what the screen is, and her state with her mark.
-function Head({ clock }: { clock: boolean }) {
+function Head({ clock, arrange = false }: { clock: boolean; arrange?: boolean }) {
   const state = mark.value;
   return (
     <header class="k-head">
       {clock && <Clock />}
       <small class="k-note">Shared screen · nothing private here</small>
+      {arrange && <ArrangeButton />}
       <div class="k-her k-drift">
         <span class={`pill her-word${state === 'unreachable' ? ' unreachable' : ''}`}>{WORD[state]}</span>
         <AshleyMark state={state} size={56} />
@@ -38,6 +42,8 @@ function Head({ clock }: { clock: boolean }) {
 // the lower-left corner, `data-face`, where her face goes later. The arrangement stays under it as server state.
 function Takeover() {
   const up = kioskCard.showing.value !== null;
+  // A drag under the takeover would move what nobody can see.
+  useEffect(() => { if (up) cancel(); }, [up]);
   return (
     <div class="k-takeover" data-open={up ? '' : undefined}>
       <div class="k-takeover-slot" data-interrupt />
@@ -74,9 +80,10 @@ export function Kiosk() {
   const arranged = layout.value;
   if (arranged)
     return (
-      <main class="kiosk k-laid">
-        <Head clock={false} />
+      <main class="kiosk k-laid" onKeyDown={(e) => { touched(); if (e.key === 'Escape') { if (picked.value === null) leave(); else picked.value = null; } }}>
+        <Head clock={false} arrange={arranged.arrange_idle_s !== null} />
         <Board layout={arranged} />
+        {arranging.value && <ArrangeNote />}
         <Announcement />
         <Takeover />
       </main>

@@ -3,6 +3,7 @@
 import type { ListedDevice } from '../../api/types';
 import { ControlsEditor } from './ControlsEditor';
 import { GlyphMark } from './DeviceTile';
+import { Pins } from './Pins';
 import { editing, isAdmin, selected } from './devices';
 import { Revoke } from './Revoke';
 import { Satellite } from './Satellite';
@@ -33,6 +34,7 @@ export function DevicePanel({ d }: { d: ListedDevice }) {
           </dl>
         </section>
         {d.medium === 'text' && d.form === 'other' && <TouchControls key={d.id} d={d} />}
+        {d.medium === 'text' && d.form === 'other' && <Pins key={`pins-${d.id}`} id={d.id} />}
         {d.medium === 'spoken' && (d.form === 'satellite' || d.form === 'other') && <Satellite key={d.id} d={d} admin={admin} />}
         {wired && (
           <section class="dv-sec">

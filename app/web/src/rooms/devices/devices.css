@@ -29,3 +29,6 @@
 .set-none { margin: 0; }
 .set-down { display: flex; align-items: center; gap: 16px; padding: 18px 22px; max-width: 560px; }
 .set-down-says { display: grid; gap: 8px; justify-items: start; }
+.dv-pins { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dv-pins li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dv-pins li > span { display: grid; }
