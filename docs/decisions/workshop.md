@@ -46,7 +46,7 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   piece's body is a URL or a file descriptor, not words. Rejected: indexing the command log, which holds every old
   version and would find text a piece no longer says.
 - **Every change is a Command** (`ashley.workshop.commands`): add, remove, move, edit, run, propose, install, archive,
-  restore, undo, rename, cue, point, link, unlink, save, unsave and surfaced (the choice rows shown to the person, `decisions.md`, "Each choice she
+  restore, undo, rename, cue, point, link, unlink, save, unsave, tick, add_item and surfaced (the choice rows shown to the person, `decisions.md`, "Each choice she
   sets is shown to the person once"),
   frozen records in one
   closed union, each naming who made it, the person or her. One pure function, `ashley.workshop.decide.decide`, judges a
@@ -54,6 +54,10 @@ the app path are [#156](https://github.com/egg82/ashley/issues/156).
   next `seq` and one row in the log, refusals included, so the log replayed from empty through `decide` reproduces the
   bench and every outcome; a piece's id is the `seq` of the add that made it. Her edits go through the same
   `decide` as a person's, so hers are as visible and as undoable.
+- **A checklist (kind `checklist`, `workshop.checklist`) is changed one item at a time by `tick` and `add_item`**, which
+  name no version of the piece: each is judged against the body as it stands under the bench's lock. An Edit at a version,
+  as a facts choice tap makes, would refuse the second of two ticks made at once `stale_base` and could not be undone
+  once another item had changed; a tick is undone while its own item is as it left it.
 - **An edit replaces the piece's title and body and names the version it was based on**; a stale base is refused
   `stale_base` and nothing is merged. The client reads the bench again and redoes the edit. Rejected for now: CRDT or
   OT merging. One writer at a time per piece is enough until two people (or a person and her) editing one piece at
@@ -437,7 +441,8 @@ Workshop's log (what changed); it adds no singleton and no turn path. Rejected: 
 store a debounce the command log already is; a timer per bench in a pod, which a rollout loses.
 
 - **The trigger is derived, not stored.** `Workshop.unseen` finds the open benches where a person's accepted commands
-  came after the last she has seen and the newest is at least `pause_s` old (`bench_react.json`). Her own commands, a
+  came after the last she has seen and the newest is at least `pause_s` old (`bench_react.json`); when all of them are ticks and added checklist items it waits
+  `tick_pause_s`, judged on each command's type, so working through a list wakes her once at the end. Her own commands, a
   refusal and a closed bench never count. The `wakes` sweep (under the `wakes` lease) reacts to up to `batch` of them,
   so any pod on either site does it, and a killed one loses nothing: the next sweep finds the same state.
 - **The last command she has seen is the newest `bench_reactions` record's `to_seq`**, not a column the bench keeps,

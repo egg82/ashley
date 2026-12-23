@@ -45,7 +45,8 @@ class BenchReacts:
     async def sweep(self) -> int:
         """React to the quiet benches, up to `batch` of them; how many were reacted to."""
         try:
-            quiet = await services.get(Workshop).unseen(CONFIG.pause_s, CONFIG.scan, CONFIG.listed)
+            quiet = await services.get(Workshop).unseen(CONFIG.pause_s, CONFIG.scan, CONFIG.listed,
+                                                        CONFIG.tick_pause_s)
             reacted = await self._react(quiet)
         except WorkshopUnavailable:
             if not self._down:

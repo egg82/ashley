@@ -92,7 +92,7 @@ class Benches(Workshop):
     async def log(self, owner: Owner, bench_id: int) -> list[Logged]:
         raise NotImplementedError
 
-    async def unseen(self, pause_s: float, limit: int, listed: int) -> tuple[Unseen, ...]:
+    async def unseen(self, pause_s: float, limit: int, listed: int, tick_pause_s: float = 0.0) -> tuple[Unseen, ...]:
         raise NotImplementedError
 
     async def search(self, owner: Owner, query: str, limit: int) -> tuple[Match, ...]:
