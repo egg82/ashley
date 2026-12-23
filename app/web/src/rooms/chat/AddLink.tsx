@@ -59,7 +59,7 @@ function LinkForm({ done }: { done: () => void }) {
           <input class="pedit-title" value={startText} placeholder="Starts at (1:30, or seconds)" aria-label="Starts at"
             aria-invalid={start === null} onInput={typing(setStartText)} />
         )}
-        {start === null && <p class="pedit-err" role="alert">Starts at is seconds, or minutes:seconds.</p>}
+        {start === null && <p class="pedit-err" role="alert">Enter seconds, or minutes:seconds.</p>}
         <div class="pedit-acts">
           <button class="btn sm primary" type="submit" disabled={busy || !ready}>Add</button>
           <button class="btn sm ghost" type="button" onClick={done}>Cancel</button>

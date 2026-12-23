@@ -46,7 +46,7 @@ function About({ piece, shut }: { piece: BenchPiece; shut: () => void }) {
   if (!lines.length) return null;
   return (
     <details class="piece-about">
-      <summary class="btn sm ghost">Ashley’s lines about this result</summary>
+      <summary class="btn sm ghost">What Ashley said about this result</summary>
       {lines.map((l) => (
         <div class="piece-said" key={l.piece.id}>
           <button class="linkish" type="button" onClick={() => { shut(); showPiece(l.piece.id); }}>{`v${l.piece.version_number}`}</button>

@@ -28,7 +28,7 @@ function Menu({ rename: start }: { rename: () => void }) {
           {!asking && <button class="btn sm ghost" type="button" onClick={() => setAsking(true)}>Delete</button>}
           {asking && (
             <span class="chat-ask" role="group" aria-label="Delete this chat">
-              <span class="meta">{failed ? "Didn't delete. Try again." : 'It leaves your chats.'}</span>
+              <span class="meta">{failed ? "Couldn't delete the chat. Try again." : 'It leaves your chats.'}</span>
               <button class="btn sm" type="button" onClick={() => void gone()}>Delete it</button>
               <button class="btn sm ghost" type="button" onClick={() => setAsking(false)}>Keep it</button>
             </span>

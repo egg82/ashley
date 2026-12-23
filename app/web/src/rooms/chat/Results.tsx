@@ -27,7 +27,7 @@ export function SaveToggle({ bench: at, piece }: { bench: number; piece: BenchPi
     if (took) await refresh();
   };
   return (
-    <button class={`btn sm ${saved ? 'primary' : 'ghost'}`} type="button" aria-pressed={saved} title={failed ? "Didn't take. Try again." : undefined}
+    <button class={`btn sm ${saved ? 'primary' : 'ghost'}`} type="button" aria-pressed={saved} title={failed ? `Couldn't ${saved ? 'unsave' : 'save'} it. Try again.` : undefined}
       onClick={() => void toggle()}>
       {failed ? 'Try again' : saved ? 'Saved' : 'Save'}
     </button>

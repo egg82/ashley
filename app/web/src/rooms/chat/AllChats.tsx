@@ -11,7 +11,7 @@ function More() {
   const reading = moreState.value === 'reading';
   return (
     <div class="chats-more">
-      {moreState.value === 'failed' && <p class="meta pj-note" role="alert">Didn't read more. Try again.</p>}
+      {moreState.value === 'failed' && <p class="meta pj-note" role="alert">Couldn't read more chats. Try again.</p>}
       <button class="btn" type="button" disabled={reading} onClick={() => void showMore()}>{reading ? 'Reading…' : 'Show more'}</button>
     </div>
   );
@@ -54,7 +54,7 @@ export function AllChats() {
         <header class="pj-head">
           <h1>All chats</h1>
           <span class="pj-acts"><button class="btn primary" type="button" onClick={() => void start()}>＋ New chat</button></span>
-          {failed && <p class="meta pj-note" role="alert">Didn't start a chat. Try again.</p>}
+          {failed && <p class="meta pj-note" role="alert">Couldn't start a chat. Try again.</p>}
         </header>
         <List />
       </div>
