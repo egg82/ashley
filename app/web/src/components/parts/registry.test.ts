@@ -81,29 +81,28 @@ test('a kiosk layout may place the weather, which draws nothing until a source i
   assert.equal(parts.Weather({ source: { weather: signal({ connected: false, reading: null }) } }), null);
 });
 
+/** The list the household board draws for `value`. */
+function doneList(value: unknown): Node {
+  const tree = parts.Done({ source: { done: signal(value) } }) as Node;
+  const rows = find(tree, (n) => typeof n.type === 'function' && n.type.name === 'Rows')[0]!;
+  return (rows.type as (p: unknown) => Node)(rows.props);
+}
+
 test('the household board is a part with no control on it: rows with how an Undo stands, and quiet, unreadable and unread apart', () => {
   assert.ok(KINDS.includes('board'));
-  const drawn = (value: unknown) => {
-    const tree = parts.Done({ source: { done: signal(value) } }) as Node;
-    const rows = find(tree, (n) => typeof n.type === 'function' && n.type.name === 'Rows')[0]!;
-    return (rows!.type as (p: unknown) => Node)(rows!.props);
-  };
-  const tree = drawn([{ id: 2, summary: 'Porch light off', at: '2026-01-02T08:00:00Z', undone_how: 'undone' }]);
+  const tree = doneList([{ id: 2, summary: 'Porch light off', at: '2026-01-02T08:00:00Z', undone_how: 'undone' }]);
   assert.match(textOf(tree), /Porch light off/);
   assert.match(String(find(tree, (n) => n.type === 'li')[0]!.props!.class), /undone/);
   assert.equal(find(tree, (n) => n.type === 'button' || n.type === 'a').length, 0);
   assert.equal(find(tree, (n) => typeof n.type === 'function')[0]!.props!.word, 'Undone');
-  assert.match(textOf(drawn([])), /Nothing done lately/);
-  assert.match(textOf(drawn(null)), /can’t be read/);
-  assert.match(textOf(drawn(undefined)), /Reading/);
+  assert.match(textOf(doneList([])), /Nothing done lately/);
+  assert.match(textOf(doneList(null)), /can’t be read/);
+  assert.match(textOf(doneList(undefined)), /Reading/);
 });
 
 test('on the household board only an undone row is dimmed, and the wait for a yes names nobody', () => {
   const states = ['undoing', 'undone', 'waiting_on_you', 'gone', null];
-  const value = states.map((undone_how, id) => ({ id, summary: 'Porch light off', at: '2026-01-02T08:00:00Z', undone_how }));
-  const tree = parts.Done({ source: { done: signal(value) } }) as Node;
-  const rows = find(tree, (n) => typeof n.type === 'function' && n.type.name === 'Rows')[0]!;
-  const list = (rows.type as (p: unknown) => Node)(rows.props);
+  const list = doneList(states.map((undone_how, id) => ({ id, summary: 'Porch light off', at: '2026-01-02T08:00:00Z', undone_how })));
   const dimmed = find(list, (n) => n.type === 'li').map((n) => String(n.props!.class).split(' ').includes('undone'));
   assert.deepEqual(dimmed, [false, true, false, false, false]);
   const words = find(list, (n) => typeof n.type === 'function').map((n) => n.props!.word);
