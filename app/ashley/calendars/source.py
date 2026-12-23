@@ -18,6 +18,12 @@ class EventSource(ABC):
         """The events of `calendars` that start in [`start`, `end`), both aware, in no
         particular order. Raises CalendarsFailed."""
 
+    async def read(self, opened: Opened, calendars: tuple[Calendar, ...], start: datetime,
+                   end: datetime) -> tuple[tuple[Calendar, ...], tuple[Event, ...]]:
+        """The calendars of `calendars` that were read, with their `events`: an adapter whose service can say one of
+        them is gone leaves it out. Raises CalendarsFailed."""
+        return calendars, await self.events(opened, calendars, start, end)
+
 
 class CalendarSource(EventSource):
     """An adapter that names its calendars itself, open to every turn of the household that holds the connection."""

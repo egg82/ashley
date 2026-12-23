@@ -1,0 +1,10 @@
+{
+  "timeout_s": 15,
+  "page_bytes": 1000000,
+  "list_page_size": 250,
+  "list_pages": 10,
+  "event_page_size": 250,
+  "event_pages": 4,
+  "parallel": 4,
+  "text_chars": 120
+}

@@ -3,7 +3,7 @@ the household's switches) is read by the adapter of its kind, and what they hold
 with its source. A connection of a kind with no adapter is skipped.
 Where a kind's calendars are resources of the connection (`listed`), the resource gate says which of them the turn may read
 (`ashley.connections.ports.reached`), and nothing else is asked for or named; a source that fails is `unread`, so one service
-being down never hides the others, nor reads as an empty calendar."""
+being down never hides the others, nor reads as an empty calendar. A calendar two connections reach is shown once."""
 
 import logging
 import time
@@ -31,6 +31,20 @@ class _Serving:
     calendars: tuple[Calendar, ...] | None
 
 
+def _once(found: list[_Serving]) -> list[_Serving]:
+    """A calendar two connections of one kind reach is kept on one of them: the first where it is shared, else the
+    first. A connection left with none is not asked."""
+    kept: dict[tuple[str, str], tuple[int, Calendar]] = {}
+    for one in found:
+        for calendar in one.calendars or ():
+            key = (calendar.source, calendar.id)
+            if key not in kept or (kept[key][1].visibility != "shared" and calendar.visibility == "shared"):
+                kept[key] = (one.opened.connection.id, calendar)
+    chosen = [_Serving(o.opened, tuple(c for c in o.calendars or ()
+                                       if kept[(c.source, c.id)][0] == o.opened.connection.id)) for o in found]
+    return [one for one in chosen if one.calendars]
+
+
 def _calendar(opened: Opened, resource: Resource) -> Calendar:
     connection = opened.connection
     shared = resource.shared or connection.person_id is None
@@ -49,9 +63,9 @@ class RoutedCalendars(Calendars):
             found = [_Serving(o, None) for o in await ports.opened_all(connections, "calendar", use.household_id)
                      if o.connection.kind in self._adapters]
             if self._listed:
-                found += [_Serving(r.opened, tuple(_calendar(r.opened, one) for one in r.resources))
-                          for r in await ports.reached(connections, "calendar", use, "calendar")
-                          if r.opened.connection.kind in self._listed]
+                found += _once([_Serving(r.opened, tuple(_calendar(r.opened, one) for one in r.resources))
+                                for r in await ports.reached(connections, "calendar", use, "calendar")
+                                if r.opened.connection.kind in self._listed])
         except ConnectionsUnavailable as e:
             raise CalendarsUnavailable from e
         return found
@@ -65,7 +79,7 @@ class RoutedCalendars(Calendars):
         found = await self._adapters[kind].calendars(one.opened) if one.calendars is None else one.calendars
         chosen = tuple(c for c in found if only is None or c.id in only)
         source = self._adapters[kind] if one.calendars is None else self._listed[kind]
-        return chosen, await source.events(one.opened, chosen, start, end) if chosen else ()
+        return await source.read(one.opened, chosen, start, end) if chosen else ((), ())
 
     async def agenda(self, use: Use, start: datetime, end: datetime,
                      only: tuple[str, ...] | None = None) -> Agenda:
