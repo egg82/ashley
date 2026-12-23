@@ -9,7 +9,8 @@ with SKiDL, importing this module first, and ends with `finish`:
     ac.finish("divider", spice=ac.spice({"vout": "v(vout)"}, cards="V1 VIN 0 DC 5"))
 
 `finish(name)` writes into `out/`: SKiDL's netlist `<name>.net`, the KiCad schematic `<name>.kicad_sch` and project
-`<name>.kicad_pro` with its `sym-lib-table`, the schematic drawn as `<name>.svg` (one SVG per sheet), and `report.json`, the readout: KiCad's
+`<name>.kicad_pro` with its `sym-lib-table`, the schematic drawn as `<name>.svg` (one SVG per sheet, without KiCad's
+drawing sheet and cut to what is drawn), and `report.json`, the readout: KiCad's
 electrical rules check counted per rule and severity, whether the drawn schematic joins exactly the pins the script
 joined, the bill of materials, and each SPICE value asked for as a number. Nothing here says pass or fail; the app
 judges the readout.
@@ -39,6 +40,7 @@ from dataclasses import dataclass, field
 from importlib import metadata
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
 if "skidl" in sys.modules:
     raise ImportError("import ashley_circuit before skidl, so SKiDL is pointed at KiCad's libraries")
@@ -51,6 +53,8 @@ REPORT = OUT / "report.json"
 TOOL_TIMEOUT_S = 30
 MAX_ITEMS = 5
 """Items named per ERC rule in the readout; the count is always the whole."""
+MARGIN_MM = 2.54
+"""Paper left around a drawn sheet: two steps of KiCad's 50 mil schematic grid."""
 IGNORED_RULES = {"lib_symbol_mismatch": "ignore"}
 """`lib_symbol_mismatch` says the symbol copy in the schematic is not byte-for-byte the library's; SKiDL writes its own
 copy, so it fires on every part of every generated schematic and says nothing about the design."""
@@ -225,11 +229,90 @@ def _bom(schematic: Path) -> list[dict[str, Any]]:
     return rows
 
 
+def _path_points(data: str) -> list[tuple[float, float]]:
+    """Points whose box holds the path `data`; ValueError when it holds anything but the absolute M, L, C, A and Z that
+    KiCad writes."""
+    token = r"[A-Za-z]|-?\d+(?:\.\d+)?"
+    if re.sub(token, "", data).strip(" ,\r\n"):
+        raise ValueError("unread path data")
+    points: list[tuple[float, float]] = []
+    command, numbers = "", []
+    for word in re.findall(token, data):
+        if word.isalpha():
+            if word not in ("M", "L", "C", "A", "Z") or numbers:
+                raise ValueError(f"unread path command {word}")
+            command = word
+            continue
+        numbers.append(float(word))
+        if len(numbers) < (7 if command == "A" else 2):
+            continue
+        x, y = numbers[-2:]
+        if command == "A":
+            # a short arc stays within its chord of its start, a long one within its diameter
+            start = points[-1]
+            reach = 2 * max(numbers[:2]) if numbers[3] else math.dist(start, (x, y))
+            points += [(start[0] - reach, start[1] - reach), (start[0] + reach, start[1] + reach)]
+        points.append((x, y))
+        numbers = []
+    if numbers:
+        raise ValueError("path ends inside a point")
+    return points
+
+
+def _unseen(element: ElementTree.Element) -> bool:
+    """KiCad's searchable text: the letters themselves are drawn as paths."""
+    return element.tag.endswith("}text") and element.get("opacity") == "0"
+
+
+def _drawn_points(svg: str) -> list[tuple[float, float]]:
+    """Points whose box holds everything `svg` draws; ValueError when it draws something not measured here."""
+    points: list[tuple[float, float]] = []
+    for element in ElementTree.fromstring(svg).iter():
+        tag, at = element.tag.rpartition("}")[2], element.attrib
+        if _unseen(element):
+            continue
+        if at.get("transform", "translate(0 0) scale(1 1)") != "translate(0 0) scale(1 1)":
+            # KiCad turns a group around its unseen text; a turned drawing would need the turn applied
+            if not (tag == "g" and len(element) and all(map(_unseen, element))):
+                raise ValueError("unread transform")
+        if tag == "path":
+            points += _path_points(at["d"])
+        elif tag == "rect":
+            x, y = float(at["x"]), float(at["y"])
+            points += [(x, y), (x + float(at["width"]), y + float(at["height"]))]
+        elif tag == "circle":
+            x, y, r = float(at["cx"]), float(at["cy"]), float(at["r"])
+            points += [(x - r, y - r), (x + r, y + r)]
+        elif tag not in ("svg", "g", "title", "desc"):
+            raise ValueError(f"unread element {tag}")
+    return points
+
+
+def crop(svg: str) -> str:
+    """`svg`, a page KiCad drew in millimetres, sized to what is drawn on it plus `MARGIN_MM`; as given when the bounds
+    of the drawing can't be found."""
+    try:
+        points = _drawn_points(svg)
+    except (ValueError, KeyError, IndexError, ElementTree.ParseError):
+        return svg
+    if not points:
+        return svg
+    xs, ys = zip(*points)
+    left, top = min(xs) - MARGIN_MM, min(ys) - MARGIN_MM
+    width, height = max(xs) + MARGIN_MM - left, max(ys) + MARGIN_MM - top
+    size = f'width="{width:.4f}mm" height="{height:.4f}mm" viewBox="{left:.4f} {top:.4f} {width:.4f} {height:.4f}"'
+    return re.sub(r'width="[^"]*" height="[^"]*" viewBox="[^"]*"', size, svg, count=1)
+
+
 def _svgs(schematic: Path) -> list[str]:
     for old in OUT.glob("*.svg"):
         old.unlink()
-    _tool("kicad-cli", "sch", "export", "svg", "-o", str(OUT), str(schematic))
-    return sorted(p.as_posix() for p in OUT.glob("*.svg"))
+    _tool("kicad-cli", "sch", "export", "svg", "--exclude-drawing-sheet", "--no-background-color", "-o", str(OUT),
+          str(schematic))
+    drawn = sorted(OUT.glob("*.svg"))
+    for sheet in drawn:
+        sheet.write_text(crop(sheet.read_text()))
+    return [p.as_posix() for p in drawn]
 
 
 def _deck(schematic: Path, asked: Spice) -> tuple[str, list[str]]:
