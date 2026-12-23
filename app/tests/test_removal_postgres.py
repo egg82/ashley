@@ -4,6 +4,7 @@ other from two pods, and what the removal ends, row by row, with what must stay 
 import asyncio
 from collections.abc import Callable
 
+import psycopg
 import pytest
 from admin_role_support import Deployment, deployment, session_for, set_admin
 from ashley import logs
@@ -13,15 +14,18 @@ from ashley.channels.push.later import thread as push_thread
 from ashley.channels.wake.speaker import thread as speaker_thread
 from ashley.errands.bench_jobs import NewJob
 from ashley.people.model import Person
+from ashley.people.postgres import LOCK
 from ashley.people.removal import Removed
 from ashley.signin.model import SignedIn
 from ashley.workshop.model import thread_of as bench_thread
 from bench_jobs_support import store
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from contract.conversations_support import events, scalar
-from removal_support import column, conversation, once, pod, said, waiting, working
+from removal_support import KEEP_DAYS, column, conversation, once, pod, said, waiting, working
 
 ROUNDS = 6
+WAITING = ("SELECT xact_start FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' "
+           "AND wait_event = 'advisory'")
 
 
 @pytest.fixture
@@ -87,13 +91,41 @@ def test_two_admins_removing_each_other_at_once_leave_one(home: Deployment, from
     asyncio.run(asyncio.wait_for(scenario(), 25))
 
 
-@pytest.mark.parametrize(("ago", "erased", "outcome"), [
-    ("29 days 23 hours", False, "restored"), ("30 days", False, "expired"), ("1 hour", True, "expired")])
-def test_putting_back_ends_with_the_period_or_the_erasure(home: Deployment, ago: str, erased: bool, outcome: str) -> None:
-    scalar(home.url, "UPDATE people SET removed_at = now() - %s::interval, erased_at = CASE WHEN %s THEN now() END "
-                     "WHERE id = %s RETURNING id", (ago, erased, home.ben))
+@pytest.mark.parametrize(("ago", "reached", "outcome"), [
+    ("29 days 23 hours", None, "restored"), ("30 days", None, "expired"), ("1 hour", "erasing_at", "expired"),
+    ("1 hour", "erased_at", "expired")])
+def test_putting_back_ends_with_the_period_or_the_erasure(
+        home: Deployment, ago: str, reached: str | None, outcome: str) -> None:
+    scalar(home.url, "UPDATE people SET removed_at = now() - %s::interval WHERE id = %s RETURNING id", (ago, home.ben))
+    if reached is not None:
+        scalar(home.url, f"UPDATE people SET {reached} = now() WHERE id = %s RETURNING id", (home.ben,))
+    if reached != "erased_at":
+        (listed,) = once(home.url, lambda r: r.removed(home.first))
+        assert listed.expired is (outcome == "expired")
     assert once(home.url, lambda r: r.restore(home.first, home.ben, home.ana)) == outcome
     assert out(home) == ([] if outcome == "restored" else [home.ben])
+
+
+@pytest.mark.parametrize("begun", [False, True])
+def test_a_restore_that_waits_past_the_deadline_behind_an_erase_step_is_refused(home: Deployment, begun: bool) -> None:
+    """The restore's transaction begins before the deadline and waits for the lock. The holder then puts the deadline a
+    microsecond after that beginning, so it falls while the restore waits, and marks the erasure begun or does not."""
+    scalar(home.url, "UPDATE people SET removed_at = now() - interval '1 day' WHERE id = %s RETURNING id", (home.ben,))
+
+    async def scenario() -> str:
+        async with pod(home.url) as removal, await psycopg.AsyncConnection.connect(home.url) as step:
+            await step.execute(LOCK)
+            restoring = asyncio.create_task(removal.restore(home.first, home.ben, home.ana))
+            async with await psycopg.AsyncConnection.connect(home.url, autocommit=True) as looks:
+                while (row := await (await looks.execute(WAITING)).fetchone()) is None:
+                    await asyncio.sleep(0.01)
+            await step.execute("UPDATE people SET erasing_at = CASE WHEN %s THEN clock_timestamp() END, removed_at = "
+                               "%s + interval '1 microsecond' - make_interval(days => %s) WHERE id = %s",
+                               (begun, row[0], KEEP_DAYS, home.ben))
+            await step.commit()
+            return await restoring
+    assert asyncio.run(asyncio.wait_for(scenario(), 25)) == "expired"
+    assert out(home) == [home.ben]
 
 
 def test_their_sessions_browsers_and_proposals_go_and_others_stay(home: Deployment) -> None:

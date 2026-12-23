@@ -15,7 +15,7 @@ import psycopg
 from .. import logs
 from ..db.database import Database
 from .postgres import LOCK, translated
-from .postgres_removal_reads import UNTIL, PostgresRemovalReads
+from .postgres_removal_reads import LATE, PostgresRemovalReads
 from .removal import Removal, Removed, RemoveRefused, RestoreOutcome
 
 log = logging.getLogger("ashley.people")
@@ -26,7 +26,7 @@ type CancelJobs = Callable[[Connection, int, int], Awaitable[tuple[int, ...]]]
 _CALLER = "SELECT admin FROM people WHERE id = %s AND household_id = %s AND removed_at IS NULL"
 _REMOVE = ("UPDATE people SET removed_at = now(), removed_by = %(by)s "
            "WHERE id = %(person)s AND household_id = %(household)s AND removed_at IS NULL")
-_REMOVED: LiteralString = (f"SELECT removed_at IS NULL, erased_at IS NOT NULL OR {UNTIL} <= now() "
+_REMOVED: LiteralString = (f"SELECT removed_at IS NULL, erased_at IS NOT NULL OR {LATE} "
                            "FROM people WHERE id = %(person)s AND household_id = %(household)s FOR UPDATE")
 _RESTORE = "UPDATE people SET removed_at = NULL, removed_by = NULL WHERE id = %s"
 

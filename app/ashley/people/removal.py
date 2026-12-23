@@ -20,7 +20,7 @@ of that household has that id, or they are removed already."""
 RestoreOutcome = Literal["restored", "not_admin", "not_found", "expired"]
 """`restored`: the person is of the household now (also when they already were); `not_admin` as above; `not_found`: no
 person that household has or had has that id; `expired`: they were removed longer ago than the policy keeps them, or
-what was theirs is erased."""
+erasing what was theirs has begun."""
 
 
 @dataclass(frozen=True)
