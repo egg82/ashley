@@ -87,11 +87,6 @@ class PostgresScreens(Screens):
                                 "AND seen_at > now() - make_interval(secs => %s))", (person_id, within_s))
         return bool(found[0][0])
 
-    async def showing(self, device_id: int, within_s: float) -> bool:
-        found = await self._run("SELECT EXISTS (SELECT 1 FROM live_screens WHERE device_id = %s "
-                                "AND seen_at > now() - make_interval(secs => %s))", (device_id, within_s))
-        return bool(found[0][0])
-
     async def _prune(self, household_id: int) -> None:
         await self._run("DELETE FROM live_screens WHERE household_id = %s AND seen_at < now() - make_interval(secs => %s)",
                         (household_id, LEFT_BEHIND_S))
