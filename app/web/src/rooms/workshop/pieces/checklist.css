@@ -1,0 +1,28 @@
+/* A checklist result (`ChecklistView.tsx`) and its tile (`ChecklistThumb.tsx`). */
+.pbody.checklist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-size: 15px; }
+.checklist p, .checklist ul, .checklist h4 { margin: 0; padding: 0; }
+.checklist ul { list-style: none; }
+.checklist h4 { font: 600 13px/1.3 var(--f-display); color: var(--text-2); padding: 6px 0 2px; }
+.checklist summary { cursor: pointer; font-size: 13px; color: var(--text-2); padding: 6px 0; }
+.ck-count { font-size: 13px; color: var(--text-2); }
+.ck-item label { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 4px 0; cursor: pointer; }
+.ck-item input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--blue); cursor: pointer; }
+.ck-item input:disabled { cursor: default; }
+.ck-item:has(input:disabled) label { cursor: default; }
+.ck-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ck-item.done .ck-text { text-decoration: line-through; color: var(--text-2); }
+.ck-qty { max-width: 35%; font-size: 13px; color: var(--text-2); text-align: right; overflow-wrap: anywhere; }
+.ck-refused { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: var(--warn); }
+.ck-item .ck-refused { padding: 0 0 6px 32px; }
+.ck-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ck-add input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; font-size: 16px; color: var(--text); background: var(--ink-1); border: 1px solid var(--line-hi); border-radius: var(--r-1); }
+.ck-add .ck-refused { flex-basis: 100%; }
+.ck-thumb { display: grid; gap: 2px; width: 100%; padding: 8px 10px; font-size: 13px; text-align: left; }
+.ck-thumb span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ck-thumb span::before { content: "\2610"; margin-right: 6px; color: var(--text-3); }
+.ck-thumb small { font-size: 13px; color: var(--text-2); }
+@media (max-width: 740px) {
+  .ck-item label, .checklist summary { min-height: 44px; }
+  .checklist summary { line-height: 32px; }
+  .ck-add input, .ck-add .btn, .ck-refused .btn { min-height: 44px; }
+}

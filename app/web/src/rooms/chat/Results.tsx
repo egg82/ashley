@@ -46,7 +46,7 @@ function Piece({ bench: at, piece }: { bench: number; piece: BenchPiece }) {
         <PieceMenu piece={piece} edit={edit} />
       </>}
       action={<button class="linkish" type="button" onClick={() => continueFrom(piece)}>{`Continue from v${piece.version_number}`}</button>}>
-      {editing.value === piece.id ? <VersionEdit bench={at} piece={piece} kind={kind} /> : <PieceBody bench={at} piece={piece} kind={kind} />}
+      {editing.value === piece.id ? <VersionEdit bench={at} piece={piece} kind={kind} /> : <PieceBody bench={at} piece={piece} kind={kind} closed={benchClosed.value} reread={refresh} />}
       {editing.value !== piece.id && <ResultControls bench={at} piece={piece} kind={kind} closed={benchClosed.value} reread={refresh} />}
     </PieceFrame>
   );

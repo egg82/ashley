@@ -10,6 +10,7 @@ import { languageNamed } from '../../../highlight/languages';
 import { MarkdownText } from '../../her/Markdown';
 import { AutomationView } from './AutomationView';
 import { ChartView } from './ChartView';
+import { ChecklistView } from './ChecklistView';
 import { DiagramView } from './DiagramView';
 import { JobView } from './JobView';
 import { FactsView } from './FactsView';
@@ -98,9 +99,11 @@ function Stored({ piece, kind }: { piece: BenchPiece; kind: PieceKind }) {
   return <Clamp text={piece.body}><Written piece={piece} kind={kind} /></Clamp>;
 }
 
-export function PieceBody({ bench, piece, kind, closed = false }: { bench: number; piece: BenchPiece; kind: PieceKind | undefined; closed?: boolean }) {
+/** `reread` reads the page back after a body changes itself; a `closed` body never does. */
+export function PieceBody({ bench, piece, kind, closed = false, reread = async () => {} }: { bench: number; piece: BenchPiece; kind: PieceKind | undefined; closed?: boolean; reread?: () => Promise<void> }) {
   if (!kind) return <Unknown piece={piece} />;
   if (kind.format === 'job') return <JobView bench={bench} body={piece.body} closed={closed} />;
+  if (kind.format === 'checklist') return <ChecklistView bench={bench} piece={piece} closed={closed} reread={reread} />;
   if (kind.format === 'reader') return <ReaderView bench={bench} piece={piece} closed={closed} />;
   if (kind.format === 'clip' || kind.format === 'audio') return <MediaView bench={bench} piece={piece} video={kind.format === 'clip'} />;
   if (kind.family === 'large') return <FileView piece={piece} />;
