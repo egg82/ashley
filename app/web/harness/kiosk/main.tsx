@@ -1,6 +1,6 @@
 // The kiosk with no server behind it, for looking at its parts: `fetch` answers the device routes from the fixtures
 // below and the live feed is a stub that never speaks. Query: `laid=1` answers a layout she arranged (clock, home,
-// controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `sky` its weather (`../weather.ts`), laid out too; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read; `card` the seconds a card stays open (120); `talk` a conversation with cards beside her words (`TALKS`). Built by
+// controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `sky` its weather (`../weather.ts`), laid out too; `done` what she did lately (`several`, `long`, `none`, `unread`), laid out too, `doneSize` that piece's size; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read; `card` the seconds a card stays open (120); `talk` a conversation with cards beside her words (`TALKS`). Built by
 // `node harness/kiosk/build.mjs <outdir>`, never into the app's bundle. A layout takes moves (Arrange), with `pinned`
 // naming pieces pinned to start with and `refuse=1` answering every move with a refusal. It imports only what main's
 // kiosk has, so the same file renders an older checkout for comparison.
@@ -82,6 +82,19 @@ const WITH_WEATHER = { ...LAYOUT, placed: [
   { id: 4, kind: 'conversation', order: 4, size: 'full' },
 ] };
 
+const done = (id: number, m: number, summary: string, undone_how: string | null = null) => ({ id, summary, at: at(8, m), undone_how });
+const SEVERAL = [done(5, 55, 'Porch light off'), done(4, 40, 'Living room lamp on and Hall lamp on', 'undone'),
+  done(3, 20, 'Front door locked; no change reported for Back door'), done(2, 10, 'Changed something in the house', 'waiting_on_you'), done(1, 5, 'Movie night changed')];
+const DONE: Record<string, unknown[]> = {
+  several: SEVERAL, none: [],
+  long: [done(6, 58, `${'Upstairs landing reading lamp by the…'} off, Downstairs cloakroom ceiling light…  off, Garage workbench strip light off and 9 more; no change reported for ${'Averylongunbrokennameofathing'.repeat(2)}`), ...SEVERAL, ...SEVERAL.map((r) => ({ ...r, id: r.id + 10 }))],
+};
+const WITH_DONE = { ...LAYOUT, placed: [
+  { id: 1, kind: 'clock', order: 0, size: 'small' }, { id: 7, kind: 'board', order: 1, size: q.get('doneSize') ?? 'medium' },
+  { id: 2, kind: 'home', order: 2, size: 'small' }, { id: 3, kind: 'controls', order: 3, size: 'full' },
+  { id: 4, kind: 'conversation', order: 4, size: 'full' },
+] };
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 let fedAt = 0;
@@ -96,11 +109,15 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
     const cal = CALENDARS[q.get('cal') ?? ''];
     return json({ ...GLANCE, ...skyOf(q.get('sky')), ...(cal && { calendar: cal.events, not_connected: cal.connected ? ['reminders'] : ['calendar', 'reminders'] }) });
   }
+  if (path === '/api/kiosk/board') {
+    const rows = DONE[q.get('done') ?? ''];
+    return rows ? json({ lately: rows }) : json({ code: 'unavailable' }, 503);
+  }
   if (path === '/api/kiosk/conversation') {
     const talk = TALKS[q.get('talk') ?? ''];
     return json(talk ? { ...CONVERSATION, turns: [...CONVERSATION.turns, ...talk] } : CONVERSATION);
   }
-  if (path === '/api/kiosk/layout') return json(q.get('laid') ? (q.get('sky') ? WITH_WEATHER : q.get('cal') ? WITH_AGENDA : served()) : { laid_out: false, seq: 0, placed: [] });
+  if (path === '/api/kiosk/layout') return json(q.get('laid') ? (q.get('done') ? WITH_DONE : q.get('sky') ? WITH_WEATHER : q.get('cal') ? WITH_AGENDA : served()) : { laid_out: false, seq: 0, placed: [] });
   if (path === '/api/kiosk/layout/moves') return q.get('refuse') ? json({ code: 'refused' }, 409) : json(moved(JSON.parse(String(init?.body))));
   if (path === '/api/kiosk/controls') return json({ controls: CONTROLS });
   if (path.startsWith('/api/kiosk/controls/') && init?.method === 'POST') return json({ done: !path.endsWith('all-off') });
