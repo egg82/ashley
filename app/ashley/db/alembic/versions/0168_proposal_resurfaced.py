@@ -4,7 +4,7 @@ Those already lapsed go: a no to them was not recorded, so they cannot be told f
 from alembic import op
 
 revision: str = "0168"
-down_revision: str | None = "0166"
+down_revision: str | None = "0167"
 
 
 def upgrade() -> None:
