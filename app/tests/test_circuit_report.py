@@ -88,3 +88,14 @@ def test_only_a_run_that_ran_to_exit_zero_has_a_readout() -> None:
     assert readout(report, exit_code=1) is None
     assert readout(report, outcome="timed_out", exit_code=None) is None
     assert readout_of(Output("ran", 0, "", "", files={})) is None
+
+
+def test_a_value_keeps_the_unit_the_script_gave_it() -> None:
+    report = captured("divider_spice.json")
+    old = readout(report)
+    report["spice"]["units"] = {"out": "V"}
+    new = readout(report)
+    assert old is not None and old.spice is not None and dict(old.spice.units) == {}
+    assert new is not None and new.spice is not None and dict(new.spice.units) == {"out": "V"}
+    report["spice"]["units"] = {"out": 3}
+    assert readout(report) is None

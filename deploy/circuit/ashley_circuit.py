@@ -114,21 +114,25 @@ class Spice:
     cards: str = ""
     deck: str | None = None
     measures: Mapping[str, str] = field(default_factory=dict)
+    units: Mapping[str, str] = field(default_factory=dict)
 
 
 def spice(values: Mapping[str, str], analysis: str = "op", cards: str = "", deck: str | None = None,
-          measures: Mapping[str, str] | None = None) -> Spice:
+          measures: Mapping[str, str] | None = None, units: Mapping[str, str] | None = None) -> Spice:
     """Ask for SPICE values, each `name: expression` in ngspice's own terms (`v(vout)`, `-i(v1) * 1000`), evaluated after
     `analysis` (`op`, or a whole analysis line such as `tran 1u 5m` or `ac dec 20 1 1meg`). The circuit is the drawn
     schematic's own SPICE netlist plus `cards` (sources, models), or `deck` instead when given. `measures` are ngspice
-    `meas` lines by name, the analysis first: `{"f3db": "ac WHEN vdb(vout)=-3 FALL=1"}`."""
+    `meas` lines by name, the analysis first: `{"f3db": "ac WHEN vdb(vout)=-3 FALL=1"}`. `units` names the unit each value
+    is in (`{"f3db": "Hz"}`), shown beside its number; the number is not converted."""
     first = analysis.split()[0] if analysis.split() else ""
     if first not in ANALYSES or "\n" in analysis:
         raise ValueError(f"analysis is one line starting with one of {', '.join(ANALYSES)}")
     for name in (*values, *(measures or {})):
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
             raise ValueError(f"value name {name!r} is letters, digits and underscores")
-    return Spice(dict(values), analysis.strip(), cards, deck, dict(measures or {}))
+    if unknown := sorted(set(units or {}) - {*values, *(measures or {})}):
+        raise ValueError(f"units name no value asked for: {', '.join(unknown)}")
+    return Spice(dict(values), analysis.strip(), cards, deck, dict(measures or {}), dict(units or {}))
 
 
 def _tool(*args: str) -> str:
@@ -352,7 +356,7 @@ def _number(text: str) -> float | None:
 def _simulate(schematic: Path, asked: Spice) -> dict[str, Any]:
     deck, unmodelled = _deck(schematic, asked)
     found: dict[str, Any] = {"analysis": asked.analysis, "values": {}, "failed": {}, "skipped": None,
-                             "unmodelled": unmodelled, "errors": []}
+                             "unmodelled": unmodelled, "errors": [], "units": dict(asked.units)}
     if unmodelled:
         found["skipped"] = "unmodelled_parts"
         return found

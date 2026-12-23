@@ -4427,7 +4427,7 @@ export interface components {
         /**
          * CircuitSpice
          * @description The SPICE values asked for after `analysis`, by name as `numbers`; `failed` names each that did not come back and
-         *     why; `skip_reason` is `unmodelled_parts` (naming them in `unmodelled`) when nothing was simulated.
+         *     why; `units` holds the unit the script gave a value, by name; `skip_reason` is `unmodelled_parts` (naming them in `unmodelled`) when nothing was simulated.
          */
         CircuitSpice: {
             /** Analysis */
@@ -4446,6 +4446,10 @@ export interface components {
             unmodelled: string[];
             /** Errors */
             errors: string[];
+            /** Units */
+            units: {
+                [key: string]: string;
+            };
         };
         /**
          * ClearHighlightRequest

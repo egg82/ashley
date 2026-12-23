@@ -154,7 +154,7 @@ class FlaggedDivider(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         spice = (', spice=ac.spice({"out": "v(vout)", "supply_ma": "-i(v1) * 1000", "nothing": "v(nosuch)"}, '
-                 'cards="V1 VIN 0 DC 5")')
+                 'cards="V1 VIN 0 DC 5", units={"out": "V"})')
         cls.done, cls.work = run(DIVIDER.format(extra=FLAGS, spice=spice))
         assert cls.done.returncode == 0, cls.done.stderr
         cls.found = report(cls.work)
@@ -165,6 +165,7 @@ class FlaggedDivider(unittest.TestCase):
     def test_spice_values_come_back_as_numbers(self) -> None:
         spice = self.found["spice"]
         self.assertEqual(spice["analysis"], "op")
+        self.assertEqual(spice["units"], {"out": "V"})
         self.assertAlmostEqual(spice["values"]["out"], 2.5, places=6)
         self.assertAlmostEqual(spice["values"]["supply_ma"], 0.25, places=6)
 

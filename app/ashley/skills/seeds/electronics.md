@@ -93,7 +93,8 @@ ac.finish("supply")
 Simulate whatever a simulation can answer, and nothing else. It answers the arithmetic of a circuit: a divider's ratio, a
 filter's corner, an LED's current, a bias point, an amplifier's gain, a regulator's feedback, an RC time.
 
-Ask for a number with `ac.finish(name, spice=ac.spice({"vout": "v(vout)"}, cards="V1 VIN 0 DC 5"))`. The circuit
+Ask for a number with `ac.finish(name, spice=ac.spice({"vout": "v(vout)"}, cards="V1 VIN 0 DC 5", units={"vout": "V"}))`; give each
+value's unit in `units`, or the card shows a bare number. The circuit
 simulated is the schematic's own, plus `cards` for the sources. A part with no SPICE model (a module, most chips) means
 nothing is simulated, and the readout says which parts. Then simulate the part of the circuit that holds the number with
 your own deck: `ac.spice(values, analysis="ac dec 20 1 1meg", deck="...", measures={"f3db": "ac WHEN vdb(out)=-3

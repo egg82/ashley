@@ -291,7 +291,11 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     and the page draws it with `<img>`, where a browser runs no script and loads nothing. Rejected: putting its markup
     in the page; a blob address made by the page, which would be this site's own origin; a sanitiser, which would be
     the one thing standing between her script's output and the page.
-  - Not built yet: the piece card that shows the electrical verdict.
+  - **The card shows the app's verdict**: passed or not, the rules broken with their counts (errors shown, the rest
+    folded), a drawing that differs from the script, and each SPICE value with the unit the script gave it (`units` in
+    `ac.spice`; the app never guesses one from a name or an expression). A run with no readout, or one that can't be
+    read, says so. The SVG leaves out KiCad's drawing sheet and is cut to what is drawn, so it reads on a phone;
+    a drawing the helper can't measure keeps KiCad's page.
 - **Measurements are structured data, each with its source** (kind `facts`, format `facts`,
   `ashley.workshop.facts`). The body is JSON: `{"items": [{"name", "value", "unit", "source", "tolerance",
   "ref", "given"}]}`. `name` is an identifier unique within the piece. `value` is finite. `unit` is `mm`, `deg`,
