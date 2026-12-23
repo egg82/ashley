@@ -1,6 +1,7 @@
 """What a circuit run reports: the `out/report.json` that `ashley_circuit.finish` writes in the circuit image
 (deploy/circuit/), read into a `CircuitReadout` whose verdict is computed here from its counts. The script records what
-KiCad, the netlist comparison and ngspice said; it never says done."""
+KiCad, the netlist comparison and ngspice said; it never says done. A run that asked for a board has its section too
+(`board_report`)."""
 
 import json
 from collections.abc import Mapping
@@ -9,10 +10,11 @@ from typing import Literal
 
 from ..runs.model import Output
 from .automation_config import object_of
+from .board_report import BoardReadout, board_of
 from .model_report import REPORT
 from .rule_counts import ErcRule, count_of, list_of, number, rules_of, strings, total
 
-NotDone = Literal["erc_errors", "connectivity", "spice"]
+NotDone = Literal["erc_errors", "connectivity", "spice", "board"]
 VERDICTS: tuple[NotDone, ...] = ("erc_errors", "connectivity", "spice")
 
 
@@ -46,7 +48,8 @@ class SpiceResult:
 class CircuitReadout:
     """A circuit run's readout. `done` only when KiCad's ERC found no error, the drawn schematic joins exactly the pins
     the script joined (`only_in_script` and `only_in_schematic` count the nets one has and the other lacks, of `nets`),
-    and every SPICE value asked for came back; `not_done` says which failed. Warnings never stop it."""
+    every SPICE value asked for came back, and the board, when the run asked for one (None otherwise), has nothing in its
+    own `not_done`; `not_done` says which failed. Warnings never stop it."""
 
     name: str
     erc_errors: int
@@ -58,12 +61,18 @@ class CircuitReadout:
     only_in_schematic: int
     bom: tuple[BomLine, ...]
     spice: SpiceResult | None
+    board: BoardReadout | None = None
     files: Mapping[str, object] = field(default_factory=dict[str, object])
     not_done: tuple[NotDone, ...] = ()
 
     @property
     def done(self) -> bool:
         return not self.not_done
+
+    @property
+    def judged(self) -> tuple[NotDone, ...]:
+        """The verdicts this run can fail: the board's only when it asked for one."""
+        return VERDICTS if self.board is None else (*VERDICTS, "board")
 
 
 def readout_of(output: Output) -> CircuitReadout | None:
@@ -91,9 +100,11 @@ def _readout(raw: dict[str, object]) -> CircuitReadout | None:
     nets, script, drawn = (count_of(joined.get(k)) for k in ("nets", "only_in_script", "only_in_schematic"))
     lines = [_bom_line(b) for b in bom]
     spice = None if raw.get("spice") is None else _spice(raw.get("spice"))
+    board = board_of(raw["board"]) if "board" in raw else None
     good_lines = [b for b in lines if b is not None]
     if (rules is None or ignored is None or errors is None or warnings is None or nets is None or script is None
-            or drawn is None or len(good_lines) != len(lines) or spice is False):
+            or drawn is None or len(good_lines) != len(lines) or spice is False
+            or ("board" in raw and board is None)):
         return None
     if errors != total(rules, "error") or warnings != total(rules, "warning"):
         return None
@@ -104,8 +115,10 @@ def _readout(raw: dict[str, object]) -> CircuitReadout | None:
         not_done.append("connectivity")
     if spice is not None and (spice.failed or spice.skipped):
         not_done.append("spice")
+    if board is not None and board.not_done:
+        not_done.append("board")
     return CircuitReadout(name, errors, warnings, rules, ignored, nets, script, drawn, tuple(good_lines), spice,
-                          files, tuple(not_done))
+                          board, files, tuple(not_done))
 
 
 def _bom_line(raw: object) -> BomLine | None:

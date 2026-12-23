@@ -4846,6 +4846,47 @@ export interface components {
             seq: number | null;
         };
         /**
+         * CircuitBoard
+         * @description The two-layer board a circuit run laid out. Null is not known, never 0. It passed only when `board_not_done` is
+         *     empty; otherwise that names what stopped it, `unfinished` with the image's word in `stopped_by` and why in
+         *     `stopped_detail`. `design_rules` is KiCad's design rules check, `parity` its comparison with the schematic,
+         *     `unrouted` the connections with no track, and `schematic_only` and `board_only` count the nets one side joins and the
+         *     other does not, of `joined_nets`. `minimums` are the ones checked against, in mm; `lowered` names each below KiCad's
+         *     own default and is null when that is not known. A pass holds only for a fab that can make the lowered ones.
+         */
+        CircuitBoard: {
+            /** Board Not Done */
+            board_not_done: ("unfinished" | "drc_errors" | "parity_errors" | "unrouted" | "connectivity")[];
+            /** Width Mm */
+            width_mm: number;
+            /** Height Mm */
+            height_mm: number;
+            /** Copper Layers */
+            copper_layers: number;
+            /** Track Mm */
+            track_mm: number;
+            /** Stopped By */
+            stopped_by: string | null;
+            /** Stopped Detail */
+            stopped_detail: string | null;
+            /** Minimums */
+            minimums: {
+                [key: string]: number;
+            } | null;
+            /** Lowered */
+            lowered: components["schemas"]["CircuitMinimum"][] | null;
+            design_rules: components["schemas"]["CircuitRuleCheck"] | null;
+            parity: components["schemas"]["CircuitRuleCheck"] | null;
+            /** Unrouted */
+            unrouted: number | null;
+            /** Joined Nets */
+            joined_nets: number | null;
+            /** Schematic Only */
+            schematic_only: number | null;
+            /** Board Only */
+            board_only: number | null;
+        };
+        /**
          * CircuitBomLine
          * @description Parts alike in value, footprint and symbol (`part`, `Library:Symbol`), by reference.
          */
@@ -4863,7 +4904,7 @@ export interface components {
         };
         /**
          * CircuitErcRule
-         * @description KiCad's electrical rules check found `rule` `count` times at `severity` (`error`, `warning` or `exclusion`);
+         * @description KiCad's rules check (electrical, or a board's) found `rule` `count` times at `severity` (`error`, `warning` or `exclusion`);
          *     `found_on` names the first few things it found it on, as KiCad describes them.
          */
         CircuitErcRule: {
@@ -4875,6 +4916,33 @@ export interface components {
             count: number;
             /** Found On */
             found_on: string[];
+        };
+        /**
+         * CircuitMinimum
+         * @description The minimum `rule` (KiCad's name for it) was checked at `used_mm`, below KiCad's own default of `default_mm`.
+         */
+        CircuitMinimum: {
+            /** Rule */
+            rule: string;
+            /** Used Mm */
+            used_mm: number;
+            /** Default Mm */
+            default_mm: number;
+        };
+        /**
+         * CircuitRuleCheck
+         * @description What one of KiCad's checks of a board found: every rule `broken`, warnings included, with the totals by severity.
+         *     `not_run` are the rules KiCad ignored.
+         */
+        CircuitRuleCheck: {
+            /** Error Count */
+            error_count: number;
+            /** Warning Count */
+            warning_count: number;
+            /** Broken */
+            broken: components["schemas"]["CircuitErcRule"][];
+            /** Not Run */
+            not_run: string[];
         };
         /**
          * CircuitSpice
@@ -8706,7 +8774,8 @@ export interface components {
         /**
          * RunCircuit
          * @description A circuit run's readout. `done` only when the ERC found no error, the drawn schematic joins exactly the pins the
-         *     script joined, and every SPICE value asked for came back; `not_done` says which did not. `only_in_script` and
+         *     script joined, every SPICE value asked for came back, and the `board`, null when the run asked for none, has an
+         *     empty `board_not_done`; `not_done` says which did not. `only_in_script` and
          *     `only_in_schematic` count the nets one side has that the other lacks, of `nets`. `ignored` are the ERC rules not run.
          *     Field names differ from the readout's own where the wire already gives that name another type.
          */
@@ -8716,7 +8785,7 @@ export interface components {
             /** Done */
             done: boolean;
             /** Not Done */
-            not_done: ("erc_errors" | "connectivity" | "spice")[];
+            not_done: ("erc_errors" | "connectivity" | "spice" | "board")[];
             /** Erc Errors */
             erc_errors: number;
             /** Erc Warnings */
@@ -8734,6 +8803,7 @@ export interface components {
             /** Bom */
             bom: components["schemas"]["CircuitBomLine"][];
             spice: components["schemas"]["CircuitSpice"] | null;
+            board: components["schemas"]["CircuitBoard"] | null;
         };
         /**
          * RunOutput
@@ -8742,7 +8812,7 @@ export interface components {
          *     readable came back; nothing may have run) or `unknown` (it may have run, and what it printed was lost). `stdout`
          *     and `stderr` are cut to the sandbox's limit (`output_cut` says one was); `files` are the text files it left in its
          *     working directory, which the piece's next run starts with when it `ran`; `files_left_out` names the ones not kept.
-         *     `artifacts` are the files a model run (meshes) or circuit run (schematic drawing, netlist, KiCad files) made and
+         *     `artifacts` are the files a model run (meshes) or circuit run (schematic drawing, netlist, KiCad files, a board's 3D model and fab files) made and
          *     kept (empty for any other run), with download links; `report`
          *     is the report a model script wrote, each check judged by the app, null when the run left none; `circuit` is a circuit
          *     run's readout with the app's verdict, null for any other run or one that left none.

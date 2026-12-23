@@ -1,0 +1,66 @@
+{
+  "kind": "circuit",
+  "name": "divider",
+  "tools": {
+    "kicad": "10.0.8",
+    "skidl": "3.0.0",
+    "ngspice": "44.2"
+  },
+  "erc": {
+    "errors": 0,
+    "warnings": 0,
+    "rules": [],
+    "ignored": [
+      "footprint_filter",
+      "four_way_junction",
+      "lib_symbol_mismatch",
+      "simulation_model_issue",
+      "single_global_label"
+    ]
+  },
+  "connectivity": {
+    "nets": 1,
+    "only_in_script": 0,
+    "only_in_schematic": 0
+  },
+  "bom": [
+    {
+      "references": [
+        "R1",
+        "R2"
+      ],
+      "value": "10k",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "part": "Device:R",
+      "quantity": 2
+    }
+  ],
+  "spice": null,
+  "files": {
+    "schematic": "out/divider.kicad_sch",
+    "project": "out/divider.kicad_pro",
+    "netlist": "out/divider.net",
+    "svg": [
+      "out/divider.svg"
+    ]
+  },
+  "board": {
+    "width": 3.0,
+    "height": 3.0,
+    "layers": 2,
+    "track": 0.2,
+    "placed": [],
+    "minimums": null,
+    "reason": "no_room",
+    "detail": "R1 does not fit on the board beside the parts already placed",
+    "drc": null,
+    "parity": null,
+    "unrouted": null,
+    "connectivity": null,
+    "files": {},
+    "tools": {
+      "kicad": "10.0.8",
+      "freerouting": null
+    }
+  }
+}

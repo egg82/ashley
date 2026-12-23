@@ -1,0 +1,15 @@
+{
+  "image": "docker.io/kicad/kicad:10.0.8-amd64@sha256:05f6ac957e351bbbd9e1f9c996be997f61948ed9f94e0c3cab336bfcaf60161c",
+  "read_from": "pcbnew.BOARD().GetDesignSettings() of a new board in that image, in nanometres, divided by 1e6",
+  "kicad": "10.0.8",
+  "minimums": {
+    "min_clearance": 0.0,
+    "min_track_width": 0.2,
+    "min_via_diameter": 0.5,
+    "min_via_annular_width": 0.1,
+    "min_through_hole_diameter": 0.3,
+    "min_hole_clearance": 0.25,
+    "min_hole_to_hole": 0.25,
+    "min_copper_edge_clearance": 0.5
+  }
+}

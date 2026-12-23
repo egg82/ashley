@@ -37,7 +37,7 @@
       "work_mib": 32,
       "log_bytes": 8388608,
       "artifact_bytes": 8388608,
-      "artifact_suffixes": [".svg", ".net", ".kicad_sch", ".kicad_pro"]
+      "artifact_suffixes": [".svg", ".net", ".kicad_sch", ".kicad_pro", ".kicad_pcb", ".glb", ".zip", ".csv"]
     }
   }
 }

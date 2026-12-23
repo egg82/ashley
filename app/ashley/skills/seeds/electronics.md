@@ -117,6 +117,7 @@ an open item is not finished.
 - **`connectivity`**: the drawn schematic joins different pins than the script did (`only_in_script`,
   `only_in_schematic`). The schematic cannot be trusted; say so and do not hand it on.
 - **`spice`**: a value you asked for did not come back. Read `errors` and fix the expression or the deck.
+- **`board`**: the board did not pass; `board.not_done` says why. A null in `board` is not known, never none.
 - Warnings never stop it, but read them: a footprint library that is not found, a label used once.
 
 ## Parts
@@ -133,10 +134,17 @@ an open item is not finished.
 ## Layout
 
 You can place a module with its own certified antenna (an ESP32 module); its keep-out area comes from its datasheet. A
-simple two-layer board (low-speed digital, slow analog, sensors, a linear regulator, small loads) can be laid out once
-layout is built; until then, give the requirements and the schematic and say layout is the person's to do. For that
-board, take the fabricator's limits (smallest trace and gap, drill, edge clearance) as facts with a source, put decoupling
-capacitors next to the pins they serve, keep connectors on the edge and keep a ground plane unbroken under the signals.
+simple two-layer board (low-speed digital, slow analog, sensors, a linear regulator, small loads) is yours to lay out, once
+its schematic has passed: `ac.finish(name, board=ac.board(56, 40, place={"U2": (28, 16)}, rules={...}))`, in millimetres. If
+the run says `ac` has no `board`, layout is the person's to do.
+
+- Place the parts that matter yourself. Code places the rest by net and cannot tell which pin a decoupling capacitor is
+  for, so place each one next to the pin it serves, and keep connectors on the edge. There is no ground plane: say so.
+- `rules` are what the fabricator can make: the smallest track, gap, drill and edge clearance. Take them from the
+  fabricator's own page as facts with a source. With no fabricator chosen they are assumed, and you say which.
+- Never lower a rule to make the check pass. When a part needs it, say so: `board.lowered` names each minimum below
+  KiCad's own with both numbers, and you tell the person every one, since only a fabricator that can make them will do.
+- A board that passed is routed and breaks no rule. That says nothing about heat, noise or whether it works.
 
 Say that a person with the right experience must design or review the layout, say why, and do not present your design as
 ready, for:
