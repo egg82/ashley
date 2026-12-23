@@ -3,12 +3,13 @@
 from collections.abc import Mapping
 from dataclasses import replace
 
-from . import links as link_rules, saves as save_rules
+from . import checklist, links as link_rules, saves as save_rules
 from .commands import (Added, Archived, Cued, Edited, Effect, Installed, Linked, Moved, Pointed, Proposed, Ran, Removed,
                        Renamed, Restored, Saved, Shown, Uninstalled, Unlinked, Unsaved, piece_of)
+from .checklist import ItemAdded, ItemDropped, Ticked
 from .links import Links
 from .saves import Saves
-from .model import Piece
+from .model import Piece, Text
 from .holds import arranged, inserted, withdrawn
 
 
@@ -26,6 +27,9 @@ def apply(pieces: tuple[Piece, ...], effect: Effect, seq: int) -> tuple[Piece, .
     if isinstance(effect, Edited):
         return tuple(replace(p, text=effect.after, version=p.version + 1, changed_by=seq, outside=p.outside or effect.outside)
                      if p.id == effect.piece_id else p for p in pieces)
+    if isinstance(effect, (Ticked, ItemAdded, ItemDropped)):
+        return tuple(replace(p, text=Text(p.text.title, checklist.applied(p.text.body, effect)), version=p.version + 1,
+                             changed_by=seq) if p.id == effect.piece_id else p for p in pieces)
     return arranged(pieces, effect, seq)
 
 
@@ -49,14 +53,19 @@ def _changes_nothing(effect: Effect) -> bool:
 
 
 def _target(effect: Effect) -> tuple[object, ...]:
-    """What `effect` changed, as undo tells changes apart: the bench (a rename), a link, a piece's save, or a piece. A
-    link is not a change of either end piece, nor a save of its piece."""
+    """What `effect` changed, as undo tells changes apart: the bench (a rename), a link, a piece's save, a piece, or one
+    item of a checklist piece (the piece's target and the item's id). A link is not a change of either end piece, nor a
+    save of its piece."""
     if isinstance(effect, Renamed):
         return ("bench",)
     if isinstance(effect, (Linked, Unlinked)):
         return ("link", effect.link)
     if isinstance(effect, (Saved, Unsaved)):
         return ("saved", effect.piece_id)
+    if isinstance(effect, Ticked):
+        return ("piece", effect.piece_id, effect.item_id)
+    if isinstance(effect, (ItemAdded, ItemDropped)):
+        return ("piece", effect.piece_id, effect.item.id)
     return ("piece", piece_of(effect))
 
 
@@ -66,9 +75,10 @@ def settled(effect: Effect, effects: Mapping[int, Effect], undos: Mapping[int, i
     never counts; an `Installed` does, so a change before an install is undone only after the install is, except a shadow
     run's, which changed nothing of the piece."""
     taken_back = set(undos.values())
+    target = _target(effect)
     return all(s in taken_back or undos.get(s, 0) > done_seq
                for s, e in effects.items()
-               if s > done_seq and not _changes_nothing(e) and _target(e) == _target(effect))
+               if s > done_seq and not _changes_nothing(e) and _target(e)[:len(target)] == target)
 
 
 def inverse(effect: Effect, pieces: tuple[Piece, ...], shelf: tuple[Piece, ...], title: str,
@@ -80,7 +90,7 @@ def inverse(effect: Effect, pieces: tuple[Piece, ...], shelf: tuple[Piece, ...],
     archive is undone by restoring the piece to its old order (or last), a restore by archiving it again, an install
     by an `Uninstalled` naming it, a rename by renaming the bench back, a link by unlinking and an unlink by linking
     (`links.inverse`), a save by unsaving and an unsave by saving (`saves.inverse`)."""
-    if isinstance(effect, (Ran, Cued, Pointed, Shown, Proposed, Uninstalled)):
+    if isinstance(effect, (Ran, Cued, Pointed, Shown, Proposed, Uninstalled, ItemDropped)):
         return None
     if isinstance(effect, (Linked, Unlinked)):
         return link_rules.inverse(effect, links) if settled(effect, effects, undos, done_seq) else None
@@ -106,6 +116,8 @@ def inverse(effect: Effect, pieces: tuple[Piece, ...], shelf: tuple[Piece, ...],
         return Added(replace(effect.piece, place=replace(effect.piece.place, order=order), changed_by=seq))
     if current is None:
         return None
+    if isinstance(effect, (Ticked, ItemAdded)):
+        return checklist.inverse(effect, current.text.body)
     if isinstance(effect, Added):
         return Removed(current)
     if isinstance(effect, Restored):

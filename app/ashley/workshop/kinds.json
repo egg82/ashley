@@ -9,6 +9,7 @@
   "diagram": {"family": "stored", "label": "Diagram", "max_chars": 20000, "format": "diagram"},
   "chart": {"family": "stored", "label": "Chart", "max_chars": 50000, "format": "chart"},
   "facts": {"family": "stored", "label": "Facts", "max_chars": 50000, "format": "facts"},
+  "checklist": {"family": "stored", "label": "Checklist", "max_chars": 20000, "format": "checklist"},
   "site": {"family": "live", "label": "Site", "max_chars": 2000, "format": "site", "outside": true},
   "video": {"family": "live", "label": "Video", "max_chars": 2200, "format": "video", "outside": true},
   "session": {"family": "live", "label": "Session", "max_chars": 200, "format": "session"},

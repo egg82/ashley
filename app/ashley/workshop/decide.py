@@ -9,6 +9,8 @@ from types import MappingProxyType
 
 from . import automation_config, embed, facts, holds, reader, shadow, surfacing
 from .bodies import BODIES
+from . import checklist
+from .checklist import AddItem, Tick
 from .commands import (Add, Added, Archive, Archived, Command, Cue, Cued, Edit, Edited, Effect, Install, Installed, Link, Move, Moved,
                        Point, Pointed, Propose, Proposed, Ran, Reason, Remove, Removed, Rename, Renamed, Restore, Restored,
                        Run, Save, Shown, Surfaced, Undo, Unlink, Unsave)
@@ -97,6 +99,8 @@ def decide(state: BenchState, command: Command, rules: Rules) -> Decision:
       `not_reader` (a passage, or neither, on a piece that is neither a reader nor, for neither, a model), `stale_base`,
       `bad_passage` (a passage that is not a non-empty range inside one paragraph of the piece's text; none is allowed
       and takes the highlight away). Its effect, `Pointed`, changes no piece.
+    - Tick, AddItem: `no_such_piece`, `unknown_kind`, then `checklist.judged`'s. Each changes the piece's body and
+      version; a Tick is undone by the opposite one, an AddItem by dropping the item, while the item is as it left it.
     - Surfaced: `no_such_piece`, then `surfacing.judged`'s (`unknown_kind`, `bad_rows`). Its effect, `Shown`, changes no piece.
     - Rename: `bad_title`. Its effect, `Renamed`, changes no piece.
     - Link, Unlink: `links.judged`'s (`no_such_piece`, `bad_link`, then `already_linked` or `not_linked`). Its effect,
@@ -193,6 +197,9 @@ def _effect_of(state: BenchState, command: Command, rules: Rules, seq: int) -> E
         return surfacing.judged(piece, command, rules)
     if isinstance(command, Install):
         return _install(state, piece, command, rules)
+    if isinstance(command, (Tick, AddItem)):
+        kind = rules.kinds.get(piece.kind)
+        return "unknown_kind" if kind is None else checklist.judged(piece, kind.format, kind.max_chars, command)
     return _edit(state, piece, command, rules)
 
 

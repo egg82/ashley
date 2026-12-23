@@ -3576,6 +3576,26 @@ export interface components {
             remembered: boolean;
         };
         /**
+         * AddItemRequest
+         * @description Add an item, not done, last in checklist piece `piece_id`, under `group`. Refused `not_checklist`,
+         *     `bad_checklist` (only whitespace) or `too_long`.
+         */
+        AddItemRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "add_item";
+            /** Piece Id */
+            piece_id: number;
+            /** Text */
+            text: string;
+            /** Group */
+            group?: string | null;
+            /** Quantity */
+            quantity?: string | null;
+        };
+        /**
          * AddPersonRequest
          * @description A person to add to the signed-in admin's household. `name` is trimmed, then 1 to 80 characters.
          */
@@ -4082,7 +4102,7 @@ export interface components {
              */
             code: "refused" | "in_project";
             /** Reason */
-            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved") | null;
+            reason: ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked") | null;
             /** Detail */
             detail: string;
         };
@@ -4473,7 +4493,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
             /** Seq */
             seq: number;
             /** Detail */
@@ -4483,7 +4503,7 @@ export interface components {
          * CommandRequest
          * @description One change to a bench, told apart by `type`.
          */
-        CommandRequest: components["schemas"]["AddPieceRequest"] | components["schemas"]["RemovePieceRequest"] | components["schemas"]["MovePieceRequest"] | components["schemas"]["EditPieceRequest"] | components["schemas"]["ArchivePieceRequest"] | components["schemas"]["RestorePieceRequest"] | components["schemas"]["InstallPieceRequest"] | components["schemas"]["UndoRequest"] | components["schemas"]["ClearHighlightRequest"] | components["schemas"]["LinkRequest"] | components["schemas"]["UnlinkRequest"] | components["schemas"]["SaveRequest"] | components["schemas"]["UnsaveRequest"] | components["schemas"]["RenameBenchRequest"];
+        CommandRequest: components["schemas"]["AddPieceRequest"] | components["schemas"]["RemovePieceRequest"] | components["schemas"]["MovePieceRequest"] | components["schemas"]["EditPieceRequest"] | components["schemas"]["ArchivePieceRequest"] | components["schemas"]["RestorePieceRequest"] | components["schemas"]["InstallPieceRequest"] | components["schemas"]["UndoRequest"] | components["schemas"]["ClearHighlightRequest"] | components["schemas"]["LinkRequest"] | components["schemas"]["UnlinkRequest"] | components["schemas"]["SaveRequest"] | components["schemas"]["UnsaveRequest"] | components["schemas"]["RenameBenchRequest"] | components["schemas"]["TickRequest"] | components["schemas"]["AddItemRequest"];
         /**
          * ConnectionCatalogue
          * @description What the connection's service has now for a setting to pick from, read live at `read_at`, narrowed to `domains`
@@ -6240,9 +6260,9 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "add" | "remove" | "move" | "edit" | "run" | "propose" | "install" | "archive" | "restore" | "undo" | "rename" | "cue" | "point" | "surfaced" | "link" | "unlink" | "save" | "unsave";
+            type: "add" | "remove" | "move" | "edit" | "run" | "propose" | "install" | "archive" | "restore" | "undo" | "rename" | "cue" | "point" | "surfaced" | "link" | "unlink" | "save" | "unsave" | "tick" | "add_item";
             /** Outcome */
-            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved");
+            outcome: "accepted" | ("unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked");
             /** Piece Id */
             piece_id: number | null;
             /** By Turn */
@@ -7103,7 +7123,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "diagram" | "chart" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session";
+            format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "checklist" | "diagram" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session";
             /** Language */
             language: string | null;
         };
@@ -8575,6 +8595,24 @@ export interface components {
             options: components["schemas"]["RouteModel"][];
         };
         /**
+         * TickRequest
+         * @description Set item `item_id` of checklist piece `piece_id` done, or not done. Refused `not_checklist`, `no_such_item`, or
+         *     `already_ticked` when the item is so already.
+         */
+        TickRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "tick";
+            /** Piece Id */
+            piece_id: number;
+            /** Item Id */
+            item_id: number;
+            /** Done */
+            done: boolean;
+        };
+        /**
          * TokenConnectionRequest
          * @description Replace a connection of a kind whose `secret_field` is `token` (Home Assistant, GitLab, GitHub): `base_url` is
          *     the address it is served at, left out for a kind that has one address (GitHub's); `token` is the access token,
@@ -8715,7 +8753,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
         };
         /**
          * TurnRefused
@@ -8732,7 +8770,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_chart" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved";
+            reason: "unknown_kind" | "bad_title" | "too_long" | "full" | "no_such_piece" | "bad_place" | "stale_base" | "nothing_to_undo" | "changed_since" | "not_runnable" | "bad_automation" | "bad_site" | "bad_video" | "not_installable" | "incomplete" | "no_proposal" | "needs_person" | "bad_wake" | "not_video" | "bad_cue" | "bad_reader" | "not_reader" | "not_model" | "bad_passage" | "bad_file" | "bad_facts" | "bad_controls" | "bad_recipe" | "already_shown" | "required" | "confirmed_measurement" | "bad_body" | "bad_citation" | "bad_rows" | "bad_session" | "bad_link" | "already_linked" | "not_linked" | "held" | "already_saved" | "not_saved" | "not_checklist" | "bad_checklist" | "no_such_item" | "already_ticked";
             /** Refused */
             refused: components["schemas"]["TurnRefusal"][];
             /** Detail */

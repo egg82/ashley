@@ -16,6 +16,12 @@ log = logging.getLogger("ashley.tools")
 BAD_TEXT_HINT = "a title or body may not hold a NUL character"
 
 HINTS: dict[Reason, str] = {
+    "not_checklist": "only a checklist piece has items to tick",
+    "bad_checklist": 'a checklist body is {"items": [{"id", "text", "done", "group", "quantity"}]}: id a positive integer unique '
+                     "in the piece and kept for the life of the item, text up to 200 characters, done true or false, group "
+                     "(the heading it sits under, up to 60) and quantity (up to 40) optional",
+    "no_such_item": "the checklist holds no item with that id",
+    "already_ticked": "that item is already so",
     "unknown_kind": "that kind of piece does not exist; bench_read lists the kinds",
     "bad_title": "a title is not empty and not longer than the bench allows",
     "too_long": "the body is longer than its kind allows; bench_read lists each kind's max_chars",

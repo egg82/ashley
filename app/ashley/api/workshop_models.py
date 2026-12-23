@@ -20,6 +20,7 @@ from .bench_wake_models import PieceWake
 from .bench_site_models import PieceSite
 from .bench_install_models import PieceAutomation
 from .bench_link_models import BenchLink as BenchLink, LinkRequest, UnlinkRequest
+from .bench_checklist_models import AddItemRequest, TickRequest
 from .bench_saved_models import SavedPiece, SaveRequest, UnsaveRequest
 from .bench_run_models import PieceRun
 from .skill_models import WorkKind
@@ -346,7 +347,8 @@ class RenameBenchRequest(BaseModel):
 class CommandRequest(RootModel[Annotated[AddPieceRequest | RemovePieceRequest | MovePieceRequest | EditPieceRequest
                                          | ArchivePieceRequest | RestorePieceRequest | InstallPieceRequest
                                          | UndoRequest | ClearHighlightRequest | LinkRequest | UnlinkRequest | SaveRequest
-                                         | UnsaveRequest | RenameBenchRequest,
+                                         | UnsaveRequest | RenameBenchRequest
+                                         | TickRequest | AddItemRequest,
                                          Field(discriminator="type")]]):
     """One change to a bench, told apart by `type`."""
 

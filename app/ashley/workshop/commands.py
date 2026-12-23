@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Literal
 
+from .checklist import AddItem, ItemAdded, ItemDropped, Tick, Ticked
 from .filing import FiledFrom
 from .links import Link as Link, Linked as Linked, Unlink as Unlink, Unlinked as Unlinked
 from .model import By, Piece, Place, Size, Text
@@ -197,11 +198,12 @@ class Rename:
 
 
 Command = (Add | Remove | Move | Edit | Run | Propose | Install | Archive | Restore | Undo | Rename | Cue | Point | Surfaced
-           | Link | Unlink | Save | Unsave)
+           | Link | Unlink | Save | Unsave | Tick | AddItem)
 ScreenCommand = Add | Remove | Move | Edit | Undo
 """The Commands a device's screen takes (`Workshop.apply_screen`): the others are a bench's alone."""
 CommandType = Literal["add", "remove", "move", "edit", "run", "propose", "install", "archive", "restore", "undo",
-                      "rename", "cue", "point", "surfaced", "link", "unlink", "save", "unsave"]
+                      "rename", "cue", "point", "surfaced", "link", "unlink", "save", "unsave",
+                      "tick", "add_item"]
 
 
 def type_of(command: Command) -> CommandType:
@@ -239,6 +241,8 @@ def type_of(command: Command) -> CommandType:
         return "save"
     if isinstance(command, Unsave):
         return "unsave"
+    if isinstance(command, (Tick, AddItem)):
+        return "tick" if isinstance(command, Tick) else "add_item"
     return "undo"
 
 
@@ -373,7 +377,7 @@ class Renamed:
 
 
 Effect = (Added | Removed | Edited | Moved | Ran | Cued | Pointed | Shown | Proposed | Installed | Uninstalled | Archived
-          | Restored | Renamed | Linked | Unlinked | Saved | Unsaved)
+          | Restored | Renamed | Linked | Unlinked | Saved | Unsaved | Ticked | ItemAdded | ItemDropped)
 
 def piece_of(effect: Effect) -> int | None:
     """The id of the piece `effect` changed, None for a `Renamed`, which changed the bench; for a `Linked` or `Unlinked`,
