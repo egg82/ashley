@@ -43,8 +43,8 @@ export function leftChat(chat: number): void {
 
 const turnAway = (thread: string) => { dropped.value = { ...dropped.value, turned: thread }; };
 
-/** Sends each of `files` to chat `chat`: whether any was kept, and each one that was not, by name, with why.
- * `from` is the thread whose tray they came from. */
+/** Sends each of `files` to chat `chat`: whether any was kept, and each one that was not, by name, with why,
+ * except those whose chip in the tray of `from` (the thread they came from) says it. */
 async function put(from: string, chat: number, files: readonly File[]): Promise<{ kept: boolean; said: string | null }> {
   let kept = false;
   const refused: string[] = [];
@@ -54,8 +54,7 @@ async function put(from: string, chat: number, files: readonly File[]): Promise<
       kept = true;
       takenOut(from, file);
     } else {
-      refusedIn(from, file, whyNot(why));
-      refused.push(`${file.name}: ${whyNot(why)}`);
+      if (!refusedIn(from, file, whyNot(why))) refused.push(`${file.name}: ${whyNot(why)}`);
     }
   }
   return { kept, said: refused.join(' ') || null };
@@ -98,9 +97,9 @@ export async function dropInChat(files: readonly File[]): Promise<void> {
 async function takeBack(from: string, chat: number, why: string | null): Promise<void> {
   try {
     await deleteChat(chat);
-    set(from, false, null, `${why} No chat was started.`);
+    set(from, false, null, why === null ? null : `${why} No chat was started.`);
   } catch {
-    set(from, false, chat, `${why} The empty chat it made is still there.`);
+    set(from, false, chat, [why, 'The empty chat it made is still there.'].filter(Boolean).join(' '));
   }
 }
 
