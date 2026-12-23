@@ -61,7 +61,7 @@ may take one back, and any member may hand over or remove a household one, as to
 to its new holder, in the same transaction, since a secret is sealed bound to household, kind and person. A move
 that would pass the kind's `most` for the new holder is 409 `too_many`.
 
-**Seeing is the resource's.** A personal Google login reaches all of its owner's mail (and later calendars), so
+**Seeing is the resource's.** A personal Google login reaches all of its owner's mail and calendars, so
 sharing the household's address must not share the login. A connection lists its **resources** as the service names
 them: for mail, a mailbox (a Gmail account is one; a Proton account in split address mode is one per address). The
 kind lists them (`ConnectionKind.resources(opened)`) when the connection is stored and again whenever the
@@ -81,7 +81,7 @@ the speaker of a change ("A voice names the speaker as a hint, never as a creden
 held only where agreement can follow, which `Outside` already requires.
 
 **The table** `connection_resources` holds `household_id` (as every table carries it), `connection_id` (cascading), `ref` (the service's own id, 1 to 200
-characters), `kind` (`mailbox`, or `calendar`, which no adapter lists yet), `name` (what the room shows), `shared`
+characters), `kind` (`mailbox` or `calendar`), `name` (what the room shows), `shared`
 (boolean), unique on (`connection_id`, `kind`, `ref`), since a Google account's first calendar has its mailbox's `ref`:
 every write and the share name the kind, and a share that names none means the mailbox. Migration 0177 drops
 the older key on (`connection_id`, `ref`), one release after the code that upserted on it. The service, not a table check, holds the rule that a connection's `person_id` agrees with its
@@ -143,8 +143,8 @@ either site reuses an access token another pod obtained instead of refreshing pe
   OAuth grant refused: `invalid_grant`, revoked, expired) or `login` (a Proton account Bridge signed out, below). The
   room shows it, her tools over it answer `needs_reconnect` rather than empty results, and connecting again over it
   replaces the secret and clears it.
-- **Google is the first provider**, for the `mail` port (the calendar is a later port of the
-  same kind). The kind is `google`, one per owner, its scopes `openid`, `email` and `gmail.modify`. The client's `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` live in the
+- **Google is the first provider**, for the `mail` and `calendar` ports.
+  The kind is `google`, one per owner, its scopes `openid`, `email`, `gmail.modify` and `calendar.readonly`. The client's `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` live in the
   deployment's secret store; unset, connecting answers 503 and the room says it is not set up.
 - **The consent screen is published, unverified.** Google's own documentation says an app whose publishing status is
   Testing gets refresh tokens that expire after seven days, unless it asks only for `openid`, `email` and `profile`.
@@ -351,7 +351,8 @@ scope answers each change `needs_reconnect` (the room already lists the scope it
   `trash`, each leaving the other folders it was in) and read state is `unread`.
 - **A send is posted once and never retried**; a timeout answers `unreachable`, which leaves open whether it went.
 - **Scopes.** The Google kind asks for `gmail.modify`, which includes the reads; a connection granted only
-  `gmail.readonly` keeps reading.
+  `gmail.readonly` keeps reading. It also asks for `calendar.readonly` (`connections.md`, "Calendars are read through a
+  neutral port").
 
 **Settings are data**, `app/ashley/mail/mail.json`: page sizes and caps, `max_body_chars`, `max_recipients`,
 `max_change_ids`, the OAuth `refresh_margin_s`, and Bridge's `heartbeat_s`, `fence_s`, `fence_margin_s`, `restart_s`
@@ -505,5 +506,4 @@ Each part is one merge request with its own blind suite, and ships alone. Mail's
   delete; read state is `\Seen`. Every target is read first and checked against what the person was shown
   (`ashley.mail.targets.shown`) before any is changed; IMAP has no batch, so a failure part way leaves the earlier ones changed.
 
-Later consumers, not designed here: her readers use the read tools as they are;
-the calendar is a second port on the `google` kind.
+Later consumers, not designed here: her readers use the read tools as they are.

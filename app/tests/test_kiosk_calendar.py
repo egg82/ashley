@@ -78,6 +78,15 @@ def test_the_glance_shows_today_and_tomorrow_on_the_households_day_in_order(hous
     assert (data["start_date_time"], data["end_date_time"]) == ("2026-11-13T00:00:00-07:00", "2026-11-15T00:00:00-07:00")
 
 
+def test_an_event_already_under_way_is_on_today_with_no_time(house: MemoryHouse) -> None:
+    house.returns["calendar.get_events"] = {
+        "calendar.zq_family": {"events": [_event("Trip", "2026-11-10"), _event("Late shift", "2026-11-12T22:00:00-07:00"),
+                                          _event("Breakfast", "2026-11-13T08:00:00-07:00")]},
+        "calendar.zq_school": {"events": []}}
+    assert _glance().calendar == (GlanceEvent("Trip", "today", None), GlanceEvent("Late shift", "today", None),
+                                  GlanceEvent("Breakfast", "today", "08:00"))
+
+
 def test_no_listed_calendar_is_not_connected_and_the_house_is_not_asked(house: MemoryHouse) -> None:
     services.register(SettingsReader, Listed({}))
     assert _glance().calendar == "not_connected"

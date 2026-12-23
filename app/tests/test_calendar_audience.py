@@ -67,7 +67,7 @@ class Titles(EventSource):
 @pytest.fixture
 def source() -> Iterator[Titles]:
     made = Titles()
-    services.register(ConnectionKinds, ConnectionKinds((replace(GOOGLE, ports=frozenset({"mail", "calendar"})),)))
+    services.register(ConnectionKinds, ConnectionKinds((GOOGLE,)))
     services.register(Connections, Logins())
     services.register(ConnectionResources, Gate(KEPT, SHARED))
     services.register(People, FakePeople())

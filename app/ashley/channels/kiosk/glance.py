@@ -36,7 +36,8 @@ WEATHER_WAIT_S = 3.0
 
 @dataclass(frozen=True)
 class GlanceEvent:
-    """One event on the household's wall clock: `at` is `HH:MM`, None for an all-day event."""
+    """One event on the household's wall clock: `at` is `HH:MM`, None for an all-day event and for one that began before
+    today, which is on today."""
 
     title: str
     day: Literal["today", "tomorrow"]
@@ -162,9 +163,10 @@ def _event(event: CalendarEvent, today: date, zone: ZoneInfo) -> tuple[tuple[dat
     local = start.replace(tzinfo=zone) if isinstance(start, datetime) and start.tzinfo is None else start
     if isinstance(local, datetime):
         local = local.astimezone(zone)
-    day = local.date() if isinstance(local, datetime) else local
-    if day not in (today, today + timedelta(days=1)):
+    began = local.date() if isinstance(local, datetime) else local
+    day = max(began, today)
+    if day > today + timedelta(days=1):
         return None
-    at = local.strftime("%H:%M") if isinstance(local, datetime) else None
+    at = local.strftime("%H:%M") if isinstance(local, datetime) and began >= today else None
     seen = GlanceEvent(event.title, "today" if day == today else "tomorrow", at)
     return (day, at is not None, at or ""), seen

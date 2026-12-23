@@ -17,11 +17,11 @@ def test_a_scope_the_person_unticked_is_missing_and_the_connection_is_still_stor
     fake.always_email = True
     assert connect(client, fake) == "connected"
     shown = the_google(client)
-    assert shown["scopes"] == ["openid"] and shown["missing_scopes"] == ["email", "https://www.googleapis.com/auth/gmail.modify"]
+    assert shown["scopes"] == ["openid"] and shown["missing_scopes"] == [s for s in SCOPES if s != "openid"]
 
 
 def test_the_scopes_stored_are_the_ones_google_answered_not_the_ones_asked(client: TestClient, fake: FakeGoogle) -> None:
-    fake.grant_scopes = ("openid", "email", "https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/userinfo.profile")
+    fake.grant_scopes = (*SCOPES, "https://www.googleapis.com/auth/userinfo.profile")
     assert connect(client, fake) == "connected"
     shown = the_google(client)
     assert "https://www.googleapis.com/auth/userinfo.profile" in shown["scopes"]

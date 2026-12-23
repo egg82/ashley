@@ -172,8 +172,8 @@ This is the Ledger's and Printing's shape, and only reads exist.
 - **Visibility is data on the calendar** (`Calendar.visibility`, `ashley.hearing.Visibility`), as `memory.md` has it for
   source data: `shared`, or `discreet` for a calendar the household lists in Home Assistant's `discreet_calendars` setting
   (a person-written `taint` class setting, since removing a calendar from it widens what she may say). Her tool's instructions
-  say a `discreet` calendar is answered about only when asked, never volunteered. A calendar has no owner here, so `members`
-  and `private` are not produced; an adapter whose calendars belong to a person (Google's) will set them.
+  say a `discreet` calendar is answered about only when asked, never volunteered. A Home Assistant calendar has no
+  owner; Google's belong to a person, so one they keep is `private`. `members` is not produced.
 - **A calendar its owner keeps goes through the resource gate** (`mail.md`, "Who holds a connection, and who sees what it
   reaches"), like a mailbox. `Calendars.connected` and `agenda` take the turn's `Use`; for a connection kind in
   `RoutedCalendars`' `listed`, `ashley.connections.ports.reached` asks `ConnectionResources.usable` which calendars the turn may
@@ -195,9 +195,19 @@ This is the Ledger's and Printing's shape, and only reads exist.
 - **The kiosk's glance is not on the port yet.** It reads `senses.calendar.Calendar` over the calendars of the
   `glance_calendars` setting, through the same parser as the adapter and honouring the `calendar` switch; it moves when the
   glance should show a second source.
-- **Google's calendars are next.** The Google connection holds only the Gmail scopes today, so there is nothing to read; its
-  adapter needs the calendar read scope added to the consent (existing connections reconnect) and an adapter registered in
-  `ashley.wiring` under `google`, with no tool or rule rewritten.
+- **An event belongs to every window it overlaps** (`EventSource.events`): it starts before the window ends and ends
+  after it begins, so "what's on today" holds the trip already under way. One that ends as the window begins is out, an
+  all-day event's `end` is the day after its last, and one with no end counts by its start. A reader never files such an
+  event under a day before its window: the tool marks it `began_earlier`, the kiosk's glance shows it under today with no
+  time. Home Assistant's `get_events` already answers this way; Google's adapter filters to it.
+- **Google's calendars are resources of the Google connection** (`ashley.calendars.google_calendars.GoogleCalendars`, in
+  `RoutedCalendars`' `listed`), listed and shared apart from the mailbox. The consent asks `calendar.readonly`; a
+  connection made before it shows the scope as missing until its person reconnects, and one without it lists no calendar
+  and is asked for none. A calendar Google shows only as free or busy is not listed.
+- **A calendar two connections of one kind reach is read once**: on the first connection where it is shared, else the
+  first. When that copy answers 404 it is not retried on the other.
+- **A calendar Google answers 404 for is left out** of the read's calendars and events, and logged `calendar.gone`. When
+  every calendar asked of a connection answers 404, or any one fails another way, the connection is `unread` as a whole.
 - Rejected: a calendar tool per source, which is the "system in hiding" the port avoids. Rejected: moving `glance_calendars`
   onto the port's own setting in this change, which would reshape the kiosk's panel.
 

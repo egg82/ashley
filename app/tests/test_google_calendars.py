@@ -6,7 +6,7 @@ granted before the calendar scope. Nothing logged names a title, an address or a
 
 import asyncio
 import logging
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta, timezone
 from typing import Any
@@ -21,13 +21,16 @@ from ashley.calendars.google_wire import GoogleWire
 from ashley.calendars.model import Agenda, NotConnected
 from ashley.calendars.routed import RoutedCalendars
 from ashley.connections.connections import Connections
-from ashley.connections.kinds import ConnectionKinds, ResourcesUnavailable
+from ashley.connections.kinds import ConnectionKinds, OAuth, ResourcesUnavailable
 from ashley.connections.listers import ResourceListers
 from ashley.connections.model import Connection, Listed, Opened, Resource, ResourceKind
 from ashley.connections.renewal import Renewal
 from ashley.connections.resource_sync import sync
 from ashley.connections.resources import ConnectionResources, NullConnectionResources, Usable, Use, permits
+from ashley.connections.settings_read import NullSettingsReader, SettingsReader
 from ashley.google.kind import GOOGLE
+from ashley.home_assistant.connected_homes import ConnectedHomes
+from ashley.home_assistant.kind import HOME_ASSISTANT
 from money_support import HeldConnections
 
 ZONE = timezone(timedelta(hours=1))
@@ -114,7 +117,7 @@ def calendar(ref: str, shared: bool = False) -> Resource:
 @pytest.fixture
 def google() -> Iterator[Google]:
     fake = Google()
-    services.register(ConnectionKinds, ConnectionKinds((replace(GOOGLE, ports=frozenset({"mail", "calendar"})),)))
+    services.register(ConnectionKinds, ConnectionKinds((GOOGLE,)))
     services.register(Renewal, Tokens())
     services.register(Connections, Logins(login(MINE, ME), login(THEIRS, THEM)))
     yield fake
@@ -173,7 +176,8 @@ def test_events_are_read_as_the_reference_shapes_them(google: Google) -> None:
          event(None, "2026-11-15", "2026-11-16"),
          event("All day before", "2026-11-12", "2026-11-14")]]
     found = agenda(google, Gate((login(MINE, ME), calendar(TEAM))))
-    first, second, third = found.events
+    running, first, second, third, before = found.events
+    assert (running.title, before.title, before.start) == ("Already running", "All day before", date(2026, 11, 12))
     assert (first.title, first.start, first.all_day, first.location, first.calendar_id) == (
         SECRET_TITLE, datetime(2026, 11, 13, 9, tzinfo=ZONE), False, "Zq street 1", TEAM)
     assert second.title == "Someone else declined"
@@ -182,6 +186,19 @@ def test_events_are_read_as_the_reference_shapes_them(google: Google) -> None:
     assert "team%23holiday%40group.calendar.google.test/events" in asked.raw_path.decode()
     assert dict(asked.params) == {"timeMin": START.isoformat(), "timeMax": END.isoformat(), "singleEvents": "true",
                                   "orderBy": "startTime", "maxResults": "250"}
+
+
+def test_an_event_is_in_the_window_it_overlaps_and_one_with_no_end_by_its_start(google: Google) -> None:
+    google.events[TEAM] = [[
+        event("Ended as it began", "2026-11-12T23:00:00+01:00", "2026-11-13T00:00:00+01:00"),
+        event("Ends just inside", "2026-11-12T23:00:00+01:00", "2026-11-13T00:01:00+01:00"),
+        event("All day, last day before", "2026-11-12", "2026-11-13"),
+        event("All day, last day first", "2026-11-12", "2026-11-14"),
+        event("No end, began before", "2026-11-12T23:00:00+01:00", "2026-11-13T02:00:00+01:00", endTimeUnspecified=True),
+        event("No end, begins with it", "2026-11-13T00:00:00+01:00", "2026-11-13T00:00:00+01:00", endTimeUnspecified=True),
+        event("Starts as it ends", "2026-11-20T00:00:00+01:00", "2026-11-20T01:00:00+01:00")]]
+    found = agenda(google, Gate((login(MINE, ME), calendar(TEAM))))
+    assert [e.title for e in found.events] == ["Ends just inside", "All day, last day first", "No end, begins with it"]
 
 
 def test_a_calendar_google_no_longer_has_is_left_out_and_the_rest_are_read(google: Google) -> None:
@@ -259,3 +276,25 @@ def test_no_line_logged_names_a_title_an_address_or_a_calendar(
     assert {"calendar.gone", "calendar.unread", "calendar.read"} <= {msg for msg, _ in logged}
     text = repr(logged) + " ".join(r.getMessage() for r in hers)
     assert not [s for s in ("Zq", "team", "gone@", "example") if s in text]
+
+
+class Off(NullSettingsReader):
+    async def ports_off(self, household_id: int) -> Mapping[int, frozenset[str]]:
+        return {1: frozenset({"calendar"})}
+
+
+def test_a_households_google_calendars_do_not_stand_in_for_its_house_calendars_switched_off() -> None:
+    held = HeldConnections()
+    held.connect(1, kind=HOME_ASSISTANT.name)
+    held.connect(1, kind="google")
+    services.register(ConnectionKinds, ConnectionKinds((HOME_ASSISTANT, GOOGLE)))
+    services.register(SettingsReader, Off())
+    assert not asyncio.run(ConnectedHomes(held).reads_calendars(1))
+    services.register(SettingsReader, NullSettingsReader())
+    assert asyncio.run(ConnectedHomes(held).reads_calendars(1))
+
+
+def test_an_account_connected_before_calendars_is_asked_to_allow_them() -> None:
+    assert isinstance(GOOGLE.connect, OAuth)
+    old = ("openid", "https://www.googleapis.com/auth/userinfo.email", "https://www.googleapis.com/auth/gmail.modify")
+    assert GOOGLE.connect.missing(old) == [SCOPE] and "calendar" in GOOGLE.ports

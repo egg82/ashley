@@ -15,8 +15,9 @@ class EventSource(ABC):
     @abstractmethod
     async def events(self, opened: Opened, calendars: tuple[Calendar, ...], start: datetime,
                      end: datetime) -> tuple[Event, ...]:
-        """The events of `calendars` that start in [`start`, `end`), both aware, in no
-        particular order. Raises CalendarsFailed."""
+        """The events of `calendars` that overlap [`start`, `end`), both aware, in no particular order: each starts
+        before `end` and ends after `start`, so one already running at `start` is among them. An all-day event's `end`
+        is the day after its last; one with no end counts by its start alone. Raises CalendarsFailed."""
 
     async def read(self, opened: Opened, calendars: tuple[Calendar, ...], start: datetime,
                    end: datetime) -> tuple[tuple[Calendar, ...], tuple[Event, ...]]:

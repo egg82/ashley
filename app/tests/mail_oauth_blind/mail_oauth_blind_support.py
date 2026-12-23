@@ -87,7 +87,8 @@ START = "/api/connections/oauth/google/start"
 CALLBACK = "/api/connections/oauth/google/callback"
 REDIRECT_URI = PUBLIC + CALLBACK
 OUTCOME = "connect"
-SCOPES = ("openid", "email", "https://www.googleapis.com/auth/gmail.modify")
+SCOPES = ("openid", "email", "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/calendar.readonly")
 
 
 @dataclass(frozen=True)
