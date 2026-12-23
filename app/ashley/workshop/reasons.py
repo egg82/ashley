@@ -8,7 +8,7 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
                  "bad_reader", "not_reader", "not_model", "bad_passage", "bad_file", "bad_facts", "bad_chart", "bad_controls",
                  "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body", "bad_citation", "bad_rows",
                  "bad_session", "bad_camera", "bad_print", "bad_link", "already_linked", "not_linked", "held", "already_saved",
-                 "not_saved", "not_checklist", "bad_checklist", "no_such_item", "already_ticked"]
+                 "not_saved", "not_checklist", "bad_checklist", "no_such_item", "already_ticked", "bad_capture"]
 """Why a command was refused:
 - `unknown_kind`: an Add of a kind `kinds.json` does not have.
 - `bad_title`: a title (a piece's, or a Rename's) empty, only whitespace, or longer than `title_max_chars`.
@@ -48,6 +48,8 @@ Reason = Literal["unknown_kind", "bad_title", "too_long", "full", "no_such_piece
   (`workshop.camera_piece`).
 - `bad_print`: an Add or Edit of a print piece whose body is not empty and not a print reference
   (`workshop.print_piece`).
+- `bad_capture`: an Add or Edit of a capture piece whose body is not empty and not a capture (`workshop.capture`), or
+  names a piece that is not a file piece on the layout or the shelf.
 - `bad_session`: an Add or Edit of a session piece whose body is not empty and not a session reference
   (`workshop.session_piece`).
 - `not_installable`: a Propose or Install of a piece whose kind's format is not `automation`.
@@ -94,4 +96,4 @@ REASONS: tuple[Reason, ...] = ("unknown_kind", "bad_title", "too_long", "full", 
                                "bad_chart", "bad_controls", "bad_recipe", "already_shown", "required", "confirmed_measurement", "bad_body",
                                "bad_citation", "bad_rows", "bad_session", "bad_camera", "bad_print", "bad_link", "already_linked", "not_linked",
                                "held", "already_saved", "not_saved", "not_checklist", "bad_checklist", "no_such_item",
-                               "already_ticked")
+                               "already_ticked", "bad_capture")

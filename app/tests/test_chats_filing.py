@@ -8,6 +8,8 @@ from typing import Any
 
 import pytest
 from ashley import services
+from ashley.files.memory import MemoryStore
+from ashley.files.store import ObjectStore
 from ashley.api.chats_models import ChatSummary
 from ashley.conversations.inflight import InFlight
 from ashley.inference.inference import Inference
@@ -16,11 +18,13 @@ from ashley.inference.reply import Reply
 from ashley.main import create_app
 from ashley.people.people import People
 from ashley.settings import Settings
+from ashley.workshop import bench_file, rules as bench_rules
+from ashley.workshop.model import HER, Owner
 from ashley.workshop.workshop import Workshop
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from contract.conversations_support import scalar
 from fastapi.testclient import TestClient
-from respond_support import ALANA, SAM, Fakes, wired as wired
+from respond_support import ALANA, HOME, SAM, Fakes, wired as wired
 from test_workshop_routes import PUBLIC, As, seeded
 
 OK = Reply(spoken="Done.", text="Done.")
@@ -275,3 +279,26 @@ def test_filing_a_facts_piece_whose_cited_piece_is_not_on_the_bench_is_refused(s
     assert response.status_code == 409
     assert (response.json()["code"], response.json()["reason"]) == ("refused", "bad_citation")
     assert _read(alana, project)["pieces"] == []
+
+
+def test_filing_a_capture_makes_it_name_its_file_on_the_project(signed_in: As, wired: Fakes) -> None:
+    alana = signed_in(ALANA)
+    chat = _chat(alana)
+    _her(alana, wired, chat.id, "note", "filler", "filler body")
+    own = alana.get(f"/api/chats/{chat.id}").json()["bench_id"]
+    services.register(ObjectStore, MemoryStore())
+    trace = b"$timescale 1 ns $end $var wire 1 ! D0 $end $enddefinitions $end #0 0! #5 1!"
+    assert alana.portal is not None
+    _, sent = alana.portal.call(bench_file.add_file, Owner(HOME.id, ALANA.id), own, HER, trace, "t.vcd", "text/plain",
+                                bench_rules.load())
+    file = sent.piece_id
+    _do(alana, own, {"type": "add", "kind": "capture", "title": "trace", "body": json.dumps({"file": file})})
+    project = _bench(alana, "Garden shed")
+    for n in range(3):
+        _do(alana, project, {"type": "add", "kind": "note", "title": f"n{n}", "body": "x"})
+    response = alana.post(f"/api/chats/{chat.id}/file", json={"project": project})
+    assert response.status_code == 200, response.text
+    pieces = {p["id"]: p for p in _read(alana, project)["pieces"]}
+    [capture] = (p for p in pieces.values() if p["kind"] == "capture")
+    named = json.loads(capture["body"])["file"]
+    assert named != file and pieces[named]["title"] == "t.vcd"

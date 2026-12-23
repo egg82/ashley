@@ -7,7 +7,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 
-from . import automation_config, embed, facts, holds, pointing, shadow, surfacing
+from . import automation_config, capture, embed, facts, holds, pointing, shadow, surfacing
 from .bodies import BODIES
 from . import checklist
 from .checklist import AddItem, Tick
@@ -132,7 +132,8 @@ def decide(state: BenchState, command: Command, rules: Rules) -> Decision:
     (`wake_rule.well_formed`), a facts piece's `bad_facts` unless it is a list of facts
     (`facts.well_formed`), a chart's `bad_chart` unless it is a chart (`chart.well_formed`), a site's `bad_site` unless one https URL that is not a video page, a video's
     `bad_video` unless a video body
-    (`embed`), a session's `bad_session` unless a session reference (`session_piece`). Her Add or Edit of a facts piece is refused `bad_citation` when a choice row it adds or changes
+    (`embed`), a session's `bad_session` unless a session reference (`session_piece`),
+    a capture's `bad_capture` unless a capture (`capture`) naming a file piece on the layout or the shelf. Her Add or Edit of a facts piece is refused `bad_citation` when a choice row it adds or changes
     with a source that cites a piece (`facts.cited_pieces`) names none, or names one that is not a piece on the
     layout or the shelf of a kind whose format is in `CITABLE`."""
     seq = state.next_seq
@@ -252,10 +253,14 @@ def _add(state: BenchState, command: Add, rules: Rules, seq: int) -> Effect | Re
 
 
 def _citation(state: BenchState, before: str, after: str, by: By, kind: Kind, rules: Rules) -> Reason | None:
-    """`bad_citation` for her facts body naming a piece that is not a source on this bench (`decide`)."""
+    """`bad_citation` for her facts body naming a piece that is not a source on this bench, `bad_capture` for anyone's
+    capture naming one that is not a file piece on it (`decide`)."""
+    held = {p.id: p for p in (*state.pieces, *state.shelf)}
+    if kind.format == "capture" and (ref := capture.reference_of(after)) is not None:
+        file = held.get(ref.file)
+        return None if file is not None and file.kind == "file" else "bad_capture"
     if kind.format != "facts" or by.person_id is not None:
         return None
-    held = {p.id: p for p in (*state.pieces, *state.shelf)}
     for cited in facts.cited_pieces(before, after):
         found = None if cited is None else held.get(cited)
         source = None if found is None else rules.kinds.get(found.kind)
