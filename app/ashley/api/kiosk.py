@@ -1,7 +1,7 @@
 """The kiosk, a channel adapter for a shared screen (the hallway tablet) signed in as a device (`kiosk_device`). It
 shows shared things only: its own conversation, on the device's thread `device:<id>` as `POST /api/messages` uses (with
 no card of a person's beside her words), a
-glance (`channels.kiosk.glance`), its layout (`GET /api/kiosk/layout`, the device's screen bench) and the touch controls of that screen's `controls` piece, carried out by code (`channels.kiosk.controls`), a move of a piece
+glance (`channels.kiosk.glance`), what she did lately that the household may read (`GET /api/kiosk/board`), its layout (`GET /api/kiosk/layout`, the device's screen bench) and the touch controls of that screen's `controls` piece, carried out by code (`channels.kiosk.controls`), a move of a piece
 made at the screen (`POST /api/kiosk/layout/moves`, `By.device`), and what changed
 on its screen, as Server-Sent Events like `GET /api/live` but seen as the device: the household's shared events and its
 own thread's turns, never one on a person's channel (`ashley.live.events.shown_to`).
@@ -29,12 +29,14 @@ from ..channels.model import Device, Inbound
 from ..live.events import DeviceViewer
 from ..live.live import load as live_config
 from ..live.screens import Screens, ScreensUnavailable
+from ..senses.outside_record import OutsideRecord, OutsideRecordUnavailable
 from ..workshop.commands import KEEP, Move
 from ..workshop.model import AT_SCREEN, Piece, Place
 from ..workshop.workshop import ScreenNotFound, ScreenView, Workshop, WorkshopUnavailable
 from . import chat
 from .chat_models import KioskMessage
 from .live import EventStream, stream_to
+from .kiosk_board_models import KioskBoard, KioskBoardRow
 from .kiosk_device import Kiosk, counted, device_for, pair, same_site_write
 from .kiosk_glance_models import KioskEvent, KioskGlance, weather_of
 from .kiosk_layout_models import KioskLayout, KioskMove, KioskPiece
@@ -160,6 +162,18 @@ async def kiosk_glance(device: Kiosk) -> KioskGlance:
                        locale=seen.locale, clock=seen.clock,
                        weather=weather_of(seen.weather), weather_connected=seen.weather != "not_connected",
                        calendar=None if isinstance(agenda, str) else [KioskEvent(title=e.title, day=e.day, time=e.at, until_time=e.until_time) for e in agenda])
+
+
+@router.get("/api/kiosk/board", response_model=KioskBoard, responses=_PAIRED)
+async def kiosk_board(device: Kiosk) -> KioskBoard | JSONResponse:
+    """200 `KioskBoard`, at most `live.json`'s `board_rows` of the household's shared rows; 401 `unauthorized`; 503
+    `unavailable`, never an empty board, when the record cannot be read. Not counted against the device's rate."""
+    try:
+        found = await services.get(OutsideRecord).of_household(device.household_id, _LIVE.board_rows)
+    except OutsideRecordUnavailable:
+        return JSONResponse(status_code=503, content=ErrorResponse(
+            code="unavailable", detail="what was done cannot be read right now; try again shortly").model_dump())
+    return KioskBoard(lately=[KioskBoardRow(id=a.id, summary=a.summary, at=a.at, undone_how=a.undone) for a in found])
 
 
 @router.get("/api/kiosk/layout", response_model=KioskLayout, responses=_PAIRED)

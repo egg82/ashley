@@ -592,11 +592,13 @@ turns did; the board's "On her own" lane reads it.
   and its kind's `done_visibility` is `shared` (`ConnectionKind`, required of every kind: Home Assistant says `shared`,
   every other kind `members`). Everything else is `private`: a turn private to one person, a person's own connection, a
   call through none (a reminder) or through one that cannot be read, and every row kept before these columns or inserted
-  by an older pod. A row written where the household hears it has the label alone as its `summary`, never an argument.
+  by an older pod. A shared row's `summary` is the line the tool wrote of what the change came to (`ToolResult.household_line`:
+  `house_do`'s, from the house's names and the states the result reports, never an argument), and else the label. The
+  person's own board shows the same line for a shared row; a private row's summary is as before.
 - **The household's read** (`OutsideRecord.of_household`) is the shared rows, which are what `ashley.hearing.MAY_HEAR`
   passes with no speaker, newest first, at most `limit`, never an eval's. It gives each row's id, label, summary, time and how its Undo
-  stands: no person, reason, explanation, conversation, tool or cause. The tablet does not show it yet: no route calls
-  it. A shared row stays as written when its connection is removed or handed over, and when its person is removed;
+  stands: no person, reason, explanation, conversation, tool or cause. The tablet shows it as the `board` piece of its
+  screen (`GET /api/kiosk/board`, at most `live.json`'s `board_rows`), with no Undo. A shared row stays as written when its connection is removed or handed over, and when its person is removed;
   erasing the person deletes it with the rest of their rows.
 - A row kept before causes and undos, or naming a kind this release does not know, reads back with neither. Rows are
   kept and pruned with the rest of the table (`actions_keep_s`). `GET /api/outside-actions` serves both as

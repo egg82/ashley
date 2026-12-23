@@ -139,7 +139,8 @@ class HouseTools(Tools):
             return _done(call, "unavailable", started, ToolResult(call.id, "the house did not answer", True),
                          reason=str(e).split(":")[0])
         return _done(call, "error" if answer.is_error else "ok", started, ToolResult(
-            call.id, answer.text, answer.is_error, outside=answer.outside, changed=call.name == house_act.DO and not answer.is_error),
+            call.id, answer.text, answer.is_error, outside=answer.outside, changed=call.name == house_act.DO and not answer.is_error,
+            household_line=answer.household_line),
                      **answer.fields)
 
 
