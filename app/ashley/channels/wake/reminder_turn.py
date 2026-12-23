@@ -54,6 +54,7 @@ def inbound(wake_id: int, reminder: Reminder, person: Person, made_by: Person, d
                     tools_only=reminder.tools, reads_only=reminder.tools is None,
                     taint=None if reminder.taint is None else "inherited", made_in=reminder.made_in,
                     errand=wake_id if errand else None, method=reminder.method,
+                    tells_next=errand and reminder.route == "next_reply",
                     quiet=standing and held(person, reminder.due_at),
                     cause=Cause("open_errand" if errand else "standing_errand" if standing else "reminder", wake_id))
     if device is None:
@@ -90,6 +91,14 @@ def said(reminder: Reminder, person: Person, made_by: Person, device: Device | N
 def _errand(reminder: Reminder, person: Person, asked: str, ends: str, where: str) -> str:
     noted = ("This is its first check." if reminder.plan is None
              else f"What you noted at your last check: {reminder.plan}")
+    if reminder.route == "next_reply":
+        return (f"[Something you are looking into, not words anyone said: for {person.name}; {asked} you to.]\n"
+                f"What they asked: {reminder.brief}\n{noted}\nYou have until {ends}. Look now with the tools you have; "
+                "they only read. If there is more to find and time left, set your next look with check_again; "
+                "otherwise this is the end of it. Nothing is sent now: what you write in `text` at the last look is "
+                f"kept, and you tell {person.name} the next time you talk. So `text` is what you found and where, "
+                "or that you found nothing, or that the search failed or time ran out. If something should be done "
+                "about it, say what you would do; you can do it once they say so.")
     return (f"[An errand you are carrying out over time, not words anyone said: for {person.name}; {asked} you to do "
             f"it.]\nWhat they asked: {reminder.brief}\n{noted}\n"
             f"It runs until {ends}. Do what you can now with the tools you have. If it is not done and there is time, "

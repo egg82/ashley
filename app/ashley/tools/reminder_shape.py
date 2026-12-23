@@ -36,7 +36,9 @@ PROPERTIES: dict[str, dict[str, object]] = {
     "count": {"type": "integer", "minimum": 1, "maximum": MAX_COUNT,
               "description": "stop after this many times (for the next six weeks of Sundays: 6)"},
 }
-DELIVERY: dict[str, object] = {"type": "string", "enum": list(ROUTES),
+_DELIVERIES: tuple[Route, ...] = tuple(r for r in ROUTES if r != "next_reply")
+"""The routes she may name; `next_reply` is set by `look_into` alone (`ashley.tools.look_into`)."""
+DELIVERY: dict[str, object] = {"type": "string", "enum": list(_DELIVERIES),
             "description": "phone to push what you say to their phone (the default); quiet to say nothing to "
                            "them, for a reminder that only does something; room to say it aloud through a satellite, "
                            "or screen to show it on a shared screen, either named by device (its phone if not "
@@ -90,7 +92,7 @@ def route_of(raw: object, default: Route) -> Route:
     """`raw` as a route; `default` when she left it out."""
     if raw is None:
         return default
-    for route in ROUTES:
+    for route in _DELIVERIES:
         if raw == route:
             return route
     raise BadArguments("delivery is phone, quiet, room or screen")

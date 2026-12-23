@@ -65,6 +65,18 @@ class Card:
 
 
 @dataclass(frozen=True)
+class Look:
+    """What an errand held for her next reply (`Reminder.route` `next_reply`) found: `wake_id` its last check, `result`
+    her words (people's data, never logged), when it finished, and when and where it was told, None until it is."""
+
+    wake_id: int
+    result: str
+    finished_at: datetime
+    told_at: datetime | None
+    told_conversation_id: int | None
+
+
+@dataclass(frozen=True)
 class Counts:
     """What a sweep gave up on: `interrupted` running errands and `expired` due ones."""
 

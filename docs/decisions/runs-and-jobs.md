@@ -387,7 +387,7 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   that sets none ends it, one past the end is refused, a check killed on one pod is finished on another that still
   sets the next, and of two sites under `PostgresLease` only the holder runs checks, the next taken by whichever
   holds the lease then.
-- **Not built yet:** the slow ask answered later ("look into X") held on the errand and told at her next reply, and her
+- **Not built yet:** her
   own automations awaiting the person's OK while the errand carries on ([#141](https://github.com/egg82/ashley/issues/141)).
 - **Rejected: a store of its own** (a plan table with due times and its own leased job). It would be a second
   scheduler beside the `wakes` queue, copying its claim, resume-by-`source`, refire and delivery, and a second list
@@ -404,6 +404,30 @@ its wake id the turn's `source`, its tools agreed through `Proposals`. What an e
   check the same `source`, which the turn loop takes for the same turn.
 - **Rejected: a `Reply` field for the next check.** Every turn's reply schema would carry it; a tool offered only on a
   check costs nothing elsewhere.
+
+**A slow ask is an errand held for her next reply.** "Look into X" can take longer than a turn may run: a chat turn must
+answer by its `deadline_s`, and what goes on behind a held reply is that same turn. She calls `look_into`
+(`ashley.tools.look_into`) and says she is on it. It sets an open-ended errand whose first check is due now, with the route
+`next_reply`. Fits into: the errand above, whose lease, checkpoint, resume, card and Cancel it uses unchanged.
+
+- **It only reads.** It names no tools, so its checks have the reads alone and start tainted when the ask was. A change it
+  finds worth making is said in what she found, and made only once the person says so. On a voice channel that names no
+  one it is offered for the person a voice match names, who alone is told.
+- **Its last words are held, whatever her `says`** (`Inbound.tells_next`, `ashley.channels.storing.held`), in the
+  transaction that stores her turn (`ashley.errands.postgres.HOLD_LOOK`, source `look`), and nothing is pushed. A check
+  that set a next one holds nothing, nor does a cancelled one. A look that ended with no words, was refused at its last
+  try, or was given up by the resumer is held as a line code writes, so it never ends in silence.
+- **Told once.** A reply claims the results it is given (`ashley.errands.errands.Errands.telling`), so of two at once one
+  tells each. A claim lapses after `tell_hold_s` (600 s, as `claim_s`: longer than any turn's deadline), so a reply that
+  failed does not lose it. The claimed ids are in the checkpoint, so a resumed reply marks them told too.
+- **On the board and card** it is the `open_errand` it is, with Cancel; what it found shows on its last check, and it
+  stays under done, not yet told, until she tells it.
+- **Its limits are data**, `app/ashley/tools/look_into.json`: `hours` 0.5, since an answer much later is a reminder's
+  job, which with `min_gap_minutes` 5 is at most seven checks, each within a chat turn's rounds, and that is the bound on
+  what it spends; `max_running` 2 for a person, since the `wakes` singleton runs checks one after another and reminders
+  wait behind them.
+- **Measured by** `app/tests/errand_checks/test_look_into.py`.
+- **Rejected: the one-shot errand's table and job.** Its run is not checkpointed, and an interrupted one is given up.
 
 **A standing errand is a repeating reminder that names her method.** Work done for good on a schedule ("each morning,
 look for new listings near the park") is a team of workers behind her, never beside her: nobody talks to a bot, and

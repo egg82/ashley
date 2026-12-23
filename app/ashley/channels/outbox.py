@@ -43,7 +43,8 @@ class Pushed:
     answer: should it wait past `stale_s` it is kept for the asker's next reply, not lost. `held` says it is not queued
     at all: `Initiative` kept it quiet, so it is kept for the asker's next reply at once (`answers` is then required),
     in the transaction that stores her turn, for `asker` (the turn's person, which a household's turn does not store),
-    or that turn's speaker when None."""
+    or that turn's speaker when None. `look` is the wake of the errand's check that found it (`Inbound.tells_next`): it is
+    kept only when that check set no next one and was not cancelled."""
 
     household_id: int
     thread: str
@@ -51,6 +52,7 @@ class Pushed:
     answers: int | None = None
     held: bool = False
     asker: int | None = None
+    look: int | None = None
 
     def __post_init__(self) -> None:
         if self.held and self.answers is None:

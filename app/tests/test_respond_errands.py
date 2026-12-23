@@ -44,6 +44,9 @@ class FakeErrands(NullErrands):
         self.asked.append((hearer, limit, owner_only))
         return self.waiting
 
+    async def telling(self, errand_ids: Collection[int], turn_id: int, hold_s: float) -> frozenset[int]:
+        return frozenset(errand_ids)
+
     async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:
         if self.down:
             raise ErrandsUnavailable("down")

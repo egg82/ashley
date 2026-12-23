@@ -189,7 +189,8 @@ async def answer_said(inbound: Inbound, who: speaker.Who, conversation: Conversa
     try:
         work = await begin(Checkpoint(
             inbound, conversation.id, said.id, None if who.speaker is None else who.speaker.id, system,
-            tool_loop.Progress(messages, 0, 0), offered=offered, phone=phone, turn=showing.turn, tainted=inbound.taint))
+            tool_loop.Progress(messages, 0, 0), offered=offered, phone=phone, turn=showing.turn, tainted=inbound.taint,
+            telling=tuple(d.id for d in away)))
     except ValueError:
         logs.info(log, "respond.answered_elsewhere", conversation=conversation.id, said=said.id)
         showing.state("idle")
@@ -330,7 +331,7 @@ async def _end(turn: _Turn, reply: Reply, push: bool) -> None:
     hers = await record(turn.work, turn.conversation_id, said, turn.showing, queued, act)
     kept(turn.work, act, turn.inbound, turn.conversation_id, turn.said_id, hers, speaker_id)
     if hers is not None:
-        await owed.told(turn.away, turn.conversation_id)
+        await owed.told([d.id for d in turn.away], turn.conversation_id)
     bench_after.tidy(turn.landing.inbound, turn.who.speaker)
 
 

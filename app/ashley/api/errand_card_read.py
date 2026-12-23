@@ -13,6 +13,7 @@ from ..conversations.conversations import Conversations
 from ..conversations.model import Turn
 from ..conversations.quiet import QUIET
 from ..errands.errands import Errands
+from ..errands.model import Look
 from ..people.model import Person as PersonRecord
 from ..people.people import People
 from ..senses.repeat import LOCAL_FORMAT
@@ -54,10 +55,12 @@ def _step(d: board.Did) -> ErrandStep:
     return ErrandStep(id=d.id, summary=d.summary, at=d.at, can_undo=d.undo is not None and d.undone is None, undone=undone)
 
 
-def _check(check: Check, following: Check | None, answer: Turn | None, steps: list[board.Did]) -> ErrandCheck:
-    quiet = answer is not None and answer.text == QUIET
+def _check(check: Check, following: Check | None, answer: Turn | None, steps: list[board.Did],
+           look: Look | None = None) -> ErrandCheck:
+    quiet = answer is not None and answer.text == QUIET and check.reminder.route != "next_reply"
     return ErrandCheck(id=check.id, at=check.reminder.due_at, notes=None if following is None else following.reminder.plan,
-                       judged_quiet=quiet, told=check.delivered and not quiet,
+                       judged_quiet=quiet, finding=None if look is None else look.result,
+                       told=look.told_at is not None if look is not None else check.delivered and not quiet,
                        errand_steps=[_step(d) for d in sorted(steps, key=lambda d: (d.at, d.id))],
                        brought_up=[] if answer is None else wire_brought_up(answer.shown))
 
@@ -91,7 +94,7 @@ async def _question(me: PersonRecord, answers: dict[int, Turn]) -> ErrandQuestio
 
 async def open_errand(me: PersonRecord, first_check: int) -> ErrandCard | None:
     """The card of the open-ended errand of `me` whose first check is `first_check`; None when they have none such.
-    Raises BoardUnavailable, ConversationsUnavailable, PeopleUnavailable, WakesUnavailable."""
+    Raises BoardUnavailable, ConversationsUnavailable, ErrandsUnavailable, PeopleUnavailable, WakesUnavailable."""
     checks = await services.get(Wakes).errand_checks(me.household_id, me.id, first_check)
     if not checks:
         return None
@@ -104,15 +107,19 @@ async def open_errand(me: PersonRecord, first_check: int) -> ErrandCard | None:
         if d.cause is not None:
             steps[d.cause.id].append(d)
     first, live = checks[0].reminder, checks[-1]
+    looks = {f.wake_id: f for f in await services.get(Errands).looks(me.id, ids, len(ids))}
+    look = next(iter(looks.values()), None)
     ends = first.ends_at
     return ErrandCard(
         kind="open_errand", id=first_check, asked_words=await _words(me, first.made_in), understood=live.reminder.brief,
         until_local=None if ends is None else ends.astimezone(zone).strftime(LOCAL_FORMAT),
-        errand_checks=[_check(c, checks[i + 1] if i + 1 < len(checks) else None, answers.get(c.id), steps[c.id])
+        errand_checks=[_check(c, checks[i + 1] if i + 1 < len(checks) else None, answers.get(c.id), steps[c.id], looks.get(c.id))
                 for i, c in enumerate(checks)],
         earlier_pruned=checks[0].id != first_check,
         for_you=await _for_you(me, {a.answers for a in answers.values() if a.answers is not None}),
         assumed=[ErrandAssumed(said=a.said, taken_as=a.taken_as) for a in live.reminder.assumed],
+        told_at=None if look is None else look.told_at,
+        told_in=None if look is None else await _told_in(me, look.told_conversation_id),
         assumed_confirmed_at=live.assumed_confirmed_at, question=await _question(me, answers))
 
 

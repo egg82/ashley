@@ -8,7 +8,7 @@ import psycopg
 from ..db.database import Database, DatabaseUnavailable
 from ..hearing import MAY_HEAR
 from .errands import Errands, ErrandsUnavailable
-from .model import Card, Counts, Done, Errand, Held, Reason, State, Visibility
+from .model import Card, Counts, Done, Errand, Held, Look, Reason, State, Visibility
 
 _OWE = """
 INSERT INTO errands (household_id, asker_id, conversation_id, turn_id, source, visibility)
@@ -26,6 +26,16 @@ ON CONFLICT (turn_id) DO NOTHING"""
 them tells it (`PostgresOutbox.take`, in its own transaction). Parameters: `text`, the answer; `turn`, the turn it
 answers; `asker`, whom it is held for, or None for that turn's speaker (a household's turn has none, so its turn names
 the person: `Pushed.asker`)."""
+
+_LOOK = """
+INSERT INTO errands (household_id, asker_id, conversation_id, turn_id, source, state, result, visibility, finished_at)
+SELECT t.household_id, %(asker)s, t.conversation_id, t.id, 'look', 'done', %(text)s, t.visibility, now() FROM turns t
+WHERE t.source = 'wake:' || %(look)s::bigint AND NOT EXISTS (
+    SELECT 1 FROM wakes w WHERE w.follows = %(look)s OR (w.id = %(look)s AND w.outcome = 'cancelled'))"""
+
+HOLD_LOOK = _LOOK + " AND t.id = %(turn)s ON CONFLICT (turn_id) DO NOTHING"
+"""What the last check of an errand held for her next reply found (`Pushed.look`), as `HOLD`, source `look`: nothing
+when the check `look` set a next one or was cancelled."""
 
 _CLAIM = """
 UPDATE errands SET state = 'running', attempts = attempts + 1, claimed_at = now()
@@ -68,14 +78,26 @@ ORDER BY finished_at, id LIMIT %(limit)s"""
 _HELD = f"""
 SELECT e.id, e.source, e.state, left(t.text, 300), CASE WHEN e.state = 'done' THEN e.finished_at ELSE e.created_at END AS at
 FROM errands e JOIN turns t ON t.id = e.turn_id
-WHERE e.asker_id = %s AND e.source <> 'outbox' AND (e.state IN ('due', 'running') OR (e.state = 'done' AND e.told_at IS NULL))
+WHERE e.asker_id = %s AND e.source NOT IN ('outbox', 'look') AND (e.state IN ('due', 'running') OR (e.state = 'done' AND e.told_at IS NULL))
 ORDER BY at DESC, e.id DESC LIMIT %s"""
 
+_TELLING = """
+UPDATE errands SET telling_turn = %(turn)s, telling_at = now()
+WHERE id = ANY(%(ids)s) AND told_at IS NULL
+  AND (telling_at IS NULL OR telling_turn = %(turn)s OR telling_at < now() - make_interval(secs => %(hold)s))
+RETURNING id"""
+
+_LOOKS = """
+SELECT substring(t.source FROM 6)::bigint, e.result, e.finished_at, e.told_at, e.told_conversation_id
+FROM errands e JOIN turns t ON t.id = e.turn_id
+WHERE e.asker_id = %(asker)s AND e.source = 'look'
+  AND CASE WHEN %(sources)s::text[] IS NULL THEN e.told_at IS NULL ELSE t.source = ANY(%(sources)s) END
+ORDER BY e.finished_at DESC, e.id DESC LIMIT %(limit)s"""
 
 _CARD = f"""
 SELECT id, state, conversation_id, turn_id, created_at, told_at, told_conversation_id
 FROM (SELECT *, asker_id AS owner_id FROM errands) e
-WHERE id = %(id)s AND asker_id = %(speaker)s AND source <> 'outbox' AND {MAY_HEAR}"""
+WHERE id = %(id)s AND asker_id = %(speaker)s AND source NOT IN ('outbox', 'look') AND {MAY_HEAR}"""
 
 
 class PostgresErrands(Errands):
@@ -127,6 +149,21 @@ class PostgresErrands(Errands):
     async def untold(self, hearer: int, limit: int, owner_only: bool = True) -> tuple[Done, ...]:
         rows = await self._run(_UNTOLD, {"speaker": hearer, "owner_only": owner_only, "limit": limit})
         return tuple(Done(int(r[0]), int(r[1]), str(r[2]), str(r[3]), _visibility(r[4]), r[5]) for r in rows)
+
+    async def telling(self, errand_ids: Collection[int], turn_id: int, hold_s: float) -> frozenset[int]:
+        if not errand_ids:
+            return frozenset()
+        rows = await self._run(_TELLING, {"ids": list(errand_ids), "turn": turn_id, "hold": hold_s})
+        return frozenset(int(r[0]) for r in rows)
+
+    async def looks(self, asker_id: int, wake_ids: Collection[int] | None, limit: int) -> tuple[Look, ...]:
+        sources = None if wake_ids is None else [f"wake:{w}" for w in wake_ids]
+        rows = await self._run(_LOOKS, {"asker": asker_id, "sources": sources, "limit": limit})
+        return tuple(Look(int(r[0]), str(r[1]), r[2], r[3], None if r[4] is None else int(r[4])) for r in rows)
+
+    async def look_failed(self, asker_id: int, wake_id: int, result: str) -> bool:
+        return bool(await self._run(_LOOK + " ON CONFLICT (turn_id) DO NOTHING RETURNING id",
+                                    {"asker": asker_id, "look": wake_id, "text": result}))
 
     async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:
         if errand_ids:

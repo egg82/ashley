@@ -1,7 +1,8 @@
 """The errands tunables, data in `errands.json` beside this module: `tick_s` between sweeps, `batch` errands run per
 tick, `max_attempts` before giving up, `max_age_s` a due errand stays worth doing, `claim_s` before a running one is
 called interrupted, `context_turns` of the conversation a run reads, `max_tool_rounds` and `max_tool_result_chars`
-for its tool loop, and `tell_max` results carried into one reply."""
+for its tool loop, `tell_max` results carried into one reply, and `tell_hold_s` one reply
+keeps a result from being told by another (`Errands.telling`)."""
 
 import json
 from dataclasses import dataclass
@@ -21,6 +22,7 @@ class ErrandsConfig:
     max_tool_rounds: int
     max_tool_result_chars: int
     tell_max: int
+    tell_hold_s: float
 
 
 def load() -> ErrandsConfig:
@@ -31,7 +33,8 @@ def load() -> ErrandsConfig:
         raise ValueError(f"errands.json has exactly {sorted(names)}")
     made = ErrandsConfig(float(raw["tick_s"]), int(raw["batch"]), int(raw["max_attempts"]), float(raw["max_age_s"]),
                          float(raw["claim_s"]), int(raw["context_turns"]), int(raw["max_tool_rounds"]),
-                         int(raw["max_tool_result_chars"]), int(raw["tell_max"]))
+                         int(raw["max_tool_result_chars"]), int(raw["tell_max"]),
+                         float(raw["tell_hold_s"]))
     if min(raw.values()) <= 0:
         raise ValueError("errands tunables must be positive")
     return made

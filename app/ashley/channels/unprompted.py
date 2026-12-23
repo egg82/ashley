@@ -3,6 +3,7 @@ the reply and the turn's `Inbound.moment`, unless the person asked for it earlie
 a turn that may have been overheard (`Inbound.overhears`) it is her `Reply.says`. One that does not go out is stored as
 `QUIET`, so no later turn carries words she never said. Logs `initiative.decided` with the conversation and `speaks`,
 with its plan's score, roll and outcome at a moment, `outcome=remark` with `repeated` on a remark (`Inbound.remark`), and
+`outcome=next_reply` on one whose words are held for her next reply (`Inbound.tells_next`, never recorded as kept quiet),
 `outcome=quiet` on a turn for a person in their own quiet hours (`Inbound.quiet`), and `outcome=not_greeting` on a
 turn with neither, once per turn Initiative decides, never the reply. A turn kept quiet that is not a remark is also recorded
 (`OutsideRecord.quieted`, `decisions/senses.md`, Initiative), with `why` as a code; a record that cannot be written is
@@ -29,6 +30,8 @@ def speaks(reply: Reply, inbound: Inbound) -> bool:
     `none`; else always on a turn someone asked for, now or earlier, and otherwise as `Initiative` decides."""
     if inbound.overhears:
         return reply.says != "none"
+    if inbound.tells_next:
+        return False
     if not _initiative_decides(inbound):
         return True
     if inbound.remark is not None:
@@ -59,6 +62,9 @@ def as_said(reply: Reply, inbound: Inbound) -> Reply:
 async def decided(reply: Reply, inbound: Inbound, conversation_id: int) -> bool:
     """`speaks`, logged when the turn is unprompted, and recorded when it is kept quiet."""
     out = speaks(reply, inbound)
+    if inbound.tells_next:
+        logs.info(log, "initiative.decided", conversation=conversation_id, speaks=out, outcome="next_reply")
+        return out
     if not _initiative_decides(inbound):
         return out
     if inbound.remark is not None:

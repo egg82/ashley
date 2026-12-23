@@ -28,10 +28,11 @@ fired, or a detection's wake whose camera she may no longer look through or that
 MAX_BRIEF = 500
 MAX_TOOLS = 20
 
-Route = Literal["phone", "quiet", "room", "screen"]
+Route = Literal["phone", "quiet", "room", "screen", "next_reply"]
 ROUTES: tuple[Route, ...] = get_args(Route)
 """Where a fired reminder's words go: `phone`, pushed to the browsers of the person it is for; `quiet`, only stored
-in their conversation, for a reminder whose turn acts and has nothing to add; `room`, said aloud through the satellite
+in their conversation, for a reminder whose turn acts and has nothing to add; `next_reply`, only on an errand, held for
+her next reply to the person (`ashley.errands.errands.Errands.looks`) and sent nowhere; `room`, said aloud through the satellite
 `Reminder.device_id`; `screen`, shown on the device `Reminder.device_id`'s screen (the kiosk). A room or screen not
 reached after its tries there (`Wakes.undelivered`) goes to the phone."""
 
