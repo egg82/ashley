@@ -47,7 +47,7 @@ from .bench_site_models import PieceSite, site_of
 from .bench_install_models import automation_of
 from .bench_wake_models import wake_of
 from .bench_run_models import piece_run_of
-from .bench_sim_models import simulation_of
+from .bench_sim_models import simulations_of
 from .bench_saved_chats import with_chats
 from .models import ErrorResponse
 from .person import Person
@@ -109,7 +109,7 @@ def _piece(piece: Piece, view: BenchView, last: Run | None, installs: Mapping[in
                       placement=_placement(piece.place),
                       changed_by=piece.changed_by, changed_at=change.at, changed_author=change.by.author,
                       changed_person_id=change.by.person_id, outside=piece.outside, last_run=None if last is None else piece_run_of(last, link_key),
-                      simulations=[simulation_of(s, link_key) for s in sims],
+                      simulations=simulations_of(sims, link_key),
                       automation=automation, video=_video(piece, kind), reader=_reader(piece, kind),
                       pointer=_pointer(piece, view), line_pointer=_line_pointer(piece, view),
                       region_pointer=_region_pointer(piece, view), part_pointer=_part_pointer(piece, view),

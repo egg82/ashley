@@ -4,5 +4,11 @@
     "max_nodes": 6000,
     "budget_s": 40,
     "roles": ["structural", "flexure", "moving"]
+  },
+  "motion": {
+    "language": "build123d",
+    "max_steps": 1440,
+    "budget_s": 40,
+    "roles": ["moving", "enclosure", "fit"]
   }
 }

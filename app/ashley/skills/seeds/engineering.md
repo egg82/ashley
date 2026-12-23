@@ -20,6 +20,7 @@ Name the question first, then take the cheapest method that answers it.
   only if a small tilt moves the centre of the displaced water far enough to push it back.
 - **Where it moves, what it hits, what force or torque drives it**: mechanism maths, a script that steps the input
   through its whole travel, so a jam or a dead point between the two ends is not missed.
+- **Whether a model's parts run into each other as they move**: a motion sweep, below.
 - **How air or water flows around or through it**: a hand estimate from drag or pipe-flow formulas first, saying the
   range they hold over. CFD comes after, and only where a place you can run on has a solver; where none does, say so.
   Before handing a solve to a machine, read its container images in `claude_machines`: an image already there is a
@@ -90,6 +91,31 @@ Each study has one entry: `studies` from `bench_simulate`, or else the report's 
   slow. `face_not_found`: a face did not come from that part's shape. `unknown_material`: not in the file. Report a
   skipped study as "not analysed, because ...", never as safe.
 - The material file lists values it took on assumption (`assumed`). Name them when the answer is close to the limit.
+
+## Sweeping a motion
+
+In a build123d model run, declare each way the parts move with `motion(name, parts, at, steps=, span=)` from
+`ashley_cad`, before `show`. `parts` are the names `show` gives them. `at(x)` returns the build123d `Location` that moves
+a part from where it is drawn, one for all of `parts` or a dict with one for each; `x` runs from `span[0]` to `span[1]`,
+by default 0 to 1, in `steps` equal steps. A turn about an axis away from the origin is `Pos(*p) * Rot(...) * Pos(*-p)`,
+and a turn needs less than half a turn a step. Parts a motion does not name stay where they are drawn, and each motion is
+swept by itself, so parts that move together belong in one.
+
+A `bench_run` lists each motion as `not_asked` and moves nothing. Run the piece with `bench_run`, then call
+`bench_simulate` with profile `motion` at the same version. Each motion has one entry in `motions`. Read all of it, and
+every `skip_reason`, before saying anything.
+
+- **A clear result is about the positions looked at and nothing between them.** `looked_at` says how far a point moved
+  and a part turned from one to the next. Something thinner than that can pass through unseen, so compare it with the
+  thinnest feature and the smallest gap, and take more steps when it is not clearly smaller.
+- **It proves only what was declared.** The parts are rigid and follow your `at` exactly: it shows nothing about play in
+  a joint, bending, print tolerance, force, or whether the real mechanism can follow that path. A clearance under what
+  the print can hold is a risk to name, and `clearance_skipped` means the gap is not known, not that there is one.
+- **An overlap is a finding.** Say which pair, over which positions, how much volume and what to change.
+  `drawn_volume_mm3` is what the pair already shares where it is drawn; an overlap meant to be there is still listed,
+  and is yours to explain.
+- **A `skip_reason` means the motion has no result**, not that it is clear. `too_many_steps` and `over_time`: give fewer
+  steps or simpler parts. `nothing_to_hit`: no part shown moves against another, so show what it could hit.
 
 ## Check it against a known case
 

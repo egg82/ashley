@@ -4,23 +4,27 @@ design run. The roles of the latest design run's parts say whether the profile f
 
 from collections.abc import Sequence
 from dataclasses import asdict
+from typing import Any
 
 from .. import services
 from ..inference.model import ToolCall, ToolResult, ToolSpec
-from ..runs.model import Language, Run
+from ..runs.model import Language, Output, Run
 from ..runs.runs import Runs
 from ..workshop import commands
 from ..workshop.fea_report import studies_of
 from ..workshop.model import HER, Owner
 from ..workshop.model_report import UNKNOWN_ROLE, report_of
+from ..workshop.motion_report import Moved, motions_of
 from ..workshop.run_piece import Asked, run_piece
-from ..workshop.sims import SIMS, Sim
+from ..workshop.sims import SIMS, FeaLimits, MotionLimits, Sim
 from ..workshop.workshop import Workshop
 from . import bench_results
 
 SIMULATE = "bench_simulate"
 NO_STUDY = "the script declared no study, so nothing was solved: declare one with study(...) before show"
 UNREAD = "the run left no readable study results"
+NO_MOTION = "the script declared no motion, so nothing was moved: declare one with motion(...) before show"
+UNREAD_MOTION = "the run left no readable motion results"
 
 
 def specs(languages: tuple[Language, ...]) -> tuple[ToolSpec, ...]:
@@ -29,13 +33,15 @@ def specs(languages: tuple[Language, ...]) -> tuple[ToolSpec, ...]:
     if not profiles:
         return ()
     piece: dict[str, object] = {"type": "integer"}
+    meant = "; ".join(f"{name} is for parts whose role is {', '.join(SIMS[name].roles)}" for name in profiles)
     return (ToolSpec(
         SIMULATE, "Run a model piece once as a simulation, at the version you read, which bench_run must already have "
-        "run: fea solves each weak-points study(...) the script declares, a slow solve a design run leaves out. Returns "
-        "for each study its numbers or the reason it was skipped, the report's checks judged by the app, and the version "
-        "run. It does not replace the piece's latest run. fea is for printed parts whose role is "
-        f"{', '.join(SIMS['fea'].roles)}: a piece whose parts all have other roles is refused as a mismatch unless "
-        "despite_mismatch is true. inputs is as bench_run's.",
+        "run: fea solves each weak-points study(...) the script declares, motion moves the parts through each "
+        "motion(...) it declares and finds where they share volume, looking only at the positions at its steps; a design "
+        "run does neither. Returns for each study or motion its numbers or the reason it was skipped, the report's checks "
+        "judged by the app, and the version run. It does not replace the piece's latest run. "
+        f"{meant}: a piece whose parts all have other roles is refused as a mismatch unless despite_mismatch is true. "
+        "inputs is as bench_run's.",
         {"type": "object", "properties": {"piece_id": piece, "base_version": {"type": "integer"},
                                           "profile": {"type": "string", "enum": profiles},
                                           "despite_mismatch": {"type": "boolean"},
@@ -61,18 +67,40 @@ async def simulate(owner: Owner, bench: int, call: ToolCall, started: float, *, 
     if done is None or not done.reached:
         return bench_results.failed(call, started, "unavailable", "code cannot be run right now; nothing ran",
                                     bench=bench, seq=applied.seq, piece=piece)
-    output, studies = done.output, studies_of(done.output)
+    output = done.output
     report = report_of(output, done.inputs)
-    note = UNREAD if studies is None else None if studies else NO_STUDY
+    key, found, note = _results(sim, output)
     body: dict[str, object] = {"seq": applied.seq, "piece_id": piece, "version": version, "profile": profile, "run_id": done.run_id,
             "outcome": output.outcome, "exit_code": output.exit_code, "stdout": output.stdout, "stderr": output.stderr,
             "output_cut": output.cut,
-            "studies": None if studies is None else [s.model_dump(mode="json") for s in studies],
+            key: found,
             "checks": None if report is None else [asdict(c) for c in report.checks],
             "artifacts": [{"name": a.name, "media_type": a.media_type, "size_bytes": a.size} for a in done.artifacts],
             **({} if note is None else {"note": note})}
     return bench_results.ok(call, started, body, bench=bench, command="run", seq=applied.seq, piece=piece,
                             run=done.run_id, outcome_of_run=output.outcome)
+
+
+def _results(sim: Sim, output: Output) -> tuple[str, list[dict[str, Any]] | None, str | None]:
+    """What a run for `sim` found, under the name she reads it by (null when it cannot be read), and a note when there is
+    nothing to read."""
+    match sim.limits:
+        case FeaLimits():
+            studies = studies_of(output)
+            return ("studies", None if studies is None else [s.model_dump(mode="json") for s in studies],
+                    UNREAD if studies is None else None if studies else NO_STUDY)
+        case MotionLimits():
+            motions = motions_of(output)
+            return ("motions", None if motions is None else
+                    [{**m.model_dump(mode="json"), **({"looked_at": _looked_at(m)} if isinstance(m, Moved) else {})}
+                     for m in motions],
+                    UNREAD_MOTION if motions is None else None if motions else NO_MOTION)
+
+
+def _looked_at(moved: Moved) -> str:
+    return (f"only the {moved.steps + 1} positions at the steps; from one to the next a point moves up to "
+            f"{moved.largest_step_mm:g} mm and a part turns up to {moved.largest_step_deg:g} degrees, and nothing between "
+            "them was looked at")
 
 
 def _ended(design: Run) -> str:
@@ -100,5 +128,5 @@ def _unfit(design: Run | None, version: int, profile: str, sim: Sim, despite_mis
     if despite_mismatch or not roles or UNKNOWN_ROLE in roles or roles & set(sim.roles):
         return None
     return "mismatch", (f"{profile} is for parts whose role is {', '.join(sim.roles)} and every part of this piece is "
-                        f"{', '.join(sorted(roles))}: nothing ran. If the study is still wanted, say so and set "
+                        f"{', '.join(sorted(roles))}: nothing ran. If it is still wanted, say so and set "
                         "despite_mismatch")

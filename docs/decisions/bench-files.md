@@ -527,9 +527,19 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   short is null with `clearance_skipped`. The ceilings are 1440 steps and 40 s. Under the `build123d` profile's 1 GiB and
   one CPU (`memory.peak`, on a workstation, not under gVisor on a node) a two-part printed hinge took about 20 ms a
   position and 30 s at 1440 steps, at 260 MiB; a pair of 165-hole plates peaked at 642 MiB, the most seen; and the gap
-  between two faceted spheres takes a second or more a position, which is why it goes last. Not built: the app's half
-  (the profile in `sims.json`, the readout of the `motion` section, the card, and her method for declaring one). The
-  image is pinned (`CAD_IMAGE`) only after the app that writes `sim.json` is live on both sites.
+  between two faceted spheres takes a second or more a position, which is why it goes last. The sweep is its own module
+  (`deploy/cad/ashley_motion.py`), as the study is.
+  - **The app's half is the profile and the reading of it.** Each profile in `sims.json` has its own limits
+    (`ashley.workshop.sims.LIMITS`): `motion` gives steps and seconds, both at the image's ceilings. It is meant for parts
+    whose role is `moving`, `enclosure` (lids, doors and drawers are the common motions) or `fit` (one part sliding or
+    snapping into another); not `flexure`, which bends where the sweep moves parts rigidly. `ashley.workshop.motion_report`
+    reads the section strictly, `bench_simulate` gives each motion with a line saying only its steps were looked at and how
+    far one went, and the design run's readout names a declared motion with any unasked study. Her method is in the
+    `engineering` seed skill.
+  - **The card carries no motion run yet.** `BenchPiece.simulations` leaves out every profile but `fea`, since its only
+    reading is a study's: a motion run would show as one that declared no study. Rejected: a second field on the wire before
+    the card that reads it.
+  Not built: the card. The image is pinned (`CAD_IMAGE`) only after the app that writes `sim.json` is live on both sites.
 - **A tolerance fit runs the script again at each end of the ranges, holding the made part still.** A script says which
   dimension is which: `measured(name)` is what a made part is designed from, `real(name)` the object's own size, for the
   reference parts and the checks; the two are equal in every run but one whose `sim.json` is `{"profile": "tolerance",
