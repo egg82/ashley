@@ -8,7 +8,7 @@ candidate or a camera."""
 
 import json
 import time
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -27,6 +27,7 @@ from ashley.connections.connections import Connections
 from ashley.connections.settings_read import SettingsReader
 from ashley.home_assistant.cameras import NAME, HaCameras
 from ashley.home_assistant.homes import Homes
+from ashley.home_assistant.house import Snapshot
 from ashley.live import live as live_config
 from ashley.live.live import Live
 from ashley.live.screens import OpenScreen, ScreenFeed, Screens
@@ -36,6 +37,7 @@ from ashley.signin.model import SignedIn
 from fastapi.testclient import TestClient
 from homes_support import AnyHousehold
 from house_double_support import MemoryHouse, state
+from look_pictures_support import noise
 from money_support import HeldConnections
 from respond_support import ALANA, HOME
 from test_camera_port import BACK, HALL, PORCH, Settings as ListedCameras
@@ -308,3 +310,34 @@ def test_the_feed_route_returns_what_raised_the_feed_and_when(world: World) -> N
     world.screens.shown[TOKEN] = (("device", DEVICE.id), ScreenFeed(PORCH, NOW + timedelta(seconds=90), "ring", raised))
     got = ScreenFeedRead.model_validate(kiosk().get("/api/kiosk/feed", params={"screen": TOKEN}).json()).feed
     assert got is not None and got.raised_by == "ring" and got.raised_at == raised
+
+
+@pytest.mark.parametrize("prefix,client,owner", [("/api/kiosk/feed", kiosk, ("device", DEVICE.id)),
+                                                 ("/api/screens/feed", page, ("person", ALANA.id))])
+def test_a_still_picture_is_read_by_a_page_that_draws_them_and_fetched_as_a_jpeg_under_its_token(
+        world: World, prefix: str, client: Callable[[], TestClient], owner: tuple[str, int]) -> None:
+    world.house.stills = {PORCH: Snapshot(noise((64, 48)), "image/png")}
+    at = NOW - timedelta(seconds=1)
+    world.screens.shown[TOKEN] = (owner, ScreenFeed(PORCH, NOW + timedelta(seconds=90), "asked", at, True))
+    assert client().get(prefix, params={"screen": TOKEN}).json() == {"feed": None}
+    got = ScreenFeedRead.model_validate(client().get(prefix, params={"screen": TOKEN, "pictures": True}).json()).feed
+    assert got is not None and (got.picture, got.camera_title, got.ice_servers) == ("now", "Porch", [])
+    picture = client().get(f"{prefix}/picture", params={"screen": TOKEN})
+    assert picture.status_code == 200 and picture.headers["content-type"] == "image/jpeg"
+    assert picture.headers["cache-control"] == "no-store" and picture.content.startswith(b"\xff\xd8")
+    assert client().post(f"{prefix}/offer", json={"screen": TOKEN, "offer": OFFER}).status_code == 404
+    assert client().get(f"{prefix}/picture", params={"screen": str(uuid4())}).status_code == 404
+
+
+def test_a_picture_from_a_camera_that_gives_none_is_404_and_the_house_down_503(world: World) -> None:
+    world.screens.shown[TOKEN] = (("device", DEVICE.id), ScreenFeed(PORCH, NOW + timedelta(seconds=90), picture=True))
+    assert kiosk().get("/api/kiosk/feed/picture", params={"screen": TOKEN}).status_code == 404
+    world.house.down = True
+    assert kiosk().get("/api/kiosk/feed/picture", params={"screen": TOKEN}).status_code == 503
+
+
+def test_a_screen_not_signed_in_gets_no_picture(world: World) -> None:
+    app = create_app(Settings(database_url="", build_version="test", public_url=PUBLIC))
+    client = TestClient(app, base_url=PUBLIC, headers={"origin": PUBLIC})
+    assert client.get("/api/kiosk/feed/picture", params={"screen": TOKEN}).status_code == 401
+    assert client.get("/api/screens/feed/picture", params={"screen": TOKEN}).status_code == 401

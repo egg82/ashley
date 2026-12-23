@@ -2,22 +2,27 @@
 she may put on a screen, what a browser needs to open one, the offer relayed to the camera's service with what comes back,
 and the browser's candidates. The media never passes through her; she carries only the signalling, so the service's
 token never reaches a page. Results are plain dicts the screens' routes send as they are (`ashley.api.screen_feed`).
+A still picture to put on a screen comes the same way (`picture`).
 Logs `camera.live` (the port) with the source, outcome and duration; nothing here logs an offer, an answer or a candidate."""
 
+import asyncio
 from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Literal
 
 from .. import services
 from ..cameras.cameras import Cameras
-from ..cameras.model import (Candidate, CamerasFailed, CamerasUnavailable, LiveAnswer, LiveCandidate, LiveSession, LiveSignal, NoLiveFeed, NoSuchCamera, NotConnected)
+from ..cameras.model import (Candidate, CamerasFailed, CamerasUnavailable, LiveAnswer, LiveCandidate, LiveSession, LiveSignal,
+                             NoLiveFeed, NoStill, NoSuchCamera, NoSuchRecording, NotConnected)
+from ..looks import config as looks_config
+from ..looks import pictures
 
-Refusal = Literal["no_such_camera", "no_live_feed", "not_connected", "unavailable"]
+Refusal = Literal["no_such_camera", "no_live_feed", "no_still", "no_such_recording", "not_connected", "unavailable"]
 
 
 class FeedRefused(Exception):
     """The feed cannot be had: the camera is not one she may show (`no_such_camera`), gives no live feed
-    (`no_live_feed`), the household has no camera source on (`not_connected`), or its service could not be reached
+    (`no_live_feed`) or no still picture (`no_still`), has no such recording (`no_such_recording`), the household has no camera source on (`not_connected`), or its service could not be reached
     (`unavailable`)."""
 
     def __init__(self, reason: Refusal) -> None:
@@ -30,6 +35,10 @@ def _refusal(e: Exception) -> FeedRefused:
         return FeedRefused("no_such_camera")
     if isinstance(e, NoLiveFeed):
         return FeedRefused("no_live_feed")
+    if isinstance(e, NoStill):
+        return FeedRefused("no_still")
+    if isinstance(e, NoSuchRecording):
+        return FeedRefused("no_such_recording")
     if isinstance(e, NotConnected):
         return FeedRefused("not_connected")
     return FeedRefused("unavailable")
@@ -58,6 +67,20 @@ async def titled(household_id: int, camera_id: str) -> str:
     if found is None:
         raise FeedRefused("unavailable" if roster.unread else "no_such_camera")
     return found
+
+
+async def picture(household_id: int, camera_id: str, recording: str | None = None) -> bytes:
+    """A JPEG of what the camera shows now, or of what its detector captured as `recording`; the camera must be one she may
+    show. Asks the camera once. Raises FeedRefused."""
+    cameras = services.get(Cameras)
+    try:
+        still = (await cameras.look(household_id, camera_id) if recording is None
+                 else await cameras.look_recording(household_id, camera_id, recording))
+        return (await asyncio.to_thread(pictures.prepare, still.data, None, looks_config.load())).data
+    except (*_FAILURES, NoStill, NoSuchRecording) as e:
+        raise _refusal(e) from e
+    except pictures.CannotPrepare as e:
+        raise FeedRefused("no_still") from e
 
 
 async def config(household_id: int, camera_id: str, connection_id: int | None = None) -> dict[str, object]:

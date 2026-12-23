@@ -6,7 +6,7 @@ person, home or away (a household with no kiosk included), and on the page of wh
 on its own after `feed_s` (`ashley.live.live`), when a person puts it away on any of their screens or the kiosk is
 dismissed (`dismiss`; a person's dismissal clears all their own screens, never the kiosk's or anyone else's) or when she
 takes it down (`clear`). A screen reads its own feed back (`current`) and relays its offer for it
-(`relay`, `candidate`) under the token it opened its live feed with, so a page can only open the feed it is shown.
+(`relay`, `candidate`), or reads the still picture it is shown in place of video (`still`), under the token it opened its live feed with, so a page can only open the feed it is shown.
 Live carries only "something changed" (`ashley.live.events.FeedChanged`)."""
 
 import logging
@@ -14,11 +14,12 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Literal
 
 from ... import logs, services
 from ...live.events import FeedChanged, Shown
 from ...live.live import Live, load as live_config
-from ...live.screens import Screens
+from ...live.screens import ScreenFeed, Screens
 from ...senses.presence import Presence
 from ...tools import camera_feed
 from ...tools.camera_feed import FeedRefused as FeedRefused
@@ -48,7 +49,8 @@ class Owner:
 class Showing:
     """What a screen shows: the camera's `camera_id` and `title`, the `remaining_s` it stays, what its browser needs
     to open it (`config`, as `ashley.tools.camera_feed.config`, empty when that could not be read), and what raised it
-    (`cause`, a detector class or `asked`) and when (`at`), None for a feed shown before they were kept."""
+    (`cause`, a detector class or `asked`) and when (`at`), None for a feed shown before they were kept. `picture` is set
+    when it is a still in place of video (`config` then empty): taken `now`, or `recorded` by the camera's detector."""
 
     camera_id: str
     title: str
@@ -56,6 +58,7 @@ class Showing:
     config: dict[str, object]
     cause: str | None
     at: datetime | None
+    picture: Literal["now", "recorded"] | None = None
 
 
 async def screens_in_reach(household_id: int, person_id: int | None, device_id: int | None) -> tuple[int, ...]:
@@ -73,10 +76,10 @@ async def screens_of(household_id: int) -> tuple[int, ...]:
 
 
 async def show(household_id: int, camera_id: str, reach: tuple[int, ...], now: datetime, cause: str, at: datetime,
-               asker: int | None = None) -> int:
+               asker: int | None = None, picture: bool = False, recording: str | None = None) -> int:
     """Put the feed of `camera_id`, raised by `cause` (the detector's class, or `asked`) at `at`, on the screens `chosen`
     picks for each device in `reach`, and on the foreground web page of `asker`, the person who asked on their own page,
-    home or not; how many screens it went to.
+    home or not; how many screens it went to. With `picture`, a still in place of video, as `ScreenFeed` names one.
     Announces the change on Live when any did. Raises ScreensUnavailable, DevicesUnavailable."""
     found = await services.get(Screens).open_screens(household_id, PRESENT_S)
     home = await services.get(Presence).home(household_id)
@@ -85,7 +88,7 @@ async def show(household_id: int, camera_id: str, reach: tuple[int, ...], now: d
     people = tuple(sorted({*people_looking(found), *asking}))
     devices = tuple(sorted({s.device_id for s in picked if s.device_id is not None}))
     count = await services.get(Screens).show_feed(household_id, camera_id, now + timedelta(seconds=FEED_S), people, devices,
-                                                  PRESENT_S, cause, at)
+                                                  PRESENT_S, cause, at, picture, recording)
     logs.info(log, "camera.feed_reach", screens=count, people=len(people), devices=len(devices))
     if count:
         services.get(Live).publish(FeedChanged(Shown(household_id, None)))
@@ -100,11 +103,12 @@ async def clear(household_id: int) -> int:
     return count
 
 
-async def current(owner: Owner, token: str, now: datetime) -> Showing:
-    """The feed the screen under `token` shows, when its camera is still one she may show. Raises NotShowing,
+async def current(owner: Owner, token: str, now: datetime, pictures: bool = False) -> Showing:
+    """The feed the screen under `token` shows, when its camera is still one she may show; a still picture only to a page
+    that draws them (`pictures`). Raises NotShowing,
     ScreensUnavailable, `camera_feed.FeedRefused` (`unavailable`: the camera's list cannot be read now)."""
     feed = await services.get(Screens).feed_of(token, now, owner.person_id, owner.device_id)
-    if feed is None:
+    if feed is None or (feed.picture and not pictures):
         raise NotShowing
     try:
         title = await camera_feed.titled(owner.household_id, feed.camera_id)
@@ -112,6 +116,9 @@ async def current(owner: Owner, token: str, now: datetime) -> Showing:
         if e.reason == "no_such_camera":
             raise NotShowing from None
         raise
+    if feed.picture:
+        return Showing(feed.camera_id, title, (feed.until - now).total_seconds(), {}, feed.cause, feed.at,
+                       "now" if feed.recording is None else "recorded")
     try:
         config = await camera_feed.config(owner.household_id, feed.camera_id)
     except camera_feed.FeedRefused:
@@ -119,12 +126,27 @@ async def current(owner: Owner, token: str, now: datetime) -> Showing:
     return Showing(feed.camera_id, title, (feed.until - now).total_seconds(), config, feed.cause, feed.at)
 
 
+async def still(owner: Owner, token: str, now: datetime) -> bytes:
+    """The still picture the screen under `token` shows, as a JPEG read from its camera now. Raises NotShowing,
+    ScreensUnavailable, `camera_feed.FeedRefused`."""
+    feed = await services.get(Screens).feed_of(token, now, owner.person_id, owner.device_id)
+    if feed is None or not feed.picture:
+        raise NotShowing
+    return await camera_feed.picture(owner.household_id, feed.camera_id, feed.recording)
+
+
+async def _video(owner: Owner, token: str, now: datetime) -> ScreenFeed:
+    """The live video the screen under `token` shows. Raises NotShowing (a still picture included), ScreensUnavailable."""
+    feed = await services.get(Screens).feed_of(token, now, owner.person_id, owner.device_id)
+    if feed is None or feed.picture:
+        raise NotShowing
+    return feed
+
+
 async def check(owner: Owner, token: str, now: datetime) -> None:
     """Whether the screen under `token` shows a feed of a camera she may still show. Raises NotShowing,
     ScreensUnavailable, `camera_feed.FeedRefused`."""
-    feed = await services.get(Screens).feed_of(token, now, owner.person_id, owner.device_id)
-    if feed is None:
-        raise NotShowing
+    feed = await _video(owner, token, now)
     await camera_feed.titled(owner.household_id, feed.camera_id)
 
 
@@ -144,9 +166,7 @@ def relay(owner: Owner, token: str, offer: str, now: datetime) -> AbstractAsyncC
 @asynccontextmanager
 async def _relay(owner: Owner, token: str, offer: str,
                  now: datetime) -> AsyncGenerator[tuple[float, AsyncIterator[dict[str, object]]]]:
-    feed = await services.get(Screens).feed_of(token, now, owner.person_id, owner.device_id)
-    if feed is None:
-        raise NotShowing
+    feed = await _video(owner, token, now)
     async with camera_feed.relay(owner.household_id, feed.camera_id, offer) as signals:
         yield (feed.until - now).total_seconds(), signals
 
@@ -155,9 +175,7 @@ async def candidate(owner: Owner, token: str, now: datetime, session_id: str, li
                     sdp_m_line_index: int | None, username_fragment: str | None) -> None:
     """Hand the browser's candidate to the camera the screen under `token` shows. Raises NotShowing, ScreensUnavailable,
     `camera_feed.FeedRefused`."""
-    feed = await services.get(Screens).feed_of(token, now, owner.person_id, owner.device_id)
-    if feed is None:
-        raise NotShowing
+    feed = await _video(owner, token, now)
     await camera_feed.candidate(owner.household_id, feed.camera_id, session_id, line, sdp_mid, sdp_m_line_index,
                                 username_fragment)
 

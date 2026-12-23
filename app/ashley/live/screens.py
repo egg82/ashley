@@ -39,12 +39,15 @@ class OpenScreen:
 @dataclass(frozen=True)
 class ScreenFeed:
     """The camera, by its id, whose live feed a screen shows until `until`, raised by `cause` (a detector class, or `asked`)
-    at `at`; both None for a feed shown before they were kept."""
+    at `at`; both None for a feed shown before they were kept. `picture` is a still picture of that camera in place of its
+    live video: one taken now, or the one of `recording`, which its detector captured."""
 
     camera_id: str
     until: datetime
     cause: str | None = None
     at: datetime | None = None
+    picture: bool = False
+    recording: str | None = None
 
 
 class Screens(Service):
@@ -79,8 +82,8 @@ class Screens(Service):
 
     async def show_feed(self, household_id: int, camera_id: str, until: datetime, people: tuple[int, ...],
                         devices: tuple[int, ...], within_s: float, cause: str | None = None,
-                        at: datetime | None = None) -> int:
-        """Put the feed of the camera `camera_id` on the household's screens of `people` and of `devices` that are open
+                        at: datetime | None = None, picture: bool = False, recording: str | None = None) -> int:
+        """Put the feed of the camera `camera_id` (or its `picture`, as `ScreenFeed` names one) on the household's screens of `people` and of `devices` that are open
         (refreshed in the last `within_s`) and in the foreground, until `until`, replacing any feed they show, and say
         `cause` raised it at `at`; how many screens it went to. Raises ScreensUnavailable."""
         raise ScreensUnavailable("screens do not show feeds")

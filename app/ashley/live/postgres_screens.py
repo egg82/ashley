@@ -45,32 +45,35 @@ class PostgresScreens(Screens):
 
     async def show_feed(self, household_id: int, camera_id: str, until: datetime, people: tuple[int, ...],
                         devices: tuple[int, ...], within_s: float, cause: str | None = None,
-                        at: datetime | None = None) -> int:
+                        at: datetime | None = None, picture: bool = False, recording: str | None = None) -> int:
         shown = await self._run(
-            "UPDATE live_screens SET feed_camera = %s, feed_until = %s, feed_cause = %s, feed_at = %s "
+            "UPDATE live_screens SET feed_camera = %s, feed_picture = %s, feed_recording = %s, feed_until = %s, "
+            "feed_cause = %s, feed_at = %s "
             "WHERE household_id = %s AND visible "
             "AND seen_at > now() - make_interval(secs => %s) AND (person_id = ANY(%s) OR device_id = ANY(%s)) "
-            "RETURNING id", (camera_id, until, cause, at, household_id, within_s, list(people), list(devices)))
+            "RETURNING id", (None if picture else camera_id, camera_id if picture else None, recording, until, cause, at,
+                             household_id, within_s, list(people), list(devices)))
         return len(shown)
 
     async def feed_of(self, token: str, now: datetime, person_id: int | None = None,
                       device_id: int | None = None) -> ScreenFeed | None:
         found = await self._run(
-            "SELECT feed_camera, feed_until, feed_cause, feed_at FROM live_screens WHERE token = %s::uuid "
+            "SELECT coalesce(feed_camera, feed_picture), feed_until, feed_cause, feed_at, feed_camera IS NULL, "
+            "feed_recording FROM live_screens WHERE token = %s::uuid "
             f"AND (person_id = %s OR device_id = %s) AND {not_removed('person_id')} ORDER BY id DESC LIMIT 1", (token, person_id, device_id))
         if not found or found[0][0] is None or found[0][1] <= now:
             return None
         return ScreenFeed(*found[0])
 
     async def dismiss_feed(self, token: str, person_id: int | None = None, device_id: int | None = None) -> None:
-        await self._run("UPDATE live_screens SET feed_camera = NULL, feed_until = NULL, feed_cause = NULL, feed_at = NULL "
+        await self._run(f"UPDATE live_screens SET {_NO_FEED} "
                         "WHERE (token = %s::uuid AND device_id = %s) OR (person_id = %s AND EXISTS ("
                         "SELECT 1 FROM live_screens WHERE token = %s::uuid AND person_id = %s))",
                         (token, device_id, person_id, token, person_id))
 
     async def clear_feed(self, household_id: int) -> int:
-        cleared = await self._run("UPDATE live_screens SET feed_camera = NULL, feed_until = NULL, feed_cause = NULL, "
-                                  "feed_at = NULL WHERE household_id = %s AND feed_camera IS NOT NULL RETURNING id", (household_id,))
+        cleared = await self._run(f"UPDATE live_screens SET {_NO_FEED} "
+                                  "WHERE household_id = %s AND feed_until IS NOT NULL RETURNING id", (household_id,))
         return len(cleared)
 
     async def beat(self, screen_id: int) -> None:
@@ -108,11 +111,15 @@ class PostgresScreens(Screens):
             raise ScreensUnavailable("database unavailable") from e
 
 
+_NO_FEED: LiteralString = ("feed_camera = NULL, feed_picture = NULL, feed_recording = NULL, feed_until = NULL, "
+                           "feed_cause = NULL, feed_at = NULL")
+
 _INSERT_PERSON: LiteralString = (
-    "INSERT INTO live_screens (household_id, person_id, token, feed_camera, feed_until, feed_cause, feed_at) "
-    "SELECT %s, %s, %s::uuid, k.feed_camera, k.feed_until, k.feed_cause, k.feed_at FROM (SELECT 1) AS one "
-    "LEFT JOIN LATERAL ("
-    "SELECT feed_camera, feed_until, feed_cause, feed_at FROM live_screens WHERE token = %s::uuid AND person_id = %s "
-    "AND feed_camera IS NOT NULL AND feed_until > now() ORDER BY id DESC LIMIT 1) k ON true "
-    "RETURNING id, feed_camera")
+    "INSERT INTO live_screens (household_id, person_id, token, feed_camera, feed_picture, feed_recording, feed_until, "
+    "feed_cause, feed_at) "
+    "SELECT %s, %s, %s::uuid, k.feed_camera, k.feed_picture, k.feed_recording, k.feed_until, k.feed_cause, k.feed_at "
+    "FROM (SELECT 1) AS one LEFT JOIN LATERAL ("
+    "SELECT feed_camera, feed_picture, feed_recording, feed_until, feed_cause, feed_at FROM live_screens "
+    "WHERE token = %s::uuid AND person_id = %s AND feed_until > now() ORDER BY id DESC LIMIT 1) k ON true "
+    "RETURNING id, coalesce(feed_camera, feed_picture)")
 _INSERT_DEVICE: LiteralString = _INSERT_PERSON.replace("person_id", "device_id")

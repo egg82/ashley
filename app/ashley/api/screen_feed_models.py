@@ -20,13 +20,16 @@ class ScreenFeed(BaseModel):
     takes it down), the seconds more the kiosk's takeover stays after that before it hands the screen back (`handback_s`),
     and what the page's connection needs (`ice_servers`, and `data_channel`, the channel its offer carries when it is
     not null). An empty `ice_servers` means the service gave none. `raised_by` is what raised it, the detector's class or
-    `asked` when she put it up, and `raised_at` when; both are null for a feed shown before they were kept."""
+    `asked` when she put it up, and `raised_at` when; both are null for a feed shown before they were kept. `picture` is
+    set when the screen shows a still picture in place of live video, read from the feed's `/picture` route: taken `now`,
+    or `recorded` earlier by the camera's detector."""
 
     camera_title: str
     remaining_s: float
     handback_s: float
     raised_by: str | None
     raised_at: datetime | None
+    picture: Literal["now", "recorded"] | None
     ice_servers: list[FeedIceServer]
     data_channel: str | None
 
