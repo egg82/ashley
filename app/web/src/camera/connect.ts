@@ -27,7 +27,7 @@ function init(candidate: string, mid: string | null, index: number | null, fragm
   return { candidate, sdpMid: named ? mid : '0', sdpMLineIndex: index, usernameFragment: fragment };
 }
 
-export function connect(routes: FeedRoutes, screen: string, feed: ScreenFeed, video: HTMLVideoElement, failed: () => void,
+export function connect(routes: Pick<FeedRoutes, 'offer' | 'candidate'>, screen: string, feed: Pick<ScreenFeed, 'ice_servers' | 'data_channel'>, video: HTMLVideoElement, failed: () => void,
                         on: Browser = browser): Link {
   const abort = new AbortController();
   const pc = on.peer({ iceServers: feed.ice_servers.map((s) => ({
