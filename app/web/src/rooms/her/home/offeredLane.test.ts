@@ -17,7 +17,7 @@ const built = await build({
   stdin: {
     contents: `export { Lanes } from './Lanes.tsx'; export { Pocket } from '../desk/Pocket.tsx';
       export { work, workState } from '../../../session/work.ts';
-      export { answerTap, forgetAnswers } from '../../../session/answers.ts'; export { h } from 'preact'; export { renderToString } from 'preact-render-to-string';`,
+      export { answerTap, forgetAnswers, placed, withAnswered } from '../../../session/answers.ts'; export { h } from 'preact'; export { renderToString } from 'preact-render-to-string';`,
     resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts',
   },
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', jsx: 'automatic', jsxImportSource: 'preact',
@@ -83,6 +83,21 @@ for (const [name, draw] of [['Home', home], ['the phone', phone]] as const) {
     assert.match(waiting, /class="b-count">(<!-- -->)?(· )?1</);
   });
 }
+
+test('rows answered one after another, in any order, keep their places', async (t) => {
+  t.after(() => page.forgetAnswers());
+  globalThis.fetch = (async () => new Response(JSON.stringify({ conversation_id: 3, agreed: { interrupted: false, carried: [] } }))) as typeof fetch;
+  const rows = [item(1, 'waiting', 'A'), item(4, 'waiting', 'B'), item(5, 'waiting', 'C'), item(6, 'waiting', 'D')];
+  for (const order of [[0, 1, 2, 3], [2, 1], [3, 0, 2]]) {
+    page.forgetAnswers();
+    let server = [...rows];
+    for (const n of order) {
+      await page.answerTap(rows[n]!.id, 'decline', { row: page.placed(rows[n]!, server) });
+      server = server.filter((r) => r !== rows[n]);
+    }
+    assert.deepEqual(page.withAnswered(server).map((i) => i.title), ['A', 'B', 'C', 'D'], order.join());
+  }
+});
 
 test("the phone's short list leaves what she did on her own to the full board", () => {
   holding(OFFERED, HERS);
