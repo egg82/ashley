@@ -2,15 +2,12 @@
    copied verbatim; new here: the note a change leaves, the devices list, and the loading, unavailable and unreachable states
    (the last copied from memory.css's), and the dock and her word reused from it. */
 
-.set { position: absolute; inset: 0; overflow: auto; padding: 18px 32px 40px; max-width: 1160px; margin: 0 auto; }
+.set { position: relative; min-width: 0; padding-bottom: 40px; }
 .set-head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; } .set-head h1 { font-size: 26px; }
 .set-dock { width: 30px; height: 30px; margin-left: 8px; }
 .dc-body { padding: 14px 16px 16px; } .dc-body p { margin: 0 0 12px; color: var(--text-2); }
 .dc-done { display: flex; gap: 12px; align-items: center; }
 .dc-done .btn { margin-left: auto; }
-@media (max-width: 900px) {
-  .set { padding: 12px 16px 30px; }
-}
 
 /* new here */
 .dc-body { display: grid; gap: 14px; }

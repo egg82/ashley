@@ -2,7 +2,6 @@
    .pill, .label and .meta. New here: the certainty grammar (solid, hatched, dotted, dashed, hollow), the flow picture and its
    phone list, the letter, the ledger with its margin, and the model sentences. "Couldn't read" is --warn. */
 
-.set.sp-room { max-width: 1160px; }
 .set-head { flex-wrap: wrap; }
 .set-head .sp-refresh { flex: none; }
 .sp-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }

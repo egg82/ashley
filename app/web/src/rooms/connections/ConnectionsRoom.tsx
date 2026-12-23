@@ -1,4 +1,4 @@
-// Connections, at bearing 250: the services she reaches. The summary and a map of her reach, then what needs a person, then
+// Connections, at bearing 250: the services she reaches. The summary line and a map of her reach, then what needs a person, then
 // each connection as a sentence grouped by what it gives her, then what could be added. Discord sends the person back to
 // `?link=<outcome>` and a service connected through its own consent screen to `?connect=<outcome>`, each read once and
 // dropped from the URL.
@@ -26,7 +26,7 @@ import { standingOf } from './reach/standing.ts';
 import { removing } from './reach/state';
 import { hasTalk, TalkGroup } from './reach/TalkGroup';
 import { Down, Empty } from './reach/Unknown';
-import { needOf } from './reach/needs.ts';
+import { asking } from './reach/needs.ts';
 
 const SYNC_POLL_MS = 10_000;
 
@@ -65,7 +65,7 @@ function Body() {
   const connections = held.value;
   const groups = groupsOf(connections);
   const standing = standingOf(connections, kinds.value);
-  const needing = connections.some((c) => { const k = kinds.value.find((x) => x.name === c.kind); return k !== undefined && needOf(c, k) !== null; });
+  const needing = asking(connections, kinds.value).length > 0;
   const jumps: Jump[] = [
     ...(needing ? [{ id: 'needs-you', title: 'Needs you' }] : []),
     ...groups.map((g) => ({ id: `g-${g.id}`, title: g.title })),

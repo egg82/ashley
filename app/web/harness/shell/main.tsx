@@ -4,6 +4,7 @@
 // page is not on (the presence pill and the Follow and Stay bar). `/chat/5` is a chat with a document, a 3D model and a code piece
 // under its turns, three saves in the panel, one with a newer version (`long=1` gives it a long title); `?offered=none` empties the board's Would like to lane; `/chat/6` is one with nothing yet; `/chat?all=…` lists them
 // all (`everyChat`). Chat 5 has a checklist: `?sim=…` simulates the model pieces (`sims.ts`), `?lines=3` or `?lines=12-18` highlights lines of its code piece, `?list=open|done|long` sets what is ticked, `?tickfail=1` refuses a tick and `?shut=1` closes its bench; `?turns=…` gives the Home Assistant connection settings (`connectionSettings.ts`); `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`. `/?signin=failed|unmapped|removed` is the sign-in page of a sign-in that came back refused.
+// `?calm=1` leaves nothing waiting on a person in the settings pages.
 // `?capture=<file name>` puts a capture of that file in chat 5, read by the app's own code where `captures.py` serves the page.
 // Built by `node harness/shell/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
@@ -218,7 +219,7 @@ function answer(path: string, method: string, search = '', init?: RequestInit): 
   if (path === '/api/workshop/kinds') return json(KINDS_BODY);
   const stream = streamAnswer(path, method);
   if (stream) return stream;
-  if (path === '/api/work') return json({ entries: [...WORK, ...MORE, ...(q.get('offered') === 'none' ? [] : OFFERED)] });
+  if (path === '/api/work') return json({ entries: [...WORK, ...MORE.filter((w) => !q.get('calm') || w.kind !== 'signin_waiting'), ...(q.get('offered') === 'none' ? [] : OFFERED)] });
   if (path === '/api/memory/facts') return json({ items: FACTS });
   if (path === '/api/memory/voice') return json({ prints: PRINTS });
   if (path === '/api/house/glance') {
@@ -239,7 +240,7 @@ function answer(path: string, method: string, search = '', init?: RequestInit): 
   if (google && path === '/api/connections/9/settings') return json(PORTS);
   if (google && path === '/api/connections/9/trust') return json({ ...TRUST, connection_id: 9, rows: [] });
   if (google && path === '/api/connections/9/settings/history') return json({ changes: [], next_before: null });
-  if (path === '/api/connections') return json({ connections: google ? [googleConnection(google)] : CONNECTIONS, offered: google ? [GOOGLE] : offered, can_connect: true });
+  if (path === '/api/connections') return json({ connections: google ? [googleConnection(google)] : CONNECTIONS.map((c) => (q.get('calm') ? { ...c, needs: null } : c)), offered: google ? [GOOGLE] : offered, can_connect: true });
   const house = turns ? connectionSettings(path, method, turns) : null;
   if (house) return json(house.body, house.status);
   if (path === '/api/accounts') return json({ accounts: [{ id: 1, system: 'discord', handle: 'samreed', unlinkable: true }], discord_linking: true });

@@ -1,43 +1,44 @@
-/* The Settings page (SetupFrame.tsx): the design's heading and her line, the areas with status on the left, the room beside
-   them. On a phone the areas are the first screen and the room opens over them. The needs rows reuse the board's
-   (.b-lane, .b-row in her/desk.css), warn because they wait on a person. */
+/* The Settings page (SetupFrame.tsx): the heading with the areas as a row of tabs, her line when something waits, and the
+   room, up to 1100px wide and centred, all in one scroll. On a phone the areas are the first screen, a list with each
+   one's status, and the room opens in their place. The needs rows reuse the board's (.b-lane, .b-row in her/desk.css),
+   warn because they wait on a person. */
 
-.sf { position: absolute; inset: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 36px; padding: 0 48px; }
-.sf-head { grid-column: 1 / -1; padding: 40px 0 24px; display: grid; gap: 6px; }
-.sf-head h1 { font-size: 30px; letter-spacing: -.6px; line-height: 1.24; }
-.sf-head .meta { margin: 0; font-size: 14px; color: var(--muted); }
-.sf-callout { margin-top: 14px; padding: 14px 18px; background: var(--card); border-left: 3px solid var(--gold); border-radius: 0 var(--r-2) var(--r-2) 0; }
-.sf-callout b { color: var(--gold); font-size: 14px; }
-.sf-callout p { margin: 6px 0 0; font-size: 15px; }
-.sf-left { min-height: 0; overflow: auto; padding: 0 0 24px; scrollbar-width: thin; scrollbar-color: var(--line-hi) transparent; }
-.sf-mid { position: relative; min-width: 0; min-height: 0; overflow: hidden; margin-inline: -32px; }
+.sf { position: absolute; inset: 0; overflow: auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center;
+  column-gap: 20px; row-gap: 14px; padding: 18px max(32px, (100% - 1100px) / 2) 0; scrollbar-width: thin; scrollbar-color: var(--line-hi) transparent; }
+.sf > h1 { font-size: 22px; letter-spacing: -.4px; }
+.sf-callout, .sf-mid { grid-column: 1 / -1; }
+.sf-callout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; padding: 8px 14px; background: var(--card);
+  border-left: 3px solid var(--gold); border-radius: 0 var(--r-2) var(--r-2) 0; font-size: 14px; }
+.sf-callout b { color: var(--gold); }
+.sf-callout a { margin-left: auto; color: var(--blue); }
+.sf-mid { min-width: 0; align-self: start; }
 .sf-back { display: none; }
 
-.sf-areas { display: grid; gap: 2px; align-content: start; }
-.sf-area { display: grid; gap: 2px; padding: 11px 12px; border-radius: var(--r-2); text-decoration: none; color: var(--text); }
-.sf-area b { font-weight: 500; font-size: 15px; }
+.sf-areas { display: flex; flex-wrap: wrap; justify-self: start; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(4,7,12,.9); border: 1px solid var(--line); }
+.sf-area { display: flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: var(--r-2); text-decoration: none; color: var(--text-2); }
+.sf-area b { font-weight: 600; font-size: 13px; white-space: nowrap; }
 .sf-area:hover { background: var(--hover); }
-.sf-area[aria-current="page"] { background: var(--card); }
+.sf-area:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: -2px; }
+.sf-area[aria-current="page"] { background: var(--ink-4); }
 .sf-area[aria-current="page"] b { color: var(--blue); }
 .sf-st { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.sf-st.quiet { display: none; }
 .sf-st.warn { color: var(--warn); }
 
 .sf-needsroom { display: grid; gap: 12px; align-content: start; }
 .sf-needsroom .b-lane { --lc: var(--warn); }
 .sf-foot { margin: 4px 0 0; }
 
-@media (max-width: 1000px) {
-  .sf { padding: 0 32px; column-gap: 20px; grid-template-columns: 190px minmax(0, 1fr); }
-}
-
 @media (max-width: 740px) {
-  .sf { display: block; padding: 0; overflow: auto; }
-  .sf-head { padding: 24px 16px 16px; }
-  .sf-head h1 { font-size: 28px; }
-  .sf-left { overflow: visible; padding: 0 16px 24px; }
-  .sf-mid { position: absolute; inset: 0; margin: 0; }
-  .sf[data-phone="area"] .sf-head, .sf[data-phone="area"] .sf-left { display: none; }
+  .sf { display: flex; flex-direction: column; align-items: stretch; padding: 0 16px; }
+  .sf > h1 { padding-top: 10px; font-size: 28px; }
+  .sf-areas { order: 1; display: grid; justify-self: stretch; padding: 0 0 24px; background: none; border: 0; }
+  .sf-area { display: grid; gap: 2px; padding: 11px 12px; color: var(--text); }
+  .sf-area b { font-weight: 500; font-size: 15px; }
+  .sf-area[aria-current="page"] { background: var(--card); }
+  .sf-st.quiet { display: inline; }
+  .sf[data-phone="area"] > h1, .sf[data-phone="area"] > .sf-areas, .sf[data-phone="area"] > .sf-callout { display: none; }
   .sf[data-phone="list"] .sf-mid { display: none; }
-  .sf-back { display: inline-flex; position: absolute; top: 8px; left: 8px; z-index: 2; }
-  .sf-mid .set { padding-top: 48px; }
+  .sf-mid { align-self: stretch; }
+  .sf-back { display: inline-flex; align-self: start; margin: 8px 0; }
 }

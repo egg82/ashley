@@ -26,6 +26,21 @@ function reconnectFix(kind: ConnectionKindInfo): Fix {
   return kind.connect === 'oauth' ? 'oauth' : 'replace';
 }
 
+export interface Asking {
+  c: HouseholdConnection;
+  kind: ConnectionKindInfo;
+  need: Need;
+}
+
+/** The connections that ask something of a person, each with its kind: what every count of them is counted from. */
+export function asking(connections: readonly HouseholdConnection[], kinds: readonly ConnectionKindInfo[]): Asking[] {
+  return connections.flatMap((c) => {
+    const kind = kinds.find((k) => k.name === c.kind);
+    const need = kind ? needOf(c, kind) : null;
+    return kind && need ? [{ c, kind, need }] : [];
+  });
+}
+
 /** Null when nothing is asked of a person. */
 export function needOf(c: HouseholdConnection, kind: ConnectionKindInfo): Need | null {
   const name = c.label || kind.title;

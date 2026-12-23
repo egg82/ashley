@@ -1,7 +1,7 @@
 /* The household room, in devices.css's room frame (.set, .set-head, .dc-*, .set-down) and connections.css's .cn-form. Two columns of
    cards; when the room is narrow (a phone, or inside Settings on a small window) the columns dissolve and each card takes its place in the order the .hh-oN classes give. */
 
-.set.hh { max-width: 1160px; container-type: inline-size; }
+.set.hh { container-type: inline-size; }
 .hh-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
 .hh-col { display: grid; gap: 16px; min-width: 0; }
 .hh-down { max-width: none; }
