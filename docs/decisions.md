@@ -53,6 +53,7 @@ mention of `decisions.md`: the title is an entry below, or a `###` heading or bo
 - [An admin changes what the deployment shares](decisions/people.md): state that is the whole deployment's, such as a model provider's key, only an admin changes; `ADMIN_GROUP` chooses who is one.
 - [A removed person is kept only to name what they left](decisions/people.md): `people.removed_at` puts a person outside the household for sign-in, voice and admin, and old lines still name them.
 - [Every reference to a person says what erasing them does to it](decisions/people.md): a list in code names each column with its outcome, and a gate fails on a key or person column that has none.
+- [Removing a person shuts them out at once and ends what is running](decisions/people.md): an admin removes a person of their household by route and may put them back for 30 days; the removal's transaction deletes or cancels what would go on working for them.
 - [A person links their own Discord account](decisions/people.md): a signed-in person links Discord in the connections room through Discord's OAuth2, scope `identify` only.
 
 ## Memory

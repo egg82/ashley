@@ -101,7 +101,7 @@ they work.
 
 ## A removed person is kept only to name what they left
 
-A person with `people.removed_at` set is not of the household, though their row stays. No route sets it yet.
+A person with `people.removed_at` set is not of the household, though their row stays.
 
 - **`People` leaves them out** of `Household.people`, `person_for` and `accounts`, so no turn is theirs, no reminder for
   them fires, a Discord message from their account is a stranger's, and they are not counted as home.
@@ -142,6 +142,35 @@ and still names their row, which is never deleted.
   column named some other way, so a change that stores a person id that way adds its entry.
 - Rejected: `ON DELETE` rules on the keys. The row is not deleted, and a key cannot say that what happens depends on who
   could hear a turn.
+
+## Removing a person shuts them out at once and ends what is running
+
+An admin removes a person of their own household (`DELETE /api/people/{id}`), which sets `people.removed_at`, and may put
+them back (`POST /api/people/{id}/restore`) for `removed_keep_days` (`app/ashley/signin/signin.json`, 30), by the
+database's clock. No panel offers either yet, and nothing is erased when the period ends.
+
+- **Only a person does it, through the web route.** `Removal` is its own service, as `Admins` is, and a boundary test keeps
+  her tools and channels from importing it. Another household's person is 404.
+- **An admin cannot remove themselves**, so there is always an admin and always a person. Both writes take the
+  `people:admin` lock and check inside it that the caller is still here and, where the app decides who is an admin, still
+  one: two admins removing each other at once leave one.
+- **The removal's transaction ends what is running.** It deletes their sessions, push subscriptions, waiting proposals, the
+  `turn_work` of their turns and the `outbox` rows on threads of theirs alone, and cancels their unfinished bench jobs. A
+  reply waiting for a shared channel or device stays, whoever asked.
+- **A turn of theirs in its loop starts no further change, on either site**: its checkpoint is saved before each change,
+  and that fails once its `turn_work` is gone. The call already started finishes. `InFlight.begin` reads the person under a
+  share lock, so work cannot begin behind a removal. A turn that saves no work (a device's message over the API), an
+  errand and an agent's job finish the step or attempt they are in.
+- **Their open pages close** by a `PersonRemoved` event through Live. A lost event leaves a page only until its stream
+  ends (`stream_s`); it reads nothing more, since its session is gone.
+- **Everything else is as it was, so putting them back restores it**, being an admin included. It does not bring back what the
+  removal ended: they sign in again, turn notifications on again, ask again for what was unanswered or proposed, and hand
+  out cancelled jobs again. A Claude Code session of a cancelled job stays open on their machine until they are back.
+- Rejected: deleting the row. The keys to it refuse that, and cascading them would delete the other half of shared
+  conversations.
+- Rejected: only unmapping their account. It ends sign-in and nothing else.
+- Rejected: changing each row on removal (watches held, connections switched off). Putting them back would then have to
+  know which were held before.
 
 ## A person links their own Discord account
 

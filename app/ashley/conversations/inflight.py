@@ -71,8 +71,8 @@ class InFlight(Service):
     @abstractmethod
     async def begin(self, conversation_id: int, said_id: int, checkpoint: str) -> Claim:
         """Claim new work answering person turn `said_id` of `conversation_id`, with its first checkpoint. Raises
-        InFlightUnavailable; ValueError when work for `said_id` already exists, her answer to it is stored, or the
-        conversation does not exist."""
+        InFlightUnavailable; ValueError when work for `said_id` already exists, her answer to it is stored, the
+        conversation does not exist, or the person whose turn it is was removed from the household."""
 
     @abstractmethod
     async def save(self, claim: Claim, checkpoint: str) -> None:

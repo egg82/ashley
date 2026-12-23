@@ -10,7 +10,7 @@ from collections import deque
 from types import TracebackType
 
 from .. import logs
-from .events import DeviceViewer, Event, Watcher, shown_to
+from .events import DeviceViewer, Event, PersonRemoved, Told, Watcher, shown_to
 
 log = logging.getLogger("ashley.live")
 
@@ -23,14 +23,16 @@ RESYNC = Resync()
 
 
 class Subscription:
-    """One open screen's events, in order. An async context manager: it is fed only between entering and leaving."""
+    """One open screen's events, in order. An async context manager: it is fed only between entering and leaving. `ended` is
+    whether its person was removed (`events.PersonRemoved`): the stream is to close, and nothing more comes."""
 
     def __init__(self, fanout: "Fanout", viewer: Watcher, size: int) -> None:
         self.viewer = viewer
         self._fanout = fanout
-        self._queue: deque[Event | Resync] = deque()
+        self._queue: deque[Told | Resync] = deque()
         self._size = size
         self._wake = asyncio.Event()
+        self.ended = False
         self._sent = 0
         self._dropped = 0
         self._opened = time.perf_counter()
@@ -50,6 +52,11 @@ class Subscription:
     def offer(self, item: Event | Resync) -> None:
         """Queue `item`. When the queue is full, everything waiting is dropped for one resync, since a screen that fell
         behind refetches anyway."""
+        if isinstance(item, PersonRemoved):
+            self.ended = True
+            self._queue.clear()
+            self._wake.set()
+            return
         if len(self._queue) >= self._size:
             self._dropped += sum(1 for waiting in self._queue if not isinstance(waiting, Resync))
             self._queue.clear()
@@ -57,14 +64,16 @@ class Subscription:
         self._queue.append(item)
         self._wake.set()
 
-    async def next(self, timeout_s: float) -> Event | Resync | None:
-        """The next event, or None when nothing came within `timeout_s`."""
+    async def next(self, timeout_s: float) -> Told | Resync | None:
+        """The next event, or None when nothing came within `timeout_s` or the subscription `ended`."""
         if not self._queue:
             self._wake.clear()
             try:
                 await asyncio.wait_for(self._wake.wait(), timeout_s)
             except TimeoutError:
                 return None
+        if self.ended:
+            return None
         self._sent += 1
         return self._queue.popleft()
 

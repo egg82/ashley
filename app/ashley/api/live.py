@@ -1,7 +1,8 @@
 """`GET /api/live`: the open screens' feed for a signed-in person, as Server-Sent Events. Each `data:` line is one
 `LiveEvent` in JSON, carrying only what this person may be shown (`ashley.live.events.shown_to`). A comment line comes
 at least every `heartbeat_s`, which keeps the Cloudflare tunnel and proxies from closing an idle stream, and the
-stream ends after `stream_s`, so the browser reconnects and its session is checked again. Nothing about the screen is
+stream ends after `stream_s`, so the browser reconnects and its session is checked again; a person's ends at once when
+they are removed from the household. Nothing about the screen is
 kept beyond the open connection: a screen that reconnects reads back what it shows, as on a `resync`.
 
 A person's stream, and a device's (the kiosk's), is also recorded as an open screen (`ashley.live.screens.Screens`),
@@ -21,7 +22,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from .. import logs, services
 from ..live import live as live_config
-from ..live.events import (Announced, BenchChanged, BenchCued, Event, FeedChanged, HerState, PageMoved, ScreenChanged, TurnFailed, Viewer,
+from ..live.events import (Announced, BenchChanged, BenchCued, FeedChanged, HerState, PageMoved, ScreenChanged, Told, TurnFailed, Viewer,
                            Watcher)
 from ..live.fanout import Resync, Subscription
 from ..live.live import Live, LiveUnavailable
@@ -75,7 +76,7 @@ async def _stream(subscription: Subscription, viewer: Watcher, token: str | None
     try:
         async with subscription:
             yield HEARTBEAT
-            while (left := ends - time.monotonic()) > 0:
+            while not subscription.ended and (left := ends - time.monotonic()) > 0:
                 got = await subscription.next(min(CONFIG.heartbeat_s, left))
                 if screen is not None and time.monotonic() - beat_at >= CONFIG.heartbeat_s:
                     beat_at = time.monotonic()
@@ -95,12 +96,12 @@ async def _screen(call: Callable[[Screens], Awaitable[int | None]]) -> int | Non
         return None
 
 
-def frame(got: Event | Resync) -> bytes:
+def frame(got: Told | Resync) -> bytes:
     """One event as its `data:` line."""
     return b"data: " + wire(got).model_dump_json().encode() + b"\n\n"
 
 
-def wire(got: Event | Resync) -> LiveEvent:
+def wire(got: Told | Resync) -> LiveEvent:
     if isinstance(got, Resync):
         return LiveEvent(LiveResync(type="resync"))
     if isinstance(got, HerState):

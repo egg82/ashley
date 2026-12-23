@@ -48,6 +48,7 @@ from .conversations.postgres import PostgresConversations
 from .conversations.postgres_inflight import PostgresInFlight
 from .db.database import Database
 from .db.pool import PoolDatabase
+from .errands.bench_jobs_postgres import cancel_all
 from .errands.register import register as register_errands
 from .files.connected_store import ConnectedStore
 from .files.store import ObjectStore
@@ -80,7 +81,9 @@ from .people.postgres_accounts import PostgresAccounts
 from .people.postgres_admins import PostgresAdmins
 from .people.postgres_household_write import PostgresHouseholdWriter
 from .people.postgres import PostgresPeople
+from .people.postgres_removal import PostgresRemoval
 from .people.postgres_roster import PostgresRoster
+from .people.removal import Removal
 from .people.roster import Roster
 from .trust.postgres import PostgresTrust
 from .trust.postgres_trust_write import PostgresTrustWriter
@@ -235,6 +238,8 @@ def wire(settings: Settings, narrow: Callable[[Routes], Routes] = without_fallba
     services.register(People, PostgresPeople(services.get(Database), bool(settings.admin_group)))
     services.register(Admins, PostgresAdmins(services.get(Database)))
     services.register(Roster, PostgresRoster(services.get(Database)))
+    services.register(Removal, PostgresRemoval(services.get(Database), cancel_all, signin_policy.load().removed_keep_days,
+                                               bool(settings.admin_group)))
     services.register(Unmapped, unmapped := PostgresUnmapped(services.get(Database)))
     services.register(UnmappedReads, unmapped)
     services.register(Accounts, PostgresAccounts(services.get(Database)))

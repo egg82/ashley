@@ -13,6 +13,8 @@ from .model import Account, Household, Person, QuietHours
 from .people import People, PeopleUnavailable
 
 log = logging.getLogger("ashley.people")
+LOCK = "SELECT pg_advisory_xact_lock(hashtextextended('people:admin', 0))"
+"""Serialises every write of who is an admin or who is of a household (`postgres_admins`, `postgres_removal`)."""
 
 
 @contextmanager

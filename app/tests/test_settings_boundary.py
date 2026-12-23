@@ -41,6 +41,8 @@ GUARDED: dict[str, tuple[set[str], set[str]]] = {
                {"ashley.api.people", "ashley.api.signin", "ashley.wiring", "ashley.people.postgres_admins"}),
     "roster": ({"ashley.people.roster", "ashley.people.postgres_roster"},
                {"ashley.api.people", "ashley.wiring", "ashley.people.postgres_roster"}),
+    "removal": ({"ashley.people.removal", "ashley.people.postgres_removal"},
+                {"ashley.api.people", "ashley.wiring", "ashley.people.postgres_removal"}),
     "unmapped": ({"ashley.signin.unmapped", "ashley.signin.postgres_unmapped"},
                  {"ashley.api.signin_waiting", "ashley.wiring", "ashley.signin.postgres_unmapped"}),
     "trust": ({"ashley.trust.trust_write", "ashley.trust.postgres_trust_write"},
@@ -83,6 +85,8 @@ def test_the_gate_catches_a_tool_a_channel_or_a_model_call_importing_a_writer() 
         "ashley.channels.trusting": "from ..trust import postgres_trust_write\n",
         "ashley.tools.trust_reads": "from ..trust.trust import Trust\n",
         "ashley.tools.roster": "from ..people.roster import Roster\n",
+        "ashley.tools.removal": "from ..people.removal import Removal\n",
+        "ashley.channels.removal": "from ..people import postgres_removal\n",
         "ashley.channels.waiting": "from ..signin import postgres_unmapped\n"}
     writers = {name for names, _ in GUARDED.values() for name in names}
     found = writers_imported_by({m: imported(ast.parse(src), m) for m, src in planted.items()}, writers)

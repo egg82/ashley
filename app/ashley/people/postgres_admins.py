@@ -7,10 +7,9 @@ import logging
 from .. import logs
 from ..db.database import Database
 from .admins import Admins, Outcome
-from .postgres import translated
+from .postgres import LOCK, translated
 
 log = logging.getLogger("ashley.people")
-_LOCK = "SELECT pg_advisory_xact_lock(hashtextextended('people:admin', 0))"
 _ENSURE = (
     "UPDATE people SET admin = true WHERE id = (SELECT min(id) FROM people WHERE household_id = %s AND removed_at IS NULL) "
     "AND NOT EXISTS (SELECT 1 FROM people WHERE admin AND removed_at IS NULL) RETURNING id"
@@ -30,7 +29,7 @@ class PostgresAdmins(Admins):
     async def ensure_one(self, household_id: int) -> int | None:
         with translated():
             async with self._database.connection() as conn:
-                await conn.execute(_LOCK)
+                await conn.execute(LOCK)
                 row = await (await conn.execute(_ENSURE, (household_id,))).fetchone()
         if row is None:
             return None
@@ -41,7 +40,7 @@ class PostgresAdmins(Admins):
     async def put(self, household_id: int, person_id: int, admin: bool, by: int) -> Outcome:
         with translated():
             async with self._database.connection() as conn:
-                await conn.execute(_LOCK)
+                await conn.execute(LOCK)
                 if admin:
                     cur = await conn.execute(_GRANT, (person_id, household_id))
                 else:

@@ -61,8 +61,17 @@ UPDATE bench_jobs SET state = %(state)s, reason = %(reason)s, summary = %(summar
     refused = %(refused)s, finished_at = now()
 WHERE {_AT} AND {_LIVE} RETURNING 1"""
 
+_CANCEL: Final = ("UPDATE bench_jobs SET state = 'cancelled', finished_at = now() WHERE household_id = %(household)s "
+                  f"AND person_id = %(person)s AND state NOT IN {_FINAL}")
+
 _STATE = """
 UPDATE bench_jobs SET state = %(to)s WHERE {at} AND state = ANY(%(from)s) RETURNING 1"""
+
+
+async def cancel_all(conn: psycopg.AsyncConnection[tuple[Any, ...]], household_id: int, person_id: int) -> tuple[int, ...]:
+    """`cancel` for every unfinished job of the person's, inside the caller's transaction; the ids cancelled."""
+    cur = await conn.execute(f"{_CANCEL} RETURNING id", {"household": household_id, "person": person_id})
+    return tuple(sorted(int(r[0]) for r in await cur.fetchall()))
 
 
 class PostgresBenchJobs(BenchJobs):
@@ -163,8 +172,7 @@ class PostgresBenchJobs(BenchJobs):
 
     async def cancel(self, household_id: int, person_id: int, job_id: int) -> bool:
         return await self._changed(
-            f"UPDATE bench_jobs SET state = 'cancelled', finished_at = now() WHERE id = %s AND household_id = %s "
-            f"AND person_id = %s AND state NOT IN {_FINAL} RETURNING 1", (job_id, household_id, person_id))
+            f"{_CANCEL} AND id = %(id)s RETURNING 1", {"household": household_id, "person": person_id, "id": job_id})
 
     async def due_closes(self) -> tuple[Job, ...]:
         rows = await self._run(f"SELECT {_COLUMNS} FROM bench_jobs WHERE state IN {_FINAL} AND worker = 'claude_code' "
