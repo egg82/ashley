@@ -13,6 +13,7 @@ in the `Outbox`, whose `device:` replies belong to the satellites singleton, whi
 
 Logs `kiosk.paired` with the device id when a screen pairs; never the token or what was said."""
 
+import asyncio
 import logging
 from typing import Annotated, Any
 from uuid import UUID
@@ -24,7 +25,7 @@ from .. import logs, services
 from ..channels.kiosk import controls
 from ..channels.kiosk.controls import Control, lights_on
 from ..channels.kiosk.screen_controls_of import controls_piece
-from ..channels.kiosk.glance import glance
+from ..channels.kiosk.glance import glance, shared_list
 from ..channels.model import Device, Inbound
 from ..live.events import DeviceViewer
 from ..live.live import load as live_config
@@ -38,7 +39,7 @@ from .chat_models import KioskMessage
 from .live import EventStream, stream_to
 from .kiosk_board_models import KioskBoard, KioskBoardRow
 from .kiosk_device import Kiosk, counted, device_for, pair, same_site_write
-from .kiosk_glance_models import KioskEvent, KioskGlance, weather_of
+from .kiosk_glance_models import KioskEvent, KioskGlance, list_of, weather_of
 from .kiosk_layout_models import KioskLayout, KioskMove, KioskPiece
 from .models import (ChatConversation, ChatConversationTurn, ChatReply, ChatRequest, ErrorResponse, KioskControl,
                      KioskControlDone, KioskControls, KioskDevice, KioskPairRequest)
@@ -155,12 +156,13 @@ async def kiosk_screen(device: Kiosk, body: ScreenVisibility) -> Response:
 @router.get("/api/kiosk/glance", response_model=KioskGlance, responses=_PAIRED)
 async def kiosk_glance(device: Kiosk) -> KioskGlance:
     """200 `KioskGlance`; 401 `unauthorized`; 503 `unavailable`."""
-    seen = await glance(device.household_id)
+    seen, listing = await asyncio.gather(glance(device.household_id), shared_list(device.household_id))
     agenda = seen.calendar
     return KioskGlance(home=None if seen.home is None else list(seen.home),
                        not_connected=["reminders"] if agenda != "not_connected" else ["calendar", "reminders"],
                        locale=seen.locale, clock=seen.clock,
                        weather=weather_of(seen.weather), weather_connected=seen.weather != "not_connected",
+                       shared_list=list_of(listing), shared_list_state=listing if isinstance(listing, str) else "shown",
                        calendar=None if isinstance(agenda, str) else [KioskEvent(title=e.title, day=e.day, time=e.at, until_time=e.until_time) for e in agenda])
 
 

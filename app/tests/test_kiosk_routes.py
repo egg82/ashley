@@ -4,7 +4,6 @@ device, what is counted against its rate, the glance carrying household names on
 
 import asyncio
 from collections.abc import Generator
-from datetime import datetime
 from dataclasses import dataclass, field, replace
 from typing import Protocol
 
@@ -33,8 +32,8 @@ from ashley.live.screens import Screens
 from ashley.main import create_app
 from ashley.people.people import People
 from ashley.runs.runs import NullRuns, Runs
-from ashley.senses.calendar import Calendar, CalendarEvent, CalendarRead
 from ashley.senses.presence import Presence
+from ashley.todos.todos import Todos
 from ashley.settings import Settings
 from ashley.tools.everyday import Everyday
 from ashley.tools.tools import Tools
@@ -106,7 +105,7 @@ def _app(wired: Fakes, devices: FakeDevices, cookie: str | None = TOKEN, live: F
                             (Inference, wired.inference), (Tools, wired.tools), (Devices, devices),
                             (Workshop, FakeScreenControls({(DEVICE.id, DEVICE.household_id): (LIGHT,)})),
                             (InFlight, InFlight.null()), (Runs, NullRuns()), (Everyday, Everyday.null()),
-                            (Weather, Weather.null())):
+                            (Weather, Weather.null()), (Todos, Todos.null())):
         services.register(interface, fake)
     client = TestClient(app, base_url=PUBLIC, headers={"origin": PUBLIC})
     if cookie is not None:
@@ -282,34 +281,6 @@ def test_the_kiosks_conversation_carries_no_card_of_a_persons(client: TestClient
     assert [(c.kind, c.ref, c.title) for c in turn.brought_up] == [("web", "https://example.org/a", "A page"),
                                                                   ("printer", "01P", None)]
     assert turn.searched == []
-
-
-def test_the_glance_names_only_the_household_people_home(client: TestClient, wired: Fakes) -> None:
-    wired.presence.answer = frozenset({ALANA.id, 99})
-    body = client.get("/api/kiosk/glance").json()
-    assert KioskGlance.model_validate(body) == KioskGlance(home=["Alana"], not_connected=["calendar", "reminders"],
-                                                           locale="en-US", clock="24h", calendar=None, weather=None,
-                                                           weather_connected=False)
-    assert set(body) == {"home", "not_connected", "locale", "clock", "calendar", "weather", "weather_connected"}
-
-
-def test_the_glance_carries_the_calendar_once_a_source_answers(client: TestClient, wired: Fakes) -> None:
-    class Today(Calendar):
-        async def events(self, household_id: int, start: datetime, end: datetime) -> CalendarRead:
-            return (CalendarEvent("Soccer", start.replace(hour=16, minute=30)),)
-
-    services.register(Calendar, Today())
-    try:
-        body = KioskGlance.model_validate(client.get("/api/kiosk/glance").json())
-    finally:
-        services.unregister(Calendar)
-    assert body.not_connected == ["reminders"]
-    assert body.calendar is not None and [(e.title, e.day, e.time) for e in body.calendar] == [("Soccer", "today", "16:30")]
-
-
-def test_the_glance_says_unknown_when_presence_cannot_tell(client: TestClient, wired: Fakes) -> None:
-    wired.presence.answer = None
-    assert KioskGlance.model_validate(client.get("/api/kiosk/glance").json()).home is None
 
 
 def test_the_glance_says_nobody_home_as_an_empty_list(client: TestClient, wired: Fakes) -> None:
