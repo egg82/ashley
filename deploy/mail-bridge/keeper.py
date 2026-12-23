@@ -10,6 +10,7 @@ It fetches the vault and keychain for its epoch, installs them, starts Bridge wi
   answer is sent through one, so the app is never told an account is connected before its session is stored;
 - **ends Bridge, and the pod, when it cannot write back**: a write-back refused or unanswered, a heartbeat refused, or no
   heartbeat answered for `fence_s`;
+- signs out the accounts the app's record no longer names (`keeper_orphans`);
 - relays user events to the app, answers the room's login steps (`serve`) and relays Bridge's loopback IMAP and SMTP to the
   pod's ports (`keeper_relay`).
 
@@ -33,6 +34,7 @@ import keeper_files
 from keeper_app import AppClient, AppUnreachable, Refused
 from keeper_link import BridgeError, BridgeLink, LoginEvent, Stopped, UserEvent
 from keeper_log import emit
+from keeper_orphans import Orphans
 
 POLL_S = 0.5
 
@@ -77,6 +79,7 @@ class Keeper:
         self._last_answered = 0.0
         self._synced: set[str] = set()
         self._pending_login = ""
+        self._orphans = Orphans(config.epoch, app, clock)
 
     def run(self) -> int:
         """Start Bridge and keep it until it must end, which is always a failure of the pod: the exit status, 1."""
@@ -119,6 +122,9 @@ class Keeper:
                 self._beat(now)
             if now - self._last_answered >= self._cfg.fence_s:
                 self.stop("fence")
+            if self._link is not None and not self.stopped.is_set():
+                self._orphans.check(self._link)
+                self._write_back_if_changed()
 
     def _beat(self, now: float) -> None:
         try:
@@ -205,8 +211,13 @@ class Keeper:
             return None
         return hashlib.sha256(der).hexdigest()
 
+    def _signing_in(self) -> None:
+        """A turn for a login step, during which the account it is for may not yet be named."""
+        with self.turn():
+            self._orphans.wait_again()
+
     def login(self, username: str, password: str) -> dict[str, Any]:
-        self.before()
+        self._signing_in()
         link = self._bridge()
         if self._pending_login:
             with contextlib.suppress(BridgeError):
@@ -217,15 +228,15 @@ class Keeper:
     def verified_login(self, password: str) -> dict[str, Any]:
         """Retry the pending login after the person passed Proton's human check; nothing is aborted first, for Bridge keeps
         the check's details with the login it is holding."""
-        self.before()
+        self._signing_in()
         return self._answer(self._bridge().login(self._pending_login, password, verified=True))
 
     def second_factor(self, code: str) -> dict[str, Any]:
-        self.before()
+        self._signing_in()
         return self._answer(self._bridge().second_factor(self._pending_login, code))
 
     def mailbox_password(self, password: str) -> dict[str, Any]:
-        self.before()
+        self._signing_in()
         return self._answer(self._bridge().mailbox_password(self._pending_login, password))
 
     def forget(self, user_id: str) -> dict[str, Any]:
@@ -259,7 +270,7 @@ class Keeper:
             link.set_split(user.id, True)
             user = link.user(user.id)
         self._pending_login = ""
-        self.before()
+        self._signing_in()
         return {"step": "connected", "user_id": user.id, "addresses": list(user.addresses),
                 "bridge_password": user.password, "epoch": self._cfg.epoch, "synced": user.id in self._synced}
 

@@ -165,3 +165,16 @@ def test_the_keepers_token_and_certificate_are_stored_sealed_for_the_epoch_and_o
             assert await bridge.keeper_access(first) is None
 
     asyncio.run(scenario())
+
+
+def test_unnamed_is_what_no_account_row_names_and_none_for_an_epoch_that_is_not_current(db_url: str) -> None:
+    async def scenario() -> None:
+        connection = await proton_connection(db_url)
+        async with bridge_on(db_url) as bridge:
+            epoch = await started(bridge)
+            await bridge.add_account(connection, "user-1", ())
+            assert await bridge.unnamed(epoch, ("user-1", "user-2")) == ("user-2",)
+            assert await bridge.unnamed(epoch, ("user-1",)) == ()
+            assert await bridge.unnamed(epoch - 1, ("user-2",)) is None
+
+    asyncio.run(scenario())

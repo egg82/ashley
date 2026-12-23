@@ -127,6 +127,11 @@ class ProtonBridge(Service):
         """Every Proton account Bridge holds. Raises BridgeUnavailable."""
 
     @abstractmethod
+    async def unnamed(self, epoch: int, user_ids: tuple[str, ...]) -> tuple[str, ...] | None:
+        """Those of `user_ids` no account row names, a removed person's rows counted as naming theirs; None when the epoch
+        is not current. Raises BridgeUnavailable."""
+
+    @abstractmethod
     async def add_account(self, connection_id: int, proton_user_id: str, addresses: tuple[str, ...],
                           synced_epoch: int = 0) -> Account:
         """The account `connection_id` is, connected, its sync finished in `synced_epoch` (0: in none yet); one already
@@ -173,6 +178,9 @@ class NullProtonBridge(ProtonBridge):
         raise BridgeUnavailable("Proton Bridge is not wired")
 
     async def accounts(self) -> tuple[Account, ...]:
+        raise BridgeUnavailable("Proton Bridge is not wired")
+
+    async def unnamed(self, epoch: int, user_ids: tuple[str, ...]) -> tuple[str, ...] | None:
         raise BridgeUnavailable("Proton Bridge is not wired")
 
     async def add_account(self, connection_id: int, proton_user_id: str, addresses: tuple[str, ...],

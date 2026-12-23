@@ -40,7 +40,7 @@ drawn from that schema, with pickers over what the service has now (`ConnectionK
 
 - **Stored whole, under a revision.** `connection_settings` holds one row per connection; a write carries the revision
   it read and a stale one is 409 `version_conflict`. `connection_settings_log` has a row per changed key, written in the
-  same transaction and kept 400 days by the write itself. Ids are checked for shape, never against the service: a
+  same transaction and kept 400 days by the write itself; removing a connection deletes its rows. Ids are checked for shape, never against the service: a
   device that is offline stays listed and is marked "not found now".
 - **Written by a person only.** Any member of the household may edit, as with connections; no roles. Only the member
   route and the wiring import `SettingsWriter`, held by a boundary test with a planted violation, so no tool, channel or
@@ -233,6 +233,14 @@ the user `connected`, the keeper turns on split address mode, the connection is 
 password as its sealed secret, and its addresses become its resources. A login cut off by a failover is started
 again; it is the one Bridge step that is a person's, and it is never part of a failover.
 
+**An account no row names is signed out.** A connection goes by hand or with its person, and its account row goes with
+it, so nothing that deletes one is trusted to tell Bridge. The keeper asks the app which of the users Bridge holds no
+row names (`POST .../unnamed`) and removes those, which deletes the account from the vault and its stored messages.
+Only an id named in an answer is removed: a record that cannot be read answers 503 and removes nobody, while an empty
+table is an answer. A removed person's rows still name their accounts. A login stores its row after Bridge holds the
+account, so an id waits ten minutes of answers with no login step between them. Older sealed vaults remain in database
+backups; Bridge's removal ends the session with Proton, so one restored does not serve the mailbox again.
+
 **"Still syncing" is a field.** Bridge serves a new pod's mailboxes empty until its sync finishes. The keeper relays
 Bridge's typed user events (`SyncStartedEvent`, `SyncProgressEvent`, `SyncFinishedEvent`, `UserBadEvent`, a user
 signed out) to the record. A Proton mailbox whose account's `synced_epoch` is not the current epoch answers every read
@@ -242,7 +250,7 @@ nor the tools read Bridge's log lines.
 **How the Bridge pieces are built.**
 
 - **Signatures, routes, environment.** The keeper's routes are `GET` and `PUT /api/mail-bridge/keeper/vault`, `POST
-  .../heartbeat` and `POST .../events`, each with `Authorization: Bearer <token>` and the epoch in the body (the query on
+  .../heartbeat`, `POST .../events` and `POST .../unnamed`, each with `Authorization: Bearer <token>` and the epoch in the body (the query on
   the `GET`); the room's are `POST /api/mail-bridge/login`, `/login/verified`, `/login/two-factor` and `/login/mailbox-password` (each
   with the label) and `GET /api/mail-bridge/accounts`. The keeper's own control port answers `POST /login`, `/login/verified`, `/login/two-factor`,
   `/login/mailbox-password` and `/forget`. The pod's environment is listed in `ashley.mail.proton_pod`; the app's is

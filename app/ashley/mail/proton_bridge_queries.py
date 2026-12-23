@@ -27,6 +27,9 @@ WRITE_BACK = ("UPDATE proton_bridge SET vault = %(vault)s, keychain = %(keychain
 _STANDS = not_removed("(SELECT c.person_id FROM connections c WHERE c.id = a.connection_id)")
 ACCOUNTS = (f"SELECT {ACCOUNT_COLUMNS} FROM proton_bridge_accounts a, proton_bridge b WHERE b.id = 1 "
             f"AND {_STANDS} AND (%(user)s::text IS NULL OR a.proton_user_id = %(user)s) ORDER BY a.id")
+UNNAMED = ("SELECT ARRAY(SELECT held FROM unnest(%(held)s::text[]) AS held WHERE NOT EXISTS "
+           "(SELECT 1 FROM proton_bridge_accounts a WHERE a.proton_user_id = held)) "
+           f"FROM proton_bridge WHERE {CURRENT}")
 ADD_ACCOUNT = (
     "INSERT INTO proton_bridge_accounts (household_id, connection_id, proton_user_id, state, addresses, synced_epoch) "
     "SELECT household_id, id, %(user)s, 'connected', %(addresses)s::text[], %(synced)s FROM connections "

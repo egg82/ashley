@@ -112,6 +112,10 @@ class PostgresProtonBridge(ProtonBridge):
                 rows = await (await conn.execute(q.ACCOUNTS, {"user": None})).fetchall()
         return tuple(_account(r) for r in rows)
 
+    async def unnamed(self, epoch: int, user_ids: tuple[str, ...]) -> tuple[str, ...] | None:
+        row = await self._one(q.UNNAMED, {"epoch": epoch, "held": list(user_ids)})
+        return None if row is None else tuple(row[0])
+
     async def add_account(self, connection_id: int, proton_user_id: str, addresses: tuple[str, ...],
                           synced_epoch: int = 0) -> Account:
         args = {"connection": connection_id, "user": proton_user_id, "addresses": list(addresses),
