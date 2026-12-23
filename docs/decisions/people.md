@@ -117,6 +117,21 @@ A person with `people.removed_at` set is not of the household, though their row 
 - Rejected: marking them on `Household.people`. Every reader that takes those for the household would then have to
   remember to check.
 
+## Every reference to a person says what erasing them does to it
+
+`app/ashley/people/references.py` lists each column that refers to a person, with one outcome, for the job that erases
+a removed person to read; nothing erases one yet. What only they could see is deleted; what the household shares stays
+and still names their row, which is never deleted.
+
+- **A gate holds the list to the migrated schema** (`app/tests/test_person_references.py`): a key to `people` with no
+  entry, an entry whose key is gone, and a `bigint` column named like a person's that is neither listed nor marked as
+  something else all fail it.
+- **A reference with no key is listed by hand**: an id in a `bigint` column, in a thread name or inside JSON. The gate
+  checks its column exists with that type. It cannot find a thread name or a JSON field nobody listed, nor a `bigint`
+  column named some other way, so a change that stores a person id that way adds its entry.
+- Rejected: `ON DELETE` rules on the keys. The row is not deleted, and a key cannot say that what happens depends on who
+  could hear a turn.
+
 ## A person links their own Discord account
 
 A signed-in person links their Discord account in the connections room through Discord's OAuth2, scope `identify` only,
