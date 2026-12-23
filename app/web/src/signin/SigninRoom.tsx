@@ -20,7 +20,8 @@ function Refused({ outcome }: { outcome: string | undefined }) {
   if (outcome === 'removed') {
     return (
       <div class="si-note" role="status">
-        <b>You're no longer in this household here, but an admin of it can put you back.</b>
+        <b>You've been removed from this household.</b>
+        <span class="meta">An admin can put you back. Sign in again once they have.</span>
       </div>
     );
   }
