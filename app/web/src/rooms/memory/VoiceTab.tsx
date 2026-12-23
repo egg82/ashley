@@ -24,7 +24,7 @@ export function Forget({ onForgot }: { onForgot?: () => void }) {
           <button class="btn sm ghost" type="button" disabled={busy} onClick={flow.keep}>Keep</button>
         </div>
       )}
-      {flow.failed.value && <span class="err" role="alert">Couldn't forget it just now. Try again.</span>}
+      {flow.failed.value && <span class="err" role="alert">Couldn't delete your voiceprints. Try again.</span>}
     </div>
   );
 }
@@ -64,7 +64,7 @@ export function VoiceList() {
         ))}
       </div>
       <Forget />
-      <p class="mem-none meta">A print is how your voice sounds to her, not a recording. Forgetting deletes them all, and she names you by presence alone again.</p>
+      <p class="mem-none meta">A print is how your voice sounds to her, not a recording. If you forget them all, only presence tells her it's you.</p>
     </>
   );
 }
