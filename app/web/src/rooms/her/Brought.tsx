@@ -12,7 +12,7 @@ function Folded({ item }: { item: BroughtUp }) {
       <button type="button" class="brought-chip" aria-expanded={open} onClick={() => setOpen(!open)}>
         {chipOf(item.kind, PERSON_SOURCES, item.ref)}
       </button>
-      {open && <div class="brought-card">{drawPart(item.kind, PERSON_SOURCES, item.ref)}</div>}
+      {open && <div class="brought-card">{drawPart(item.kind, PERSON_SOURCES, item.ref, item.title)}</div>}
     </div>
   );
 }
@@ -22,7 +22,7 @@ export function Brought({ items, folded }: { items: readonly BroughtUp[]; folded
     <div class={`brought${folded ? ' folded' : ''}`}>
       {items.map((item) => folded
         ? <Folded key={`${item.kind}:${item.ref}`} item={item} />
-        : <div key={`${item.kind}:${item.ref}`} class="brought-card">{drawPart(item.kind, PERSON_SOURCES, item.ref)}</div>)}
+        : <div key={`${item.kind}:${item.ref}`} class="brought-card">{drawPart(item.kind, PERSON_SOURCES, item.ref, item.title)}</div>)}
     </div>
   );
 }

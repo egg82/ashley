@@ -304,12 +304,21 @@ test('the person card ends in links to where reminders, quiet hours and what she
   assert.match(at('rooms/household/TrustPanel.tsx'), /id="hh-trust-h"/);
 });
 
-test('a cited web page draws its site as a link, and an address that is not http(s) draws nothing', () => {
+test('a cited web page shows its title and address as text, links only https with no referrer, and draws nothing for another scheme', () => {
   const sources = { controls: stubControls(), home: stubHome([]), attention: stubAttention(null), printer: stubPrinter(null), conversation: () => null };
   const card = parts.Web({ url: 'https://example.org/lecture/tsp' });
   const [link] = find(card, (n) => n.type === 'a');
   assert.equal(link?.props?.href, 'https://example.org/lecture/tsp');
-  assert.match(textOf(card), /example\.org/);
+  assert.equal(link?.props?.target, '_blank');
+  assert.equal(link?.props?.rel, 'noopener noreferrer');
+  assert.equal(textOf(link), 'https://example.org/lecture/tsp');
+  const hostile = '<img src=x onerror=alert(1)>';
+  const titled = parts.Web({ url: 'https://example.org/a', title: hostile });
+  assert.match(textOf(titled), /<img src=x onerror=alert\(1\)>/);
+  assert.deepEqual(find(titled, (n) => n.type === 'img' || 'dangerouslySetInnerHTML' in (n.props ?? {})), []);
+  const plain = parts.Web({ url: 'http://example.org/plain' });
+  assert.deepEqual(find(plain, (n) => n.type === 'a'), []);
+  assert.match(textOf(plain), /http:\/\/example\.org\/plain/);
   for (const ref of ['javascript:alert(1)', 'ftp://example.org/a', 'not an address', undefined]) {
     assert.equal(parts.Web({ url: ref }), null);
   }
