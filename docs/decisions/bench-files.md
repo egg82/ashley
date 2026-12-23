@@ -107,7 +107,8 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     letting pods labelled `ashley.yggdrasil.pub/look` resolve DNS and reach the app's Service port only, a quota for
     one 1 CPU and 1 Gi pod beside code runs, and the app's `LOOK_IMAGE` and `LOOK_APP_URL`. The warm pod adds a Service
     `ashley-look-warm` (port 8080, selecting `ashley.yggdrasil.pub/look-warm`), a policy letting the app's pods reach that
-    port, the app's `LOOK_WARM_URL`, and a quota for a second look pod beside it.
+    port, the app's `LOOK_WARM_URL`, a quota for a second look pod beside it, and the PriorityClass `ashley-spare`
+    (below 0, evicting nothing itself), without which the API server refuses the warm pod.
   - **A warm pod takes the look first.** A cold look spends about 40 s starting its pod, so each cluster keeps one
     (`ashley.looks.warm_pod.WarmPod`, named `look-warm`, the look pod with a server in place of a page: `shooter.serve`).
     `ashley.looks.warm_looker.WarmLooker` sits in front of the same `KubernetesLooker` (an Object Pool of size one, not a
@@ -127,6 +128,9 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
       address as a browser does (tabs and newlines dropped, `\` as `/`, percent-encoded dot segments removed) and
       handing the browser the resolved address; the cold pod takes the app's own address and checks nothing. It has the look pod's
       account-less, read-only, gVisor spec and the same network policy, and is reached only by the app's pods.
+    - **It gives way.** The pod holds 1 Gi while idle, so it has the lowest priority: when a node is full, the scheduler
+      evicts it for a pod that must run, the app's own next one in a rollout above all. The keeper makes it again, it
+      waits until there is room, and looks meanwhile take a pod of their own.
     - **Limits are data** (`looks.json`): `warm_tick_s`, `warm_max_age_s`, `warm_connect_s`. Logs: `looks.warm` (outcome,
       bytes, duration), `looks.warm_fallback` (reason), `looks.warm_started`, `looks.warm_adopted`, `looks.warm_replaced`
       (reason), `looks.warm_failed`; never the page's address or content.
