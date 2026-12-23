@@ -30,19 +30,29 @@ class Detections(Service):
         DetectionsUnavailable."""
 
     @abstractmethod
+    async def sighted(self, household_id: int, detection: Detection, grace_s: float) -> datetime:
+        """Note that `detection`'s `fault` was there at its `at`, and when this occurrence of it began: `at` itself when the
+        camera's fault of that code was last seen more than `grace_s` before, or never. Atomic per camera and code, across
+        pods. Raises DetectionsUnavailable."""
+
+    @abstractmethod
     async def shown(self, household_id: int, detection: Detection) -> None:
         """A feed was put on the screens for the detection `claim` said was new; the gap counts from it. Raises
         DetectionsUnavailable."""
 
     @abstractmethod
     async def prune(self, now: datetime, keep_s: float) -> int:
-        """Drop the detections older than `keep_s` before `now`; how many. Raises DetectionsUnavailable."""
+        """Drop the faults not seen for `keep_s` before `now`, and the detections older than that which no fault kept still
+        began at; how many rows. Raises DetectionsUnavailable."""
 
 
 class NullDetections(Detections):
     """Records nothing, so nothing acts: what an unwired process sees."""
 
     async def claim(self, household_id: int, detection: Detection, min_gap_s: float) -> Claim:
+        raise DetectionsUnavailable("Detections is not wired")
+
+    async def sighted(self, household_id: int, detection: Detection, grace_s: float) -> datetime:
         raise DetectionsUnavailable("Detections is not wired")
 
     async def shown(self, household_id: int, detection: Detection) -> None:

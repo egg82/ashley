@@ -2,12 +2,14 @@
 
 import hashlib
 import re
+from dataclasses import asdict
 from datetime import datetime
 from typing import Any, LiteralString, get_args
 
 import psycopg
 from psycopg.types.json import Jsonb
 
+from ..cameras.model import Runout
 from ..db.database import Database, DatabaseUnavailable
 from .deposit_rule import from_json as rule_from_json
 from .deposit_rule import landed_from_json
@@ -94,9 +96,11 @@ def _due(r: tuple[Any, ...]) -> Due:
     elif r[1] == "detection":
         known = r[18].get("known")
         printed = r[18].get("print")
+        out = r[18].get("runout")
         wake = DetectionWake(int(r[2]), str(r[18]["camera"]), str(r[4]), r[7],
                              None if known is None else tuple(str(k) for k in known),
-                             None if printed is None else str(printed))
+                             None if printed is None else str(printed),
+                             None if out is None else Runout(out["slot"], out["paused"]))
     else:
         wake = Wake(int(r[2]), r[3], r[4], r[5], r[6], r[7])
     return Due(int(r[0]), wake, float(r[13]))
@@ -175,7 +179,8 @@ class PostgresWakes(Wakes):
                 or "\x00" in (wake.print_name or ""):
             raise ValueError("a detection's class is a lowercase slug and its camera, recordings and print name hold no NUL")
         changes = {"camera": wake.camera_id, **({} if wake.known is None else {"known": list(wake.known)}),
-                   **({} if wake.print_name is None else {"print": wake.print_name})}
+                   **({} if wake.print_name is None else {"print": wake.print_name}),
+                   **({} if wake.runout is None else {"runout": asdict(wake.runout)})}
         event_id = _detection_id(wake)
         stored = await self._one(
             "WITH made AS (INSERT INTO wakes (household_id, kind, event_id, event, at, changes) "

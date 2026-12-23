@@ -290,7 +290,14 @@ the same port (`decisions.md`, "A bench watch keeps her looking at a bench").
   late is also held once quiet hours have begun). A printer's ended print is a detection read from Bambuddy's print
   archives by polling (`ashley.bambuddy.cameras`): `status` `completed` or `failed`, never `cancelled`, `aborted` or
   `archived` (a file never printed). The print's name travels with it as data and taints the turn `detection`. A failure
-  begins with the printer's view (`look_now_on`); a finish has no picture and offers no tool (`no_look_on`). Rejected:
+  begins with the printer's view (`look_now_on`); a finish and a runout have no picture and offer no tool (`no_look_on`).
+  A runout is read from each listed printer's status: a fault whose HMS short code is in `ashley/bambuddy/runout.json`,
+  never a word of its description, handed to her with the slot that ran out (Bambuddy names it only while paused) and
+  whether the print is paused, unknown said as unknown, since with AMS backup the printer may change slot and carry on. A
+  fault states no time, so `camera_faults` holds one row per camera and code, written by one upsert: the occurrence began
+  at the first sighting after `fault_grace_s` unseen, and that is the detection's time, so a fault that stays, flickers or
+  is read after a restart or on the other site is told once and a later one again. The prune keeps the detection of a
+  fault still seen. Rejected: telling a runout once per print, which leaves a second one silent. Rejected:
   Bambuddy's notifications to her wake route, which a person would have to set up. The picture is in
   the turn as her look: the recording that appeared after the event is the camera's newest one whose id was not known when
   it was heard (no title is read; unreadable recordings at the event mean none is ever taken), and the turn begins with

@@ -41,6 +41,7 @@ class Unit(BaseModel):
 
 class Hms(BaseModel):
     code: str
+    attr: int | None = None
     full_code: str | None = None
     description: str | None = None
 
@@ -57,6 +58,7 @@ class Status(BaseModel):
     layer_num: int | None = None
     total_layers: int | None = None
     hms_errors: list[Hms] = []
+    previous_tray: int | None = None
     ams: list[Unit] = []
 
 
