@@ -28,7 +28,7 @@ class Runs(Service):
         """Record what `run_id` gave back, and the `artifacts` of it that were kept in the object store (the output's own
         bytes are not recorded). Raises RunsUnavailable; KeyError when no such run was started; ValueError
         when it already has an output, or for text Postgres cannot store (a NUL). Finishing a bench run deletes, in the
-        same transaction, the piece's older finished runs but for its latest, its latest that ran to its end and this one, and logs
+        same transaction, the piece's older finished runs for the same purpose but for its latest, its latest that ran to its end and this one, and logs
         `runs.pruned` with the count; a chat turn's runs are never deleted this way."""
 
     @abstractmethod
@@ -59,12 +59,19 @@ class Runs(Service):
 
     @abstractmethod
     async def last_on_bench(self, household_id: int, bench_id: int) -> Mapping[int, Run]:
-        """The latest run of each piece of bench `bench_id` that has one, by piece id, finished or not; empty for a
-        bench of another household. Raises RunsUnavailable."""
+        """The latest design run (`model.DESIGN`) of each piece of bench `bench_id` that has one, by piece id, finished or
+        not; never a simulation, which `sims_on_bench` gives. Empty for a bench of another household. Raises
+        RunsUnavailable."""
+
+    async def sims_on_bench(self, household_id: int, bench_id: int) -> Mapping[int, tuple[Run, ...]]:
+        """The latest run of each simulation made of each piece of bench `bench_id` that has one, by piece id and in the
+        order of their purposes, finished or not; none for an implementation that keeps no record of them. Raises
+        RunsUnavailable."""
+        return {}
 
     @abstractmethod
     async def files_left(self, household_id: int, bench_id: int, piece_id: int) -> Mapping[str, str]:
-        """The files left by the latest run of that piece that ran to its end (outcome `ran`, any exit code), which its
+        """The files left by the latest design run of that piece that ran to its end (outcome `ran`, any exit code), which its
         next run starts with; empty when none has. A run stopped, killed or lost part way may have left its files half
         written, so it passes nothing on and the one before it still does. Raises RunsUnavailable."""
 

@@ -14,7 +14,7 @@ from ..files.memory import MemoryStore
 from ..files.store import ObjectStore
 from ..looks.looker import Looker
 from ..runs import config as runs_config
-from ..runs.model import Artifact, NewRun, Output, Run
+from ..runs.model import DESIGN, Artifact, NewRun, Output, Run
 from ..runs.podman import PodmanSandbox
 from ..runs.sandbox import Sandbox
 from ..runs.runs import Runs, RunsUnavailable
@@ -104,6 +104,16 @@ async def reacted(unseen: Unseen) -> None:
     await services.get(Workshop).reacted(unseen.household_id, unseen.bench_id, unseen.to_seq, 604800.0)
 
 
+def purpose_of(raw: Mapping[str, Any]) -> str | None:
+    """What the logged command `raw` ran for (`runs.model.DESIGN` or a simulation's name); None when it is not a Run."""
+    return str(raw.get("purpose", DESIGN)) if raw.get("type") == "run" else None
+
+
+def ran_design(raw: Mapping[str, Any]) -> bool:
+    """Whether the logged command `raw` is a design run."""
+    return purpose_of(raw) == DESIGN
+
+
 @dataclass(frozen=True)
 class Finished:
     """One finished bench run as its report judged it: None counts when it left no report it could read. A circuit run's
@@ -128,7 +138,7 @@ class Finished:
 
 @dataclass
 class RecordingRuns(Runs):
-    """`inner`, keeping each finished bench run in `finished` as it finishes."""
+    """`inner`, keeping each finished design run of a bench in `finished` as it finishes; a simulation is not one."""
 
     inner: Runs
     finished: list[Finished] = field(default_factory=list[Finished])
@@ -138,7 +148,7 @@ class RecordingRuns(Runs):
 
     async def finish(self, run_id: int, output: Output, artifacts: Sequence[Artifact] = ()) -> Run:
         done = await self.inner.finish(run_id, output, artifacts)
-        if done.bench is not None:
+        if done.bench is not None and done.purpose == DESIGN:
             self.finished.append(_finished(done, output))
         return done
 
@@ -153,6 +163,9 @@ class RecordingRuns(Runs):
 
     async def last_on_bench(self, household_id: int, bench_id: int) -> Mapping[int, Run]:
         return await self.inner.last_on_bench(household_id, bench_id)
+
+    async def sims_on_bench(self, household_id: int, bench_id: int) -> Mapping[int, tuple[Run, ...]]:
+        return await self.inner.sims_on_bench(household_id, bench_id)
 
     async def files_left(self, household_id: int, bench_id: int, piece_id: int) -> Mapping[str, str]:
         return await self.inner.files_left(household_id, bench_id, piece_id)
