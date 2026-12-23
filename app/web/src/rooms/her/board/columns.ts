@@ -9,15 +9,14 @@ import { laneName, SHORT_LANES, type Lane } from './lanes.ts';
 export type Columns = { left: Lane[]; right: Lane[] };
 
 const REMINDER_KINDS: readonly WorkItem['kind'][] = ['reminder', 'standing_errand'];
-const LEFT = [['waiting', 'Waiting on you'], ['doing', "She's doing"], ['on_her_own', 'On her own lanes']] as const;
+const LEFT = [['waiting', 'Waiting on you'], ['doing', "She's doing"], ['on_her_own', 'On her own lanes'], ['would_like', 'Would like to']] as const;
 const RIGHT = [['reminders', 'Reminders'], ['done_untold', 'Done, not yet told'], ['kept_quiet', 'Kept quiet'], ['needs', 'Needs you']] as const;
 
 /** The section an item sits in: its lane, except reminders and setup items, which have their own. */
 function sectionOf(item: WorkItem): string {
   if (setupKind(item.kind)) return 'needs';
   if (REMINDER_KINDS.includes(item.kind)) return 'reminders';
-  const lane = String(item.lane);
-  return lane === 'would_like' ? 'on_her_own' : lane;
+  return String(item.lane);
 }
 
 export function columns(items: readonly WorkItem[], short: boolean): Columns {
