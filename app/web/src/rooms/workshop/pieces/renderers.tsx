@@ -9,6 +9,8 @@ import { MarkdownText } from '../../her/Markdown';
 import { AutomationView } from './AutomationView';
 import { ChartView } from './ChartView';
 import { ChecklistView } from './ChecklistView';
+import { isCircuit } from './circuitFacts';
+import { CircuitView } from './CircuitView';
 import { Clamp } from './Clamp';
 import { DiagramView } from './DiagramView';
 import { JobView } from './JobView';
@@ -56,6 +58,7 @@ function Written({ piece, kind }: { piece: BenchPiece; kind: PieceKind }) {
 
 function Stored({ piece, kind }: { piece: BenchPiece; kind: PieceKind }) {
   if (isModel(kind)) return <ModelView piece={piece} kind={kind} />;
+  if (isCircuit(kind)) return <CircuitView piece={piece} kind={kind} />;
   if (!piece.body.trim()) return <div class="pbody"><span class="meta">Empty. Edit to write in it.</span></div>;
   if (kind.format === 'diagram') return <Written piece={piece} kind={kind} />;
   return <Clamp text={piece.body}><Written piece={piece} kind={kind} /></Clamp>;
