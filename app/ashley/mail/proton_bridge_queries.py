@@ -3,6 +3,8 @@ whose epoch is no longer the record's changes nothing."""
 
 from typing import LiteralString
 
+from ..db.removed import not_removed
+
 CURRENT = "id = 1 AND epoch = %(epoch)s"
 ACCOUNT_COLUMNS = ("a.id, a.connection_id, a.proton_user_id, a.state, a.addresses, a.synced_epoch, b.epoch, "
                    "a.sync_progress")
@@ -22,8 +24,9 @@ VAULT = f"SELECT generation, vault, keychain FROM proton_bridge WHERE {CURRENT}"
 WRITE_BACK = ("UPDATE proton_bridge SET vault = %(vault)s, keychain = %(keychain)s, generation = generation + 1 "
               f"WHERE {CURRENT} AND generation = %(generation)s RETURNING generation")
 
+_STANDS = not_removed("(SELECT c.person_id FROM connections c WHERE c.id = a.connection_id)")
 ACCOUNTS = (f"SELECT {ACCOUNT_COLUMNS} FROM proton_bridge_accounts a, proton_bridge b WHERE b.id = 1 "
-            "AND (%(user)s::text IS NULL OR a.proton_user_id = %(user)s) ORDER BY a.id")
+            f"AND {_STANDS} AND (%(user)s::text IS NULL OR a.proton_user_id = %(user)s) ORDER BY a.id")
 ADD_ACCOUNT = (
     "INSERT INTO proton_bridge_accounts (household_id, connection_id, proton_user_id, state, addresses, synced_epoch) "
     "SELECT household_id, id, %(user)s, 'connected', %(addresses)s::text[], %(synced)s FROM connections "

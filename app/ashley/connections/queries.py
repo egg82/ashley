@@ -1,17 +1,21 @@
 """The statements of `postgres.PostgresConnections`. A connection is visible to a person when it is the household's or
-theirs (`VISIBLE`, taking household and person)."""
+theirs (`VISIBLE`, taking household and person); a removed person's is visible to nobody."""
+
+from ..db.removed import not_removed
 
 COLUMNS = ("id, household_id, kind, base_url, added_by, added_at, checked_at, person_id, label, needs, scopes, "
            "catalogue_provider, description")
 WIDTH = len(COLUMNS.split(", "))
 """How many columns `COLUMNS` names: a statement that selects more after them reads those from this index on."""
-VISIBLE = "household_id = %(household)s AND (person_id IS NULL OR person_id = %(person)s)"
+STANDS = not_removed("person_id")
+VISIBLE = f"household_id = %(household)s AND (person_id IS NULL OR person_id = %(person)s) AND {STANDS}"
 
 GRANT_VALUES = "%(access)s::bytea, now() + %(expires_in)s::double precision * interval '1 second', %(scopes)s::text[]"
 
 LIST = f"SELECT {COLUMNS} FROM connections WHERE {VISIBLE} ORDER BY kind, label, id"
-LIST_EVERYONE = f"SELECT {COLUMNS} FROM connections WHERE household_id = %(household)s ORDER BY kind, label, id"
-HOUSEHOLDS_OF_KINDS = "SELECT DISTINCT household_id FROM connections WHERE kind = ANY(%(kinds)s) ORDER BY household_id"
+LIST_EVERYONE = f"SELECT {COLUMNS} FROM connections WHERE household_id = %(household)s AND {STANDS} ORDER BY kind, label, id"
+HOUSEHOLDS_OF_KINDS = (f"SELECT DISTINCT household_id FROM connections WHERE kind = ANY(%(kinds)s) AND {STANDS} "
+                       "ORDER BY household_id")
 OPEN = f"SELECT {COLUMNS}, secret FROM connections WHERE id = %(id)s AND {VISIBLE}"
 IDENTITY = f"SELECT kind, person_id FROM connections WHERE id = %(id)s AND {VISIBLE} FOR UPDATE"
 LOCK = "SELECT pg_advisory_xact_lock(hashtextextended(%(owner)s, 0))"
@@ -20,12 +24,12 @@ ADD = (
     "access_expires_at, scopes, catalogue_provider) "
     "SELECT household_id, %(kind)s, %(label)s, %(base_url)s, %(secret)s, id, %(owner)s::bigint, "
     f"{GRANT_VALUES}, %(catalogue_provider)s FROM people "
-    "WHERE id = %(person)s AND household_id = %(household)s AND (SELECT count(*) FROM connections "
+    "WHERE id = %(person)s AND household_id = %(household)s AND removed_at IS NULL AND (SELECT count(*) FROM connections "
     "WHERE household_id = %(household)s AND kind = %(kind)s AND person_id IS NOT DISTINCT FROM %(owner)s::bigint) "
     f"< %(most)s ON CONFLICT DO NOTHING RETURNING {COLUMNS}"
 )
 WHY_NOT_ADDED = (
-    "SELECT EXISTS (SELECT 1 FROM people WHERE id = %(person)s AND household_id = %(household)s), "
+    "SELECT EXISTS (SELECT 1 FROM people WHERE id = %(person)s AND household_id = %(household)s AND removed_at IS NULL), "
     "EXISTS (SELECT 1 FROM connections WHERE household_id = %(household)s AND kind = %(kind)s AND label = %(label)s "
     "AND person_id IS NOT DISTINCT FROM %(owner)s::bigint)"
 )

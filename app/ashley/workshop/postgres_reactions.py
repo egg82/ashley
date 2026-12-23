@@ -5,6 +5,7 @@ from typing import Any
 
 from psycopg import AsyncConnection
 
+from ..db.removed import not_removed
 from .reactions import Done, Unseen
 
 Conn = AsyncConnection[tuple[Any, ...]]
@@ -17,7 +18,8 @@ async def unseen(conn: Conn, pause_s: float, limit: int, listed: int, tick_pause
     `tick_pause_s` if longer when all of those are ticks and added items."""
     cur = await conn.execute(
         "WITH seen AS (SELECT b.id, b.household_id, b.owner_id, coalesce((SELECT max(r.to_seq) FROM bench_reactions r "
-        "WHERE r.bench_id = b.id), 0) AS after FROM benches b WHERE b.closed_at IS NULL AND b.owner_id IS NOT NULL) "
+        "WHERE r.bench_id = b.id), 0) AS after FROM benches b WHERE b.closed_at IS NULL AND b.owner_id IS NOT NULL "
+        f"AND {not_removed('b.owner_id')}) "
         "SELECT s.id, s.household_id, s.owner_id, s.after, max(c.seq), count(*), max(c.at) AS last_at FROM seen s "
         f"JOIN bench_commands c ON c.bench_id = s.id AND c.seq > s.after AND {_PERSON} "
         "GROUP BY s.id, s.household_id, s.owner_id, s.after "

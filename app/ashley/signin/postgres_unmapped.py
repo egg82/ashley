@@ -76,6 +76,6 @@ class PostgresUnmapped(Unmapped):
             assert name is not None
             row = await (await conn.execute(ADD_PERSON, (name, household_id))).fetchone()
             return None if row is None else Person(row[0], household_id, name)
-        row = await (await conn.execute("SELECT name FROM people WHERE id = %s AND household_id = %s",
+        row = await (await conn.execute("SELECT name FROM people WHERE id = %s AND household_id = %s AND removed_at IS NULL",
                                         (person_id, household_id))).fetchone()
         return None if row is None else Person(person_id, household_id, row[0])

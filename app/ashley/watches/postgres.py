@@ -10,6 +10,7 @@ from psycopg.types.json import Jsonb
 
 from ..criteria import condition
 from ..db.database import Database, DatabaseUnavailable
+from ..db.removed import not_removed
 from . import rows
 from .config import CONFIG, WatchesConfig
 from .model import MAX_BRIEF, MAX_TARGET, Arm, Armed, Baseline, Check, Counts, Failed, Later, Watch, Woke
@@ -46,9 +47,10 @@ WHERE id = %(id)s"""
 
 _LATER = "UPDATE watches SET next_check_at = now() + make_interval(secs => %s) WHERE id = %s"
 
-_LOCK = """
+_LOCK = f"""
 SELECT household_id, person_id, state, series, version, coalesce(last_woke_at, armed_at), failures FROM watches
-WHERE id = %s AND version = %s AND state IN ('armed', 'paused') AND held_at IS NULL FOR UPDATE"""
+WHERE id = %s AND version = %s AND state IN ('armed', 'paused') AND held_at IS NULL
+AND {not_removed("person_id")} FOR UPDATE"""
 
 _INSERT = """
 INSERT INTO watches (household_id, person_id, kind, target, label, bench_id, armed_by, track, when_clauses,
@@ -72,7 +74,7 @@ SELECT (SELECT count(*) FROM e), (SELECT count(*) FROM d)"""
 _DUE = f"""
 SELECT {rows.COLUMNS} FROM watches w WHERE state <> 'ended' AND held_at IS NULL AND expires_at > now() AND next_check_at <= now()
 AND NOT EXISTS (SELECT 1 FROM wakes k WHERE k.watch_id = w.id AND k.settled_at IS NULL)
-ORDER BY next_check_at, id LIMIT %s"""
+AND {not_removed("w.person_id")} ORDER BY next_check_at, id LIMIT %s"""
 
 
 class PostgresWatches(Watches):
@@ -93,7 +95,8 @@ class PostgresWatches(Watches):
         tools = None if arm.tools is None else list(arm.tools)
         standing_s = (arm.expires_at - datetime.now(UTC)).total_seconds() if arm.standing else None
         made = (None, None) if arm.made_in is None else arm.made_in
-        cur = await conn.execute("SELECT 1 FROM people WHERE id = %s AND household_id = %s FOR UPDATE",
+        cur = await conn.execute("SELECT 1 FROM people WHERE id = %s AND household_id = %s "
+                                 "AND removed_at IS NULL FOR UPDATE",
                                  (arm.person_id, arm.household_id))
         if await cur.fetchone() is None:
             raise ValueError("no such person in that household")

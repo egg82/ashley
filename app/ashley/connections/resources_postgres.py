@@ -4,16 +4,18 @@ from collections.abc import Mapping, Sequence
 
 from .. import logs
 from ..db.database import Database
+from ..db.removed import not_removed
 from . import queries
 from .model import Listed, Resource, ResourceKind
 from .postgres import connection_of, log, translated
 from .resources import ConnectionResources, HeldByHousehold, Usable, Use, permits
 
+_STANDS = not_removed("c.person_id")
 _RESOURCE = "r.ref, r.kind, r.name, r.shared"
 _CONNECTION = ", ".join("c." + name for name in queries.COLUMNS.split(", "))
 OF_HOUSEHOLD = (f"SELECT r.connection_id, {_RESOURCE} FROM connection_resources r JOIN connections c "
                 f"ON c.id = r.connection_id WHERE c.household_id = %(household)s AND "
-                "(c.person_id IS NULL OR c.person_id = %(person)s) ORDER BY r.connection_id, r.ref")
+                f"(c.person_id IS NULL OR c.person_id = %(person)s) AND {_STANDS} ORDER BY r.connection_id, r.ref")
 STORED = "SELECT ref, kind, name, shared FROM connection_resources WHERE connection_id = %(id)s ORDER BY ref"
 OWNER = "SELECT person_id FROM connections WHERE id = %(id)s AND household_id = %(household)s FOR UPDATE"
 UPSERT = ("INSERT INTO connection_resources (household_id, connection_id, ref, kind, name, shared) "
@@ -22,12 +24,12 @@ UPSERT = ("INSERT INTO connection_resources (household_id, connection_id, ref, k
 DROP = "DELETE FROM connection_resources WHERE connection_id = %(id)s AND NOT (ref = ANY(%(refs)s::text[]))"
 TARGET = (f"SELECT c.person_id, {_RESOURCE} FROM connections c JOIN connection_resources r ON r.connection_id = c.id "
           "WHERE c.id = %(id)s AND c.household_id = %(household)s AND (c.person_id IS NULL OR c.person_id = %(person)s) "
-          "AND r.ref = %(ref)s FOR UPDATE OF c, r")
+          f"AND {_STANDS} AND r.ref = %(ref)s FOR UPDATE OF c, r")
 SHARE = ("UPDATE connection_resources SET shared = %(shared)s WHERE connection_id = %(id)s AND ref = %(ref)s "
          "RETURNING ref, kind, name, shared")
 USABLE = (f"SELECT {_CONNECTION}, {_RESOURCE}, EXISTS (SELECT 1 FROM people WHERE id = %(speaker)s::bigint "
-          "AND household_id = %(household)s) FROM connection_resources r JOIN connections c ON c.id = r.connection_id "
-          "WHERE c.household_id = %(household)s AND r.kind = %(kind)s ORDER BY c.kind, c.label, c.id, r.ref")
+          "AND household_id = %(household)s AND removed_at IS NULL) FROM connection_resources r JOIN connections c ON c.id = r.connection_id "
+          f"WHERE c.household_id = %(household)s AND r.kind = %(kind)s AND {_STANDS} ORDER BY c.kind, c.label, c.id, r.ref")
 
 
 def _resource(row: tuple[object, ...]) -> Resource:

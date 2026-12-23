@@ -3,13 +3,14 @@
 from collections.abc import Mapping
 
 from ..conversations.model import Kind
+from ..db.removed import not_removed
 from .model import Unwritten
 from .postgres_queries import Connection
 
-# A turn still to write is a person's, newer than the watermark, and, once the failures in a row reach the cap, newer
-# than the turn the last failure was on. The EXISTS walks turns_by_conversation from the watermark forward, so a
-# conversation already written costs one index probe.
-_UNWRITTEN = """
+# A turn still to write is a person's (not a removed one's; a voice nobody knew counts), newer than the watermark, and,
+# once the failures in a row reach the cap, newer than the turn the last failure was on. The EXISTS walks
+# turns_by_conversation from the watermark forward, so a conversation already written costs one index probe.
+_UNWRITTEN = f"""
     SELECT c.id, c.household_id, w.written_turn_id, (SELECT max(id) FROM turns n WHERE n.conversation_id = c.id)
     FROM conversations c
     JOIN unnest(%(kinds)s::text[], %(idle)s::float8[]) AS i (kind, idle_s) ON i.kind = c.kind
@@ -18,7 +19,8 @@ _UNWRITTEN = """
       AND c.last_activity_at <= clock_timestamp() - make_interval(secs => i.idle_s)
       AND EXISTS (
           SELECT 1 FROM turns t
-          WHERE t.conversation_id = c.id AND t.author = 'person' AND t.id > coalesce(w.written_turn_id, 0)
+          WHERE t.conversation_id = c.id AND t.author = 'person' AND {not_removed("t.speaker_id")}
+            AND t.id > coalesce(w.written_turn_id, 0)
             AND (coalesce(w.failures, 0) < %(max_failures)s OR t.id > w.failed_turn_id))
     ORDER BY c.last_activity_at, c.id
     LIMIT %(limit)s

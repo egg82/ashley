@@ -114,6 +114,17 @@ A person with `people.removed_at` set is not of the household, though their row 
   shared setting. A reader that shows who something was by or about looks in `Household.ever` (`people`, then
   `past`); one that decides who may act, be chosen or be spoken to looks in `people`.
 - **A reminder they set for someone else still fires**, naming them as who asked.
+- **What works without asking `People` leaves them out in its own SQL**, by one condition, `not_removed`
+  (`app/ashley/db/removed.py`): their watches, their connections with the mailboxes and cameras behind them (one they
+  shared included; one they gave the household is the household's), their Proton accounts, the push to their
+  browsers and of their fired reminders, their open pages, her reactions to and tidying of their benches, their bench jobs,
+  and an enrolment waiting for their voice. The write job takes a conversation only for a turn of someone else's in it.
+- **A writer that checks a person exists refuses a removed one**: a watch, a trust setting, a connection, a voice
+  enrolment, a command on a screen's bench, an account, a waiting sign-in mapped to them.
+- **None of these changes their rows**, so clearing `removed_at` puts them back. Time still passes: a watch or
+  a job whose period ran out meanwhile ends as it would have.
+- **The Proton Bridge pod keeps their mailbox in its vault and goes on syncing it**, though nothing reads it: only
+  signing the account out stops that, and they would have to log in again.
 - Rejected: marking them on `Household.people`. Every reader that takes those for the household would then have to
   remember to check.
 

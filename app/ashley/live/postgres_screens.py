@@ -8,6 +8,7 @@ import psycopg
 
 from .. import logs
 from ..db.database import Database, DatabaseUnavailable
+from ..db.removed import not_removed
 from .screens import OpenScreen, ScreenFeed, Screens, ScreensUnavailable
 
 log = logging.getLogger("ashley.live.screens")
@@ -39,7 +40,7 @@ class PostgresScreens(Screens):
 
     async def open_screens(self, household_id: int, within_s: float) -> tuple[OpenScreen, ...]:
         rows = await self._run("SELECT person_id, device_id, visible FROM live_screens WHERE household_id = %s "
-                               "AND seen_at > now() - make_interval(secs => %s) ORDER BY id", (household_id, within_s))
+                               f"AND seen_at > now() - make_interval(secs => %s) AND {not_removed('person_id')} ORDER BY id", (household_id, within_s))
         return tuple(OpenScreen(row[0], row[1], row[2]) for row in rows)
 
     async def show_feed(self, household_id: int, camera_id: str, until: datetime, people: tuple[int, ...],
@@ -56,7 +57,7 @@ class PostgresScreens(Screens):
                       device_id: int | None = None) -> ScreenFeed | None:
         found = await self._run(
             "SELECT feed_camera, feed_until, feed_cause, feed_at FROM live_screens WHERE token = %s::uuid "
-            "AND (person_id = %s OR device_id = %s) ORDER BY id DESC LIMIT 1", (token, person_id, device_id))
+            f"AND (person_id = %s OR device_id = %s) AND {not_removed('person_id')} ORDER BY id DESC LIMIT 1", (token, person_id, device_id))
         if not found or found[0][0] is None or found[0][1] <= now:
             return None
         return ScreenFeed(*found[0])

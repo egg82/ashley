@@ -10,6 +10,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from ..db.database import Database, DatabaseUnavailable
+from ..db.removed import not_removed
 from .deposit_rule import from_json as rule_from_json
 from .deposit_rule import landed_from_json
 from .assumed import checked as assumed_checked
@@ -305,7 +306,7 @@ class PostgresWakes(Wakes):
                           device_tries: int = 0, device_retry_s: float = 0.0) -> tuple[Delivery, ...]:
         rows = await self._all(
             "SELECT id, household_id, person_id, delivery_attempts, CASE WHEN %(at)s <> 'phone' THEN route_device_id END "
-            "FROM wakes WHERE " + _TRY_DUE + " AND settled_at > now() - make_interval(secs => %(within_s)s) "
+            "FROM wakes WHERE " + _TRY_DUE + " AND " + not_removed("person_id") + " AND settled_at > now() - make_interval(secs => %(within_s)s) "
             "ORDER BY settled_at, id LIMIT %(limit)s",
             {"at": at, "device_tries": device_tries, "device_retry_s": device_retry_s, "retry_s": retry_s,
              "within_s": within_s, "limit": limit})

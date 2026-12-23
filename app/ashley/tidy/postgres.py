@@ -9,6 +9,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from ..db.database import Database, DatabaseUnavailable
+from ..db.removed import not_removed
 from .tidy import KINDS, Finding, LinkCandidate, NewFinding, Tidy, TidyUnavailable
 
 
@@ -30,7 +31,7 @@ def _finding(r: tuple[Any, ...]) -> Finding:
                    None if r[4] is None else int(r[4]), str(r[5]), bool(r[6]), r[7])
 
 
-_CANDIDATES = """
+_CANDIDATES = f"""
     WITH live AS (
         SELECT b.id, b.household_id, b.owner_id, count(*) AS pieces,
                count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM bench_links l WHERE l.bench_id = b.id
@@ -42,7 +43,7 @@ _CANDIDATES = """
                          JOIN conversations cv ON cv.id = t.conversation_id AND cv.household_id = t.household_id
                          WHERE t.thread = 'bench:' || b.id AND t.household_id = b.household_id)) AS used_at
         FROM benches b JOIN bench_pieces p ON p.bench_id = b.id AND NOT p.shelved AND p.kind = ANY(%s)
-        WHERE b.closed_at IS NULL GROUP BY b.id)
+        WHERE b.closed_at IS NULL AND {not_removed("b.owner_id")} GROUP BY b.id)
     SELECT live.household_id, live.owner_id, live.id FROM live LEFT JOIN bench_tidy t ON t.bench_id = live.id
     WHERE live.pieces >= %s AND live.unlinked >= %s * live.pieces AND live.used_at <= now() - make_interval(secs => %s)
       AND (t.links_at IS NULL OR t.links_at < live.used_at)
