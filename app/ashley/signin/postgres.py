@@ -37,6 +37,10 @@ _OPEN = (
     "SELECT m.id, p.id, p.household_id, p.name, p.admin FROM made m JOIN accounts a ON a.id = m.account_id "
     "JOIN people p ON p.id = a.person_id AND p.household_id = a.household_id"
 )
+_REMOVED = (
+    "SELECT p.id FROM accounts a JOIN people p ON p.id = a.person_id AND p.removed_at IS NOT NULL "
+    "WHERE a.system = %s AND a.external_id = %s"
+)
 _FROM_GROUP = (
     "WITH theirs AS (UPDATE sessions SET admin = %(admin)s WHERE account_id IN "
     "(SELECT id FROM accounts WHERE person_id = %(person)s)) "
@@ -100,6 +104,11 @@ class PostgresSessions(Sessions):
             return None
         admin = row[4] if admin_group is None else admin_group
         return Opened(token, SignedIn(row[0], Person(row[1], row[2], row[3], admin)))
+
+    async def removed(self, system: str, external_id: str) -> int | None:
+        async with self._conn() as conn:
+            row = await (await conn.execute(_REMOVED, (system, external_id))).fetchone()
+        return None if row is None else row[0]
 
     async def find(self, token: str) -> SignedIn | None:
         if not token:

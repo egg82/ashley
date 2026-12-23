@@ -226,8 +226,8 @@ export interface paths {
         };
         /**
          * Finish Signin
-         * @description 302 to the sign-in's `next` with a session cookie; 302 to `/?signin=failed` or `/?signin=unmapped` when
-         *     refused; 503 `unavailable`. Reads the provider's `state`, `code` and `error` from the query, undeclared, as
+         * @description 302 to the sign-in's `next` with a session cookie; 302 to `/?signin=failed`, `/?signin=unmapped` or
+         *     `/?signin=removed` when refused; 503 `unavailable`. Reads the provider's `state`, `code` and `error` from the query, undeclared, as
          *     `start_signin` does.
          */
         get: operations["finish_signin"];

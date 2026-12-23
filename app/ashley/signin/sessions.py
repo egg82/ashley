@@ -42,6 +42,12 @@ class Sessions(Service):
         Raises SessionsUnavailable."""
 
     @abstractmethod
+    async def removed(self, system: str, external_id: str) -> int | None:
+        """The id of the removed person (`people.removed_at`) whose account this is, who is refused as removed and never
+        recorded by `refused`; None when the account is nobody's or its person is not removed. Raises
+        SessionsUnavailable."""
+
+    @abstractmethod
     async def find(self, token: str) -> SignedIn | None:
         """The live session `token` names, and records its use; None when it names none, one past its expiry or
         idle for too long, or a removed person's. Raises SessionsUnavailable."""
@@ -85,6 +91,9 @@ class NullSessions(Sessions):
         raise SessionsUnavailable("Sessions is not wired")
 
     async def open(self, system: str, external_id: str, admin_group: bool | None = None) -> Opened | None:
+        raise SessionsUnavailable("Sessions is not wired")
+
+    async def removed(self, system: str, external_id: str) -> int | None:
         raise SessionsUnavailable("Sessions is not wired")
 
     async def find(self, token: str) -> SignedIn | None:

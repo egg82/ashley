@@ -44,6 +44,9 @@ class FakeSessions(Sessions):
         self.counted: list[int] = []   # the people `allow` counted
         self.over = False              # `allow` says no
 
+    async def removed(self, system: str, external_id: str) -> int | None:
+        raise AssertionError("not used")
+
     async def find(self, token: str) -> SignedIn | None:
         if self.down:
             raise SessionsUnavailable("down")

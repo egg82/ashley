@@ -4,7 +4,8 @@
 which must carry the state this browser was sent with (its cookie), once, within the policy's `pending_minutes`, so a
 callback from someone else's sign-in never signs this browser in. A sign-in returns to `next`; one refused returns to
 `/?signin=failed`, or `/?signin=unmapped` when the provider vouched for an account no person here has yet (the admin
-maps it: `python -m ashley.signin unmapped`). A sign-in also settles who is an admin (`decisions.md`, "An admin changes
+maps it: `python -m ashley.signin unmapped`), or `/?signin=removed` when the account is a removed person's, which is not
+listed for the admin. A sign-in also settles who is an admin (`decisions.md`, "An admin changes
 what the deployment shares"): the provider's admin group, when one is configured, says so for this person; otherwise,
 if nobody is an admin, the earliest person of the first household becomes one. `POST /api/auth/signout` ends the
 session; `GET /api/me` names the person. Unconfigured or unreachable, sign-in answers 503 and the rest of the app runs.
@@ -63,7 +64,7 @@ def _unavailable() -> JSONResponse:
         code="unavailable", detail="sign-in is unavailable right now; try again shortly").model_dump())
 
 
-def _refused(reason: str, outcome: Literal["failed", "unmapped"] = "failed", **fields: object) -> RedirectResponse:
+def _refused(reason: str, outcome: Literal["failed", "unmapped", "removed"] = "failed", **fields: object) -> RedirectResponse:
     logs.info(log, "signin.refused", reason=reason, **fields)
     response = RedirectResponse(f"/?signin={outcome}", status_code=302)
     clear_cookie(response, SIGNIN_COOKIE)
@@ -93,8 +94,8 @@ async def start_signin(request: Request) -> Response:
 
 @router.get("/api/auth/callback", response_class=RedirectResponse, status_code=302, responses=_UNAVAILABLE)
 async def finish_signin(request: Request) -> Response:
-    """302 to the sign-in's `next` with a session cookie; 302 to `/?signin=failed` or `/?signin=unmapped` when
-    refused; 503 `unavailable`. Reads the provider's `state`, `code` and `error` from the query, undeclared, as
+    """302 to the sign-in's `next` with a session cookie; 302 to `/?signin=failed`, `/?signin=unmapped` or
+    `/?signin=removed` when refused; 503 `unavailable`. Reads the provider's `state`, `code` and `error` from the query, undeclared, as
     `start_signin` does."""
     state = request.query_params.get("state", "")
     code, error = request.query_params.get("code"), request.query_params.get("error")
@@ -129,6 +130,9 @@ async def _open(request: Request, identity: Identity, to: str) -> Response:
     sessions = services.get(Sessions)
     opened = await sessions.open(SYSTEM, identity.sub, identity.admin_group)
     if opened is None:
+        gone = await sessions.removed(SYSTEM, identity.sub)
+        if gone is not None:
+            return _refused("removed", "removed", person=gone)
         await sessions.refused(SYSTEM, identity.sub, identity.username)
         return _refused("unmapped", "unmapped", sub=sub_prefix(identity.sub))
     if identity.admin_group is None:

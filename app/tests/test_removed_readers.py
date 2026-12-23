@@ -21,6 +21,7 @@ from ashley.errands.bench_job_model import Worker
 from ashley.errands.bench_jobs_postgres import PostgresBenchJobs
 from ashley.live.postgres_screens import PostgresScreens
 from ashley.mail.proton_bridge_postgres import PostgresProtonBridge
+from ashley.memory.model import Asker
 from ashley.memory.postgres import PostgresMemory
 from ashley.senses.postgres_wakes import PostgresWakes
 from ashley.tidy.postgres import PostgresTidy
@@ -255,3 +256,32 @@ def test_a_conversation_someone_else_spoke_in_is_still_written(home: Deployment,
     said_in(home, home.ben, home.ana if other else None)
     removed(home.url, home.ben)
     assert seen(home.url, lambda db: PostgresMemory(db).unwritten({"chat": 1.0}, 10, 3))
+
+
+def test_standing_facts_about_them_leave_the_profile_and_answer_when_asked(home: Deployment) -> None:
+    said = said_in(home, home.ben)
+
+    def fact(about: int | None, owner: int | None, text: str) -> int:
+        return int(scalar(home.url, "INSERT INTO facts (household_id, about_id, owner_id, visibility, visibility_stated, kind, "
+                                    "standing, text, source_conversation_id, source_turn_id, valid_from) SELECT %s, %s, %s, "
+                                    "'shared', false, 'other', true, %s, conversation_id, id, now() FROM turns WHERE id = %s "
+                                    "RETURNING id", (home.first, about, owner, text, said)))
+    theirs = [fact(home.ben, home.ben, "Ben takes oat milk"), fact(home.ben, home.ana, "Ben works nights")]
+    kept = [fact(home.ana, home.ana, "Ana takes oat milk"), fact(None, None, "The oat milk is in the pantry")]
+    asker = Asker(home.first, home.ana, True, datetime.now(UTC))
+
+    def read(recall: bool) -> set[int]:
+        found: set[int] = set()
+
+        async def probe(db: PoolDatabase) -> object:
+            memory = PostgresMemory(db)
+            got = await (memory.recall(asker, "oat milk nights") if recall else memory.profile(asker))
+            found.update(r.fact.id for r in got)
+            return True
+        seen(home.url, probe)
+        return found
+    assert (read(False), read(True)) == ({*theirs, *kept}, set())
+    removed(home.url, home.ben)
+    assert (read(False), read(True)) == (set(kept), set(theirs))
+    removed(home.url, home.ben, False)
+    assert (read(False), read(True)) == ({*theirs, *kept}, set())
