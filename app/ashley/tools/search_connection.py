@@ -34,7 +34,7 @@ KIND = ConnectionKind(
     holders=frozenset({"household"}), schemes=frozenset({"https", "http"}),
     address_placeholder="http://searxng:8080", secret_field="api_key",
     secret_label="Key (any text; SearXNG takes none)", secret_noun="key", check=check,
-    ports=frozenset({"search"}), deployment=True,
+    ports=frozenset({"search"}), done_visibility="members", deployment=True,
     refusals={"bad_url": "that is not an address SearXNG is reached at (https, or http on your own network)",
               "key_refused": "that SearXNG does not serve JSON; add `json` to `search.formats` in its settings",
               "unreachable": "nothing answered at that address in time",

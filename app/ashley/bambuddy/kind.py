@@ -48,7 +48,7 @@ BAMBUDDY = ConnectionKind(
     removed="Removed. She can’t see the printers now.",
     holders=frozenset({"household"}), schemes=frozenset({"http", "https"}), address_placeholder="https://bambuddy.example",
     secret_field="api_key", secret_label="API key, from Bambuddy’s settings", secret_noun="key", check=_check,
-    ports=frozenset({"printing", "stock", "camera"}), settings=SETTINGS, catalogue=_catalogue,
+    ports=frozenset({"printing", "stock", "camera"}), done_visibility="members", settings=SETTINGS, catalogue=_catalogue,
     refusals={"bad_url": "the address is an http or https address of Bambuddy, with nothing after it but a path",
               "key_refused": "Bambuddy turned that key away; make one in Bambuddy's settings, with permission to read "
                              "status, and paste it here",

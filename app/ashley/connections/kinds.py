@@ -96,7 +96,9 @@ class ConnectionKind:
     `picks_catalogue_provider` lets a person say which model catalogue provider its calls are priced as
     (`Connection.catalogue_provider`). A kind that sets `takes_description` lets its owner write a sentence or two about
     what a connection reaches (`Connection.description`: a herdr bridge's machine). A kind with `addresses` takes several, typed comma-separated, each judged by
-    the address rule and stored in the typed order (the object store's, one per site)."""
+    the address rule and stored in the typed order (the object store's, one per site). `done_visibility`
+    is who a change she made on her own through the household's connection of the kind may be shown to: `shared`, anyone
+    in the household; `members`, not a person nobody knows. It has no default, so a new kind says."""
 
     name: str
     title: str
@@ -113,6 +115,7 @@ class ConnectionKind:
     check: Check
     refusals: Mapping[Refusal, str]
     ports: frozenset[Port]
+    done_visibility: Literal["shared", "members"]
     fixed_address: str | None = None
     pinned: bool = False
     most: int = 1

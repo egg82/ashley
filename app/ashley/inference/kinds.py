@@ -46,7 +46,7 @@ def _kind(name: str, title: str, address: str, check: Check, where: str) -> Conn
         removed=f"Removed. She calls {title} only if the deployment’s own setup has a key for it.",
         holders=frozenset({"household"}), schemes=frozenset({"https"}), address_placeholder="",
         secret_field="api_key", secret_label=f"API key, from {where}", secret_noun="key", check=check,
-        ports=frozenset({"inference"}), fixed_address=address, deployment=True,
+        ports=frozenset({"inference"}), done_visibility="members", fixed_address=address, deployment=True,
         refusals={"bad_url": f"{title} is reached at its own address",
                   "key_refused": f"{title} turned that key away; make one in {where} and paste it here",
                   "unreachable": f"{title} did not answer in time; try again shortly",

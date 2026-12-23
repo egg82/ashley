@@ -29,7 +29,7 @@ KIND = ConnectionKind(
     removed="Removed. Her satellites stay unreachable until a key is set again.",
     holders=frozenset({"household"}), schemes=frozenset({"esphome"}), address_placeholder="",
     secret_field="api_key", secret_label="Encryption key, from the devices' ESPHome config", secret_noun="key",
-    check=check, ports=frozenset({"voice"}), fixed_address=API,
+    check=check, ports=frozenset({"voice"}), done_visibility="members", fixed_address=API,
     refusals={"bad_url": "Satellites are reached at their own addresses",
               "key_refused": "That is not an ESPHome encryption key (base64 of 32 bytes)",
               "unreachable": "The key could not be checked right now; try again shortly",

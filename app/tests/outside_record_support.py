@@ -4,7 +4,7 @@ list entities `wrote` named and the entries `quieted` was given."""
 from collections.abc import Sequence
 from datetime import datetime
 
-from ashley.senses.outside_record import CauseKind, DoneAction, OutsideRecord, QuietEntry, QuietLately, Recorded, Settled
+from ashley.senses.outside_record import CauseKind, DoneAction, HouseholdAction, OutsideRecord, QuietEntry, QuietLately, Recorded, Settled
 
 
 class MemoryRecord(OutsideRecord):
@@ -24,6 +24,9 @@ class MemoryRecord(OutsideRecord):
     async def of_person(self, household_id: int, person_id: int, limit: int) -> tuple[Recorded, ...]:
         mine = [Recorded(i, a) for i, a in enumerate(self.actions, 1) if (a.household_id, a.person_id) == (household_id, person_id)]
         return tuple(reversed(mine))[:limit]
+
+    async def of_household(self, household_id: int, limit: int) -> tuple[HouseholdAction, ...]:
+        raise NotImplementedError
 
     async def of_causes(self, household_id: int, person_id: int, kind: CauseKind, ids: Sequence[int]) -> tuple[Recorded, ...]:
         return tuple(r for r in await self.of_person(household_id, person_id, len(self.actions))
