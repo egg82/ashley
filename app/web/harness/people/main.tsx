@@ -1,10 +1,11 @@
 // The household room's people panel with no server behind it, in the room's side column: `fetch` answers the people and
 // waiting-sign-in routes from a fixture and applies a change to it. Query: `as` admin (default) or member; `waiting` how
 // many sign-ins are waiting (default 1), `dismissed` how many were dismissed (default 1); `do` steps run once it has read,
-// `;`-separated, each `click:<selector>`, `pick:<selector>=<value>` or `type:<selector>=<value>`; `w` the column's width in px. Built by
+// `;`-separated (removal: `preview` what removing someone touches, `much` (default), `nothing`, `unknown` or `unread`;
+// `long=1` gives the second person a very long name; `refuse=1` refuses a removal and a put-back), each `click:<selector>`, `pick:<selector>=<value>` or `type:<selector>=<value>`; `w` the column's width in px. Built by
 // `node harness/people/build.mjs <outdir>`, never into the app's bundle.
 import { render } from 'preact';
-import type { Person, WaitingSignin } from '../../src/api/types';
+import type { Person, RemovalPreview, RemovedPerson, WaitingSignin } from '../../src/api/types';
 import { PeoplePanel } from '../../src/rooms/household/PeoplePanel';
 import { person } from '../../src/session/session';
 import '../../src/shell/motion';
@@ -17,6 +18,7 @@ import '../../src/rooms/connections/connections.css';
 import '../../src/rooms/household/household.css';
 import '../../src/rooms/household/household-side.css';
 import '../../src/rooms/memory/memory.css';
+import { answerRemoval } from './removal';
 
 const q = new URLSearchParams(location.search);
 const admin = q.get('as') !== 'member';
@@ -34,6 +36,7 @@ let signins: WaitingSignin[] = [
   ...Array.from({ length: Number(q.get('dismissed') ?? 1) }, (_, i): WaitingSignin =>
     ({ signin_id: `0f9e8d7c6b5${i}`, username: 'ghost' + (i || ''), last_tried_at: ago(60 * 30), dismissed: true })),
 ];
+if (q.get('long')) people[1] = { ...people[1]!, name: 'Theodosia Marguerite Featherstonehaugh-Vandersloot of the upstairs back bedroom' };
 person.value = people[admin ? 0 : 1] ?? null;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -44,6 +47,8 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   await later(100);
   const method = init?.method ?? 'GET';
   const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+  const removal = answerRemoval(path, method, q, people, (next) => (people = next));
+  if (removal) return removal;
   if (path === '/api/people' && method === 'GET') return json({ people, admins_from: 'app' });
   if (path === '/api/people' && method === 'POST') {
     if (!admin) return denied();

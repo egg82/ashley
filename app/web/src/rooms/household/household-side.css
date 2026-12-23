@@ -66,12 +66,13 @@
 .hh-pa-hatched { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; background: var(--unk-hatch); border-radius: var(--r-1); }
 @media (max-width: 480px) { .hh-pa { margin-left: 0; } }
 .hh-people .ph, .hh-lex .ph { justify-content: space-between; }
-.hh-waiting { display: grid; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.hh-waiting { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .hh-wait { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--warn-dim); border-radius: var(--r-2); }
 .hh-wait.dismissed { border-color: var(--line-hi); opacity: .75; }
 .hh-wait-t { display: grid; gap: 2px; min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
 .hh-wait-t .meta { white-space: normal; }
-.hh-wait-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hh-wait-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.hh-wait-acts select { max-width: 100%; }
 .hh-in { height: 28px; min-width: 0; padding: 0 8px; border: 1px solid var(--line-hi); border-radius: var(--r-1); background: var(--ink-1); color: var(--text); font-size: 13px; }
 .hh-in:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 1px; }
 .hh-wait-none { margin: 0; }
@@ -82,6 +83,14 @@
 .hh-dismissed { display: flex; align-items: center; gap: 8px; }
 .hh-dismissed.hatched { color: var(--text-3); }
 .hh-waiting.hatched { background: var(--unk-hatch); color: var(--text-3); }
+.hh-removed { display: grid; gap: 8px; }
+.hh-refused { order: 1; flex-basis: 100%; margin: 0; }
+.hh-remove h2 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.hh-remove .cn-dbody { overflow-wrap: anywhere; }
+.hh-remove p, .hh-remove ul { margin: 0; }
+.hh-remove ul { padding-left: 20px; }
+.hh-remove-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 740px) { .hh-people .btn { min-height: 44px; } .hh-remove .btn { min-width: 44px; } }
 
 
 /* what she may just do: a kind, its two choices, and why a locked one cannot change */
