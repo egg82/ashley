@@ -58,6 +58,9 @@ class Skip(Exception):
 
 
 def materials() -> dict[str, Any]:
+    """The rows of `materials.json` by material. The study's own figures are one `value` each; heat deflection, creep,
+    impact, water uptake and UV are lists of readings, one per source and condition, a `value` of None being one no
+    source states (its `note` says so), never a zero."""
     return json.loads(MATERIALS.read_text(encoding="utf-8"))["materials"]
 
 
