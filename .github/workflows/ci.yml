@@ -391,6 +391,7 @@ jobs:
         run: >
           docker run --rm --read-only --network=none --user 65534 --tmpfs /work:rw,mode=1777 -w /work -e HOME=/work
           -v "$PWD/deploy/circuit/test_ashley_circuit.py:/test/test_ashley_circuit.py:ro"
+          -v "$PWD/deploy/circuit/test_ashley_board.py:/test/test_ashley_board.py:ro"
           "${{ steps.want.outputs.local }}" python -m unittest discover -v -s /test
 
       # As the sandbox runs it: read-only root, no network, uid 65534.

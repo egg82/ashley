@@ -330,6 +330,26 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     `ac.spice`; the app never guesses one from a name or an expression). A run with no readout, or one that can't be
     read, says so. The SVG leaves out KiCad's drawing sheet and is cut to what is drawn, so it reads on a phone;
     a drawing the helper can't measure keeps KiCad's page.
+  - **The image can lay the circuit out as a two-layer board; the app does not read it yet.** A script asks with
+    `finish(name, board=ac.board(width, height, place={...}, rules={...}))`; one that doesn't gets the files and readout
+    it always got. The outline is a rectangle. Parts she places stay exactly where she put them, code places the rest,
+    Freerouting (its native command line, pinned by hash, with its analytics off) routes, and KiCad's design rules check
+    judges what came out. The readout's `board` section holds the rules broken per rule and severity, the rules KiCad
+    ignored, KiCad's comparison with the schematic (`parity`), the connections left unrouted, the nets the board and the
+    schematic disagree on, the minimums checked against, and the versions. A `reason` says why a board is not routed and
+    checked, and what was not found out is null, never 0. Until the app reads the section, its `done` speaks for the
+    schematic alone.
+    - **Nothing is moved, rerouted or excused after the check.** The minimums are KiCad's defaults unless the script sets
+      them, and the readout lists every one, so a looser rule shows: KiCad's own ESP32 module footprint has 0.2 mm holes,
+      which its default minimum of 0.3 mm refuses until the script says the fab drills 0.2.
+    - **The files are `.kicad_pcb`, `.glb`, `.zip` (Gerbers and drill) and `.csv` (pick and place).** The last two are made
+      only for a board routed whole and checked, a broken rule or not. The Gerbers go in one zip, since a run hands back
+      16 files at most. The 3D board has no part bodies: KiCad's image ships no part models.
+    - **It fits the run's limits**: the ESP32 board took 15 s of CPU and 645 MiB at its peak in a container held to 1 CPU
+      and 1 GiB. The design rules check loads every footprint library the tables name and was killed at 1 GiB with the
+      stock ones, so for a board the tables are cut to the libraries used. Not measured under gVisor.
+    - Left out: a copper pour, parts on the back, any other outline, and a placer that knows what a decoupling capacitor
+      is for. She places what matters.
 - **Measurements are structured data, each with its source** (kind `facts`, format `facts`,
   `ashley.workshop.facts`). The body is JSON: `{"items": [{"name", "value", "unit", "source", "tolerance",
   "ref", "given"}]}`. `name` is an identifier unique within the piece. `value` is finite. `unit` is `mm`, `deg`,
