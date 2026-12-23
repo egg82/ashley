@@ -4,7 +4,7 @@ for earlier (`promised`), so it goes out whatever Initiative would say; on the p
 (`audience.owner_alone`), never Discord. A reminder routed to a room or screen runs on that device's thread
 (`device:<id>`) instead, with the device's audience and place, so what she says is fit for whoever is there: spoken for
 a satellite, which the satellites singleton says (`ashley.channels.voice.reminders`), text for a screen, which its
-page shows as it does any turn of its thread (`Inbound.device_id`). Her answer is only stored (`later_by` `turn`), not
+page shows as it does any turn of its thread (`Inbound.device_id`) and says aloud (`screen_delivery`). Her answer is only stored (`later_by` `turn`), not
 queued in the outbox, which drops what waits too long; each delivery is recorded on the reminder, and one not reached
 at its room or screen is pushed to the phone (`ashley.channels.push.reminders`). It offers only the tools that change nothing (`Inbound.reads_only`), so she can look at their money before she words it
 and never act on it unattended, unless the reminder names the tools its turn may use (`Reminder.tools`, which its maker
@@ -110,7 +110,8 @@ def _where(reminder: Reminder, device: Device | None) -> str:
         return "It goes to their phone."
     if reminder.route == "room":
         return f"It is said aloud in the {device.place}, where others may hear it: say nothing private."
-    return f"It shows on the screen in the {device.place}, where others may see it: say nothing private."
+    return (f"It shows on the screen in the {device.place} and is said aloud there, where others may see or hear it: "
+            "say nothing private.")
 
 
 def _what_to_do(reminder: Reminder, person: Person, where: str) -> str:

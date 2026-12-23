@@ -3,7 +3,7 @@ now, across every pod of both sites. Live's fan-out is per process, so it cannot
 Each open stream holds a row (`opened`, `device_opened`), refreshes it while it lives (`beat`, at the stream's heartbeat) and removes it when it ends (`closed`). A row
 not refreshed within `present_s` (`live.json`) is a screen whose pod died, and counts as closed. A turn nobody is
 watching uses it to decide whether to notify the person's phone as well (`decisions.md`, "Web push"); a reminder routed to
-a screen, whether it was shown there (`ashley.channels.wake.screen_delivery`).
+a screen, whether its page is in the foreground to say it (`ashley.channels.wake.screen_delivery`).
 
 A page names itself with a `token` it makes at load (the stream's `screen` parameter) and reports whether it is in the
 foreground against that token (`person_visible`, `device_visible`); `open_screens` lists the household's open screens
