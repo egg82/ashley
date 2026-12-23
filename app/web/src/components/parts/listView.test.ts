@@ -13,10 +13,10 @@ test('none picked, not connected, unreadable, unread and empty are each their ow
   assert.deepEqual(listView({ state: 'shown', list: { ...list, open_items: [] } }), { state: 'empty', title: 'Shopping' });
 });
 
-test('the items past the bound are counted', () => {
-  assert.deepEqual(listView({ state: 'shown', list }), { state: 'items', title: 'Shopping', rows: ['Oat milk'], more: null });
+test('the count is of every open item, those the server left out included', () => {
+  assert.deepEqual(listView({ state: 'shown', list }), { state: 'items', title: 'Shopping', rows: ['Oat milk'], total: 1 });
   assert.deepEqual(listView({ state: 'shown', list: { ...list, more_open: 6 } }),
-    { state: 'items', title: 'Shopping', rows: ['Oat milk'], more: 'and 6 more' });
+    { state: 'items', title: 'Shopping', rows: ['Oat milk'], total: 7 });
 });
 
 test('a server older than this page sends no list, which is unreadable and not empty', () => {
