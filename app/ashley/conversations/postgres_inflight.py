@@ -30,6 +30,11 @@ _UNTIL: LiteralString = "clock_timestamp() + make_interval(secs => %(claim_s)s)"
 _ANSWERED: LiteralString = ("SELECT 1 FROM turns WHERE conversation_id = %(conversation)s AND answers = %(said)s "
                             "AND NOT follows")
 
+_REMOVED: LiteralString = ("SELECT p.removed_at IS NOT NULL FROM turns t JOIN people p ON p.id IN (t.speaker_id, t.owner_id) "
+                           "WHERE t.id = %s FOR SHARE OF p")
+"""Whether whoever the turn is by or of was removed. The share lock waits out a removal under way, and makes one that comes
+after wait for the work begun here, which it then deletes."""
+
 
 @contextmanager
 def translated() -> Generator[None]:
@@ -56,6 +61,8 @@ class PostgresInFlight(InFlight):
         claim = Claim(said_id, conversation_id, _holder())
         with translated():
             async with self._database.connection() as conn:
+                if any(r[0] for r in await (await conn.execute(_REMOVED, (said_id,))).fetchall()):
+                    raise ValueError("that turn's person was removed")
                 cur = await conn.execute(
                     "INSERT INTO turn_work (said_id, conversation_id, household_id, holder, claimed_until, checkpoint) "
                     "SELECT %(said)s, id, household_id, %(holder)s, " + _UNTIL + ", %(checkpoint)s FROM conversations "

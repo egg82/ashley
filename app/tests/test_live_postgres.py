@@ -13,7 +13,7 @@ import psycopg
 from ashley.db.database import Database, Probe
 from ashley.db.pool import PoolDatabase
 from ashley.live import live
-from ashley.live.events import HerState, Shown, ThreadTurn, Viewer
+from ashley.live.events import HerState, PersonRemoved, Shown, ThreadTurn, Viewer
 from ashley.live.fanout import RESYNC, Subscription
 from ashley.live.postgres import PostgresLive
 from psycopg import AsyncConnection
@@ -126,3 +126,23 @@ def test_close_returns_only_once_a_publish_in_flight_has_let_go_of_its_connectio
         return database.released
 
     assert asyncio.run(asyncio.wait_for(scenario(), 10))
+
+
+def test_a_removal_on_one_pod_ends_the_persons_stream_on_another() -> None:
+    url, channel = admin_url(), f"live_{uuid.uuid4().hex[:10]}"
+
+    async def scenario() -> tuple[object, bool, bool]:
+        database = PoolDatabase(url)
+        await database.open()
+        publisher, listener = PostgresLive(url, database, CONFIG, channel), PostgresLive(url, database, CONFIG, channel)
+        try:
+            async with listener.subscribe(ALANA) as theirs, listener.subscribe(Viewer(1, 11)) as other:
+                await _listening(url, channel)
+                publisher.publish(PersonRemoved(Shown(1, 10)))
+                return await theirs.next(3.0), theirs.ended, other.ended
+        finally:
+            await publisher.close()
+            await listener.close()
+            await database.close()
+
+    assert asyncio.run(asyncio.wait_for(scenario(), 10)) == (None, True, False)

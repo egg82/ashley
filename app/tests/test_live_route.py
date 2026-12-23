@@ -2,6 +2,7 @@
 line of `LiveEvent`, heartbeats are comment lines, the stream ends after `stream_s`, no session is 401, no feed is 503,
 and nothing but ids reaches the log."""
 
+import time
 from collections.abc import Generator
 from dataclasses import dataclass, field, replace
 
@@ -11,7 +12,7 @@ from ashley.api import live as live_route
 from ashley.api.live_models import LiveEvent, LiveResync, LiveState, LiveTurn
 from ashley.api.models import ErrorResponse
 from ashley.api.person import person_signed_in
-from ashley.live.events import HerState, Shown, ThreadTurn, Viewer
+from ashley.live.events import HerState, PersonRemoved, Shown, ThreadTurn, Viewer
 from ashley.live.fanout import RESYNC
 from ashley.live.live import Live
 from ashley.live.screens import NullScreens, OpenScreen, Screens
@@ -194,3 +195,12 @@ def test_a_visibility_report_with_no_record_wired_is_503_and_logs_only_ids(
     out = capsys.readouterr().out
     assert response.status_code == 503 and ErrorResponse.model_validate(response.json()).code == "unavailable"
     assert "event=screens.unavailable" in out and TOKEN not in out
+
+
+def test_a_removed_persons_stream_closes_at_once_and_says_nothing_of_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(live_route, "CONFIG", replace(live_route.CONFIG, heartbeat_s=20, stream_s=20))
+    started = time.monotonic()
+    _, lines = read(_client(FakeLive((THINKING, PersonRemoved(Shown(ALANA.household_id, ALANA.id))))))
+    services.unregister(Live)
+    assert time.monotonic() - started < 10
+    assert [line for line in lines if line.startswith("data:")] == []

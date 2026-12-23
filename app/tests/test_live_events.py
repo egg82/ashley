@@ -8,7 +8,7 @@ from dataclasses import replace
 import pytest
 from ashley import logs
 from ashley.live import live
-from ashley.live.events import (Announced, BenchChanged, BenchCued, DeviceViewer, HerState, HerStateName, Shown, ThreadTurn, Viewer, decode, encode,
+from ashley.live.events import (PersonRemoved, Announced, BenchChanged, BenchCued, DeviceViewer, HerState, HerStateName, Shown, ThreadTurn, Viewer, decode, encode,
                                 shown_for, shown_to)
 from ashley.live.fanout import RESYNC, Fanout
 
@@ -168,3 +168,27 @@ def test_an_announcement_survives_the_wire_and_reaches_its_one_screen_owner_alon
     assert not shown_to(Announced(Shown(1, None, 7), "t"), Viewer(1, 10))
     with pytest.raises(ValueError):
         Announced(Shown(1, None), "t")
+
+
+def test_a_removal_ends_that_persons_streams_alone_even_when_they_had_fallen_behind() -> None:
+    gone = PersonRemoved(Shown(1, 10))
+    assert decode(encode(gone)) == gone
+
+    async def scenario() -> list[tuple[bool, object]]:
+        fanout = Fanout(2)
+        screens = [fanout.subscription(v) for v in (Viewer(1, 10), Viewer(1, 10), Viewer(1, 11), Viewer(2, 10),
+                                                    DeviceViewer(1, 10))]
+        for s in screens:
+            fanout.add(s)
+        fanout.deliver(gone)
+        for _ in range(3):
+            fanout.deliver(state(Shown(1, None)))
+        return [(s.ended, None if s.ended else 0) if await s.next(0.01) is None else (s.ended, 1) for s in screens]
+
+    got = asyncio.run(scenario())
+    assert got == [(True, None), (True, None), (False, 1), (False, 0), (False, 1)]
+
+
+def test_a_removal_names_its_person() -> None:
+    with pytest.raises(ValueError):
+        PersonRemoved(Shown(1, None))

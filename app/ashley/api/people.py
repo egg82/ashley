@@ -8,20 +8,30 @@ revoking the last admin is 409 `last_admin`, and while the provider's group deci
 and revoke is 409 `admins_from_provider`; either way nothing changes. A person of another household is 404, as one that
 does not exist. Only these routes, sign-in and the wiring reach `Admins`.
 
-One log line per change (the writer's `people.person_added`, `people.admin_granted` or `people.admin_revoked`, with
-person ids; never a name) and one per refusal."""
+`DELETE /api/people/{person_id}` removes a person from the admin's household and ends what is running for them
+(`ashley.people.removal`): their open pages close on both sites, and the pieces of their cancelled bench jobs say so.
+`POST /api/people/{person_id}/restore` puts them back, 409 `expired` once `removed_keep_days` has passed. An admin only,
+and never of themselves (409 `yourself`).
+
+One log line per change (the writer's `people.person_added`, `people.person_removed`, `people.person_restored`,
+`people.admin_granted` or `people.admin_revoked`, with person ids; never a name) and one per refusal."""
 
 import logging
 from typing import Any, Literal
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from .. import logs, services
+from ..channels.bench_job import settle
+from ..errands.bench_jobs import JobsUnavailable
+from ..live.events import PersonRemoved, Shown
+from ..live.live import Live
 from ..people.admins import Admins
 from ..people.people import People, PeopleUnavailable
+from ..people.removal import Removal, Removed
 from ..people.roster import Roster
-from .admin_gate import ADMIN_ONLY, Admin
+from .admin_gate import ADMIN_ONLY, Admin, admin_only
 from .models import ErrorResponse
 from .people_models import AddPersonRequest, AdminRequest, PeopleResponse, Person as WirePerson, wire_person
 from .person import Person
@@ -40,7 +50,7 @@ _WRITE: dict[int | str, dict[str, Any]] = {
           "validation error, which is not this schema"}}
 
 
-def _error(status: int, code: Literal["not_found", "unavailable", "last_admin", "admins_from_provider"],
+def _error(status: int, code: Literal["not_found", "unavailable", "last_admin", "admins_from_provider", "yourself", "expired"],
            detail: str) -> JSONResponse:
     return JSONResponse(status_code=status, content=ErrorResponse(code=code, detail=detail).model_dump())
 
@@ -103,3 +113,57 @@ async def add_person(signed_in: Admin, body: AddPersonRequest) -> WirePerson | J
     if added is None:
         return _error(404, "not_found", "there is no such household")
     return JSONResponse(status_code=201, content=wire_person(added).model_dump())
+
+
+@router.delete("/api/people/{person_id}", status_code=204, response_class=Response, responses={
+    **_READ, **ADMIN_ONLY, 404: _WRITE[404], 422: _WRITE[422],
+    409: {"model": ErrorResponse, "description": "`yourself`: nobody removes themselves; nothing changed"}})
+async def remove_person(signed_in: Admin, person_id: int) -> Response:
+    """204, the person removed from the admin's household; 401 `unauthorized`; 403 `admin_only` (also for an admin removed or
+    revoked while this was asked) or `forbidden`; 404 `not_found`, also for someone removed already; 409 `yourself`;
+    503 `unavailable`."""
+    me = signed_in.person
+    try:
+        outcome = await services.get(Removal).remove(me.household_id, person_id, me.id)
+    except PeopleUnavailable:
+        return _unavailable()
+    if isinstance(outcome, Removed):
+        services.get(Live).publish(PersonRemoved(Shown(me.household_id, person_id)))
+        await _show_cancelled(me.household_id, person_id, outcome.jobs)
+        return Response(status_code=204)
+    logs.info(log, "people.remove_refused", person=person_id, by=me.id, reason=outcome)
+    if outcome == "yourself":
+        return _error(409, "yourself", "an admin cannot remove themselves")
+    return admin_only() if outcome == "not_admin" else _error(404, "not_found", "there is no such person")
+
+
+@router.post("/api/people/{person_id}/restore", response_model=WirePerson, responses={
+    **_READ, **ADMIN_ONLY, 404: _WRITE[404], 422: _WRITE[422],
+    409: {"model": ErrorResponse, "description": "`expired`: they were removed too long ago to be put back; nothing "
+          "changed"}})
+async def restore_person(signed_in: Admin, person_id: int) -> WirePerson | JSONResponse:
+    """200 `Person`, back in the admin's household (also when they had not been removed); 401 `unauthorized`; 403 `admin_only`
+    or `forbidden`; 404 `not_found`; 409 `expired`; 503 `unavailable`."""
+    me = signed_in.person
+    try:
+        outcome = await services.get(Removal).restore(me.household_id, person_id, me.id)
+        people = await _people(me.household_id) if outcome == "restored" else None
+    except PeopleUnavailable:
+        return _unavailable()
+    if outcome != "restored":
+        logs.info(log, "people.restore_refused", person=person_id, by=me.id, reason=outcome)
+    if outcome == "not_admin":
+        return admin_only()
+    if outcome == "expired":
+        return _error(409, "expired", "they were removed too long ago to be put back")
+    back = next((p for p in people or [] if p.id == person_id), None)
+    return _error(404, "not_found", "there is no such person") if back is None else back
+
+
+async def _show_cancelled(household_id: int, person_id: int, jobs: tuple[int, ...]) -> None:
+    """Each cancelled job's piece rewritten to say so, for when they are put back: the runner looks at no ended job again."""
+    try:
+        for job in jobs:
+            await settle.shown(job, household_id, person_id)
+    except JobsUnavailable:
+        logs.warning(log, "people.jobs_unshown", person=person_id, jobs=len(jobs))

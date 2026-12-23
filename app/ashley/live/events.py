@@ -185,7 +185,21 @@ class FeedChanged:
             raise ValueError("a feed's change is shown to the whole household")
 
 
-Event = HerState | ThreadTurn | TurnFailed | BenchChanged | BenchCued | PageMoved | ScreenChanged | Announced | FeedChanged
+@dataclass(frozen=True)
+class PersonRemoved:
+    """The person was removed from the household: every open stream of theirs ends (`fanout.Subscription.ended`), and the
+    page is told nothing more."""
+
+    shown: Shown
+
+    def __post_init__(self) -> None:
+        if self.shown.person_id is None:
+            raise ValueError("a removal ends one person's streams")
+
+
+Told = HerState | ThreadTurn | TurnFailed | BenchChanged | BenchCued | PageMoved | ScreenChanged | Announced | FeedChanged
+"""What a screen is told."""
+Event = Told | PersonRemoved
 Watcher = Viewer | DeviceViewer
 
 
@@ -232,6 +246,8 @@ def encode(event: Event) -> str:
         return json.dumps({**base, "type": "announce", "clip": event.clip})
     if isinstance(event, FeedChanged):
         return json.dumps({**base, "type": "feed"})
+    if isinstance(event, PersonRemoved):
+        return json.dumps({**base, "type": "removed"})
     return json.dumps({**base, "type": "turn", "thread": event.thread})
 
 
@@ -259,6 +275,8 @@ def decode(payload: str) -> Event | None:
             return Announced(shown, str(raw["clip"]))
         if raw["type"] == "feed":
             return FeedChanged(shown)
+        if raw["type"] == "removed":
+            return PersonRemoved(shown)
         if raw["type"] == "page" and raw["room"] in get_args(PageRoom):
             return PageMoved(shown, raw["room"], None if raw["bench_id"] is None else int(raw["bench_id"]))
     except (ValueError, KeyError, TypeError):
