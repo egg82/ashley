@@ -28,7 +28,8 @@ def seed(seeds: Seeds, household: int, person: int, other: int, one_each: bool) 
     _work(seeds, household, person, said)
     _wakes(seeds, household, person, other, device)
     _acts(seeds, household, person, other, said.private)
-    _shared(seeds, household, person, other, said.bench)
+    _connections(seeds, household, person)
+    _shared(seeds, household, person)
     if one_each:
         seeds.put("household_voices", household_id=household, provider="p", voice_id="v", name="n", person_id=person)
 
@@ -87,22 +88,30 @@ def _acts(seeds: Seeds, household: int, person: int, other: int, said: Row) -> N
     seeds.put("kept_quiet", **on, why="said_none", at="2026-01-01T00:00Z")
 
 
-def _shared(seeds: Seeds, household: int, person: int, other: int, bench: int) -> None:
-    """Their own connection, which no step erases yet, and what they set for the household."""
-    connected: Row = {"household_id": household, "kind": "google", "base_url": "https://box.test", "secret": b"x", "added_by": person}
-    seeds.put("connections", **connected, person_id=person, label=f"own{person}")
-    house = seeds.put("connections", **connected, label=f"house{person}")["id"]
-    seeds.put("connection_settings", connection_id=house, household_id=household, values="{}", version=1, updated_by=person,
-              updated_at="2026-01-01T00:00Z")
-    seeds.put("connection_settings_log", connection_id=house, household_id=household, changed_by=person, key="k")
-    whose: tuple[tuple[str, int, int | None], ...] = (("person_id", person, person), ("connection_id", house, None))
-    for column, holder, goes in whose:
-        trust = {"household_id": household, column: holder}
-        seeds.put("trust_settings", goes, **trust, kind="house", value="act")
-        seeds.put("trust_revisions", goes, **trust, version=1)
-        seeds.put("trust_settings_log", goes, **trust, kind="house", after="act", changed_by=person)
-    seeds.put("skill_versions", household_id=household, family="skill", kind=f"k{person}", version=1, body="b", what="w",
-              why="w", status="live", base_version=0, bench_id=bench, person_id=person)
+def _connections(seeds: Seeds, household: int, person: int) -> None:
+    """A connection of theirs and one they gave the household, each with everything that hangs on it; and their own trust."""
+    trust: list[tuple[str, int, int | None]] = [("person_id", person, person)]
+    for name, whose in (("own", person), ("house", None)):
+        within: Row = {"household_id": household, "connection_id": seeds.put(
+            "connections", whose, household_id=household, kind="google", base_url="https://box.test", secret=b"x",
+            added_by=person, person_id=whose, label=f"{name}{person}")["id"]}
+        trust.append(("connection_id", within["connection_id"], whose))
+        for ref, shared in (("kept", whose is None), ("shared", True)):
+            seeds.put("connection_resources", whose, **within, ref=ref, kind="mailbox", name="n", shared=shared)
+        seeds.put("connection_settings", whose, **within, values="{}", version=1, updated_by=person,
+                  updated_at="2026-01-01T00:00Z")
+        seeds.put("connection_settings_log", whose, **within, changed_by=person, key="k", before='"b"', after='"a"')
+        seeds.put("proton_bridge_accounts", whose, **within, proton_user_id=f"{name}{person}", state="connected", addresses=[],
+                  synced_epoch=0)
+    for column, holder, goes in trust:
+        scope = {"household_id": household, column: holder}
+        seeds.put("trust_settings", goes, **scope, kind="house", value="act")
+        seeds.put("trust_revisions", goes, **scope, version=1)
+        seeds.put("trust_settings_log", goes, **scope, kind="house", after="act", changed_by=person)
+
+
+def _shared(seeds: Seeds, household: int, person: int) -> None:
+    """What they set for the household."""
     seeds.put("household_routes", household_id=household, task=f"t{person}", provider="p", model="m", person_id=person)
     seeds.put("provider_budgets", household_id=household, provider=f"p{person}", monthly_usd=1, person_id=person)
     seeds.put("household_lexicon", household_id=household, real=f"r{person}", spoken="s", updated_by=person,

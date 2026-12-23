@@ -22,12 +22,14 @@ type Statement = LiteralString | sql.Composed
 class Step:
     """One part of an erasure. `carries` are the references it settles. Each statement takes the parameter `person`, and
     finds nothing when it runs again. Without `pick` the step is one transaction. With it, `pick` selects the ids of up to
-    `batch` rows, the statements take them as `ids` in the same transaction, and that is repeated until it selects none."""
+    `batch` rows, the statements take them as `ids` in the same transaction, and that is repeated until it selects none.
+    `left`, for a step that may have to leave rows for a later run, counts all of theirs still there."""
 
     name: str
     carries: tuple[Column, ...]
     statements: tuple[Statement, ...]
     pick: LiteralString | None = None
+    left: LiteralString | None = None
 
 
 BATCH = 500
@@ -70,18 +72,37 @@ NAMED: tuple[Step, ...] = (
         "UPDATE conversations SET chat_id = NULL WHERE chat_id = ANY(%(ids)s)",
         "DELETE FROM chats WHERE id = ANY(%(ids)s)"),
         pick="SELECT id FROM chats WHERE owner_id = %(person)s ORDER BY id LIMIT %(batch)s"),
+    Step("benches", (("benches", "owner_id"), ("bench_commands", "person_id"), ("automation_shadows", "person_id")), (
+        "UPDATE skill_versions SET bench_id = NULL WHERE bench_id = ANY(%(ids)s)",
+        "DELETE FROM code_runs WHERE bench_id = ANY(%(ids)s)",
+        "DELETE FROM automation_shadows WHERE bench_id = ANY(%(ids)s)",
+        "DELETE FROM bench_installs WHERE bench_id = ANY(%(ids)s)",
+        "DELETE FROM bench_links WHERE bench_id = ANY(%(ids)s)",
+        "DELETE FROM bench_pieces WHERE bench_id = ANY(%(ids)s)",
+        "DELETE FROM bench_reactions WHERE bench_id = ANY(%(ids)s)",
+        "DELETE FROM bench_saves WHERE bench_id = ANY(%(ids)s)",
+        "DELETE FROM bench_commands WHERE bench_id = ANY(%(ids)s)",
+        "DELETE FROM benches WHERE id = ANY(%(ids)s)"),
+        pick="SELECT id FROM benches WHERE owner_id = %(person)s AND NOT EXISTS (SELECT 1 FROM automation_shadows s "
+             "WHERE s.bench_id = benches.id AND s.ended_at IS NULL) ORDER BY id LIMIT 1 FOR UPDATE",
+        left="SELECT count(*) FROM benches WHERE owner_id = %(person)s"),
+    Step("connections", (("connections", "person_id"),), (
+        "DELETE FROM connection_settings_log WHERE connection_id IN "
+        "(SELECT id FROM connections WHERE person_id = %(person)s)",
+        "DELETE FROM connections WHERE person_id = %(person)s")),
 )
 """The steps written by hand, in the order they run, before every plain one. `messages` and `threads` find a Discord DM by its
 turns and a chat's thread by the chat; `turns` reads who took part. A run on a bench that is not theirs is shown there
-whoever asked for it, so `turns` cuts it loose from the turn, whose deletion would take it."""
+whoever asked for it, so `turns` cuts it loose from the turn, whose deletion would take it.
+
+`benches` takes one bench a transaction, locked so that nothing is written on it meanwhile. It leaves one with a shadow run
+still going: the shadow job needs the bench to take the shadow out of the house. `connection_settings_log` has no key to
+connections and holds the settings' values, so `connections` deletes it by hand."""
 
 NOT_BUILT: frozenset[Column] = frozenset({
-    ("benches", "owner_id"), ("bench_commands", "person_id"), ("automation_shadows", "person_id"),
-    ("connections", "person_id"),
     ("accounts", "person_id"),
 })
-"""The references no step erases yet, some of which a plain delete would get wrong: rows that others key to, or that a
-later step still has to read. The plan raises while any is here; the step that carries one takes it off."""
+"""The references no step erases yet. The plan raises while any is here; the step that carries one takes it off."""
 
 
 class Uncovered(Exception):
