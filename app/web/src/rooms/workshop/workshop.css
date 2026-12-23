@@ -71,6 +71,7 @@
 .pbody.md p + p, .pbody.md p + .md-quote, .pbody.md .md-quote + p, .pbody.md p + .md-scroll, .pbody.md .md-scroll + p, .pbody.md p + .md-list, .pbody.md .md-list + p, .pbody.md .md-pre + p { margin-top: 8px; }
 .pbody .md-list { color: var(--text); margin: 4px 0 0; }
 .pbody code { font: 13px/1.5 var(--f-mono); }
+.pbody .md-table { width: 100%; }
 .pbody.plain { display: grid; gap: 8px; justify-items: start; }
 .pbody.code pre { margin: 0; overflow-x: auto; }
 .pbody.plain p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -194,6 +195,8 @@
 .pbody.meas .num { text-align: right; font-variant-numeric: tabular-nums; }
 .pbody.meas .num, .pbody.meas td:last-child { white-space: nowrap; }
 .pbody.meas .num.words { white-space: normal; }
+/* a choice in words keeps to one line while the table has room for it */
+.meas-words { display: inline-block; width: max-content; max-width: min(16em, 34vw); overflow-wrap: anywhere; }
 .pbody.meas tbody th { width: 60%; }
 .meas-src { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 13px; border: 1px solid var(--line-hi); color: var(--text-2); }
 .meas-src[data-source="measured"], .meas-src[data-source="stated"] { color: var(--ok); border-color: var(--ok); }

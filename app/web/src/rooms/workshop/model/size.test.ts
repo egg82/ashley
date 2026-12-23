@@ -17,4 +17,5 @@ test('a type is the subtype in capitals, plain text as TEXT', () => {
   assert.equal(typeText('image/png'), 'PNG');
   assert.equal(typeText('text/plain'), 'TEXT');
   assert.equal(typeText('text/csv'), 'CSV');
+  assert.equal(typeText('image/svg+xml'), 'SVG');
 });

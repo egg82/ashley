@@ -55,7 +55,7 @@ export function FactsView({ body }: { body: string }) {
           {rows.map((r) => (
             <tr key={r.name}>
               <th scope="row" title={r.name}>{named(r)}</th>
-              {r.unit === undefined ? <td class="num words">{r.value}</td> : (
+              {r.unit === undefined ? <td class="num words"><span class="meas-words">{r.value}</span></td> : (
                 <td class="num">
                   {r.value}
                   {r.tolerance ? <span class="meta"> ±{r.tolerance}</span> : null} <span class="meta">{r.unit}</span>
