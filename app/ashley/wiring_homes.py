@@ -48,7 +48,7 @@ def wire_homes(settings: Settings, closers: list[Callable[[], Coroutine[Any, Any
     homes = ConnectedHomes(services.get(Connections))
     closers.append(homes.close)
     services.register(Homes, homes)
-    home_assistant_adapters.register()
+    closers.append(home_assistant_adapters.register())
     register_cameras(looks_config.load().max_recordings)
     services.register(HeldStates, SocketStates())
     services.register(Presence, HomesPresence(services.get(People)))
