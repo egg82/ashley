@@ -7,6 +7,10 @@ from collections.abc import Generator
 from typing import Any
 
 import pytest
+from ashley.channels.device_rate import Rate
+from ashley.channels.devices import Devices
+from ashley.channels.postgres_devices import PostgresDevices
+from ashley.db.database import Database
 from ashley.db.pool import PoolDatabase
 from ashley.workshop.commands import Move, ScreenCommand, Undo
 from ashley.workshop.model import AT_SCREEN, HER, By, Place
@@ -85,8 +89,9 @@ def test_only_the_paired_screen_from_this_site_moves_and_each_move_is_counted(ap
     app.as_("alana")
     assert move(app, None, CLOCK, 1).status_code == 401
     assert layout(app, token)[CLOCK] == (0, False, False)
-    statuses = [move(app, token, CLOCK, 0).status_code for _ in range(80)]
-    assert statuses[0] == 200 and statuses[-1] == 429
+    # Two an hour, not the shipped 60 a minute: a slow run crosses into the next minute and is never refused.
+    services.register(Devices, PostgresDevices(services.get(Database), Rate(window_seconds=3600, max_requests=2)))
+    assert [move(app, token, CLOCK, 0).status_code for _ in range(3)] == [200, 200, 429]
 
 
 def test_a_member_sees_the_pins_and_unpins_and_another_household_sees_no_device(app: Rig) -> None:
