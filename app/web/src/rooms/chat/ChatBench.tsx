@@ -84,7 +84,7 @@ const plan = {
 function Stage() {
   const at = bench.value?.bench.id;
   const shown = onStage();
-  if (at === undefined || !shown) return <div class="gb-stage empty"><p class="gb-quiet">Nothing to show yet. Ask her for something and it lands here.</p></div>;
+  if (at === undefined || !shown) return <div class="gb-stage empty"><p class="gb-quiet">Nothing to show yet. Ask her for something and it shows up here.</p></div>;
   const kind = rules.value?.kinds.find((k) => k.name === shown.kind);
   const parts = kind && isModel(kind) ? partsOf(shown) : [];
   const marks = parts.length ? { marked: markedOn(shown, tapped.value)?.part ?? null, pick: (part: string) => { tapped.value = tapOn(shown, part); } } : null;

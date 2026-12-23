@@ -3,7 +3,7 @@ import type { NewVersionRequest } from '../../api/types';
 import { newVersion } from '../../api/versions.ts';
 import { whyNot } from '../workshop/pieces/why.ts';
 
-const FAILED = "Not saved. It didn't go through; what you typed is still here.";
+const FAILED = "Not saved. What you typed is still here.";
 
 /** Makes the version of `piece` from `text` under the person's `turn`: the new piece's id (null when the answer named
  * none), or why it was not made. */

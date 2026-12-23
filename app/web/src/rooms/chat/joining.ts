@@ -14,7 +14,7 @@ const SAYS: Record<string, string> = {
 
 /** What a refusal says in plain words. */
 export function said(refused: ChatFileRefused): string {
-  return SAYS[refused.reason ?? refused.code] ?? "That project couldn't take it. Nothing moved.";
+  return SAYS[refused.reason ?? refused.code] ?? "Couldn't move this chat into that project.";
 }
 
 async function landed(got: ChatSummary): Promise<void> {
@@ -26,15 +26,15 @@ async function landed(got: ChatSummary): Promise<void> {
 
 async function attempt(call: (chat: number) => Promise<ChatSummary | ChatFileRefused>): Promise<{ words: string } | ChatSummary> {
   const chat = summary.value?.id;
-  if (chat === undefined) return { words: "Didn't move it. Try again." };
+  if (chat === undefined) return { words: "Couldn't move the chat. Try again." };
   try {
     const got = await call(chat);
     if ('code' in got) return { words: said(got) };
     await landed(got);
     return got;
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return { words: "That project isn't there any more. Nothing moved." };
-    return { words: "Can't reach Ashley. Nothing moved. Try again." };
+    if (error instanceof ApiError && error.status === 404) return { words: "That project isn't there any more." };
+    return { words: "Can't reach Ashley. Try again." };
   }
 }
 
@@ -47,5 +47,5 @@ export async function moveTo(project: number): Promise<string | null> {
 /** Makes the open chat a project called `title`; its id when it is one, else what to say. */
 export async function becomeProject(title: string): Promise<number | string> {
   const got = await attempt((chat) => makeProject(chat, title));
-  return 'words' in got ? got.words : (got.bench_id ?? "Didn't make it a project. Try again.");
+  return 'words' in got ? got.words : (got.bench_id ?? "Couldn't make it a project. Try again.");
 }
