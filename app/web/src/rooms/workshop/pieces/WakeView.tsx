@@ -23,7 +23,7 @@ function Senders({ senders }: { senders: NonNullable<BenchPiece['wake']>['sender
       <span class="meta">Sent by</span>
       {senders.length
         ? <ul>{senders.map((s) => <li key={`${s.bench_id}-${s.piece_id}`}><b>{s.title ?? "Another member's automation"}</b></li>)}</ul>
-        : <p class="meta">No installed automation sends it</p>}
+        : <p class="meta">No automation installed from an open project sends it</p>}
     </div>
   );
 }
