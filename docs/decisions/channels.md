@@ -47,13 +47,15 @@ photo from the phone, and both land in the same exchange.
   relevant chat turns (`(<stamp>)` prefix), remembered and standing facts (`(learned <stamp>)` from
   `Fact.valid_from`, the only time a fact holds: a correction is a new fact with a new `valid_from`, so it is also
   when it was last confirmed), `bench_read` (each recent command's `at`, each piece's `changed_at`),
-  `bench_read_piece` (`changed_at`), `bench_last_run` (`ran_at`), `house_automations` (`last_triggered`), `house_state`'s entity list (`changed`, from HA's `last_changed`), and the bench reaction turn's list of changes. The
+  `bench_read_piece` (`changed_at`), `bench_last_run` (`ran_at`), `house_automations` (`last_triggered`), `house_state`'s entity list (`state_since`, from HA's `last_changed`), and the bench reaction turn's list of changes. The
   bench tools take the zone from the household (`ashley.people.zone.zone_of`) and leave a time out rather than show
   it in a guessed zone when People cannot answer. A stamp is a function of the stored time and the zone alone, so a
   line shown again is the same bytes. That keeps history a cached prefix (the tail breakpoint, see the cache layers
   decision), and standing facts, which sit in `stable`, stay stable.
   - Rejected: relative ages (`3 days ago`). They change with every message, would have broken a cached `stable`
     for standing facts, and she can subtract.
+  - `house_state` names it for the state, not `changed`: HA moves `last_changed` with the state alone, not with an
+    attribute, and she read an old `changed` as the age of the reading and read the house again.
   - Not stamped, because they already carry an absolute local time or none that matters: reminders (`at`, the due
     time, local), Sure transactions (`date`), a bench's `bench_shelf` pieces.
 - **Every carried turn passes the rule facts pass** (`ashley.hearing.MAY_HEAR`, in the same SQL shape). Each turn

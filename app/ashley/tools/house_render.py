@@ -3,7 +3,7 @@ than `max_chars`. The levels are the house (its areas), an area (its domains) an
 their states). Each level has forms from most to least detail; the first that fits is the answer. A list in an answer
 always holds every child: a form that cannot show each in full shows each by name only (entities) or as a count, with
 `complete` false and `narrow_by` naming the arguments that split it, and the smallest form holds only totals. Nothing
-is ever dropped from a list to make it fit. An entity in a full list carries when its state last changed
+is ever dropped from a list to make it fit. An entity in a full list carries since when it has had its state, as `state_since`
 (`ashley.stamp.stamp` in the household's `zone`), left out when either is unknown."""
 
 import json
@@ -116,7 +116,7 @@ def _nothing(entities: tuple[Entity, ...], query: Query, selection: Selection, c
 def _entity(e: Entity, zone: tzinfo | None) -> Body:
     body: Body = {"names": ", ".join(e.names), "domain": e.domain, "area": e.area, "state": e.state}
     if zone is not None and e.changed is not None:
-        body["changed"] = stamp(e.changed, zone)
+        body["state_since"] = stamp(e.changed, zone)
     if e.attributes:
         body["attributes"] = dict(e.attributes)
     return body
