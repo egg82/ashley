@@ -50,7 +50,7 @@ class FakeCameras(NullCameras):
     async def roster(self, household_id: int) -> Roster:
         return Roster(tuple(Camera(i, t, "herdr", 3) for i, t in self.titles.items()), ())
 
-    async def look(self, household_id: int, camera_id: str) -> Still:
+    async def look(self, household_id: int, camera_id: str, connection_id: int | None = None) -> Still:
         self.looks.append(camera_id)
         if camera_id not in self.titles:
             raise NoSuchCamera

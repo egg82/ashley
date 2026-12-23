@@ -11,7 +11,7 @@ from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
 
 from .. import logs, services
-from ..channels import chat_turns, person_turn
+from ..channels import camera_piece, chat_turns, person_turn
 from ..channels.chat_bench import bench_of_chat
 from ..chats.chats import ChatError, ChatNotFound, Chats, ChatsUnavailable
 from ..conversations.conversations import ConversationClosed, ConversationsUnavailable
@@ -19,11 +19,13 @@ from ..files.intake import Refused, take
 from ..files.store import StoreUnavailable
 from ..people.model import Person
 from ..workshop import bench_file, embed
+from ..workshop.camera_piece import CameraRef, encode
 from ..workshop.commands import Add
 from ..workshop.model import By, Owner, Text
 from ..workshop.workshop import Applied, BenchClosed, Workshop, WorkshopError
 from .bench_files import CODES, read_body
 from .benches import RULES
+from .camera_piece_models import ChatCamera
 from .chats import ONE, WRITE, ChatId, not_found, unavailable
 from .chats_models import ChatDropped, ChatLink, ChatLinkRefused
 from .models import ErrorResponse
@@ -96,6 +98,33 @@ async def add_link(signed_in: SignedInPerson, chat_id: ChatId, body: ChatLink) -
         return await services.get(Workshop).apply(owner, bench, Add(by, body.kind, Text(title, shown)))
 
     return await _placed(who, chat_id, title, add, "chat.linked", "the bench refused that link")
+
+
+@router.post("/api/chats/{chat_id}/cameras", response_model=ChatDropped, responses={
+    **WRITE, 404: ONE[404],
+    409: {"model": CommandRefused, "description": "`refused`, with the reason (`full`); logged as the bench's next seq. "
+          "The turn is kept."},
+    410: {"model": ErrorResponse, "description": "`closed`: the chat's bench is closed"},
+    422: {"description": "a path or body outside its model gets FastAPI's own validation error, which is not this schema"}})
+async def add_camera(signed_in: SignedInPerson, chat_id: ChatId, body: ChatCamera) -> ChatDropped | JSONResponse:
+    """200 `ChatDropped`; 401 `unauthorized`; 403 `forbidden`; 404 `not_found` (no such chat, or no camera that may be
+    put on a project has those ids); 409 `CommandRefused`; 410 `closed`; 503 `unavailable`. A camera refused leaves no
+    turn and makes no bench."""
+    who = signed_in.person
+    if missing := await _missing(who, chat_id):
+        return missing
+    got = await camera_piece.shown_title(who.household_id, body.camera, body.connection)
+    if got is None:
+        return unavailable()
+    if not got:
+        return not_found()
+    title = " ".join(got.split())[:RULES.title_max_chars]
+    named = encode(CameraRef(body.connection, body.camera))
+
+    async def add(owner: Owner, bench: int, by: By) -> Applied:
+        return await services.get(Workshop).apply(owner, bench, Add(by, "camera", Text(title, named)))
+
+    return await _placed(who, chat_id, title, add, "chat.camera", "the bench refused that camera")
 
 
 async def _missing(who: Person, chat_id: int) -> JSONResponse | None:

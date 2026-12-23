@@ -17,7 +17,8 @@ the route and the outcome, and `screen.feed_ended` with the duration; never an o
 import asyncio
 import logging
 import time
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from contextlib import AbstractAsyncContextManager
 from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID
@@ -50,6 +51,7 @@ _OFFER_ERRORS: dict[int | str, dict[str, Any]] = {
     **_ERRORS, 200: {"model": FeedSignal, "description": "A stream of `FeedSignal`, one per `data:` line",
                      "content": {"text/event-stream": {"schema": {"$ref": "#/components/schemas/FeedSignal"}}}}}
 Owned = Callable[..., Awaitable[Owner]]
+STREAMED = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 
 async def person_owner(signed_in: Person) -> Owner:
@@ -120,8 +122,9 @@ def routes(prefix: str, owner_of: Owned, owner: str) -> APIRouter:
             return _refused(e.reason)
         except ScreensUnavailable:
             return unavailable()
-        return EventStream(_stream(who, str(body.screen), body.offer),
-                           headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+        return EventStream(relayed(lambda: feed.relay(who, str(body.screen), body.offer, _now()),
+                                   (NotShowing, FeedRefused, ScreensUnavailable), "screen.feed", _owner_id(who)),
+                           headers=STREAMED)
 
     @router.post("/candidate", operation_id=f"{owner}_feed_candidate", status_code=204, response_class=Response, responses=_ERRORS)
     async def candidate(who: Annotated[Owner, Depends(owner_of)], body: FeedCandidate) -> Response:
@@ -150,12 +153,18 @@ def _frame(signal: dict[str, object]) -> bytes:
     return b"data: " + FeedSignal.model_validate(signal).model_dump_json().encode() + b"\n\n"
 
 
-async def _stream(who: Owner, token: str, offer: str) -> AsyncIterator[bytes]:
+Opened = Callable[[], AbstractAsyncContextManager[tuple[float, AsyncIterator[dict[str, object]]]]]
+"""Opens one feed's relay: the seconds it may stay open and what comes back from the camera's service."""
+
+
+async def relayed(opened: Opened, ends: tuple[type[Exception], ...], event: str, ids: Mapping[str, int]) -> AsyncIterator[bytes]:
     """The offer's signals as `data:` lines, with a comment between them often enough that nothing idle closes the stream.
-    The relay lives in its own task, so it opens and closes its connection to the camera's service in one task."""
+    The relay lives in its own task, so it opens and closes its connection to the camera's service in one task. One of
+    `ends` closes it with an `error` signal. Logs `<event>` with the outcome and `<event>_ended` with the duration, each
+    with `ids`."""
     began = time.monotonic()
     queue: asyncio.Queue[dict[str, object] | None] = asyncio.Queue()
-    pump = asyncio.create_task(_pump(who, token, offer, queue))
+    pump = asyncio.create_task(_pump(opened, ends, event, ids, queue))
     try:
         while True:
             try:
@@ -169,25 +178,26 @@ async def _stream(who: Owner, token: str, offer: str) -> AsyncIterator[bytes]:
     finally:
         pump.cancel()
         await asyncio.gather(pump, return_exceptions=True)
-        logs.info(log, "screen.feed_ended", duration_ms=int((time.monotonic() - began) * 1000), **_owner_id(who))
+        logs.info(log, f"{event}_ended", duration_ms=int((time.monotonic() - began) * 1000), **ids)
 
 
-async def _pump(who: Owner, token: str, offer: str, queue: asyncio.Queue[dict[str, object] | None]) -> None:
+async def _pump(opened: Opened, ends: tuple[type[Exception], ...], event: str, ids: Mapping[str, int],
+                queue: asyncio.Queue[dict[str, object] | None]) -> None:
     outcome = "ended"
     try:
-        async with feed.relay(who, token, offer, _now()) as (left, signals):
+        async with opened() as (left, signals):
             async with asyncio.timeout(left):
                 async for signal in signals:
                     queue.put_nowait(signal)
     except TimeoutError:
         outcome = "time_up"
-    except (NotShowing, FeedRefused, ScreensUnavailable) as e:
+    except ends as e:
         outcome = e.reason if isinstance(e, FeedRefused) else type(e).__name__
         queue.put_nowait({"type": "error", "code": "unavailable"})
     except Exception as e:
         outcome = type(e).__name__
-        logs.error(log, "screen.feed_failed", exc=True)
+        logs.error(log, f"{event}_failed", exc=True)
         queue.put_nowait({"type": "error", "code": "unavailable"})
     finally:
-        logs.info(log, "screen.feed", route="offer", outcome=outcome, **_owner_id(who))
+        logs.info(log, event, route="offer", outcome=outcome, **ids)
         queue.put_nowait(None)
