@@ -1,5 +1,5 @@
 // A service's settings in the words of what she does. Home Assistant's: why they exist, then lists, look-ups, the things
-// that need the person's word, the calendars the hallway screen shows and the cameras she may look through; a kind that
+// that need the person's word, the calendars the hallway screen shows, the cameras she may look through and what turns them; a kind that
 // declares only the cameras (Bambuddy, a herdr bridge) gets that section alone. Each section edits the stored settings through the draft; the page saves them whole.
 import { Why } from './Why';
 import { CalendarsSection } from './CalendarsSection';
@@ -7,6 +7,7 @@ import { CamerasSection } from './CamerasSection';
 import { ListsSection } from './ListsSection';
 import { LookupsSection } from './LookupsSection';
 import { NeedWordSection } from './NeedWordSection';
+import { TurnsSection } from './TurnsSection';
 import { house, loadHouse, settings } from './state';
 
 export function HaSettings({ id }: { id: number }) {
@@ -32,6 +33,7 @@ export function HaSettings({ id }: { id: number }) {
         </>
       )}
       <CamerasSection house={catalogue} />
+      <TurnsSection house={catalogue} />
     </>
   );
 }

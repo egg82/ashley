@@ -12,6 +12,8 @@ const SAID: Record<NonNullable<typeof said.value>, string> = {
   saved: 'Saved.',
   conflict: 'These changed somewhere else since you opened them.',
   refused: 'Some of that isn’t a value these settings take.',
+  gone: 'The house no longer offers a device you picked, so nothing was saved.',
+  unanswered: 'Something isn’t answering, so that didn’t save. Try again.',
   failed: 'That didn’t save.',
 };
 
