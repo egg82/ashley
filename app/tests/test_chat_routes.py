@@ -124,7 +124,8 @@ def test_a_turn_on_the_wire_carries_nothing_of_memory() -> None:
     assert set(ChatTurn.model_fields) == {"id", "author", "text", "at", "follows", "continued_on", "attachment"}
     assert set(ChatConversationTurn.model_fields) == {"id", "author", "text", "at", "follows", "continued_on",
                                                       "attachment", "runs", "looks", "working", "agree", "voiced", "receipts",
-                                                      "agreed", "piece_ids", "brought_up", "answer_choices"}
+                                                      "agreed", "piece_ids", "brought_up", "answer_choices",
+                                                      "yes_label", "no_label"}
 
 
 def test_a_held_line_reads_back_as_hers_marked_follows_before_the_answer(client: TestClient, wired: Fakes) -> None:
