@@ -1,6 +1,6 @@
 """The simulations a model piece can be run as, data in `sims.json` beside this module: each profile is a run's purpose
 (`runs.model.Run.purpose`), the `language` its script runs in, the limits its `sim.json` gives the helper (the profile's
-own, `FeaLimits` or `MotionLimits`, each at most what the CAD image takes) and the part `roles` it is meant for."""
+own, `FeaLimits`, `MotionLimits` or `ToleranceLimits`, each at most what the CAD image takes) and the part `roles` it is meant for."""
 
 import json
 from collections.abc import Mapping
@@ -18,6 +18,7 @@ FILE = Path(__file__).with_name("sims.json")
 
 FEA = "fea"
 MOTION = "motion"
+TOLERANCE = "tolerance"
 
 
 @dataclass(frozen=True)
@@ -36,8 +37,16 @@ class MotionLimits:
     budget_s: int
 
 
-Limits = FeaLimits | MotionLimits
-LIMITS: Mapping[str, type[Limits]] = {FEA: FeaLimits, MOTION: MotionLimits}
+@dataclass(frozen=True)
+class ToleranceLimits:
+    """`max_corners` is the most combinations of ends a fit runs, `budget_s` the seconds they have together."""
+
+    max_corners: int
+    budget_s: int
+
+
+Limits = FeaLimits | MotionLimits | ToleranceLimits
+LIMITS: Mapping[str, type[Limits]] = {FEA: FeaLimits, MOTION: MotionLimits, TOLERANCE: ToleranceLimits}
 """The profiles the CAD image runs, each with the shape of its limits."""
 
 
