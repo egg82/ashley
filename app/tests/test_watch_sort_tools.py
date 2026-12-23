@@ -98,10 +98,12 @@ class Boxes(ConnectionResources):
     async def of_household(self, household_id: int, person_id: int | None = None) -> Any:
         return {}
 
-    async def listed(self, connection_id: int, household_id: int, found: Any) -> Any:
+    async def listed(self, connection_id: int, household_id: int, found: Any,
+                     kind: ResourceKind = "mailbox") -> Any:
         raise AssertionError
 
-    async def share(self, connection_id: int, household_id: int, person_id: int, ref: str, shared: bool) -> Any:
+    async def share(self, connection_id: int, household_id: int, person_id: int, ref: str, shared: bool,
+                    kind: ResourceKind = "mailbox") -> Any:
         raise AssertionError
 
 

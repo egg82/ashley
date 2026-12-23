@@ -40,11 +40,13 @@ class Boxes(ConnectionResources):
     async def of_household(self, household_id: int, person_id: int | None = None) -> dict[int, tuple[Resource, ...]]:
         return {c.id: (r,) for c, r in self._boxes()}
 
-    async def listed(self, connection_id: int, household_id: int, found: Sequence[Listed]) -> tuple[Resource, ...]:
+    async def listed(self, connection_id: int, household_id: int, found: Sequence[Listed],
+                     kind: ResourceKind = "mailbox") -> tuple[Resource, ...]:
         return ()
 
     async def share(self, connection_id: int, household_id: int, person_id: int, ref: str,
-                    shared: bool) -> Resource | None:
+                    shared: bool,
+                    kind: ResourceKind = "mailbox") -> Resource | None:
         return None
 
     async def usable(self, use: Use, changing: bool, kind: ResourceKind = "mailbox") -> tuple[Usable, ...]:
