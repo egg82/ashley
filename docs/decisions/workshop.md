@@ -591,7 +591,9 @@ browser is not shown to be stopped there: Chromium showed no lookup for a `dns-p
 WebKit none for a plain link.
 
 A loop that never ends freezes Ashley's tab in Playwright's Firefox, WebKit and headless-shell Chromium, and not in its
-full Chromium, which gave the frame a process of its own. There is no watchdog.
+full Chromium, which gave the frame a process of its own. Nothing can stop such a loop from outside, so a page is written
+down in the browser as it starts and struck off once it has run for two seconds; one still written down when the client
+next loads waits for a tap, and the chat holding it opens.
 
 **Rejected.** Sliders and formulas described as data, with no script: it closes the last gap and draws only what was
 planned for. One sandboxed frame with a "no network" policy: the page could still send itself to another address.
