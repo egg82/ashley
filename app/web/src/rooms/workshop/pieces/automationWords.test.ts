@@ -22,7 +22,7 @@ test('triggers, conditions and actions are sentences, with the ids kept beside t
   });
   assert.deepEqual(says(got.triggers), ['Balcony soil turns dry and stays so for 10 minutes', 'At 07:30', 'Balcony moisture goes below 30', 'At 20 minutes before sunset']);
   assert.deepEqual(says(got.conditions), ['Home is sunny', 'It is between 07:00 and 21:00']);
-  assert.deepEqual(says(got.actions), ['Turn on balcony pump', 'Wait 40 seconds', 'Send a notification: “The balcony is watered.”', 'Turn on area hall, with brightness pct 40']);
+  assert.deepEqual(says(got.actions), ['Turn on balcony pump', 'Wait 40 seconds', 'Send a notification: “The balcony is watered.”', 'Light: turn on area hall, with brightness pct 40']);
   assert.deepEqual(got.triggers[0]!.ids, ['sensor.balcony_soil']);
   assert.deepEqual(got.actions[0]!.ids, ['switch.balcony_pump']);
 });
@@ -46,6 +46,27 @@ test('nested steps are said under the step that holds them', () => {
     ['If', [['Any of these', ['This template is true: {{ x }}']], ['Then', ['Turn on hall']]]],
     ['Repeat 3 times', ['Turn on hall']],
   ]);
+});
+
+test('an option keeps the conditions inside its groups', () => {
+  const got = automationWords({ actions: [{ choose: [{ conditions: [{ or: ['{{ x }}', { condition: 'state', entity_id: 'person.ben', state: 'home' }] }], sequence: [{ stop: 'done' }] }] }] });
+  assert.deepEqual(says(got.actions), [
+    ['Choose one', [['When', [['Any of these', ['This template is true: {{ x }}', 'Ben is home']], ['Then', ['Stop: done']]]]]],
+  ]);
+});
+
+test('what kind of thing is switched is said unless every target names it', () => {
+  const got = automationWords({ actions: [
+    { action: 'light.turn_off', target: { entity_id: 'all' } },
+    { action: 'light.turn_off', target: { entity_id: 'light.hall', area_id: 'attic' } },
+    { action: 'light.turn_off', target: { entity_id: ['light.hall', 'light.attic'] } },
+  ] });
+  assert.deepEqual(says(got.actions), ['Light: turn off all', 'Light: turn off hall and area attic', 'Turn off hall and attic']);
+});
+
+test('a step turned off by a template says so', () => {
+  const got = automationWords({ actions: [{ stop: 'done', enabled: '{{ x }}' }, { stop: 'done', enabled: true }] });
+  assert.deepEqual(says(got.actions), ['Stop: done, enabled {{ x }}', 'Stop: done']);
 });
 
 test('a key no sentence covers, a step turned off and an unknown kind are still said', () => {

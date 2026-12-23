@@ -73,21 +73,23 @@ class Reading {
     }).join(` ${joiner} `);
   }
 
-  /** What an action is aimed at: `entity_id` and `target`, on the item or in its `data`. */
-  target(): string {
+  /** What an action is aimed at, `entity_id` and `target`; `entities` when every target is an entity's id. */
+  target(): { at: string; entities: boolean } {
     const at = this.take('target');
     const said: string[] = [];
+    const named = [...list(this.left.get('entity_id')), ...(isItem(at) ? Object.values(at).flatMap(list) : list(at))];
     if (this.has('entity_id')) said.push(this.name(this.take('entity_id')));
     for (const [key, value] of Object.entries(isItem(at) ? at : {})) {
       said.push(key === 'entity_id' ? this.name(value) : `${spaced(key.replace(/_id$/, ''))} ${this.name(value)}`);
     }
     if (at !== undefined && !isItem(at)) said.push(plain(at));
-    return said.join(' and ');
+    return { at: said.join(' and '), entities: named.length > 0 && named.every((v) => typeof v === 'string' && ENTITY.test(v)) };
   }
 
   line(says: string, sub?: Line[]): Line {
     const alias = this.take('alias');
-    const off = this.take('enabled') === false;
+    const off = this.left.get('enabled') === false;
+    if (typeof this.left.get('enabled') === 'boolean') this.left.delete('enabled');
     const rest = [...this.left].map(([k, v]) => `${spaced(k)} ${plain(v)}`).join(', ');
     const full = `${capital(says)}${rest ? `, ${rest}` : ''}${alias ? `, named “${plain(alias)}”` : ''}${off ? ' (turned off)' : ''}`;
     return { says: full, ids: this.ids, ...(sub ? { sub } : {}) };
@@ -175,7 +177,7 @@ const VERBS: Record<string, string> = { turn_on: 'turn on', turn_off: 'turn off'
 
 function service(r: Reading, called: string): string {
   const [domain = '', verb = ''] = called.split('.', 2);
-  const at = r.target();
+  const { at, entities } = r.target();
   const given = r.take('data');
   const data = isItem(given) ? { ...given } : null;
   const message = data?.message;
@@ -183,16 +185,17 @@ function service(r: Reading, called: string): string {
   const extra = data ? plain(data) : given === undefined ? '' : plain(given);
   const to = at ? ` ${at}` : '';
   const does = domain === 'notify' ? `send a ${verb === 'send_message' ? 'notification' : `${spaced(verb)} notification`}${to ? ` to${to}` : ''}`
-    : VERBS[verb] && at ? `${VERBS[verb]}${to}`
+    : VERBS[verb] && entities ? `${VERBS[verb]}${to}`
     : `${spaced(domain)}: ${spaced(verb)}${to}`;
   return `${does}${message === undefined ? '' : `: “${plain(message)}”`}${extra ? `, with ${extra}` : ''}`;
 }
 
-/** One `choose` option: its conditions, then what it does. */
+/** One `choose` option: its conditions, then what it does; a condition that holds others gets lines of its own. */
 function option(item: unknown): Line {
   const r = new Reading(isItem(item) ? item : {});
   const when = list(r.take('conditions')).map(condition);
   const then = list(r.take('sequence')).map(action);
+  if (when.some((l) => l.sub)) return r.line('when', [...when, { says: 'Then', ids: [], sub: then }]);
   const ids = when.flatMap((l) => l.ids);
   const said = when.map((l) => l.says.charAt(0).toLowerCase() + l.says.slice(1)).join(' and ');
   const line = r.line(said ? `when ${said}` : 'with no condition', then);
