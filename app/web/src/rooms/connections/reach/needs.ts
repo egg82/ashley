@@ -15,6 +15,7 @@ export interface Need {
 }
 
 const NAMES: Record<string, string> = scopes;
+const CALENDARS = 'https://www.googleapis.com/auth/calendar.readonly';
 
 /** What a scope lets her do, in words; the last part of its address for one not known. */
 export function scopeLabel(scope: string): string {
@@ -39,6 +40,9 @@ export function needOf(c: HouseholdConnection, kind: ConnectionKindInfo): Need |
       action: fix === 'oauth' ? 'Reconnect' : `Paste a new ${kind.secret_noun}`,
       fix,
     };
+  }
+  if (c.missing_scopes.length > 0 && c.missing_scopes.every((s) => s === CALENDARS)) {
+    return { title: `Allow more access in ${kind.title}`, says: 'Reconnecting adds your calendars.', action: 'Reconnect', fix: reconnectFix(kind) };
   }
   if (c.missing_scopes.length > 0) {
     const missing = c.missing_scopes.map(scopeLabel).join(', ');

@@ -113,6 +113,24 @@ const CONNECTIONS = [
   { id: 1, label: 'Home Assistant', kind: 'home_assistant', base_url: 'http://homeassistant.local:8123', added_by: me, added_at: at, checked_at: at, personal: false, scopes: [], missing_scopes: [], resources: [], can_hand_over: false, can_take_back: false, can_change: true, description: '' },
   { id: 2, label: 'Calendar', kind: 'calendar', base_url: '', added_by: me, added_at: at, checked_at: at, personal: true, needs: 'reconnect', scopes: [], missing_scopes: [], resources: [], can_hand_over: true, can_take_back: false, can_change: true, description: '' },
 ];
+const GOOGLE = { ...KIND, name: 'google', title: 'Google', what: 'your Google account', blurb: 'Mail and calendars.', connect: 'oauth', takes_address: false, holders: ['household', 'person'], has_settings: true };
+const MAILBOX = { kind: 'mailbox', ref: 'sam.reed@example.com', name: 'sam.reed@example.com', shared: false };
+const calendar = (name: string, shared = false) => ({ kind: 'calendar', ref: name, name, shared });
+const DIARIES = [calendar('Sam Reed'), calendar('Family'), calendar('Holidays')];
+const LONG = [calendar('Allotment watering rota, bin collection days and whose turn it is to walk the neighbours’ dog'),
+  calendar('Kalender-für-die-Schulferien-und-Vereinstermine-2027-gemeinsam'), calendar('جدول مواعيد العائلة'), calendar('<b>Work</b>')];
+/** `?google=mailbox|three|shared|long|house|noperm`: one Google connection, open its row with `#open-9`. */
+function googleConnection(as: string) {
+  const resources = as === 'mailbox' || as === 'noperm' ? [MAILBOX]
+    : as === 'long' ? [...LONG, MAILBOX]
+      : [DIARIES[0]!, MAILBOX, calendar('Family', as === 'shared'), DIARIES[2]!];
+  return { id: 9, label: '', kind: 'google', base_url: 'https://www.googleapis.com', added_by: me, added_at: at, checked_at: at, personal: as !== 'house', needs: null,
+    scopes: ['openid', 'https://www.googleapis.com/auth/userinfo.email', 'https://www.googleapis.com/auth/gmail.modify', ...(as === 'noperm' ? [] : ['https://www.googleapis.com/auth/calendar.readonly'])],
+    missing_scopes: as === 'noperm' ? ['https://www.googleapis.com/auth/calendar.readonly'] : [],
+    resources: resources.map((r) => ({ ...r, shared: r.shared || as === 'house' })), can_hand_over: false, can_take_back: false, can_change: true, description: '' };
+}
+const PORTS = { connection_id: 9, kind: 'google', revision: 1, values: [], updated_at: null, updated_by: null,
+  settings: [{ key: 'ports_off', field: { type: 'port_switches', ports: ['calendar', 'mail'] }, decides: 'ports' }] };
 const SPEND = response([
   provider('anthropic', 'Anthropic', {
     'chat.reply': { month: priced(1204, 38.4, { input_tokens: 1_204_331, output_tokens: 288_410, cache_read_tokens: 9_845_120, cache_write_tokens: 4_671_824 }) },
@@ -205,7 +223,11 @@ function answer(path: string, method: string, search = '', init?: RequestInit): 
   if (path === '/api/devices') return json({ devices: DEVICES });
   const turns = q.get('turns');
   const offered = turns ? KINDS.map((k) => ({ ...k, has_settings: k.name === 'home_assistant' })) : KINDS;
-  if (path === '/api/connections') return json({ connections: CONNECTIONS, offered, can_connect: true });
+  const google = q.get('google');
+  if (google && path === '/api/connections/9/settings') return json(PORTS);
+  if (google && path === '/api/connections/9/trust') return json({ ...TRUST, connection_id: 9, rows: [] });
+  if (google && path === '/api/connections/9/settings/history') return json({ changes: [], next_before: null });
+  if (path === '/api/connections') return json({ connections: google ? [googleConnection(google)] : CONNECTIONS, offered: google ? [GOOGLE] : offered, can_connect: true });
   const house = turns ? connectionSettings(path, method, turns) : null;
   if (house) return json(house.body, house.status);
   if (path === '/api/accounts') return json({ accounts: [{ id: 1, system: 'discord', handle: 'samreed', unlinkable: true }], discord_linking: true });

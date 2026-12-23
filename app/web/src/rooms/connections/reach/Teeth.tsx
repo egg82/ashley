@@ -1,4 +1,4 @@
-// A mail connection's mailboxes as teeth, one each: solid when shared with the household, hatched when kept to its holder.
+// A connection's mailboxes and calendars as teeth, one each: solid when shared with the household, hatched when kept to its holder.
 import type { HouseholdConnection } from '../../../api/types';
 import { teethOf, teethSummary } from './teeth.ts';
 

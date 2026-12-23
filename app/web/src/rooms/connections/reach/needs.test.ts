@@ -29,8 +29,17 @@ test('a consent-screen kind that was refused, or lacks scopes, is fixed through 
   assert.equal(needOf(conn({ kind: 'google', needs: 'reconnect' }), google)?.fix, 'oauth');
   const scoped = needOf(conn({ kind: 'google', missing_scopes: ['https://www.googleapis.com/auth/calendar.readonly'] }), google);
   assert.equal(scoped?.fix, 'oauth');
-  assert.equal(scoped?.action, 'Allow in Google');
-  assert.match(scoped?.says ?? '', /read the calendar/);
+});
+
+test('a connection missing only the calendar permission says reconnecting adds the calendars', () => {
+  const google = kind({ name: 'google', title: 'Google', connect: 'oauth' });
+  const calendar = 'https://www.googleapis.com/auth/calendar.readonly';
+  const only = needOf(conn({ kind: 'google', missing_scopes: [calendar] }), google);
+  assert.equal(only?.says, 'Reconnecting adds your calendars.');
+  assert.equal(only?.action, 'Reconnect');
+  const more = needOf(conn({ kind: 'google', missing_scopes: ['https://www.googleapis.com/auth/gmail.modify', calendar] }), google);
+  assert.equal(more?.action, 'Allow in Google');
+  assert.match(more?.says ?? '', /read and change mail, read the calendar/);
 });
 
 test('a Bridge login that was signed out asks to log in', () => {
