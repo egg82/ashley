@@ -175,7 +175,7 @@ def test_a_proposal_made_in_a_check_turn_is_for_you_and_one_made_elsewhere_is_no
            for turn in (in_check, 99999)]
     card = read(client, "open_errand", first)
     assert [p.id for p in card.for_you] == [ids[0]]
-    assert card.for_you[0].conversation_id == world.conversation and card.for_you[0].can_tap is False
+    assert card.for_you[0].conversation_id == world.conversation and card.for_you[0].can_tap is True
 
 
 def test_an_errands_step_older_than_five_hundred_newer_actions_is_still_on_its_card(world: World, client: TestClient) -> None:
