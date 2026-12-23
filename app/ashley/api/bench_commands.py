@@ -41,5 +41,5 @@ def command_of(request: Request, by: By, bench_id: int) -> Command:
     if isinstance(request, TickRequest):
         return Tick(by, request.piece_id, request.item_id, request.done)
     if isinstance(request, AddItemRequest):
-        return AddItem(by, request.piece_id, request.text, request.group, request.quantity)
+        return AddItem(by, request.piece_id, request.text, request.group, request.how_much)
     return Undo(by, request.seq)
