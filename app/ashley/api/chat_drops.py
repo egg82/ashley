@@ -15,14 +15,14 @@ from ..channels import chat_turns, person_turn
 from ..channels.chat_bench import bench_of_chat
 from ..chats.chats import ChatError, ChatNotFound, Chats, ChatsUnavailable
 from ..conversations.conversations import ConversationClosed, ConversationsUnavailable
-from ..files.intake import Refused, take
+from ..files.intake import Refused, take_stream
 from ..files.store import StoreUnavailable
 from ..people.model import Person
 from ..workshop import bench_file, embed
 from ..workshop.commands import Add
 from ..workshop.model import By, Owner, Text
 from ..workshop.workshop import Applied, BenchClosed, Workshop, WorkshopError
-from .bench_files import CODES, read_body
+from .bench_files import CODES, says_too_long
 from .benches import RULES
 from .chats import ONE, WRITE, ChatId, not_found, unavailable
 from .chats_models import ChatDropped, ChatLink, ChatLinkRefused
@@ -52,12 +52,11 @@ async def drop_file(signed_in: Uploading, chat_id: ChatId, request: Request,
     who = signed_in.person
     if missing := await _missing(who, chat_id):
         return missing
-    data = await read_body(request, bench_file.CONFIG.max_bytes)
-    if data is None:
+    if says_too_long(request, bench_file.CONFIG.max_bytes):
         status, code, detail = CODES["too_large"]
         return JSONResponse(status_code=status, content=ErrorResponse(code=code, detail=detail).model_dump())
     try:
-        stored = await take(who.household_id, data, x_file_name, x_file_type, bench_file.CONFIG)
+        stored = await take_stream(who.household_id, request.stream(), x_file_name, x_file_type, bench_file.CONFIG)
     except Refused as e:
         status, code, detail = CODES[e.reason]
         return JSONResponse(status_code=status, content=ErrorResponse(code=code, detail=detail).model_dump())

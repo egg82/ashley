@@ -3,6 +3,7 @@
 
 import asyncio
 import functools
+import hashlib
 import re
 from collections.abc import Callable, Coroutine
 from typing import Any, ParamSpec
@@ -74,6 +75,10 @@ class FakeS3:
             return httpx2.Response(404)
         key = match.group(1)
         if request.method == "PUT":
+            if hashlib.sha256(request.content).hexdigest() != request.headers.get("x-amz-content-sha256"):
+                return httpx2.Response(400)
+            if request.headers.get("content-length") != str(len(request.content)):
+                return httpx2.Response(411)
             self.objects[key] = request.content
             return httpx2.Response(200)
         if request.method == "HEAD":

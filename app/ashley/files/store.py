@@ -3,11 +3,15 @@
 them (S3-compatible storage on each site's NAS, memory in a test) is the adapter's alone. Callers import this module
 and ask the locator; keys and bytes are people's data and are never logged."""
 
+import hashlib
 from abc import abstractmethod
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
 from datetime import datetime
 
 from ..services import Service
+
+Source = Callable[[], AsyncIterator[bytes]]
+"""Opens the bytes of one value from the start, as chunks; each call opens them again."""
 
 
 class StoreUnavailable(Exception):
@@ -29,6 +33,23 @@ class ObjectStore(Service):
     async def put(self, key: str, data: bytes) -> int:
         """Keep `data` under `key`, replacing what was there, and return how many copies now hold it (at least 1).
         Raises StoreUnavailable when no copy was written."""
+
+    async def put_stream(self, key: str, source: Source, size: int, sha256: str) -> int:
+        """As `put`, for bytes too many to hold: `source` opens them, once per copy, and they must be `size` bytes whose
+        hash in hex is `sha256`. Raises StoreUnavailable when no copy was written; one whose bytes ended early, failed or
+        were others is not written, and what was under `key` stays. The default holds the whole value; an adapter that can
+        send it in chunks overrides it."""
+        data = b"".join([chunk async for chunk in source()])
+        if len(data) != size or hashlib.sha256(data).hexdigest() != sha256:
+            raise StoreUnavailable("the bytes are not the ones promised")
+        return await self.put(key, data)
+
+    async def put_one(self, key: str, data: bytes) -> "ObjectStore":
+        """Keep scratch that needs no second copy: write `data` under `key` at the first site that takes it, the local one
+        first, and return that site's store, to read, add to and delete it by. Raises StoreUnavailable when none did; a
+        site that failed may still hold it."""
+        await self.put(key, data)
+        return self
 
     @abstractmethod
     async def get(self, key: str) -> bytes | None:
@@ -77,6 +98,9 @@ class NullStore(ObjectStore):
         return False
 
     async def put(self, key: str, data: bytes) -> int:
+        raise StoreUnavailable("no object store is wired")
+
+    async def put_stream(self, key: str, source: Source, size: int, sha256: str) -> int:
         raise StoreUnavailable("no object store is wired")
 
     async def get(self, key: str) -> bytes | None:
