@@ -9,9 +9,11 @@ from typing import Any
 
 import pytest
 from PIL import Image as PilImage
+from PIL.PngImagePlugin import PngInfo
 
 from ashley import services
 from ashley.looks.looker import Shot, Target
+from ashley.looks.pictures import prepare
 from ashley.looks.views import VIEWS
 from ashley.tools import bench_look
 from ashley.workshop.bench_file import add_file
@@ -20,7 +22,7 @@ from ashley.workshop.model import HER, Text
 from ashley.workshop.workshop import Workshop
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from files_support import sync
-from look_pictures_support import corner, noise, photo, spread, stripes
+from look_pictures_support import corner, noise, photo, rgb, spread, stripes
 from test_bench_look import RULES, Browser, World, seen, world
 
 
@@ -68,6 +70,36 @@ async def test_an_exif_rotated_photo_comes_back_upright(db_url: str) -> None:
         piece = await added(w, corner((300, 200), orientation=6), "p.jpg", "image/jpeg")
         got = await w.look(piece_id=piece)
         assert sized(got.images[0].data) == (200, 300)
+
+
+@pytest.mark.parametrize(("fmt", "tag", "seen_as"), [
+    ("PNG", "exif", (200, 300)), ("WEBP", "exif", (300, 200)), ("JPEG", "xmp", (300, 200)), ("PNG", "xmp", (300, 200)),
+])
+def test_a_picture_is_turned_only_where_the_persons_browser_turns_it(fmt: str, tag: str,
+                                                                     seen_as: tuple[int, int]) -> None:
+    out = io.BytesIO()
+    exif = PilImage.Exif()
+    exif[0x0112] = 6
+    xmp = b'<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:Description tiff:Orientation="6"/></x:xmpmeta>'
+    picture = PilImage.new("RGB", (300, 200))
+    if tag == "exif":
+        picture.save(out, fmt, exif=exif)
+    elif fmt == "PNG":
+        info = PngInfo()
+        info.add_itxt("XML:com.adobe.xmp", xmp.decode())
+        picture.save(out, fmt, pnginfo=info)
+    else:
+        picture.save(out, fmt, xmp=xmp)
+    assert sized(prepare(out.getvalue(), None, bench_look.CONFIG).data) == seen_as
+
+
+@sync
+async def test_a_region_of_a_rotated_photo_is_the_place_the_person_sees(db_url: str) -> None:
+    async with world(db_url) as w:
+        piece = await added(w, corner((300, 200), orientation=6), "p.jpg", "image/jpeg")
+        got = await w.look(piece_id=piece, region={"x": 0.9, "y": 0, "w": 0.1, "h": 0.1})
+        red, green, blue = rgb(PilImage.open(io.BytesIO(got.images[0].data)), (10, 10))
+        assert red > 150 and green < 90 and blue < 90
 
 
 @sync
