@@ -27,11 +27,10 @@ async def access_of(household_id: int, person_id: int, machine_id: int | None = 
     """The access for the bridge of the person's machine `machine_id` (a herdr connection id), or of their default
     machine when None; None when they hold no such machine. Raises ConnectionsUnavailable and BridgeFailed
     (`unexpected`) for an address that is not a bridge's."""
-    held = await machines.held(household_id, person_id)
-    if machine_id is None:
-        chosen = machines.choose(held, None)
-    else:
-        chosen = next((m for m in held if m.connection_id == machine_id), None)
+    try:
+        chosen = machines.of_job(await machines.held(household_id, person_id), machine_id)
+    except machines.MachineRefused:
+        return None
     return None if chosen is None else chosen.access
 
 
