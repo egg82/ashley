@@ -59,7 +59,10 @@ def test_the_kind_is_stored_and_says_its_format() -> None:
     body(type="scatter", x=x("number"), series=series([1, 2], [1, 3])),
     body(x=x("number"), series=[{"name": f"s{i}", "points": numbered(chart.MAX_POINTS)} for i in range(chart.MAX_SERIES)]),
     body(type="bar", x=x("category"), series=series(*categories(chart.MAX_BAR_CATEGORIES))),
-], ids=["gap and time", "bar below zero", "scatter repeats x", "at the point limits", "at the bar limit"])
+    body(x={"type": "time", "label": "Day"}),
+    body(type="bar", x={"type": "category", "label": "Month"}, series=series(["Jan", 420])),
+], ids=["gap and time", "bar below zero", "scatter repeats x", "at the point limits", "at the bar limit",
+        "a time axis with no unit", "a category axis with no unit"])
 def test_a_chart_of_the_shape_is_accepted(made: dict[str, Any]) -> None:
     assert outcome(json.dumps(made)) == "ok"
 
@@ -73,7 +76,8 @@ def test_an_empty_body_is_a_draft() -> None:
     body(extra=1),
     body(series=[]),
     body(series=series()),
-    body(x={"type": "time", "label": "Day"}),
+    body(x={"type": "number", "label": "Load"}, series=series([1, 2])),
+    body(y={"label": "Weight"}),
     body(y={"label": "", "unit": "kg"}),
     body(x=x("ordinal")),
     body(type="bar"),

@@ -78,7 +78,7 @@ function Axes({ box, place, x, y }: { box: Box; place: Place; x: Tick[]; y: Tick
   );
 }
 
-const axisName = (axis: { label: string; unit: string }) => (axis.unit ? `${axis.label} (${axis.unit})` : axis.label);
+const axisName = (axis: { label: string; unit?: string }) => (axis.unit ? `${axis.label} (${axis.unit})` : axis.label);
 
 function Readout({ chart, rest }: { chart: ChartData; rest: Rest | undefined }) {
   return (

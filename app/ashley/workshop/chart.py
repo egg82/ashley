@@ -1,6 +1,7 @@
 """A chart piece's body (kind `chart`, format `chart`), drawn by the client: one JSON object of `type` (`line`, `bar` or
 `scatter`), `x`, `y`, `series`, and optionally `note` and `source` (text).
-- `x`: `{"type", "label", "unit"}`, `type` one of `number`, `time` or `category`; a bar chart's is `category`.
+- `x`: `{"type", "label", "unit"}`, `type` one of `number`, `time` or `category`; a bar chart's is `category`. A
+  time or category axis may leave `unit` out.
 - `y`: `{"label", "unit"}`.
 - `series`: each `{"name", "points"}`, names distinct; `points` a list of `[x, y]` pairs. `x` is a finite number, a date
   `YYYY-MM-DD` with an optional `THH:MM[:SS]` and no zone, or a category's name, as the x axis's `type` says. `y` is a
@@ -60,6 +61,8 @@ _X: dict[str, Callable[[object], bool]] = {"number": _number, "time": _time, "ca
 
 def _axis(raw: object, fields: frozenset[str]) -> dict[str, object] | None:
     axis = object_of(raw)
+    if axis is not None and axis.get("type") in ("time", "category"):
+        axis = {"unit": "", **axis}
     if axis is None or frozenset(axis) != fields:
         return None
     return axis if _text(axis["label"], MAX_LABEL) and _text(axis["unit"], MAX_UNIT, least=0) else None
