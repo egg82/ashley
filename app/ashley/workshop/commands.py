@@ -12,6 +12,7 @@ from .checklist import AddItem, ItemAdded, ItemDropped, Tick, Ticked
 from .filing import FiledFrom
 from .links import Link as Link, Linked as Linked, Unlink as Unlink, Unlinked as Unlinked
 from .model import By, Piece, Place, Size, Text
+from .code_lines import Lines
 from .reader import Passage
 from .reasons import REASONS as REASONS, Reason as Reason
 from .saves import Save as Save, Saved as Saved, Unsave as Unsave, Unsaved as Unsaved
@@ -130,8 +131,8 @@ class Cue:
 
 @dataclass(frozen=True)
 class Point:
-    """Highlight `passage` of piece `piece_id`, a reader piece, or point at its part named `part`, a model piece, as it
-    is at `base_version`; neither takes the highlight or the pointer away. It changes no piece's text, place or
+    """Highlight `passage` of piece `piece_id`, a reader piece, or `lines` of it, a code piece, or point at its part named
+    `part`, a model piece, as it is at `base_version`; none of the three takes the highlight or the pointer away. It changes no piece's text, place or
     `changed_by`, and is never undone. The bench keeps the latest one for each piece, which a screen shows for as long
     as the piece is at that version."""
 
@@ -140,6 +141,7 @@ class Point:
     base_version: int
     passage: Passage | None
     part: str | None = None
+    lines: Lines | None = None
 
 
 @dataclass(frozen=True)
@@ -299,13 +301,14 @@ class Cued:
 
 @dataclass(frozen=True)
 class Pointed:
-    """Piece `piece_id` at `version` has `passage` highlighted, or its part `part` pointed at (both None: neither). It
-    changes no piece and is never undone."""
+    """Piece `piece_id` at `version` has `passage` or `lines` highlighted, or its part `part` pointed at (all None:
+    nothing). It changes no piece and is never undone."""
 
     piece_id: int
     version: int
     passage: Passage | None
     part: str | None = None
+    lines: Lines | None = None
 
 
 @dataclass(frozen=True)

@@ -7,7 +7,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 
-from . import automation_config, embed, facts, holds, reader, shadow, surfacing
+from . import automation_config, embed, facts, holds, pointing, shadow, surfacing
 from .bodies import BODIES
 from . import checklist
 from .checklist import AddItem, Tick
@@ -17,7 +17,7 @@ from .commands import (Add, Added, Archive, Archived, Command, Cue, Cued, Edit, 
 from . import links as link_rules, saves as save_rules
 from .effects import apply, inverse, shelved, titled
 from .model import By, Piece, Place, Text
-from .rules import MODEL_LANGUAGE, BodyFormat, Kind, Rules
+from .rules import BodyFormat, Kind, Rules
 
 
 @dataclass(frozen=True)
@@ -96,8 +96,9 @@ def decide(state: BenchState, command: Command, rules: Rules) -> Decision:
       `seconds` or outside 0 to `embed.MAX_START`, a play or pause with `seconds`). Its effect, `Cued`, changes no
       piece.
     - Point: `no_such_piece`, `unknown_kind`, `not_model` (a part on a piece that is not a model, `rules.MODEL_LANGUAGE`),
-      `not_reader` (a passage, or neither, on a piece that is neither a reader nor, for neither, a model), `stale_base`,
-      `bad_passage` (a passage that is not a non-empty range inside one paragraph of the piece's text; none is allowed
+      `not_reader` (a passage on a piece that is not a reader, lines on one that is not a code piece whose source is
+      shown, or nothing on one that is neither of those nor a model), `stale_base`, `bad_passage` (a passage that is not
+      a non-empty range inside one paragraph of the piece's text, or lines that are not all in it; nothing is allowed
       and takes the highlight away). Its effect, `Pointed`, changes no piece.
     - Tick, AddItem: `no_such_piece`, `unknown_kind`, then `checklist.judged`'s. Each changes the piece's body and
       version; a Tick is undone by the opposite one, an AddItem by dropping the item, while the item is as it left it.
@@ -192,7 +193,7 @@ def _effect_of(state: BenchState, command: Command, rules: Rules, seq: int) -> E
     if isinstance(command, Cue):
         return _cue(piece, command, rules)
     if isinstance(command, Point):
-        return _point(piece, command, rules)
+        return pointing.judged(piece, command, rules)
     if isinstance(command, Surfaced):
         return surfacing.judged(piece, command, rules)
     if isinstance(command, Install):
@@ -303,23 +304,6 @@ def _cue(piece: Piece, command: Cue, rules: Rules) -> Effect | Reason:
     if seeking != (seconds is not None) or (seconds is not None and not 0 <= seconds <= embed.MAX_START):
         return "bad_cue"
     return Cued(piece.id, command.action, seconds)
-
-
-def _point(piece: Piece, command: Point, rules: Rules) -> Effect | Reason:
-    kind = rules.kinds.get(piece.kind)
-    if kind is None:
-        return "unknown_kind"
-    model = kind.format == "code" and kind.language == MODEL_LANGUAGE
-    if command.part is not None and not model:
-        return "not_model"
-    if kind.format != "reader" and (command.passage is not None or not model):
-        return "not_reader"
-    if command.base_version != piece.version:
-        return "stale_base"
-    page = reader.page_of(piece.text.body)
-    if command.passage is not None and (page is None or not reader.holds(page, command.passage)):
-        return "bad_passage"
-    return Pointed(piece.id, piece.version, command.passage, command.part)
 
 
 def _installable(piece: Piece, rules: Rules) -> Reason | None:

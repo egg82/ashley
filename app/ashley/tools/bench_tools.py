@@ -15,11 +15,12 @@ from ..people.units import metric_of
 from ..people.zone import zone_of
 from ..inference.model import ToolCall, ToolResult
 from ..workshop import rules as workshop_rules
+from ..workshop import code_lines
 from ..workshop import reader as workshop_reader
 from ..workshop.bench_file import needs_bytes
 from ..workshop.commands import Add, Command, Edit, Link, Point, type_of
 from ..workshop.model import HER, By, Owner, Piece, Text
-from ..workshop.rules import MODEL_LANGUAGE, Rules
+from ..workshop.rules import CIRCUIT_LANGUAGE, MODEL_LANGUAGE, Rules
 from ..workshop.workshop import Applied, BenchClosed, BenchNotFound, Workshop, WorkshopUnavailable
 from ..files import config as files_config
 from ..tidy import config as tidy_config
@@ -190,7 +191,7 @@ class BenchTools(Tools):
         if current is None:
             return bench_results.failed(call, started, "no_such_piece", bench_results.HINTS["no_such_piece"],
                                         bench=self._bench, command="point", piece=piece_id)
-        passage = None
+        passage = lines = None
         kind = self._rules.kinds.get(current.kind)
         if quote and kind is not None and kind.format == "reader":
             page = workshop_reader.page_of(current.text.body)
@@ -198,11 +199,19 @@ class BenchTools(Tools):
             if passage is None:
                 raise BadArguments("quote must occur exactly once in the page's text, inside one paragraph: copy it "
                                    "exactly from bench_read_piece, with more words around it if it repeats")
+        if quote and kind is not None and kind.format == "code":
+            if kind.language in (MODEL_LANGUAGE, CIRCUIT_LANGUAGE):
+                raise BadArguments("this piece's source is folded away on their screen, so lines of it cannot be "
+                                   "marked: for a model give part and an empty quote; a circuit cannot be pointed at")
+            lines = code_lines.locate(current.text.body, quote)
+            if lines is None:
+                raise BadArguments("quote must occur exactly once in the piece's text: copy it exactly from "
+                                   "bench_read_piece, with more lines around it if it repeats")
         if part is not None and kind is not None and kind.language == MODEL_LANGUAGE:
             names = await part_names(self._owner, self._bench, piece_id)
             if part not in names:
                 raise BadArguments(f"part must be the name of one of the parts its latest run reported: {', '.join(names) or 'it reported none'}")
-        return await self._apply(call, started, Point(HER, piece_id, current.version, passage, part), whole=False)
+        return await self._apply(call, started, Point(HER, piece_id, current.version, passage, part, lines), whole=False)
 
     async def _command(self, call: ToolCall, started: float) -> ToolResult:
         command = command_of(call.name, await self._references.resolve(call.name, call.arguments))
