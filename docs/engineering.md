@@ -18,8 +18,9 @@ into eight shards that each take every eighth test file in name order; the pyrig
 `ghcr.io/<owner>/ashley-ci:<hash>` (`app/ci/Containerfile`: the requirements and ffmpeg installed; the hash is
 `app/tools/ci_image_hash.py` with no flag), which the `test-image` job builds first when the tag is missing; Postgres,
 etcd and Dex join that container's network, so the suite reaches them on 127.0.0.1. Beside them it builds the app image (`app/Containerfile`) and the images
-other pods run, each tagged by a hash of what it bakes in (`app/tools/ci_image_hash.py` with `--look`, `--media`,
-`--cad`, `--python` or `--bridge`) and built only when a registry lacks that tag:
+other pods run, each tagged by a hash of what it bakes in (`app/tools/ci_image_hash.py`) and built only when a registry
+lacks that tag (the `new-images` job asks for all of them with `app/tools/ci_images.py`, and `hashed-images` runs only for
+the missing ones):
 - the browser image `bench_look` runs its pods in (`deploy/look/Containerfile`: Playwright's image plus the matching
   `playwright` package);
 - the media image (`deploy/media/Containerfile`), which holds ffmpeg for the media pods (the test image holds it too, since
