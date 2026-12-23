@@ -136,6 +136,12 @@ def test_a_device_s_own_thread_offers_its_screen_whoever_speaks_and_a_voice_turn
     assert set(sources(replace(VOICE, speaker_id=None, device_id=None))) == {"focus"}
 
 
+def test_looking_into_something_is_offered_to_a_known_speaker_who_is_waiting_and_to_nobody_else(everyday: Fixed) -> None:
+    assert "look_into" in sources(WEB, turn=(1, 1))
+    assert "look_into" not in sources(replace(VOICE, heard_as=1), turn=(1, 1))
+    assert "look_into" not in sources(replace(WEB, unprompted=True), turn=(1, 1))
+
+
 def test_a_bench_turn_offers_the_shared_tools_then_that_benchs(everyday: Fixed) -> None:
     got = names(for_turn(BENCH))
     assert got[:2] == ["HassTurnOn", "look_up"] and "bench_edit" in got and "open_bench" not in got
