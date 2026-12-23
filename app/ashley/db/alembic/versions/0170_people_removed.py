@@ -4,7 +4,7 @@ theirs alone was erased (`erased_at`). Nothing sets them yet. The row stays, so 
 from alembic import op
 
 revision: str = "0170"
-down_revision: str | None = "0166"
+down_revision: str | None = "0169"
 
 
 def upgrade() -> None:
