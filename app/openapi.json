@@ -15584,6 +15584,13 @@
               }
             ]
           },
+          "simulations": {
+            "items": {
+              "$ref": "#/components/schemas/PieceSimulation"
+            },
+            "type": "array",
+            "title": "Simulations"
+          },
           "automation": {
             "anyOf": [
               {
@@ -15710,6 +15717,7 @@
           "changed_author",
           "changed_person_id",
           "last_run",
+          "simulations",
           "automation",
           "video",
           "reader",
@@ -15723,7 +15731,7 @@
           "wake"
         ],
         "title": "BenchPiece",
-        "description": "One piece of a bench, on its layout or its shelf. `id` is the `seq` of the command that added it. `piece_version` rises by one with every\nchange to its title or body; an edit names the version it was based on (`base_version`). `placement` is where it\nsits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command\nthat added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null\nfor hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest\nrun, whoever ran it, null for a piece never run. `automation` is an automation piece's installing into Home\nAssistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and\nfor a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for\na reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).\n`line_pointer` is the lines of a code piece she highlighted (null for none, any other kind, or once it has changed).\n`region_pointer` is the region of an image piece she outlined (null for none, any other kind, or once it has changed).\n`part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).\n`file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).\n`site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).\n`recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).\n`wake` is a wake rule piece's senders (null for any other kind). `version_number` is the piece's place in its chain of\nversions, 1 for a piece made from no other, and `version_of` the piece it was made from (null for the first): read\nfrom the bench's `version_of` links each time, so a version is never renumbered by a write; distinct from\n`piece_version`, which counts edits to this one piece."
+        "description": "One piece of a bench, on its layout or its shelf. `id` is the `seq` of the command that added it. `piece_version` rises by one with every\nchange to its title or body; an edit names the version it was based on (`base_version`). `placement` is where it\nsits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command\nthat added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null\nfor hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest\nrun, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it,\nwhich `last_run` never is (empty for a piece never simulated). `automation` is an automation piece's installing into Home\nAssistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and\nfor a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for\na reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).\n`line_pointer` is the lines of a code piece she highlighted (null for none, any other kind, or once it has changed).\n`region_pointer` is the region of an image piece she outlined (null for none, any other kind, or once it has changed).\n`part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).\n`file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).\n`site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).\n`recipe` is a recipe piece's recipe, scaled for its headcount (null for any other kind, and for an empty body).\n`wake` is a wake rule piece's senders (null for any other kind). `version_number` is the piece's place in its chain of\nversions, 1 for a piece made from no other, and `version_of` the piece it was made from (null for the first): read\nfrom the bench's `version_of` links each time, so a version is never renumbered by a write; distinct from\n`piece_version`, which counts edits to this one piece."
       },
       "BenchRequest": {
         "properties": {
@@ -25315,6 +25323,46 @@
         "title": "PieceRun",
         "description": "A piece's run: `run_id`, the `piece_version` it ran, when it started and finished, and its `run_output`, null\nuntil it is recorded: while it runs, and for good when its runner stopped part way (it is never run again)."
       },
+      "PieceSimulation": {
+        "properties": {
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          },
+          "run": {
+            "$ref": "#/components/schemas/PieceRun"
+          },
+          "studies": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SimStudySolved"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SimStudySkipped"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Studies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "run",
+          "studies"
+        ],
+        "title": "PieceSimulation",
+        "description": "The latest run of a model piece for the simulation `profile`; `run.piece_version` is the version it was of.\n`studies` is null when the run left no study results that can be read, which includes a run that did not finish."
+      },
       "PieceSite": {
         "properties": {
           "frameable": {
@@ -27876,6 +27924,84 @@
         ],
         "title": "ShadowState",
         "description": "The latest shadow run of the piece, begun by install command `seq` of the piece at `piece_version` and set to\nend at `ends_at`; `ended_at` is null while it runs (a person takes it out with an `undo` of `seq`). `replaces` says\nwhether it names an automation to record beside it (`did` is then meaningful, else always 0). `would` and `did`\ncount the firings kept, `firings` the newest of them, newest first."
+      },
+      "SimStudySkipped": {
+        "properties": {
+          "part": {
+            "type": "string",
+            "title": "Part"
+          },
+          "material": {
+            "type": "string",
+            "title": "Material"
+          },
+          "skip_reason": {
+            "type": "string",
+            "title": "Skip Reason"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "part",
+          "material",
+          "skip_reason",
+          "detail"
+        ],
+        "title": "SimStudySkipped",
+        "description": "A study of `part` in `material` that has no number: `skip_reason` says why, `not_asked` for a study the run was\nnot asked to solve, and `detail` says it at length."
+      },
+      "SimStudySolved": {
+        "properties": {
+          "part": {
+            "type": "string",
+            "title": "Part"
+          },
+          "material": {
+            "type": "string",
+            "title": "Material"
+          },
+          "safety_factor_low": {
+            "type": "number",
+            "title": "Safety Factor Low"
+          },
+          "safety_factor_high": {
+            "type": "number",
+            "title": "Safety Factor High"
+          },
+          "min_safety_factor": {
+            "type": "number",
+            "title": "Min Safety Factor"
+          },
+          "peak_von_mises_mpa": {
+            "type": "number",
+            "title": "Peak Von Mises Mpa"
+          },
+          "max_deflection_mm": {
+            "type": "number",
+            "title": "Max Deflection Mm"
+          },
+          "stress_view": {
+            "type": "string",
+            "title": "Stress View"
+          }
+        },
+        "type": "object",
+        "required": [
+          "part",
+          "material",
+          "safety_factor_low",
+          "safety_factor_high",
+          "min_safety_factor",
+          "peak_von_mises_mpa",
+          "max_deflection_mm",
+          "stress_view"
+        ],
+        "title": "SimStudySolved",
+        "description": "A study of `part` in `material` that was solved. The part holds between `safety_factor_low` and\n`safety_factor_high` times its load before it yields, and `min_safety_factor` is what the script asked of `low`\n(the check `fea_safety_factor:<part>` judges it). `stress_view` names the stress-coloured mesh among the run's\nartifacts, under `out/`."
       },
       "SkillDetail": {
         "properties": {
