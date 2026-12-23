@@ -6,6 +6,7 @@ from one that does not; the sweep and repair idle while no store is connected.""
 
 import asyncio
 from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
 
 import httpx2
 import psycopg
@@ -49,6 +50,9 @@ class NoCandidates:
 
     async def save(self, keys: frozenset[str]) -> None:
         raise AssertionError("nothing to keep")
+
+    def holding(self, key: str) -> AbstractAsyncContextManager[bool]:
+        raise AssertionError("nothing to delete")
 
 
 class Unreadable(NullConnections):
@@ -217,6 +221,6 @@ async def test_the_sweep_and_repair_idle_while_no_store_is_connected_and_repair_
 
     async def referenced() -> frozenset[str]:
         raise AssertionError("nothing to judge")
-    assert await sweep.run_once(none, referenced, NoCandidates(), files_config.load()) is None
+    assert await sweep.run_once(none, {"bench/": referenced}, NoCandidates(), files_config.load()) is None
     assert await repair.run_once(none, ("bench/",)) == 0
     assert await repair.run_once(stored(ENV, NullConnections, Clock()), ("bench/",)) == 0

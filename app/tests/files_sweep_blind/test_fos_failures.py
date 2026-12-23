@@ -4,6 +4,7 @@ nothing. Logs carry ids and counts only."""
 import logging
 
 import pytest
+from ashley.files.intake import PREFIX
 from files_sweep_blind_support import OLD, fields_of, go, key, log_text, rig, sha
 
 
@@ -90,7 +91,7 @@ def test_references_that_cannot_be_read_delete_nothing(db_url: str, caplog: pyte
 
             from ashley.files import sweep
             with caplog.at_level(logging.INFO):
-                got = await sweep.run_once(r.mirror, broken, r.candidates, r.config, r.clock)
+                got = await sweep.run_once(r.mirror, {PREFIX: broken}, r.candidates, r.config, r.clock)
             assert got is None
             assert r.holders(key(1)) == [True, True]
             assert fields_of(caplog, "files.sweep_failed")
@@ -222,7 +223,7 @@ def test_the_references_are_read_after_every_site_is_listed(db_url: str) -> None
                 return frozenset()
 
             from ashley.files import sweep
-            await sweep.run_once(r.mirror, named, r.candidates, r.config, r.clock)
+            await sweep.run_once(r.mirror, {PREFIX: named}, r.candidates, r.config, r.clock)
             assert listed == [2]
 
     go(scenario())

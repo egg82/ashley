@@ -1,6 +1,6 @@
 """The Looks service (`ashley.services`): the record of every look she took, the picture she was given kept with the
 person turn that asked, so the page shows what she saw and a count of a turn's looks survives the pod that took them.
-The picture's bytes are in the object store under `ashley.files.intake.key_of(household, sha256)`; this holds the row
+The picture's bytes are in the object store under `ashley.looks.keys.key_of(household, sha256)`; this holds the row
 that names them. A bench job's worker looks too: those looks are recorded against the job, never a turn, so they count
 against the job's cap alone. Callers import only this module; `postgres.PostgresLooks` implements it."""
 
@@ -70,6 +70,11 @@ class Looks(Service):
         return NullLooks()
 
     @abstractmethod
+    async def storing(self, household_id: int, sha256: str) -> None:
+        """Say a picture's bytes are about to be stored, before they are: the files sweep may already have condemned the
+        same picture, and this waits out a delete of it under way and stops any later one. Raises LooksUnavailable."""
+
+    @abstractmethod
     async def keep(self, look: NewLook) -> int:
         """Record `look` and return its id. A turn's call keeps one look: a second for the same call (a read run again
         after a resume) replaces the first. Raises LooksUnavailable."""
@@ -94,6 +99,9 @@ class Looks(Service):
 
 class NullLooks(Looks):
     """Keeps nothing, so no look is taken: what an unwired process sees."""
+
+    async def storing(self, household_id: int, sha256: str) -> None:
+        raise LooksUnavailable("Looks is not wired")
 
     async def keep(self, look: NewLook) -> int:
         raise LooksUnavailable("Looks is not wired")

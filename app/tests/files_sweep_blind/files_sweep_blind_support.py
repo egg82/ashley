@@ -17,7 +17,7 @@ from ashley.db.pool import PoolDatabase
 from ashley.files import config as files_config
 from ashley.files import sweep
 from ashley.files.config import FilesConfig
-from ashley.files.intake import key_of
+from ashley.files.intake import PREFIX, key_of
 from ashley.files.mirror import MirroredStore
 from ashley.files.orphans import PostgresCandidates
 from ashley.files.store import ObjectStore, StoreUnavailable
@@ -152,7 +152,7 @@ class Rig:
         return await named_keys(self.rules)
 
     async def pass_(self) -> sweep.Swept | None:
-        return await sweep.run_once(self.mirror, self.named, self.candidates, self.config, self.clock)
+        return await sweep.run_once(self.mirror, {PREFIX: self.named}, self.candidates, self.config, self.clock)
 
     async def passes(self, n: int) -> None:
         for _ in range(n):
