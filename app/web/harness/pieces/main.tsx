@@ -41,12 +41,18 @@ const SCREEN = '> Read the pin map, then check the pull-down.\n\n● Read(firmwa
 const SCREENS: Record<string, object> = {
   1: { state: 'live', status: 'working', text: SCREEN, truncated: true }, 2: { state: 'unreachable', status: null, text: '', truncated: false }, 3: { state: 'gone', status: null, text: '', truncated: false },
 };
+const ASKING = '● Bash(esptool write_flash)\n\n Do you want to proceed?\n ❯ 1. Yes\n   2. No, and tell Claude what to do differently';
+const LONG = `$ ${'esptool --chip esp32 --port /dev/ttyUSB0 --baud 460800 '.repeat(6)}\n${'0123456789abcdef'.repeat(24)}\n<img src=x onerror=alert(1)> stays text`;
+const live = (status: string, text: string) => ({ state: 'live', status, text, truncated: true });
+const JOB_SCREENS: Record<string, object> = { 11: live('working', SCREEN), 12: live('blocked', ASKING), 13: SCREENS[2]!, 14: SCREENS[3]!, 15: live('working', LONG) };
 const real = window.fetch.bind(window);
 window.fetch = (input, init) => {
   const path = new URL(input instanceof Request ? input.url : input, location.origin).pathname;
   if (path === '/harness/model.glb') return Promise.resolve(new Response(bracketGlb(), { headers: { 'content-type': 'model/gltf-binary' } }));
   const session = /sessions\/.*(\d)\/screen$/.exec(path);
-  if (session) return Promise.resolve(Response.json({ digest: 'd', wait_ms: 60_000, ...SCREENS[session[1]!] }));
+  if (session) return Promise.resolve(Response.json({ digest: 'd', again_ms: 60_000, ...SCREENS[session[1]!] }));
+  const job = /jobs\/(\d+)\/screen$/.exec(path);
+  if (job) return Promise.resolve(Response.json({ digest: 'd', again_ms: 60_000, ...JOB_SCREENS[job[1]!] }));
   return real(input, init);
 };
 

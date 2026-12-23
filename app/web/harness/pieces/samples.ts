@@ -89,5 +89,8 @@ export const SAMPLES: Sample[] = [
   file('pdf', 'file', 'pump.pdf', 'Pump datasheet'), file('other', 'file', 'bracket.zip', 'Bracket files'), file('unreachable', 'file', 'readings.csv', 'Last year’s readings', false),
   file('full', 'clip', 'drill.mp4', 'Drilling the pilot'), file('full', 'audio', 'bench-note.wav', 'Note from the bench'), file('unreachable', 'audio', 'bench-note.wav', 'Lost recording', false),
   of('running', 'job', 'Rendering the bracket', JOB), of('done', 'job', 'Shelf research', { ...JOB, state: 'done', finished: at(2), outputs: [...DONE.map((p) => p.id), 99_999], files_refused: 1 }), of('failed', 'job', 'Print estimate', { ...JOB, worker: 'claude_code', state: 'timed_out', finished: at(2), machine: 'workstation', placed_by: 'fit_busy_unknown', why: 'The slicer and the printer profiles are only on that machine, and the run is too long for the sandbox', estimate_minutes: null }),
+  ...([['working', 11, 'running'], ['waiting', 12, 'blocked'], ['unreachable', 13, 'running'], ['gone', 14, 'running'], ['long', 15, 'running']] as const)
+    .map(([name, job, state]) => of(`session-${name}`, 'job', `Flash the pump (${name})`, { ...JOB, job, state, worker: 'claude_code', machine: 'workstation', placed_by: 'named' })),
+  of('session-ended', 'job', 'Flash the pump (ended)', { ...JOB, job: 16, state: 'done', finished: at(2), worker: 'claude_code', machine: 'workstation', placed_by: 'named' }),
   of('unlisted', 'hologram', 'From a newer Ashley', 'A body this page has no kind for.'),
 ];

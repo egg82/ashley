@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SessionScreen } from '../../../api/sessions';
-import { FAILED_MS, follow, sessionOf, type Follow, type Shown } from './session.ts';
+import { browserFollow, FAILED_MS, follow, sessionOf, type Follow, type Shown } from './session.ts';
 
 const ID = '0a1b2c3d-0000-4000-8000-00000000abcd';
 
@@ -84,4 +84,54 @@ test('an aborted follow asks nothing', async () => {
   let asked = 0;
   await follow({ id: ID, machine: null }, () => {}, { read: async () => { asked += 1; return live('x', 'a'); }, wait: async () => {}, visible: () => true, shown: async () => {} }, stop.signal);
   assert.equal(asked, 0);
+});
+
+test('no session to show ends the follow and says so', async () => {
+  const stop = new AbortController();
+  const shown: Shown[] = [];
+  let reads = 0;
+  await follow({ id: ID, machine: null }, (s) => shown.push(s), {
+    read: async () => { reads += 1; return reads === 1 ? live('one', 'a') : null; },
+    wait: async () => { if (reads > 4) stop.abort(); },
+    visible: () => true,
+    shown: async () => {},
+  }, stop.signal);
+  assert.equal(reads, 2);
+  assert.equal(shown.at(-1)!.state, 'none');
+});
+
+test('a card is asked for only while it is on screen and the page is visible, and is watched no longer once stopped', async () => {
+  let report: (on: boolean) => void = () => {};
+  let watching = false;
+  const page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+  const real = { document: globalThis.document, observer: globalThis.IntersectionObserver };
+  globalThis.document = page as unknown as Document;
+  globalThis.IntersectionObserver = class {
+    constructor(tell: (entries: { isIntersecting: boolean }[]) => void) { report = (on) => tell([{ isIntersecting: on }]); }
+    observe() { watching = true; }
+    disconnect() { watching = false; }
+  } as unknown as typeof IntersectionObserver;
+  try {
+    const stop = new AbortController();
+    const deps = browserFollow(async () => null, { el: {} as Element, signal: stop.signal });
+    assert.equal(deps.visible(), false);
+    let woke = 0;
+    void deps.shown(stop.signal).then(() => { woke += 1; });
+    page.dispatchEvent(new Event('visibilitychange'));
+    await Promise.resolve();
+    assert.equal(woke, 0);
+    report(true);
+    await Promise.resolve();
+    assert.deepEqual([woke, deps.visible()], [1, true]);
+    page.visibilityState = 'hidden';
+    assert.equal(deps.visible(), false);
+    page.visibilityState = 'visible';
+    report(false);
+    assert.equal(deps.visible(), false);
+    stop.abort();
+    assert.equal(watching, false);
+  } finally {
+    globalThis.document = real.document;
+    globalThis.IntersectionObserver = real.observer;
+  }
 });
