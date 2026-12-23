@@ -34,13 +34,14 @@ async def _mailboxes(opened: Opened) -> tuple[Listed, ...]:
 
 PROTON = ConnectionKind(
     name=NAME, title="Proton Mail", what="your Proton mail",
-    blurb="Log in to your Proton account once, here, so she can read your Proton mail. Your password and code go to "
-          "Proton Mail Bridge and are not kept.",
-    connected="Connected. Proton Mail Bridge holds your account.",
+    blurb="Log in to Proton so she can read your mail. Your password and code go to Proton Mail Bridge and are "
+          "not kept here.",
+    connected="Connected. She can read your Proton mail now.",
     removed="Removed. She can’t reach your Proton mail now.",
     holders=frozenset({"person"}), schemes=frozenset(), address_placeholder="", fixed_address=ADDRESS, secret_field="token",
     secret_label="", secret_noun="", check=_check, ports=frozenset({"mail"}), done_visibility="members", most=5,
-    refusals={"bad_url": "Proton’s address is fixed", "key_refused": "Bridge no longer holds this account; log in again",
-              "unreachable": "Proton Mail Bridge is not running right now",
-              "wrong_service": "what answered is not Proton Mail Bridge"},
+    refusals={"bad_url": "Proton’s address can’t be changed.",
+              "key_refused": "Bridge no longer holds this account. Log in again.",
+              "unreachable": "Proton Mail Bridge is not running right now.",
+              "wrong_service": "What answered is not Proton Mail Bridge."},
     connect=BridgeLogin(), resources=_mailboxes)

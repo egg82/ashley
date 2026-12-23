@@ -62,9 +62,9 @@ SETTINGS = (
 
 HOME_ASSISTANT = ConnectionKind(
     name="home_assistant", title="Home Assistant", what="the house",
-    blurb="Let her see and run the household’s house: its lights and rooms, who is home, and the automations you "
-          "approve in a project or chat.",
-    connected="Connected. She reaches this household’s house now.",
+    blurb="Let her control the lights and rooms, see who is home, and set up automations you approve in a project or "
+          "chat.",
+    connected="Connected. She can reach the house now.",
     removed="Removed. She can’t reach the house now.",
     holders=frozenset({"household"}), schemes=SCHEMES, address_placeholder="http://homeassistant.local:8123",
     secret_field="token", secret_label="Long-lived access token, from your profile in Home Assistant",
@@ -72,7 +72,7 @@ HOME_ASSISTANT = ConnectionKind(
     ports=frozenset({"house", "automations", "calendar", "todo", "camera", "weather"}), done_visibility="shared",
     settings=SETTINGS, catalogue=_catalogue,
     refusals={
-        "bad_url": "the address is an http or https address of Home Assistant, with nothing after it but a path",
-        "key_refused": "Home Assistant turned that token away; make a long-lived one on your profile there",
-        "unreachable": "nothing answered at that address in time",
-        "wrong_service": "what answered at that address is not Home Assistant"})
+        "bad_url": "Enter Home Assistant’s http or https address, with nothing after it but a path.",
+        "key_refused": "Home Assistant turned that token away. Make a long-lived one on your profile there.",
+        "unreachable": "Nothing answered at that address in time.",
+        "wrong_service": "What answered at that address is not Home Assistant."})

@@ -42,20 +42,19 @@ SETTINGS = (Setting(LOOK_CAMERAS, EntityList((DOMAIN,)), "read"),)
 
 HERDR = ConnectionKind(
     name="herdr", title="Claude Code", what="your sessions",
-    blurb="Let her see and drive your Claude Code sessions through the bridge you run beside your herdr: list them, "
-          "read a screen, send a prompt to one that is ready, and start or close one. Only in a chat that is yours "
-          "alone. The bridge also lists the machine’s webcams; the ones you turn on in its settings she looks "
-          "through when anyone at home asks.",
-    connected="Connected. She can reach your Claude Code sessions in your own chat.",
+    blurb="Let her list your Claude Code sessions, read their screens, send prompts, and start or close them, through "
+          "the bridge you run beside your herdr. She does this only in your own chats. The bridge also lists the "
+          "machine’s webcams. If you turn one on in its settings, anyone at home can ask her to look through it.",
+    connected="Connected. She can reach your Claude Code sessions in your own chats.",
     removed="Removed. She can’t reach your Claude Code sessions now.",
     holders=frozenset({"person"}), schemes=frozenset({"https"}), address_placeholder="https://host:7843#sha256=<fingerprint>",
     secret_field="token", secret_label="Token, printed once when you set the bridge up", secret_noun="token",
     check=_check, pinned=True, ports=frozenset({"herdr", "camera"}), done_visibility="members", most=4, takes_description=True,
     settings=SETTINGS, catalogue=_catalogue,
-    refusals={"bad_url": "the address is the bridge’s https address followed by #sha256= and the fingerprint it "
-                         "printed, 64 hex digits",
-              "key_refused": "the bridge turned that token away, or serves another person; set it up again to get "
-                             "a new token",
-              "unreachable": "nothing answered at that address in time, or herdr is not running there",
-              "wrong_service": "what answered is not your bridge: its certificate is not the one with that "
-                               "fingerprint, or it does not speak the bridge’s API"})
+    refusals={"bad_url": "Enter the bridge’s https address followed by #sha256= and the fingerprint it "
+                         "printed (64 hex digits).",
+              "key_refused": "The bridge turned that token away, or serves another person. Set it up again to get "
+                             "a new token.",
+              "unreachable": "Nothing answered at that address in time, or herdr is not running there.",
+              "wrong_service": "What answered is not your bridge: its certificate has another fingerprint, or "
+                               "it does not speak the bridge’s API."})

@@ -40,17 +40,16 @@ def _check(path: str, headers: Callable[[str], dict[str, str]]) -> Check:
 def _kind(name: str, title: str, address: str, check: Check, where: str) -> ConnectionKind:
     return ConnectionKind(
         name=name, title=title, what="a model provider",
-        blurb=f"The deployment’s {title} API key. Every household here is answered with it, and its calls are billed "
-              f"to it.",
-        connected=f"Connected. Her calls to {title} use this key from now on.",
+        blurb=f"The deployment’s {title} API key. Calls for every household here are billed to it.",
+        connected=f"Connected. Her calls to {title} use this key now.",
         removed=f"Removed. She calls {title} only if the deployment’s own setup has a key for it.",
         holders=frozenset({"household"}), schemes=frozenset({"https"}), address_placeholder="",
         secret_field="api_key", secret_label=f"API key, from {where}", secret_noun="key", check=check,
         ports=frozenset({"inference"}), done_visibility="members", fixed_address=address, deployment=True,
-        refusals={"bad_url": f"{title} is reached at its own address",
-                  "key_refused": f"{title} turned that key away; make one in {where} and paste it here",
-                  "unreachable": f"{title} did not answer in time; try again shortly",
-                  "wrong_service": f"what answered is not {title}’s API"})
+        refusals={"bad_url": f"{title}’s address can’t be changed.",
+                  "key_refused": f"{title} turned that key away. Make one in {where} and paste it here.",
+                  "unreachable": f"{title} did not answer in time. Try again shortly.",
+                  "wrong_service": f"What answered is not {title}’s API."})
 
 
 def _closing(*closers: Callable[[], Awaitable[None]]) -> Callable[[], Awaitable[None]]:
@@ -112,13 +111,13 @@ CLAUDE_CLI = KeyedProvider(
         blurb="The deployment’s Claude subscription, reached through the Claude Code CLI with the token "
               "“claude setup-token” prints. Routes that offer no tools may name it; its calls use the subscription’s "
               "allowance, not API credit.",
-        connected="Connected. Routes that name the Claude subscription use this token from now on.",
+        connected="Connected. Routes that name the Claude subscription use this token now.",
         removed="Removed. She calls the Claude subscription only if the deployment’s own setup has a token for it.",
         secret_field="token", secret_label="OAuth token, from “claude setup-token”", secret_noun="token",
-        refusals={"bad_url": "the Claude subscription is reached at its own address",
-                  "key_refused": "Claude turned that token away; run “claude setup-token” again and paste the new one",
-                  "unreachable": "the Claude CLI did not answer in time; try again shortly",
-                  "wrong_service": "what answered is not Claude"}),
+        refusals={"bad_url": "The Claude subscription’s address can’t be changed.",
+                  "key_refused": "Claude turned that token away. Run “claude setup-token” again and paste the new one.",
+                  "unreachable": "The Claude CLI did not answer in time. Try again shortly.",
+                  "wrong_service": "What answered is not Claude."}),
     frozenset({claude_cli.NAME}), _claude_cli)
 
 KEYED: tuple[KeyedProvider, ...] = (ANTHROPIC, OPENAI, GEMINI, ELEVENLABS, CLAUDE_CLI)

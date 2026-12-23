@@ -24,13 +24,13 @@ async def check(base: str, key: str, person_id: int) -> Refusal | None:
 
 KIND = ConnectionKind(
     name=NAME, title="Voice satellites", what="her voice satellites",
-    blurb="The encryption key your ESPHome voice satellites share. She talks to them as a satellite of this household while it is set.",
-    connected="Saved. She uses this key for your satellites from now on.",
-    removed="Removed. Her satellites stay unreachable until a key is set again.",
+    blurb="The encryption key your ESPHome voice satellites share. She needs it to talk through them.",
+    connected="Saved. She uses this key for your satellites now.",
+    removed="Removed. She can’t reach the satellites until a key is set again.",
     holders=frozenset({"household"}), schemes=frozenset({"esphome"}), address_placeholder="",
     secret_field="api_key", secret_label="Encryption key, from the devices' ESPHome config", secret_noun="key",
     check=check, ports=frozenset({"voice"}), done_visibility="members", fixed_address=API,
-    refusals={"bad_url": "Satellites are reached at their own addresses",
-              "key_refused": "That is not an ESPHome encryption key (base64 of 32 bytes)",
-              "unreachable": "The key could not be checked right now; try again shortly",
-              "wrong_service": "That is not an ESPHome encryption key"})
+    refusals={"bad_url": "The satellites’ addresses are set on each device.",
+              "key_refused": "That is not an ESPHome encryption key (base64 of 32 bytes).",
+              "unreachable": "The key could not be checked right now. Try again shortly.",
+              "wrong_service": "That is not an ESPHome encryption key."})

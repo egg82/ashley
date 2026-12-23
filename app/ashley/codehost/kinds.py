@@ -20,38 +20,38 @@ def _check(forge: Forge) -> Check:
     return check
 
 
-_READS = "She only reads, only in a chat that is yours alone, and only what your token can."
+_READS = "She can’t change anything there, and reads it only in your own chats."
 
 GITLAB = ConnectionKind(
     name="gitlab", title="GitLab", what="your code",
     blurb=f"Let her read your repositories on GitLab: the projects your token reads, their files, and a file or "
           f"snapshot put in a project or chat. {_READS}",
-    connected="Connected. She can read your repositories in your own chat.",
+    connected="Connected. She can read your repositories in your own chats.",
     removed="Removed. She can’t read your GitLab now.",
     holders=frozenset({"person"}), schemes=frozenset({"https"}), address_placeholder="https://git.example",
     secret_field="token",
     secret_label="Personal access token with read_api and read_repository, from your GitLab profile",
     secret_noun="token", check=_check("gitlab"),
     ports=frozenset({"code_host"}), done_visibility="members",
-    refusals={"bad_url": "the address is an https address of GitLab, with nothing after it but a path",
-              "key_refused": "GitLab turned that token away; make a personal access token with read_api and "
-                             "read_repository in your GitLab profile",
-              "unreachable": "nothing answered at that address in time",
-              "wrong_service": "what answered at that address is not GitLab"})
+    refusals={"bad_url": "Enter GitLab’s https address, with nothing after it but a path.",
+              "key_refused": "GitLab turned that token away. Make a personal access token with read_api and "
+                             "read_repository in your GitLab profile.",
+              "unreachable": "Nothing answered at that address in time.",
+              "wrong_service": "What answered at that address is not GitLab."})
 
 GITHUB = ConnectionKind(
     name="github", title="GitHub", what="your code",
     blurb=f"Let her read your repositories on GitHub: the projects your token reads, their files, and a file or "
           f"snapshot put in a project or chat. {_READS}",
-    connected="Connected. She can read your repositories in your own chat.",
+    connected="Connected. She can read your repositories in your own chats.",
     removed="Removed. She can’t read your GitHub now.",
     holders=frozenset({"person"}), schemes=frozenset(), address_placeholder="", fixed_address=github.API,
     secret_field="token",
     secret_label="Fine-grained token with read-only Contents and Metadata, from your GitHub settings",
     secret_noun="token", check=_check("github"),
     ports=frozenset({"code_host"}), done_visibility="members",
-    refusals={"bad_url": "the address is not GitHub's",
-              "key_refused": "GitHub turned that token away; make a fine-grained token with read-only Contents and "
-                             "Metadata in your GitHub settings",
-              "unreachable": "nothing answered in time",
-              "wrong_service": "what answered is not GitHub"})
+    refusals={"bad_url": "That is not GitHub’s address.",
+              "key_refused": "GitHub turned that token away. Make a fine-grained token with read-only Contents and "
+                             "Metadata in your GitHub settings.",
+              "unreachable": "GitHub did not answer in time.",
+              "wrong_service": "What answered is not GitHub."})
