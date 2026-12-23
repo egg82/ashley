@@ -84,6 +84,7 @@ from .people.postgres import PostgresPeople
 from .people.postgres_removal import PostgresRemoval
 from .people.postgres_roster import PostgresRoster
 from .people.removal import Removal
+from .people.removal_reads import RemovalReads
 from .people.roster import Roster
 from .trust.postgres import PostgresTrust
 from .trust.postgres_trust_write import PostgresTrustWriter
@@ -238,8 +239,10 @@ def wire(settings: Settings, narrow: Callable[[Routes], Routes] = without_fallba
     services.register(People, PostgresPeople(services.get(Database), bool(settings.admin_group)))
     services.register(Admins, PostgresAdmins(services.get(Database)))
     services.register(Roster, PostgresRoster(services.get(Database)))
-    services.register(Removal, PostgresRemoval(services.get(Database), cancel_all, signin_policy.load().removed_keep_days,
-                                               bool(settings.admin_group)))
+    services.register(Removal, removal := PostgresRemoval(services.get(Database), cancel_all,
+                                                          signin_policy.load().removed_keep_days,
+                                                          bool(settings.admin_group)))
+    services.register(RemovalReads, removal)
     services.register(Unmapped, unmapped := PostgresUnmapped(services.get(Database)))
     services.register(UnmappedReads, unmapped)
     services.register(Accounts, PostgresAccounts(services.get(Database)))

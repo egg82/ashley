@@ -13,6 +13,10 @@ does not exist. Only these routes, sign-in and the wiring reach `Admins`.
 `POST /api/people/{person_id}/restore` puts them back, 409 `expired` once `removed_keep_days` has passed. An admin only,
 and never of themselves (409 `yourself`).
 
+Two reads for an admin, which change nothing and log nothing (`ashley.people.removal_reads`):
+`GET /api/people/{person_id}/removal` says what removing a person would touch, in counts, and `GET /api/people/removed`
+lists who is removed.
+
 One log line per change (the writer's `people.person_added`, `people.person_removed`, `people.person_restored`,
 `people.admin_granted` or `people.admin_revoked`, with person ids; never a name) and one per refusal."""
 
@@ -30,10 +34,13 @@ from ..live.live import Live
 from ..people.admins import Admins
 from ..people.people import People, PeopleUnavailable
 from ..people.removal import Removal, Removed
+from ..people.removal_reads import Gone, RemovalReads
 from ..people.roster import Roster
+from ..workshop.installed_names import installed_names
 from .admin_gate import ADMIN_ONLY, Admin, admin_only
 from .models import ErrorResponse
-from .people_models import AddPersonRequest, AdminRequest, PeopleResponse, Person as WirePerson, wire_person
+from .people_models import (AddPersonRequest, AdminRequest, InstalledAutomation, PeopleResponse, Person as WirePerson,
+                            RemovalPreview, RemovedPeopleResponse, RemovedPerson, Remover, wire_person)
 from .person import Person
 
 router = APIRouter()
@@ -77,6 +84,46 @@ async def list_people(request: Request, signed_in: Person) -> PeopleResponse | J
     except PeopleUnavailable:
         return _unavailable()
     return PeopleResponse(people=people or [], admins_from="provider" if _from_provider(request) else "app")
+
+
+@router.get("/api/people/removed", response_model=RemovedPeopleResponse, responses={**_READ, **ADMIN_ONLY})
+async def list_removed(signed_in: Admin) -> RemovedPeopleResponse | JSONResponse:
+    """200 `RemovedPeopleResponse`; 401 `unauthorized`; 403 `admin_only`; 503 `unavailable`."""
+    try:
+        found = await services.get(RemovalReads).removed(signed_in.person.household_id)
+    except PeopleUnavailable:
+        return _unavailable()
+    return RemovedPeopleResponse(removed_people=[_removed(p) for p in found])
+
+
+def _removed(p: Gone) -> RemovedPerson:
+    by = None if p.by is None or p.by_name is None else Remover(id=p.by, name=p.by_name)
+    return RemovedPerson(id=p.id, name=p.name, removed_at=p.at, removed_by=by, restorable_until=p.until,
+                         expired=p.expired)
+
+
+@router.get("/api/people/{person_id}/removal", response_model=RemovalPreview, responses={
+    **_READ, **ADMIN_ONLY, 404: _WRITE[404], 422: _WRITE[422],
+    503: {"model": ErrorResponse, "description": "`unavailable`: the database could not be reached, or they installed "
+          "automations and Home Assistant could not be asked which it still has"}})
+async def preview_removal(signed_in: Admin, person_id: int) -> RemovalPreview | JSONResponse:
+    """What `DELETE /api/people/{person_id}` would touch: 200 `RemovalPreview`; 401 `unauthorized`; 403 `admin_only`;
+    404 `not_found`, also for someone removed already; 503 `unavailable`, never a preview with a part missing, and no
+    bar to removing them. It answers for the caller too, whom the DELETE refuses."""
+    household_id = signed_in.person.household_id
+    try:
+        found = await services.get(RemovalReads).footprint(household_id, person_id)
+        if found is None:
+            return _error(404, "not_found", "there is no such person")
+    except PeopleUnavailable:
+        return _unavailable()
+    named = await installed_names(household_id, found.automations)
+    if named is None:
+        return _error(503, "unavailable", "Home Assistant could not be asked about their automations; try again shortly")
+    return RemovalPreview(private_chats=found.chats, projects=found.projects, own_facts=found.facts,
+                          own_connections=found.connections, own_reminders=found.reminders, own_watches=found.watches,
+                          automations=[InstalledAutomation(automation_id=i, name=n) for i, n in named],
+                          proton_mailbox=found.proton_mailbox, keep_days=found.keep_days)
 
 
 @router.put("/api/people/{person_id}/admin", response_model=WirePerson, responses=_WRITE)
