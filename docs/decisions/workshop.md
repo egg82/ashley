@@ -562,6 +562,32 @@ value is null and stays a gap. She writes numbers as a chart, never as a Mermaid
 **Why.** A Mermaid chart is a picture scaled to fit: its labels cannot be read on a phone, and no value in it can be
 read. A chart library would add a dependency for three forms.
 
+## An interactive piece is her page, sealed in two frames
+
+**Decision.** A piece of kind `interactive` is one HTML page with its style and script inline (`workshop.interactive`,
+its length in `kinds.json`). The client frames one fixed document, served with no data under `default-src 'none'` and
+`sandbox allow-scripts` (`ashley.web.static`), hands it the page by postMessage, and that document runs it in a second
+sandboxed frame after a prelude that removes WebRTC and WebTransport. A page written in a turn that had read outside
+words is marked (`outside`) and starts only when a person says so; a person's own change of its body takes the mark
+off. Her edits never do: she edits only what she has read, and reading a marked piece taints the turn. A job's worker
+carries no mark, so it cannot make one.
+
+**Why.** A control that changes a result cannot be drawn from data alone without the server knowing every formula. 25
+ways for a page to reach the network, navigate or load something were run against the card and the served frame:
+
+| Browser | Got out of an unsandboxed frame (the control) | Got out as built |
+|---|---|---|
+| Chromium | 24 of 25 | WebRTC from a frame the script makes: with `srcdoc`, or a `javascript:` address |
+| Firefox | 23 of 25 | WebRTC from a `srcdoc` frame the script makes |
+| WebKit | 25 of 25 | WebRTC from a `srcdoc` frame the script makes; a `preconnect` link |
+
+No policy or prelude stops either. Both take a page written to get out, and what it could send is what is already on
+that page; a `preconnect` is plain markup naming a host, so it needs no script. A way the control did not get out in a
+browser (`preconnect` outside WebKit) is not shown to be stopped there.
+
+**Rejected.** Sliders and formulas described as data, with no script: it closes the last gap and draws only what was
+planned for. One sandboxed frame with a "no network" policy: the page could still send itself to another address.
+
 ## A capture is a file's samples, reduced by the server
 
 **Decision.** A piece of kind `capture` shows a logic trace or a waveform. Its body (`workshop.capture`) names the file

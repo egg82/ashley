@@ -28,6 +28,7 @@ export function thumbOf(piece: BenchPiece, kind: PieceKind | undefined): Thumb {
   if (kind?.format === 'diagram' && piece.body.trim()) return { is: 'diagram', body: piece.body };
   if (kind?.format === 'checklist' && itemsOf(piece.body)?.length) return { is: 'checklist', body: piece.body };
   if (kind?.format === 'chart' && chartOf(piece.body)) return { is: 'chart', body: piece.body };
+  if (kind?.format === 'interactive') return { is: 'glyph' };
   if (piece.file) {
     const shown = piece.file.url ? shownAs(piece.file.media_type, piece.file.name) : null;
     return shown && shown.as !== 'pdf' && kind?.format === 'file'
