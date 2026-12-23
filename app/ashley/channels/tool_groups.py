@@ -43,7 +43,7 @@ SUMMARY: Mapping[str, str] = {
     "mail": "read, search, label and send mail",
     "find": "search what you remember, past conversations, the print library and the ledger at once",
     "code": "run code",
-    "bench_run": "run a bench's code pieces",
+    "bench_run": "run a bench's code pieces and simulate its models",
     "browser": "drive a web browser",
     "home": "act in her Discord home channel",
 }

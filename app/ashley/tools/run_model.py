@@ -8,12 +8,15 @@ from dataclasses import asdict
 
 from ..runs.model import Artifact, Output
 from ..workshop.circuit_report import readout_of
+from ..workshop.fea_report import NOT_ASKED, studies_of
 from ..workshop.model_report import report_of
+from ..workshop.rules import MODEL_LANGUAGE
 
 
 def extras(artifacts: Sequence[Artifact], output: Output, inputs: Mapping[str, str], language: str) -> dict[str, object]:
     """`artifacts` and `report` for the result of a run in `language` with `output`, started with `inputs`, and `circuit`,
-    the readout of a circuit run with its verdict (`done`, `not_done`); empty when it left none of them."""
+    the readout of a circuit run with its verdict (`done`, `not_done`), and `simulation`, one line naming the parts of a
+    model run whose declared study was not asked for; empty when it left none of them."""
     found: dict[str, object] = {}
     if artifacts:
         found["artifacts"] = [{"name": a.name, "media_type": a.media_type, "size_bytes": a.size} for a in artifacts]
@@ -25,4 +28,8 @@ def extras(artifacts: Sequence[Artifact], output: Output, inputs: Mapping[str, s
     report = report_of(output, inputs)
     if report is not None:
         found["report"] = asdict(report)
+    studies = studies_of(output) if language == MODEL_LANGUAGE else None
+    unasked = [s.part for s in studies or () if s.skip_reason == NOT_ASKED]
+    if unasked:
+        found["simulation"] = f"a study of {', '.join(unasked)} was declared and not asked for: bench_simulate solves it"
     return found

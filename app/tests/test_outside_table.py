@@ -22,7 +22,7 @@ OUTSIDE = {
 OWN = {
     "house_state", "house_find", "house_history", "house_automations", "house_automation", "money_accounts",
     "money_categories", "money_net_worth", "reminders", "household_devices", "claude_sessions", "skill_read",
-    "bench_install_state", "bench_run", "bench_last_run", "run_code", "house_do", "house_change", "house_confirm",
+    "bench_install_state", "bench_run", "bench_simulate", "bench_last_run", "run_code", "house_do", "house_change", "house_confirm",
     "claude_prompt", "bench_add", "bench_edit", "bench_remove", "unwatch", "watches", "arm_reminder", "decline_reminder", "house_decline", "mail_boxes",
     "mail_labels", "mail_draft", "mail_label", "mail_send", "printing_ams", "printing_queue", "printing_cancel",
     "printing_upload",

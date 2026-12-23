@@ -8,10 +8,12 @@ leaves either an accepted Run with no run (it never started) or a run with no ou
 ever run again.
 
 A run in `build123d` starts with the bench's facts pieces merged as `facts.json` (`facts_file`) and the
-print settings as `print.json` (`print_file`), and without the last run's `facts.json`, `print.json`, `inputs.json`
-and `out/report.json`, so a report read back after it is this run's. It is also handed the bench's STL, 3MF and STEP file pieces as binary inputs (`model_inputs`).
+print settings as `print.json` (`print_file`), and without the last run's `facts.json`, `print.json`, `inputs.json`,
+`sim.json` and `out/report.json`, so a report read back after it is this run's. It is also handed the bench's STL, 3MF and STEP file pieces as binary inputs (`model_inputs`).
 A run in `circuit` starts without the last run's `out/report.json`, for the same reason, and without any file of a kind
-it hands back as an artifact, so what it hands back is what it made."""
+it hands back as an artifact, so what it hands back is what it made.
+
+A run for a simulation (`command.purpose`) starts with that profile's `sim.json` (`sims`) as well."""
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -22,11 +24,11 @@ from ..live.events import BenchChanged, Shown
 from ..live.live import Live
 from ..runs import config as runs_config
 from ..runs.config import RunsConfig
-from ..runs.model import BenchRun, NewRun
+from ..runs.model import DESIGN, SIM_FILE, BenchRun, NewRun
 from ..runs.once import Finished, run_once
 from ..runs.runs import Runs, RunsUnavailable
 from ..runs.sandbox import Sandbox
-from . import facts_file, model_inputs, print_file
+from . import facts_file, model_inputs, print_file, sims
 from . import rules as workshop_rules
 from .commands import Run
 from .model import Owner, Piece
@@ -93,6 +95,8 @@ async def run_piece(owner: Owner, bench_id: int, command: Run, asked: Asked | No
             models = await model_inputs.inputs_of(owner.household_id, view.pieces, rules, profile.input_bytes, inputs,
                                                   filed, edited=piece is not None and piece.version > 1)
         files = files if models.index is None else {**files, model_inputs.NAME: models.index}
+    if command.purpose != DESIGN:
+        files = {**files, SIM_FILE: sims.file_text(command.purpose)}
     if language == CIRCUIT_LANGUAGE:
         made = () if (circuit := config.languages.get(CIRCUIT_LANGUAGE)) is None else circuit.artifact_suffixes
         files = {n: t for n, t in files.items() if n != REPORT and not n.endswith(made)}
@@ -127,7 +131,7 @@ def _measures(piece: Piece, rules: Rules) -> bool:
 def _model_files(left: Mapping[str, str], facts: Iterable[str]) -> dict[str, str]:
     """`left`, the files the last run left, without that run's facts, print settings, inputs index and report, and
     with the print settings and the bench's current facts when it has any."""
-    stale = (facts_file.NAME, print_file.NAME, model_inputs.NAME, REPORT)
+    stale = (facts_file.NAME, print_file.NAME, model_inputs.NAME, SIM_FILE, REPORT)
     files = {n: t for n, t in left.items() if n not in stale} | {print_file.NAME: print_file.file_text()}
     current = facts_file.file_of(facts)
     return files if current is None else {**files, facts_file.NAME: current}

@@ -1,5 +1,5 @@
 """What a bench job's agent may do with a bench (`ashley.errands.bench_jobs`): a Proxy over the bench tools that offers
-only `bench_read_piece`, `bench_look`, `bench_add`, `bench_add_file`, `bench_edit` and `bench_run`, and holds each to
+only `bench_read_piece`, `bench_look`, `bench_add`, `bench_add_file`, `bench_edit`, `bench_run` and `bench_simulate`, and holds each to
 the pieces the job was given or made. It reads and looks at the pieces it was named and the ones it made; it edits and runs only the ones it
 made, so jobs running side by side never change the same piece, and it has no read of the whole bench, no remove,
 move, archive or propose, and no house, mail or Claude Code tools. A piece it adds is recorded on the job as it is made,
@@ -17,15 +17,16 @@ from ..senses.held_bench import OnBench
 from . import bench_results
 from .action_judge import Vetting
 from .bench_look import LOOK
+from .bench_simulate import SIMULATE
 from .tools import Catalogue, Tools
 from collections.abc import Sequence
 
 log = logging.getLogger("ashley.tools")
 READ, ADD, ADD_FILE, EDIT, RUN = "bench_read_piece", "bench_add", "bench_add_file", "bench_edit", "bench_run"
-OFFERED = (READ, LOOK, ADD, ADD_FILE, EDIT, RUN)
+OFFERED = (READ, LOOK, ADD, ADD_FILE, EDIT, RUN, SIMULATE)
 _READS = (READ, LOOK)
 _ADDS = (ADD, ADD_FILE)
-_OWN = (EDIT, RUN)
+_OWN = (EDIT, RUN, SIMULATE)
 
 
 class JobScope(Tools):

@@ -3,11 +3,11 @@
 
 import logging
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .. import logs, services
 from .artifacts import keep
-from .model import Artifact, Job, NewRun, Output
+from .model import SIM_FILE, Artifact, Job, NewRun, Output
 from .runs import Runs, RunsUnavailable
 from .sandbox import Sandbox, SandboxUnavailable
 
@@ -29,7 +29,7 @@ class Finished:
 
 async def run_once(new: NewRun) -> Finished:
     """Record `new` as started, run it as job `run-<id>` with its files, keep the artifacts of a bench run
-    (`artifacts.keep`), and record what came out. Raises
+    (`artifacts.keep`), leave `SIM_FILE` out of a bench run's files, and record what came out. Raises
     RunsUnavailable, or ValueError for text Postgres cannot store, when the start could not be recorded: nothing ran.
     An output that cannot be recorded is still returned, logged `runs.unrecorded`."""
     run_id = await services.get(Runs).start(new)
@@ -40,8 +40,15 @@ async def run_once(new: NewRun) -> Finished:
         await _finish(run_id, failed)
         return Finished(run_id, failed, reached=False)
     output, artifacts = await keep(new, run_id, output)
+    if new.bench is not None:
+        output = _without_sim(output)
     await _finish(run_id, output, artifacts)
     return Finished(run_id, output, artifacts=artifacts, inputs=new.files)
+
+
+def _without_sim(output: Output) -> Output:
+    return replace(output, files={n: t for n, t in output.files.items() if n != SIM_FILE},
+                   skipped=tuple(n for n in output.skipped if n != SIM_FILE))
 
 
 async def _finish(run_id: int, output: Output, artifacts: tuple[Artifact, ...] = ()) -> None:

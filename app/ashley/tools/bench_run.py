@@ -1,6 +1,6 @@
 """Her runs of a bench's code pieces, for one turn of its talk (`channels.turn_tools`), offered while the sandbox runs
 some language: `bench_run`, the person's Run made by her (`workshop.run_piece.run_piece`, recorded against her turn as
-well as the bench), and `bench_last_run`, what a piece's latest run gave, whoever ran it, on the asker's own bench only. A run is a change (its spec
+well as the bench), `bench_simulate` (`tools.bench_simulate`), and `bench_last_run`, what a piece's latest run gave, whoever ran it, on the asker's own bench only. A run is a change (its spec
 does not read), so the tool loop records it as started before it runs and never runs it again on resume."""
 
 import time
@@ -20,9 +20,11 @@ from ..workshop import commands
 from ..workshop.model import HER, Owner
 from ..workshop.model_inputs import InputRefused
 from ..workshop.run_piece import Asked, CannotRun, run_piece
+from ..workshop.sims import SIMS
 from ..workshop.workshop import BenchClosed, BenchNotFound, Workshop, WorkshopUnavailable
-from . import bench_results
+from . import bench_results, bench_simulate
 from .bench_args import BadArguments, check_names, piece_id_of
+from .bench_simulate import SIMULATE
 from .run_code import result
 from .run_model import extras
 from .tools import Catalogue, Tools
@@ -59,6 +61,7 @@ def specs(languages: tuple[Language, ...]) -> tuple[ToolSpec, ...]:
                                                    "language": {"type": "string", "enum": list(languages)},
                                                    "inputs": {"type": "array", "items": piece}},
                   "required": ["piece_id", "base_version", "language"]}, outside=False, tier="runs"),
+        *bench_simulate.specs(languages),
         ToolSpec(LAST, "What a piece's latest run gave, whoever ran it: the version it ran, what it printed, its exit "
                  "code and the files it left, and a model run's artifacts and report.", {"type": "object", "properties": {"piece_id": piece},
                                                 "required": ["piece_id"]}, reads=True, outside=False),
@@ -91,7 +94,8 @@ class BenchRunTools(Tools):
             return bench_results.failed(call, started, "unknown_tool", f"no tool named {call.name}")
         try:
             check_names(call.arguments, spec)
-            return await (self._run(call, started) if call.name == RUN else self._last(call, started))
+            handle = {RUN: self._run, SIMULATE: self._simulate, LAST: self._last}[call.name]
+            return await handle(call, started)
         except BadArguments as e:
             return bench_results.failed(call, started, "bad_arguments", str(e), bench=self._bench)
         except InputRefused as e:
@@ -116,8 +120,7 @@ class BenchRunTools(Tools):
             raise BadArguments("base_version is an integer and language a string")
         if await self._capped():
             return bench_results.failed(call, started, "hand_off", HAND_OFF, bench=self._bench, piece=piece)
-        got = await run_piece(self._owner, self._bench, commands.Run(HER, piece, version, language),
-                              None if self._said is None else Asked(*self._said, call.id),
+        got = await run_piece(self._owner, self._bench, commands.Run(HER, piece, version, language), self._asked(call),
                               inputs=_inputs_of(call.arguments))
         applied, done = got.applied, got.finished
         if applied.outcome != "accepted":
@@ -130,6 +133,23 @@ class BenchRunTools(Tools):
                 **extras(done.artifacts, done.output, done.inputs, language)}
         return bench_results.ok(call, started, body, bench=self._bench, command="run", seq=applied.seq, piece=piece,
                                 run=done.run_id, outcome_of_run=done.output.outcome)
+
+    async def _simulate(self, call: ToolCall, started: float) -> ToolResult:
+        piece = piece_id_of(call.arguments)
+        version, profile = call.arguments.get("base_version"), call.arguments.get("profile")
+        anyway = call.arguments.get("despite_mismatch", False)
+        sim = SIMS.get(profile) if isinstance(profile, str) else None
+        if (type(version) is not int or not isinstance(profile, str) or sim is None
+                or sim.language not in services.get(Sandbox).languages() or type(anyway) is not bool):
+            raise BadArguments("base_version is an integer, profile one of those named and despite_mismatch a boolean")
+        if await self._capped():
+            return bench_results.failed(call, started, "hand_off", HAND_OFF, bench=self._bench, piece=piece)
+        return await bench_simulate.simulate(self._owner, self._bench, call, started, piece=piece, version=version,
+                                             profile=profile, despite_mismatch=anyway, asked=self._asked(call),
+                                             inputs=_inputs_of(call.arguments))
+
+    def _asked(self, call: ToolCall) -> Asked | None:
+        return None if self._said is None else Asked(*self._said, call.id)
 
     async def _capped(self) -> bool:
         """Whether this turn has made as many bench runs as it may, counted from the record so a resume on another pod

@@ -19,7 +19,7 @@ OUTSIDE_TOOLS = (
 HOUSEHOLD_TOOLS = (
     "house_state", "house_find", "house_history", "house_automations", "house_automation", "money_accounts",
     "money_categories", "money_net_worth", "printing_ams", "reminders", "household_devices", "claude_sessions", "skill_read",
-    "bench_install_state", "bench_run", "bench_last_run", "run_code", "house_do", "house_change", "remind",
+    "bench_install_state", "bench_run", "bench_simulate", "bench_last_run", "run_code", "house_do", "house_change", "remind",
     "claude_prompt")
 FLOOR = 18
 
