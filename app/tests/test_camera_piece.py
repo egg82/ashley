@@ -7,7 +7,6 @@ one from her `cameras` tool, and `bench_look` draws none; a person puts one into
 import asyncio
 import base64
 import json
-import logging
 import time
 from collections.abc import Generator
 from dataclasses import dataclass, replace
@@ -202,11 +201,12 @@ def test_the_offer_is_relayed_and_the_feed_ends_when_the_camera_may_no_longer_be
     assert got[-1] == {"type": "error", "code": "unavailable"} and time.monotonic() - started < 2
 
 
-def test_no_frame_offer_or_camera_is_logged(world: World, caplog: pytest.LogCaptureFixture) -> None:
+def test_no_frame_offer_or_camera_is_logged(world: World, capsys: pytest.CaptureFixture[str]) -> None:
     world.house.no_live = frozenset({PORCH})
-    with caplog.at_level(logging.INFO):
-        assert shown(client()).state == "still"
-    out = caplog.text
+    c = client()
+    capsys.readouterr()
+    assert shown(c).state == "still"
+    out = capsys.readouterr().out
     assert "camera.piece" in out
     assert "zq_porch" not in out and "Porch" not in out and base64.b64encode(STILL).decode()[:24] not in out
 
