@@ -1,8 +1,9 @@
 // A diagram piece: its body is Mermaid source, drawn as an SVG in the house colours. A body Mermaid cannot read shows
-// its message and the source beneath, never an empty box. The drawing registers with `tracked`, so a look waits for it.
+// the source and, folded, its message, never an empty box. The drawing registers with `tracked`, so a look waits for it.
 import { useEffect, useState } from 'preact/hooks';
 import { draw, loadMermaid, themeVariables, type Drawn } from '../diagram/draw';
 import { tracked } from '../solid/drawing';
+import { Status } from './Status';
 
 function tokens(): (token: string) => string {
   const style = getComputedStyle(document.documentElement);
@@ -31,11 +32,12 @@ export function DiagramView({ body }: { body: string }) {
   if (drawn?.is === 'error') {
     return (
       <div class="pbody diagram" data-phase="error">
-        <p class="diagram-error" role="alert">{drawn.message}</p>
+        <div role="alert"><Status tone="bad" word="This couldn't be drawn" /></div>
         <pre class="diagram-source"><code>{body}</code></pre>
+        <details class="pfold"><summary class="meta">What went wrong</summary><p class="diagram-error">{drawn.message}</p></details>
       </div>
     );
   }
-  if (drawn === null) return <div class="pbody diagram" data-phase="loading"><span class="meta">Drawing…</span></div>;
-  return <div class="pbody diagram" data-phase="drawn" role="img" aria-label="Diagram" dangerouslySetInnerHTML={{ __html: drawn.svg }} />;
+  if (drawn === null) return <div class="pbody bleed diagram stage" data-phase="loading"><span class="meta">Drawing…</span></div>;
+  return <div class="pbody bleed diagram stage" data-phase="drawn" role="img" aria-label="Diagram" dangerouslySetInnerHTML={{ __html: drawn.svg }} />;
 }

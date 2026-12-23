@@ -8,6 +8,7 @@ import { ApiError } from '../../api/client';
 import type { BenchPiece, CommandRefused, CommandRequest, PieceKind, PieceRun, RunOutput, ShadowState } from '../../api/types';
 import { moment } from '../memory/facts';
 import { rules, unreachable } from '../workshop/model/benches';
+import { Foot, Status, type Tone } from '../workshop/pieces/Status';
 import { whyNot } from '../workshop/pieces/why';
 import { ended, installControls, installSays, proposalSays, runControls, type InstallControls, type RunControls } from './controls';
 
@@ -56,7 +57,7 @@ function Files({ out }: { out: RunOutput }) {
   const names = Object.keys(out.files);
   if (!names.length && !out.files_left_out.length) return null;
   return (
-    <details class="rc-files">
+    <details class="pfold rc-files">
       <summary class="meta">{names.length} {names.length === 1 ? 'file' : 'files'} left{out.files_left_out.length ? ` · ${out.files_left_out.length} not kept` : ''}</summary>
       {names.map((n) => <Stream key={n} label={n} text={out.files[n] || ' '} />)}
       {out.files_left_out.length > 0 && <p class="meta">Not kept: {out.files_left_out.join(', ')}</p>}
@@ -64,23 +65,24 @@ function Files({ out }: { out: RunOutput }) {
   );
 }
 
+function toneOf(ok: boolean | null): Tone {
+  return ok === null ? 'unknown' : ok ? 'ok' : 'bad';
+}
+
 function LastRun({ last, version }: { last: PieceRun; version: number }) {
   const out = last.run_output;
-  const older = last.piece_version !== version ? <span class="meta"> · of version {last.piece_version}</span> : null;
+  const older = last.piece_version !== version ? ` · of version ${last.piece_version}` : '';
   if (!out) {
-    return <p class="rline"><span class="rstate">No result recorded</span><span class="meta"> · started {moment(last.started_at)}</span>{older}</p>;
+    return <Status tone="unknown" word="No result recorded">started {moment(last.started_at)}{older}</Status>;
   }
   const end = ended(out);
   return (
     <>
-      <p class="rline">
-        <span class={`rstate${end.ok === true ? ' ok' : end.ok === false ? ' bad' : ''}`}>{end.text}</span>
-        <span class="meta"> · {moment(last.finished_at ?? last.started_at)}</span>{older}
-        {out.output_cut && <span class="meta"> · output cut</span>}
-      </p>
-      <Stream label="out" text={out.stdout} />
-      <Stream label="err" text={out.stderr} />
-      {!out.stdout && !out.stderr && <p class="meta">Printed nothing.</p>}
+      <Status tone={toneOf(end.ok)} word={end.text}>
+        {moment(last.finished_at ?? last.started_at)}{older}{out.output_cut && ' · output cut'}{!out.stdout && !out.stderr && ' · printed nothing'}
+      </Status>
+      <Stream label="Printed" text={out.stdout} />
+      <Stream label="Errors" text={out.stderr} />
       <Files out={out} />
     </>
   );
@@ -90,17 +92,17 @@ function Runs({ piece, shown, run }: { piece: BenchPiece; shown: RunControls; ru
   const busy = running.value.has(piece.id);
   return (
     <section class="rc" aria-label={`Runs of ${piece.title}`} aria-busy={busy}>
+      {shown.last ? <LastRun last={shown.last} version={piece.piece_version} /> : <Status tone="off" word="Not run yet" />}
       {shown.languages.length > 0 && (
-        <p class="rc-row">
+        <Foot>
           {shown.languages.map((l) => (
             <button key={l} class="btn sm" type="button" disabled={busy || !shown.runnable}
               title={shown.runnable ? `Run as ${l}` : 'Nothing here that can be run'} onClick={() => run(l)}>
               {busy ? 'Running…' : shown.languages.length > 1 ? `Run ${l}` : 'Run'}
             </button>
           ))}
-        </p>
+        </Foot>
       )}
-      {shown.last ? <LastRun last={shown.last} version={piece.piece_version} /> : <p class="meta">Not run yet.</p>}
     </section>
   );
 }
@@ -129,48 +131,45 @@ function Firings({ run }: { run: ShadowState }) {
   );
 }
 
+const ENDINGS = { done: 'Done', refused: 'Refused', failed: "Didn't work", none: 'No ending recorded' };
+
 function Install({ piece, shown, closed, busy, send }: { piece: BenchPiece; shown: InstallControls; closed: boolean } & Send) {
   const { proposal, last, shadow, uninstall, stop } = shown;
   return (
     <section class="rc" aria-label={`Installing ${piece.title}`} aria-busy={busy}>
-      {proposal && (
-        <p class="rc-row">
-          <span class="pill her-meta">Ashley proposes</span>
-          <span class="meta">{proposalSays(proposal)}</span>
-          <button class="btn sm rc-go" type="button" disabled={busy} onClick={() => send({ type: 'install', piece_id: piece.id, proposal: proposal.seq })}>
-            {busy ? 'Installing…' : proposal.shadow ? 'Start shadow run' : 'Approve install'}
-          </button>
-        </p>
-      )}
       {last && (
         <>
-          <p class="rc-row">
-            <span class={`rstate${last.install_ending === 'done' ? ' ok' : last.install_ending ? ' bad' : ''}`}>{last.install_ending ?? 'No ending recorded'}</span>
-            <span class="meta">{installSays(last)} · {moment(last.finished_at ?? last.started_at)}</span>
-            {uninstall !== null && (
-              <button class="btn sm rc-go" type="button" disabled={busy || closed} onClick={() => send({ type: 'undo', seq: uninstall })}>Uninstall</button>
-            )}
-          </p>
+          <Status tone={last.install_ending ? toneOf(last.install_ending === 'done') : 'unknown'} word={ENDINGS[last.install_ending ?? 'none']}>
+            {installSays(last)} · {moment(last.finished_at ?? last.started_at)}
+          </Status>
           {last.install_note && <p class="meta">{last.install_note}</p>}
           {!last.install_ending && <p class="meta">Check it in Home Assistant: it may be partly changed.</p>}
         </>
       )}
-      {shown.notInstalled && <p class="meta">Not installed</p>}
+      {shown.notInstalled && <Status tone="off" word="Not installed" />}
       {shadow && (
         <>
-          <p class="rc-row">
-            {shadow.ended_at ? <b>Shadow run ended</b> : <span class="rstate ok">Shadow run</span>}
-            <span class="meta">{shadow.ended_at ? `ended ${moment(shadow.ended_at)}` : `ends ${moment(shadow.ends_at)}`} · piece version {shadow.piece_version}</span>
-            {stop !== null && (
-              <button class="btn sm rc-go" type="button" disabled={busy || closed} onClick={() => send({ type: 'undo', seq: stop })}>Stop shadow run</button>
-            )}
-          </p>
+          <Status tone={shadow.ended_at ? 'off' : 'on'} word={shadow.ended_at ? 'Shadow run ended' : 'Shadow run'}>
+            {shadow.ended_at ? moment(shadow.ended_at) : `ends ${moment(shadow.ends_at)}`} · piece version {shadow.piece_version}
+          </Status>
           <Firings run={shadow} />
         </>
       )}
       {shown.unanswered.map((event) => (
-        <p key={event} class="meta rline"><span class="rstate bad">No wake rule</span> It sends <b>{event}</b>, and no wake rule in an open project or chat answers it.</p>
+        <Status key={event} tone="wait" word="No wake rule">It sends <b>{event}</b>, and no wake rule in an open project or chat answers it.</Status>
       ))}
+      {proposal && <p class="rc-row"><span class="pill her-meta">Ashley proposes</span><span class="meta">{proposalSays(proposal)}</span></p>}
+      {(proposal || uninstall !== null || stop !== null) && (
+        <Foot>
+          {stop !== null && <button class="btn sm" type="button" disabled={busy || closed} onClick={() => send({ type: 'undo', seq: stop })}>Stop shadow run</button>}
+          {uninstall !== null && <button class="btn sm" type="button" disabled={busy || closed} onClick={() => send({ type: 'undo', seq: uninstall })}>Uninstall</button>}
+          {proposal && (
+            <button class="btn sm" type="button" disabled={busy} onClick={() => send({ type: 'install', piece_id: piece.id, proposal: proposal.seq })}>
+              {busy ? 'Installing…' : proposal.shadow ? 'Start shadow run' : 'Approve install'}
+            </button>
+          )}
+        </Foot>
+      )}
     </section>
   );
 }

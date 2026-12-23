@@ -7,7 +7,7 @@ import type { BenchPiece } from '../../../api/types';
 import { onBenchCue } from '../../../session/live';
 import { cueText } from '../model/clock';
 import { setPlayhead } from '../model/playhead';
-import { bytesText, typeText } from '../model/size';
+import { FileAway, FileFoot } from './FileView';
 import { driveFile, type Cue } from './player';
 
 type Player = HTMLVideoElement | HTMLAudioElement;
@@ -33,23 +33,13 @@ function follow(bench: number, piece: number) {
   return { onTimeUpdate: tell, onPlay: tell, onPause: tell, onSeeked: tell, onEnded: tell };
 }
 
-function Unreachable({ piece }: { piece: BenchPiece }) {
-  const file = piece.file;
-  if (!file) return <div class="pbody"><span class="unk">not a recording this page can play</span></div>;
-  return (
-    <div class="pbody pfile">
-      <span class="pfile-name">{file.name}</span>
-      <span class="meta">{bytesText(file.size_bytes)} · {typeText(file.media_type)} · can't be reached right now</span>
-    </div>
-  );
-}
-
 export function MediaView({ bench, piece, video }: { bench: number; piece: BenchPiece; video: boolean }) {
   const cues = useCues(bench, piece.id);
   const file = piece.file;
-  if (!file?.url) return <Unreachable piece={piece} />;
+  if (!file) return <div class="pbody"><span class="unk">not a recording this page can play</span></div>;
+  if (!file.url) return <FileAway file={file} />;
   return (
-    <div class="pbody pmedia">
+    <div class={`pbody${video ? ' bleed' : ''}`}>
       {video ? (
         <video class="frame-box file" controls preload="metadata" playsInline title={file.name} src={file.url}
           ref={cues.player as { current: HTMLVideoElement | null }} {...follow(bench, piece.id)} />
@@ -57,14 +47,10 @@ export function MediaView({ bench, piece, video }: { bench: number; piece: Bench
         <audio class="pmedia-audio" controls preload="metadata" title={file.name} src={file.url}
           ref={cues.player as { current: HTMLAudioElement | null }} {...follow(bench, piece.id)} />
       )}
-      <div class="pfile-row">
-        <span class="pfile-text">
-          <span class="pfile-name">{file.name}</span>
-          <span class="meta">{bytesText(file.size_bytes)} · {typeText(file.media_type)}</span>
-        </span>
-        <a class="btn sm" href={file.url} download={file.name}>Download</a>
+      <div class={video ? 'ppad' : 'pmedia-foot'}>
+        <p class="meta pmedia-cue" role="status" aria-live="polite">{cues.said}</p>
+        <FileFoot file={file} />
       </div>
-      <p class="meta pmedia-cue" role="status" aria-live="polite">{cues.said}</p>
     </div>
   );
 }

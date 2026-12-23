@@ -58,10 +58,11 @@ test('a shadow run can be stopped until it has ended', () => {
 });
 
 test('a lost output is neither good nor bad, and a missing exit code is not zero', () => {
-  assert.deepEqual(ended({ run_outcome: 'ran', exit_code: 0 } as never), { text: 'exit 0', ok: true });
-  assert.deepEqual(ended({ run_outcome: 'ran', exit_code: null } as never), { text: 'exit —', ok: false });
-  assert.deepEqual(ended({ run_outcome: 'unknown' } as never), { text: 'output lost', ok: null });
-  assert.deepEqual(ended({ run_outcome: 'timed_out' } as never), { text: 'timed out', ok: false });
+  assert.deepEqual(ended({ run_outcome: 'ran', exit_code: 0 } as never), { text: 'Ran', ok: true });
+  assert.deepEqual(ended({ run_outcome: 'ran', exit_code: 1 } as never), { text: 'Ended with an error (exit 1)', ok: false });
+  assert.deepEqual(ended({ run_outcome: 'ran', exit_code: null } as never), { text: 'Ended with no exit code', ok: false });
+  assert.deepEqual(ended({ run_outcome: 'unknown' } as never), { text: 'Output lost', ok: null });
+  assert.deepEqual(ended({ run_outcome: 'timed_out' } as never), { text: 'Ran out of time', ok: false });
 });
 
 test('a proposal and an install say what they do to the house', () => {

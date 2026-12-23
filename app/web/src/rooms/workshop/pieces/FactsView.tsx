@@ -37,9 +37,10 @@ function rowsOf(body: string): Row[] | null {
   }
 }
 
-// A name wraps only after an underscore, never inside a word.
-function Name({ name }: { name: string }) {
-  return <>{name.split('_').flatMap((part, i, all) => (i < all.length - 1 ? [part, '_', <wbr key={i} />] : [part]))}</>;
+/** A measurement's key as words: `stud_spacing` reads "Stud spacing". */
+function named(row: Row): string {
+  const words = row.label ?? row.name.split('_').join(' ');
+  return words.slice(0, 1).toUpperCase() + words.slice(1);
 }
 
 export function FactsView({ body }: { body: string }) {
@@ -53,8 +54,8 @@ export function FactsView({ body }: { body: string }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.name}>
-              <th scope="row" title={r.ref}>{r.label ?? <Name name={r.name} />}</th>
-              {r.unit === undefined ? <td>{r.value}</td> : (
+              <th scope="row" title={r.name}>{named(r)}</th>
+              {r.unit === undefined ? <td class="num words">{r.value}</td> : (
                 <td class="num">
                   {r.value}
                   {r.tolerance ? <span class="meta"> ±{r.tolerance}</span> : null} <span class="meta">{r.unit}</span>
@@ -69,7 +70,7 @@ export function FactsView({ body }: { body: string }) {
       </table>
       {rows.some((r) => r.ref) && (
         <ul class="meas-refs">
-          {rows.filter((r) => r.ref).map((r) => <li key={r.name}><b>{r.label ?? <Name name={r.name} />}</b> <span class="meta">{r.ref}</span></li>)}
+          {rows.filter((r) => r.ref).map((r) => <li key={r.name}><b>{named(r)}</b> <span class="meta">{r.ref}</span></li>)}
         </ul>
       )}
     </div>

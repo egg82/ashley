@@ -59,7 +59,7 @@ export function AutomationView({ body }: { body: string }) {
       {triggers.length ? <Section label="When" list={triggers} /> : <p class="meta">No trigger yet</p>}
       <Section label="Only if" list={items(config.conditions)} />
       {actions.length ? <Section label="Then" list={actions} /> : <p class="meta">No action yet</p>}
-      <details class="auto-json"><summary class="meta">JSON</summary><pre><code>{JSON.stringify(config, null, 2)}</code></pre></details>
+      <details class="pfold"><summary class="meta">JSON</summary><pre><code>{JSON.stringify(config, null, 2)}</code></pre></details>
     </div>
   );
 }

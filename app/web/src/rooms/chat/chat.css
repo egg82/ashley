@@ -61,16 +61,13 @@
 .chat-large-open { width: 36px; padding: 0; justify-content: center; }
 
 /* what a person does with a result (`ResultControls.tsx`): runs, install and shadow run, under its body */
-.rc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 14px; border-top: 1px solid var(--line); background: var(--ink-1); font-size: 13px; }
+.rc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 14px; }
 .rc p { margin: 0; }
 .rc-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-height: 24px; overflow-wrap: anywhere; }
-.rc-go { margin-left: auto; }
 .rc-stream { display: grid; gap: 2px; min-width: 0; }
 .rc-stream pre { margin: 0; padding: 6px 8px; border-radius: var(--r-1); background: var(--ink-0); max-height: 180px; overflow: auto; }
 .rc-stream code { font: 13px/1.5 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .rc-files { display: grid; gap: 6px; }
-.rc-files summary { cursor: pointer; }
-.rc-files[open] summary { margin-bottom: 4px; }
 .rc-said { padding: 8px 14px; }
 .chat-large-body .rc, .chat-large-body .rc-said { max-width: 960px; margin: 14px auto 0; }
 
