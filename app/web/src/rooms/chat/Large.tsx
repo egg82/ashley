@@ -1,10 +1,12 @@
-// A result shown large, over the chat's main area: focus moves into it, Esc or Close puts the chat back as it was (the page
+// A result shown large, over a chat's or a project's page: focus moves into it, Esc or Close puts the page back as it was (the page
 // beneath is only covered, so it keeps its scroll) and focus returns to the button that opened it.
 import { signal } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import type { BenchPiece } from '../../api/types';
 import { rules } from '../workshop/model/benches';
 import { glyphOf, PieceBody } from '../workshop/pieces/renderers';
-import { bench, piecesById } from './openChat';
+import { bench, benchClosed, piecesById, refresh } from './openChat';
 import { ResultControls } from './ResultControls';
 import { VersionChips } from './VersionChips';
 
@@ -23,10 +25,10 @@ export function closeLarge(): void {
 const TABBABLE = 'button, a[href], input, textarea, select, [tabindex]:not([tabindex="-1"])';
 
 /** Tab stays among the overlay's own controls. */
-function keep(e: KeyboardEvent, box: HTMLElement | null): void {
+function keep(e: KeyboardEvent, box: HTMLElement | null, close: () => void): void {
   if (e.key === 'Escape') {
     e.preventDefault();
-    closeLarge();
+    close();
     return;
   }
   if (e.key !== 'Tab' || !box) return;
@@ -38,32 +40,48 @@ function keep(e: KeyboardEvent, box: HTMLElement | null): void {
   if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 
-export function Large() {
-  const open = at.value;
-  const piece = open ? piecesById.value.get(open.id) : undefined;
+interface View {
+  piece: BenchPiece;
+  bench: number;
+  closed: boolean;
+  reread: () => Promise<void>;
+  /** Where focus returns when it closes. */
+  from: Element | null;
+  close: () => void;
+  /** What stands between the title and Close. */
+  tools: ComponentChildren;
+}
+
+/** `piece` over whatever page draws this, with what can be done to it. */
+export function LargeView({ piece, bench: at, closed, reread, from, close, tools }: View) {
   const box = useRef<HTMLDivElement>(null);
-  const close = useRef<HTMLButtonElement>(null);
-  const shown = piece !== undefined;
+  const shut = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!shown || !open) return;
-    close.current?.focus({ preventScroll: true });
-    return () => (open.from as HTMLElement | null)?.focus?.({ preventScroll: true });
-  }, [shown, open]);
-  const room = bench.value?.bench.id;
-  if (!piece || room === undefined) return null;
+    shut.current?.focus({ preventScroll: true });
+    return () => (from as HTMLElement | null)?.focus?.({ preventScroll: true });
+  }, [from]);
   const kind = rules.value?.kinds.find((k) => k.name === piece.kind);
   return (
-    <div class="chat-large" role="dialog" aria-modal="true" aria-label={`${piece.title}, large`} ref={box} onKeyDown={(e) => keep(e, box.current)}>
+    <div class="chat-large" role="dialog" aria-modal="true" aria-label={`${piece.title}, large`} ref={box} onKeyDown={(e) => keep(e, box.current, close)}>
       <header class="chat-large-head">
         <span class="chat-piece-glyph" aria-hidden="true">{glyphOf(kind)}</span>
         <b>{piece.title}</b>
-        <VersionChips piece={piece} />
-        <button class="btn sm" type="button" ref={close} onClick={closeLarge}>Close</button>
+        {tools}
+        <button class="btn sm" type="button" ref={shut} onClick={close}>Close</button>
       </header>
       <div class="chat-large-body">
-        <PieceBody bench={room} piece={piece} kind={kind} />
-        <ResultControls key={piece.id} bench={room} piece={piece} kind={kind} />
+        <PieceBody bench={at} piece={piece} kind={kind} />
+        <ResultControls key={piece.id} bench={at} piece={piece} kind={kind} closed={closed} reread={reread} />
       </div>
     </div>
   );
+}
+
+/** The chat's result opened by `openLarge`. */
+export function Large() {
+  const open = at.value;
+  const piece = open ? piecesById.value.get(open.id) : undefined;
+  const room = bench.value?.bench.id;
+  if (!open || !piece || room === undefined) return null;
+  return <LargeView piece={piece} bench={room} closed={benchClosed.value} reread={refresh} from={open.from} close={closeLarge} tools={<VersionChips piece={piece} />} />;
 }

@@ -77,6 +77,9 @@ export const thinking = computed(() => awaiting(talks.value.at(-1)?.lines ?? [],
 /** The pieces of the bench by id, shelved ones too. */
 export const piecesById = computed(() => new Map([...(bench.value?.pieces ?? []), ...(bench.value?.shelf ?? [])].map((p) => [p.id, p])));
 
+/** Whether the chat's bench is closed, so it takes no command. */
+export const benchClosed = computed(() => (bench.value?.bench.closed_at ?? null) !== null);
+
 function line(author: Line['author'], text: string): Line {
   return { key: `l${localKey++}`, author, text, at: new Date().toISOString() };
 }
