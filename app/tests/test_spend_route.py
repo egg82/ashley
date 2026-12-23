@@ -135,7 +135,7 @@ def test_a_provider_with_no_read_is_unknown_and_says_why_with_its_documentation(
         b = provider(body, name).balance
         assert b.state == "unknown" and b.quota is None and b.read_at is None and b.why and b.docs_url
     unset = provider(body, "elevenlabs").balance
-    assert unset.state == "unknown" and unset.why == "its key is not set here" and unset.docs_url
+    assert unset.state == "unknown" and unset.why == "Its key isn't set here." and unset.docs_url
 
 
 def test_a_local_provider_with_calls_is_listed_free_and_one_without_is_not_listed(client: tuple[TestClient, str]) -> None:

@@ -2,31 +2,31 @@
   "anthropic": {
     "label": "Anthropic",
     "kind": "paid",
-    "why_unknown": "Anthropic documents no call that returns the remaining credit; its Admin API reports past usage and cost only",
+    "why_unknown": "Anthropic doesn't report how much credit is left.",
     "source": "https://platform.claude.com/docs/en/manage-claude/usage-cost-api"
   },
   "openai": {
     "label": "OpenAI",
     "kind": "paid",
-    "why_unknown": "OpenAI's API reference has no call for the remaining prepaid credit; its costs call reports past cost and needs an admin key",
+    "why_unknown": "OpenAI doesn't report how much prepaid credit is left.",
     "source": "https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs"
   },
   "gemini": {
     "label": "Gemini",
     "kind": "paid",
-    "why_unknown": "Google documents the prepaid balance as readable only in the AI Studio Billing tab, with no API",
+    "why_unknown": "Google shows the prepaid balance only in AI Studio's Billing tab.",
     "source": "https://aistudio.google.com/docs/billing"
   },
   "gemini_image": {
     "label": "Gemini images",
     "kind": "paid",
-    "why_unknown": "Google documents the prepaid balance as readable only in the AI Studio Billing tab, with no API",
+    "why_unknown": "Google shows the prepaid balance only in AI Studio's Billing tab.",
     "source": "https://aistudio.google.com/docs/billing"
   },
   "openai_image": {
     "label": "OpenAI images",
     "kind": "paid",
-    "why_unknown": "OpenAI's API reference has no call for the remaining prepaid credit; its costs call reports past cost and needs an admin key",
+    "why_unknown": "OpenAI doesn't report how much prepaid credit is left.",
     "source": "https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs"
   },
   "elevenlabs": {
@@ -37,7 +37,7 @@
   "claude_cli": {
     "label": "Claude subscription",
     "kind": "paid",
-    "why_unknown": "Anthropic documents a subscription's limits (a five-hour session and a weekly limit, shared with the Claude apps) and warnings near them, but no call that returns what remains",
+    "why_unknown": "Anthropic doesn't report what's left of the five-hour and weekly limits, which the Claude apps share.",
     "source": "https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan"
   },
   "fastembed": {"label": "FastEmbed", "kind": "local"},

@@ -63,10 +63,10 @@ function Budget({ p }: { p: SpendProvider }) {
 
 const SAID: Record<BudgetSaid, [string, 'ok' | 'bad']> = {
   saved: ['Saved.', 'ok'],
-  cleared: ['Cleared. No budget now.', 'ok'],
+  cleared: ['Budget cleared.', 'ok'],
   not_paid: ["That provider doesn't cost money here, so it takes no budget.", 'bad'],
-  out_of_range: ['That figure is out of range, so nothing was saved.', 'bad'],
-  failed: ["That didn't go through. Nothing changed.", 'bad'],
+  out_of_range: ["That's more than a budget can be, so nothing was saved.", 'bad'],
+  failed: ["Couldn't save the budget. Try again.", 'bad'],
 };
 
 function BudgetField({ p }: { p: SpendProvider }) {
@@ -88,7 +88,7 @@ function BudgetField({ p }: { p: SpendProvider }) {
           value={text} onInput={(e) => setText(e.currentTarget.value)} />
       </label>
       <button class="btn sm" type="submit" disabled={!changed(p, text) || budgetSaving.value !== null}>Save</button>
-      {entry.kind === 'bad' && <span class="meta sp-budget-said">A figure above 0, or empty for none.</span>}
+      {entry.kind === 'bad' && <span class="meta sp-budget-said">Enter a figure above 0, or leave it empty for none.</span>}
       {said && entry.kind !== 'bad' && <span class={`sp-budget-said ${said[1]}`} role={said[1] === 'bad' ? 'alert' : 'status'}>{said[0]}</span>}
     </form>
   );

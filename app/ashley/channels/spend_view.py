@@ -23,8 +23,8 @@ from .spend_report import Balance, Estimate, ProviderUsage, Report, SpendReport,
 from .spend_totals import spans_of
 
 log = logging.getLogger("ashley.channels")
-_NOT_SET_UP = "its key is not set here"
-_UNLISTED = "no way to read a balance is known for this provider"
+_NOT_SET_UP = "Its key isn't set here."
+_UNLISTED = "No way to read this provider's balance is known."
 
 
 def _balance(info: ProviderInfo | None, reading: Reading | None) -> Balance:

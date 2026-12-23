@@ -24,7 +24,7 @@ export function FlowSection({ s, win }: { s: SpendResponse; win: Win }) {
           {narrow ? <FlowList g={g} /> : (
             <div class="sp-pic">
               <FlowPicture g={g} pick={pick} onPick={(p) => (picked.value = p)} />
-              <span class="meta">Width is cost. Beads are calls. A ? marks a cable some of whose calls are unknown.</span>
+              <span class="meta">Width is cost. Beads are calls. A ? marks a line where some calls have no known cost.</span>
             </div>
           )}
           {!narrow && <FlowDetail s={s} g={g} win={win} pick={pick} onClear={() => (picked.value = null)} />}

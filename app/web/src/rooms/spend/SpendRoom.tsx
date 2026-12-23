@@ -18,7 +18,6 @@ function Down() {
   return (
     <div class="sp-down" role="alert">
       <b>Couldn't read what she has spent.</b>
-      <span class="meta">Her usage ledger didn't answer, so there are no figures here. Try again.</span>
       <button class="btn sm" type="button" onClick={() => void loadSpend()}>Try again</button>
     </div>
   );
@@ -27,7 +26,7 @@ function Down() {
 function Unused() {
   return (
     <div class="sp-none-yet">
-      <b>Nothing to read yet.</b>
+      <b>No calls yet.</b>
       <span class="meta">Once she has answered a request, her calls and what they cost appear here, and the first of the month starts a new ledger.</span>
     </div>
   );
