@@ -1,9 +1,12 @@
 """Wire models for the simulations of a model piece (`BenchPiece.simulations`)."""
 
+from collections.abc import Sequence
+
 from pydantic import BaseModel
 
 from ..runs.model import Run
 from ..workshop.fea_report import Solved, studies_of
+from ..workshop.sims import FEA
 from .bench_run_models import PieceRun, piece_run_of
 
 
@@ -42,7 +45,13 @@ class PieceSimulation(BaseModel):
     studies: list[SimStudySolved | SimStudySkipped] | None
 
 
-def simulation_of(run: Run, key: bytes = b"") -> PieceSimulation:
+def simulations_of(runs: Sequence[Run], key: bytes = b"") -> list[PieceSimulation]:
+    """A piece's stored simulation runs as the wire carries them: those of the profile `fea`, the one whose results
+    `PieceSimulation` can say. A run of any other profile is left out."""
+    return [_simulation_of(run, key) for run in runs if run.purpose == FEA]
+
+
+def _simulation_of(run: Run, key: bytes) -> PieceSimulation:
     """A stored simulation run of a bench's piece as the wire shows it, its artifacts' links minted under `key`."""
     found = None if run.output is None else studies_of(run.output)
     studies: list[SimStudySolved | SimStudySkipped] | None = None if found is None else [

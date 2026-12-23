@@ -10,13 +10,15 @@ from ..runs.model import Artifact, Output
 from ..workshop.circuit_report import readout_of
 from ..workshop.fea_report import NOT_ASKED, studies_of
 from ..workshop.model_report import report_of
+from ..workshop.motion_report import motions_of
 from ..workshop.rules import MODEL_LANGUAGE
+from ..workshop.sims import FEA, MOTION
 
 
 def extras(artifacts: Sequence[Artifact], output: Output, inputs: Mapping[str, str], language: str) -> dict[str, object]:
     """`artifacts` and `report` for the result of a run in `language` with `output`, started with `inputs`, and `circuit`,
-    the readout of a circuit run with its verdict (`done`, `not_done`), and `simulation`, one line naming the parts of a
-    model run whose declared study was not asked for; empty when it left none of them."""
+    the readout of a circuit run with its verdict (`done`, `not_done`), and `simulation`, one line naming what a
+    model run declared and was not asked for: the parts of its studies and its motions; empty when it left none of them."""
     found: dict[str, object] = {}
     if artifacts:
         found["artifacts"] = [{"name": a.name, "media_type": a.media_type, "size_bytes": a.size} for a in artifacts]
@@ -28,8 +30,14 @@ def extras(artifacts: Sequence[Artifact], output: Output, inputs: Mapping[str, s
     report = report_of(output, inputs)
     if report is not None:
         found["report"] = asdict(report)
-    studies = studies_of(output) if language == MODEL_LANGUAGE else None
-    unasked = [s.part for s in studies or () if s.skip_reason == NOT_ASKED]
+    unasked = _unasked(output) if language == MODEL_LANGUAGE else []
     if unasked:
-        found["simulation"] = f"a study of {', '.join(unasked)} was declared and not asked for: bench_simulate solves it"
+        found["simulation"] = f"declared and not asked for: {' and '.join(unasked)}; bench_simulate runs what is declared"
     return found
+
+
+def _unasked(output: Output) -> list[str]:
+    parts = [s.part for s in studies_of(output) or () if s.skip_reason == NOT_ASKED]
+    motions = [m.name for m in motions_of(output) or () if m.skip_reason == NOT_ASKED]
+    return [*([f"a study of {', '.join(parts)} (profile {FEA})"] if parts else []),
+            *([f"the motion {', '.join(motions)} (profile {MOTION})"] if motions else [])]

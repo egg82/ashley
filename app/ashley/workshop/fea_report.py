@@ -1,20 +1,16 @@
 """The `fea` section of `out/report.json`, as `deploy/cad/ashley_fea.py` writes it: one entry per declared study, either
 solved (numbers, `skip_reason` null) or skipped (`skip_reason` and `detail`, no number)."""
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from ..runs.model import Output
-from .model_report import REPORT
+from .report_section import Exact, report_text
 
 NOT_ASKED = "not_asked"
 """The `skip_reason` of a study in a run that asked for no simulation."""
 
 
-class _Exact(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, frozen=True)
-
-
-class Mesh(_Exact):
+class Mesh(Exact):
     nodes: int
     elements: int
     size_mm: float
@@ -22,18 +18,18 @@ class Mesh(_Exact):
     elements_through_thickness: float
 
 
-class Peak(_Exact):
+class Peak(Exact):
     point_mm: tuple[float, float, float]
     nearest_named_face: str | None
     distance_to_it_mm: float | None
 
 
-class SafetyFactor(_Exact):
+class SafetyFactor(Exact):
     low: float
     high: float
 
 
-class Basis(_Exact):
+class Basis(Exact):
     strength_across_layers_mpa: tuple[float, float]
     layer_axis: str
     material_source: str
@@ -41,7 +37,7 @@ class Basis(_Exact):
     note: str
 
 
-class Solved(_Exact):
+class Solved(Exact):
     part: str
     material: str
     skip_reason: None
@@ -57,14 +53,14 @@ class Solved(_Exact):
     view: str
 
 
-class Skipped(_Exact):
+class Skipped(Exact):
     part: str
     material: str
     skip_reason: str = Field(min_length=1)
     detail: str
 
 
-class _Section(_Exact):
+class _Section(Exact):
     studies: tuple[Solved | Skipped, ...]
 
 
@@ -75,8 +71,8 @@ class _Report(BaseModel):
 def studies_of(output: Output) -> tuple[Solved | Skipped, ...] | None:
     """The studies of the report a run that ran to its end with exit 0 left: none for a report with no `fea` section.
     None when there is no such run or report, or the section is not of that shape."""
-    text = output.files.get(REPORT)
-    if output.outcome != "ran" or output.exit_code != 0 or text is None:
+    text = report_text(output)
+    if text is None:
         return None
     try:
         report = _Report.model_validate_json(text)
