@@ -202,8 +202,8 @@ there, so the person is not left on an empty bench while her answer sits in chat
   - **The client brings the highlight into view once for each new one**: inside the text's own scroll box, smoothly
     unless motion is reduced, and again when the piece first shows after a reload. Her mark lands on the piece
     ("pointed at this") and, scrolled out of view, the line at the foot of the pieces takes the person there, as for
-    any change of hers. Other kinds (a region of an image) will need a location of their own beside
-    `Passage`; two are built, below.
+    any change of hers. Other kinds will need a location of their own beside
+    `Passage`; the built ones are below.
   - **A code piece's location is a run of lines** (`Point.lines`, `code_lines.Lines`): first and last line of the piece's
     text at that version, counted from 1. She names the words here too: `bench_point` takes a `quote` that must occur
     once, may run over several lines and marks every line it has characters of (`code_lines.locate`);
@@ -215,6 +215,22 @@ there, so the person is not left on an empty bench while her answer sits in chat
     before a new reason could not read the bench. Such a pod reads a logged Point with lines as one that points at
     nothing. The page marks the lines in the code block, which then wraps and scrolls in its own box like a reader's
     text, and says which lines in words.
+  - **An image's location is a rectangle of the picture** (`Point.region`, `picture_region.Region`): `x`, `y`, `w`, `h`
+    as fractions of the upright picture's width and height from its top left, so it holds at any size the picture is
+    drawn. It is inside the picture with some width and height (`decide`, `bad_passage`), and each side of hers is at
+    least `min_region` of the picture (`looks.json`). These are the terms of `bench_look`'s `region`, so what she looked
+    at closely and what she points at are one thing. She gets the numbers only from having looked: `bench_point` refuses
+    a region (`bad_arguments`, "look first") unless a look at that piece is kept for this conversation
+    (`Looks.in_conversation`; a look at the whole bench does not count, and a bench job has no `bench_point`). An image's
+    bytes never change, so an earlier look is of the same picture. **What she is shown is turned as the person's browser
+    turns it** (`pictures.prepare`): by the EXIF orientation of a JPEG or PNG only. Chromium draws a WebP's EXIF
+    orientation and any XMP orientation unturned, so turning those for her would put her region somewhere else on their
+    screen. The read serves it as `BenchPiece.region_pointer`, under the same version rule; the page draws an outline
+    over the picture, in the picture's own pixels, fitted as the picture is. A pod from before regions reads a logged
+    Point with one as a Point at nothing, and a page from before them ignores `region_pointer`: the person sees the
+    picture and her words, with no outline. Rejected: a new refusal reason (as for lines); pixels, which differ between
+    what she is shown and the file; turning the outline on the client to match her picture, which needs the page to read
+    each file's metadata.
   - **A model's location is a part by name** (`Point.part`, the garage's "this one", #436): a part's name as the
     piece's latest run reported it (`ReportPart.name`), which the client already draws in the run's own frame, so a
     marker sits on the part without a second geometry. `bench_point` takes `part` and checks it against that report in

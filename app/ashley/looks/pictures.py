@@ -1,12 +1,12 @@
-"""Making a picture fit to be looked at (`bench_look`): an image piece's own bytes, or a screenshot, oriented as its
-EXIF says, cropped to a region of it, scaled down to `max_image_px` on its longest side and encoded as a JPEG small
+"""Making a picture fit to be looked at (`bench_look`): an image piece's own bytes, or a screenshot, turned as the
+person's browser turns it (`_upright`), so a region of one is the same place in the other, cropped to a region of it, scaled down to `max_image_px` on its longest side and encoded as a JPEG small
 enough to give her. The crop is taken from the full-size pixels before the scale, so a region is more detail, not a
 bigger copy of the same pixels. Pure and synchronous; callers run it off the event loop."""
 
 import io
 from dataclasses import dataclass
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import ExifTags, Image, UnidentifiedImageError
 
 from .config import LooksConfig
 
@@ -14,6 +14,10 @@ QUALITY_STEP = 15
 QUALITY_FLOOR = 30
 SHRINK = 0.75
 SHRINKS = 4
+TURNED_BY_BROWSERS = ("JPEG", "MPO", "PNG")
+TURNS = {2: Image.Transpose.FLIP_LEFT_RIGHT, 3: Image.Transpose.ROTATE_180, 4: Image.Transpose.FLIP_TOP_BOTTOM,
+         5: Image.Transpose.TRANSPOSE, 6: Image.Transpose.ROTATE_270, 7: Image.Transpose.TRANSVERSE,
+         8: Image.Transpose.ROTATE_90}
 
 
 class CannotPrepare(Exception):
@@ -62,8 +66,7 @@ def prepare(data: bytes, region: Region | None, config: LooksConfig) -> Prepared
         source = Image.open(io.BytesIO(data))
         if source.width * source.height > config.max_image_pixels:
             raise CannotPrepare("too_large", "that image holds too many pixels to look at here")
-        upright = ImageOps.exif_transpose(source)
-        picture = _flat(upright)
+        picture = _flat(_upright(source))
     except Image.DecompressionBombError as e:
         raise CannotPrepare("too_large", "that image holds too many pixels to look at here") from e
     except (UnidentifiedImageError, OSError, ValueError) as e:
@@ -79,6 +82,18 @@ def longest_side(data: bytes) -> int | None:
         return max(Image.open(io.BytesIO(data)).size)
     except (UnidentifiedImageError, OSError):
         return None
+
+
+def _upright(source: Image.Image) -> Image.Image:
+    """`source` turned by its EXIF orientation, for the formats a browser turns by it. Not `ImageOps.exif_transpose`,
+    which also turns by XMP and turns a WebP, neither of which the person's screen does."""
+    raw = source.info.get("exif")
+    if source.format not in TURNED_BY_BROWSERS or not raw:
+        return source
+    exif = Image.Exif()
+    exif.load(raw)
+    turn = TURNS.get(exif.get(ExifTags.Base.Orientation, 1))
+    return source if turn is None else source.transpose(turn)
 
 
 def _flat(picture: Image.Image) -> Image.Image:

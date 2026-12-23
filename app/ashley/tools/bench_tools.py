@@ -27,12 +27,14 @@ from ..tidy import config as tidy_config
 from ..tidy.offer import to_check
 from ..tidy.tidy import Tidy
 from ..files.store import StoreUnavailable
+from ..looks.looks import LooksUnavailable
 from ..runs.runs import RunsUnavailable
 from . import bench_config, bench_file_text, bench_lead, bench_now, bench_page, bench_results, bench_view
 from .tainted import her
 from .bench_args import (COMMAND_TOOLS, BadArguments, NewLink, check_names, command_of, new_links_of, offset_of,
                          part_of, piece_id_of, quote_of, replacement_of, seq_of, whole_turn_of)
 from .bench_parts import part_names
+from .bench_region import pointed_region
 from .bench_citations import Citations, PeopleTurns
 from .bench_config import BenchToolsConfig
 from .bench_reference import References, Refused, Said
@@ -52,7 +54,9 @@ _OWN = _READS + ("bench_replace", "bench_point")
 class BenchTools(Tools):
     def __init__(self, household_id: int, person_id: int, bench_id: int, rules: Rules = RULES,
                  config: BenchToolsConfig = CONFIG, lead: bool = False, results: Results | None = None,
-                 said: Said | None = None, turns: PeopleTurns | None = None, turn_id: int | None = None) -> None:
+                 said: Said | None = None, turns: PeopleTurns | None = None, turn_id: int | None = None,
+                 conversation_id: int | None = None) -> None:
+        self._conversation_id = conversation_id
         self._turn_id = turn_id   # the person's turn this is built for, logged with each change she makes
         self._lead = lead
         self._added = 0   # pieces she added this turn, counted only on a fresh arrival
@@ -193,6 +197,13 @@ class BenchTools(Tools):
                                         bench=self._bench, command="point", piece=piece_id)
         passage = lines = None
         kind = self._rules.kinds.get(current.kind)
+        try:
+            region = await pointed_region(call.arguments, self._owner, self._conversation_id, current, self._rules)
+        except LooksUnavailable:
+            return bench_results.failed(call, started, "unavailable", "what you have looked at cannot be read right now; "
+                                        "nothing was pointed at", bench=self._bench, command="point", piece=piece_id)
+        if region is not None and (quote or part is not None):
+            raise BadArguments("give region with an empty quote and no part")
         if quote and kind is not None and kind.format == "reader":
             page = workshop_reader.page_of(current.text.body)
             passage = None if page is None else workshop_reader.locate(page, quote)
@@ -211,7 +222,7 @@ class BenchTools(Tools):
             names = await part_names(self._owner, self._bench, piece_id)
             if part not in names:
                 raise BadArguments(f"part must be the name of one of the parts its latest run reported: {', '.join(names) or 'it reported none'}")
-        return await self._apply(call, started, Point(HER, piece_id, current.version, passage, part, lines), whole=False)
+        return await self._apply(call, started, Point(HER, piece_id, current.version, passage, part, lines, region), whole=False)
 
     async def _command(self, call: ToolCall, started: float) -> ToolResult:
         command = command_of(call.name, await self._references.resolve(call.name, call.arguments))
