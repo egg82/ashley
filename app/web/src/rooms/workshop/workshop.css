@@ -126,9 +126,16 @@
 .reader-line:hover { background: rgba(255,255,255,.05); }
 .reader-line:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 1px; }
 .reader-line.spoken { border-left-color: var(--blue-hi); background: rgba(77,163,255,.16); font-weight: 600; }
-.reader-mark { color: inherit; background: rgba(242,180,90,.32); border-radius: 3px; padding: 1px 0; box-shadow: 0 0 0 2px rgba(242,180,90,.32); animation: reader-mark-in 1200ms var(--ease-out); }
+.code-mark { display: block; }
+.reader-mark, .code-mark { color: inherit; background: rgba(242,180,90,.32); border-radius: 3px; padding: 1px 0; box-shadow: 0 0 0 2px rgba(242,180,90,.32); animation: reader-mark-in 1200ms var(--ease-out); }
 @keyframes reader-mark-in { 0% { box-shadow: 0 0 0 5px rgba(242,180,90,.6); background: rgba(242,180,90,.55); } }
-:root[data-motion="reduced"] .reader-mark { animation: none; }
+:root[data-motion="reduced"] :is(.reader-mark, .code-mark) { animation: none; }
+/* a code piece with her lines highlighted wraps, so a whole line is marked, and scrolls in its own box */
+.pbody.code.pointed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.code-text { max-height: 360px; overflow: auto; overscroll-behavior: contain; padding: 2px; }
+.code-text:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; border-radius: var(--r-1); }
+.pbody.code.pointed pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-large-body .code-text, .gb-stage .code-text { max-height: 65vh; }
 /* new here: an automation piece, read as HA's config, and its install strip */
 .pbody.auto { display: grid; gap: 8px; }
 .pbody.auto p { margin: 0; overflow-wrap: anywhere; }

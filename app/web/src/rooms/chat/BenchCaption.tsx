@@ -13,7 +13,7 @@ import { refresh, send, talks, thinking } from './openChat';
 import { captionOf } from './stage';
 import type { markedOn } from './thisOne';
 
-/** `mark` is the part of the staged model that "this one" names, when there is one. */
+/** `mark` is the part of the staged model, or the lines of the staged code, that "this one" names, when there is one. */
 export function BenchCaption({ mark }: { mark: ReturnType<typeof markedOn> }) {
   const { yours, hers, past, choices } = captionOf(talks.value, thinking.value);
   const name = person.value?.name ?? '';
