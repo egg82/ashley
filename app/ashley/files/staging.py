@@ -103,7 +103,7 @@ class Staged:
         if index == len(self.parts):
             return bytes(self._last)
         data = await self._staging().get(self.parts[index])
-        if data is None or len(data) != PART:
+        if data is None:
             raise StoreUnavailable("a staged part is gone")
         return data
 
