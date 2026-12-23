@@ -224,11 +224,12 @@ class KioskPairRequest(BaseModel):
 
 
 class KioskDevice(BaseModel):
-    """The device a kiosk browser is paired as: never a person. `place` is where it stands (`hallway`)."""
+    """The device a kiosk is paired as, never a person: `place` where it stands, `card_s` the seconds a card stays open."""
 
     id: int
     name: str
     place: str
+    card_s: float
 
 
 class KioskControl(BaseModel):

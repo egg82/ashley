@@ -1,5 +1,6 @@
 """The kiosk, a channel adapter for a shared screen (the hallway tablet) signed in as a device (`kiosk_device`). It
-shows shared things only: its own conversation, on the device's thread `device:<id>` as `POST /api/messages` uses, a
+shows shared things only: its own conversation, on the device's thread `device:<id>` as `POST /api/messages` uses (with
+no card of a person's beside her words), a
 glance (`channels.kiosk.glance`), its layout (`GET /api/kiosk/layout`, the device's screen bench) and the touch controls of that screen's `controls` piece, carried out by code (`channels.kiosk.controls`), and what changed
 on its screen, as Server-Sent Events like `GET /api/live` but seen as the device: the household's shared events and its
 own thread's turns, never one on a person's channel (`ashley.live.events.shown_to`).
@@ -25,6 +26,7 @@ from ..channels.kiosk.screen_controls_of import controls_piece
 from ..channels.kiosk.glance import glance
 from ..channels.model import Device, Inbound
 from ..live.events import DeviceViewer
+from ..live.live import load as live_config
 from ..live.screens import Screens, ScreensUnavailable
 from ..workshop.model import Piece
 from ..workshop.workshop import ScreenNotFound, Workshop, WorkshopUnavailable
@@ -34,13 +36,16 @@ from .live import EventStream, stream_to
 from .kiosk_device import Kiosk, counted, device_for, pair, same_site_write
 from .kiosk_glance_models import KioskEvent, KioskGlance, weather_of
 from .kiosk_layout_models import KioskLayout, KioskPiece
-from .models import (ChatConversation, ChatReply, ChatRequest, ErrorResponse, KioskControl, KioskControlDone,
-                     KioskControls, KioskDevice, KioskPairRequest)
+from .models import (ChatConversation, ChatConversationTurn, ChatReply, ChatRequest, ErrorResponse, KioskControl,
+                     KioskControlDone, KioskControls, KioskDevice, KioskPairRequest)
 from .live_models import LiveEvent, ScreenVisibility
 from .screens import unavailable
 
 router = APIRouter()
 log = logging.getLogger("ashley.api.kiosk")
+CARD_S = live_config().card_s
+_SHARED_CARDS = frozenset({"printer", "web"})
+"""The kinds of card that are nobody's: every other names a person's own record."""
 _PAIRED: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "`unauthorized`: not paired, a revoked device, or from the public "
           "internet"},
@@ -70,7 +75,7 @@ def _unavailable() -> JSONResponse:
 
 
 def _device(device: Device) -> KioskDevice:
-    return KioskDevice(id=device.id, name=device.name, place=device.place)
+    return KioskDevice(id=device.id, name=device.name, place=device.place, card_s=CARD_S)
 
 
 @router.post("/api/kiosk/session", response_model=KioskDevice, responses={
@@ -94,8 +99,18 @@ async def kiosk_device(device: Kiosk) -> KioskDevice:
 
 @router.get("/api/kiosk/conversation", response_model=ChatConversation, responses=_PAIRED)
 async def kiosk_conversation(device: Kiosk, request: Request) -> ChatConversation | JSONResponse:
-    """200 `ChatConversation`, the open one on the device's thread; 401 `unauthorized`; 503 `unavailable`."""
-    return await chat.conversation_on(device.household_id, thread_of(device), request)
+    """200 `ChatConversation`, the open one on the device's thread, each turn's `brought_up` holding only `printer` and
+    `web` cards and its `searched` empty: the rest is a person's, and a shared screen is never sent it; 401
+    `unauthorized`; 503 `unavailable`."""
+    read = await chat.conversation_on(device.household_id, thread_of(device), request)
+    if isinstance(read, JSONResponse):
+        return read
+    return read.model_copy(update={"turns": [_shared(turn) for turn in read.turns]})
+
+
+def _shared(turn: ChatConversationTurn) -> ChatConversationTurn:
+    return turn.model_copy(update={"brought_up": [card for card in turn.brought_up if card.kind in _SHARED_CARDS],
+                                   "searched": []})
 
 
 @router.post("/api/kiosk/messages", response_model=ChatReply, responses={
