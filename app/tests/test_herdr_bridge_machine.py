@@ -31,6 +31,10 @@ class Smi:
         return self.answer
 
 
+def no_podman() -> Smi:
+    return Smi(HerdrMissing("podman"))
+
+
 def usb_of(report: dict[str, object]) -> list[dict[str, object]]:
     found = items(report["usb"])
     assert found
@@ -63,7 +67,7 @@ def tree(tmp_path: Path) -> Roots:
 
 
 def test_the_report_reads_the_machine_from_fixed_files(tree: Roots) -> None:
-    report = Machine(("python3", "no-such-tool-xyz"), tree, Smi(HerdrMissing("nvidia-smi"))).report(False)
+    report = Machine(("python3", "no-such-tool-xyz"), tree, Smi(HerdrMissing("nvidia-smi")), no_podman()).report(False)
     assert report["os"] == "Test Linux 1" and report["kernel"] == "6.1.0-test"
     assert report["cpu"] == {"model": "Test CPU 9000", "cores": 2}
     assert report["memory"] == {"total_mb": 16000, "available_mb": 8000}
@@ -73,7 +77,7 @@ def test_the_report_reads_the_machine_from_fixed_files(tree: Roots) -> None:
 
 
 def test_usb_lists_ids_and_product_strings_without_serials_or_root_hubs(tree: Roots) -> None:
-    found = usb_of(Machine((), tree, Smi(HerdrMissing("x"))).report(None))
+    found = usb_of(Machine((), tree, Smi(HerdrMissing("x")), no_podman()).report(None))
     by_id = {d["id"]: d["product"] for d in found}
     assert set(by_id) == {"1a86:7523", "0403:6010", "046d:c52b"}
     assert by_id["1a86:7523"] == "USB Serial" and by_id["046d:c52b"] is None
@@ -83,7 +87,7 @@ def test_usb_lists_ids_and_product_strings_without_serials_or_root_hubs(tree: Ro
 
 
 def test_an_unreadable_bus_or_file_is_unknown_not_zero(tmp_path: Path) -> None:
-    report = Machine((), Roots(tmp_path / "a", tmp_path / "b", tmp_path / "c"), Smi(HerdrMissing("x"))).report(None)
+    report = Machine((), Roots(tmp_path / "a", tmp_path / "b", tmp_path / "c"), Smi(HerdrMissing("x")), no_podman()).report(None)
     assert report["usb"] is None and report["os"] is None and report["kernel"] is None
     assert report["memory"] == {"total_mb": None, "available_mb": None}
     assert report["busy"] is None
@@ -107,13 +111,44 @@ def test_a_tool_is_looked_up_on_path_and_never_run(tree: Roots, tmp_path: Path, 
     tool.write_text(f"#!/bin/sh\ntouch {marker}\n")
     tool.chmod(tool.stat().st_mode | stat.S_IXUSR)
     monkeypatch.setenv("PATH", str(bin_dir))
-    report = Machine(("pio", "sigrok-cli"), tree, Smi(HerdrMissing("x"))).report(None)
+    report = Machine(("pio", "sigrok-cli"), tree, Smi(HerdrMissing("x")), no_podman()).report(None)
     assert report["tools"] == ["pio"] and not marker.exists()
+
+
+IMAGE_ARGS = ("images", "--filter", "dangling=false", "--format", "{{.Repository}}\t{{.Tag}}")
+
+
+def listed(tree: Roots, *rows: str) -> dict[str, object]:
+    return Machine((), tree, no_podman(), Smi(Outcome(0, "".join(r + "\n" for r in rows), ""))).report(None)
+
+
+def test_images_are_repository_and_tag_from_one_fixed_read_with_the_registry_host_dropped(tree: Roots) -> None:
+    podman = Smi(Outcome(0, "", ""))
+    assert Machine((), tree, no_podman(), podman).images() == ([], 0)
+    assert podman.asked == [(IMAGE_ARGS, 5.0)]
+    got = listed(tree, "docker.io/opencfd/openfoam\t2406", "registry.example.test/team/solver\tv1",
+                 "quay.example.test/team/solver\tv1", "localhost:5000/tool\t<none>", "localhost/mine\tlatest",
+                 "plain/name\t1", "<none>\t<none>")
+    assert got["images"] == ["mine:latest", "opencfd/openfoam:2406", "plain/name:1", "team/solver:v1", "tool"]
+    assert got["images_omitted"] == 0
+
+
+def test_images_past_the_bounds_are_counted_and_not_cut_short(tree: Roots) -> None:
+    got = listed(tree, *(f"img{n:03}\t1" for n in range(130)), "a" * 127 + "\t1", "bad\x1b[31m\t1")
+    assert got["images"] == [f"img{n:03}:1" for n in range(128)] and got["images_omitted"] == 4
+    assert listed(tree, "a" * 126 + "\t1")["images"] == ["a" * 126 + ":1"]
+
+
+def test_images_are_unknown_without_podman_or_an_answer_and_the_rest_is_still_reported(tree: Roots) -> None:
+    for answer in (HerdrMissing("podman"), HerdrTimeout("podman"), Outcome(125, "", "cannot connect")):
+        report = Machine(("python3",), tree, no_podman(), Smi(answer)).report(False)
+        assert report["images"] is None and report["images_omitted"] is None
+        assert report["tools"] == ["python3"] and report["usb"]
 
 
 def test_the_route_reports_busy_from_the_sessions_and_needs_the_token(tmp_path: Path, tree: Roots) -> None:
     b = bridge(tmp_path, {LIST: listing({session_ids()[0]: "working"})})
-    b.api.machine = Machine((), tree, Smi(HerdrMissing("x")))
+    b.api.machine = Machine((), tree, Smi(HerdrMissing("x")), no_podman())
     res = b.get("/v1/machine")
     assert res.status == 200 and res.body["busy"] is True and res.body["cpu"] == {"model": "Test CPU 9000", "cores": 2}
     assert b.get("/v1/machine", authorization="Bearer nope").status == 401
@@ -125,7 +160,7 @@ def test_the_route_reports_busy_from_the_sessions_and_needs_the_token(tmp_path: 
 
 def test_busy_is_unknown_when_herdr_cannot_list(tmp_path: Path, tree: Roots) -> None:
     b = bridge(tmp_path, {LIST: HerdrMissing("herdr")})
-    b.api.machine = Machine((), tree, Smi(HerdrMissing("x")))
+    b.api.machine = Machine((), tree, Smi(HerdrMissing("x")), no_podman())
     assert b.get("/v1/machine").body["busy"] is None
 
 
