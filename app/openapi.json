@@ -9329,7 +9329,7 @@
     "/api/kiosk/conversation": {
       "get": {
         "summary": "Kiosk Conversation",
-        "description": "200 `ChatConversation`, the open one on the device's thread; 401 `unauthorized`; 503 `unavailable`.",
+        "description": "200 `ChatConversation`, the open one on the device's thread, each turn's `brought_up` holding only `printer` and\n`web` cards and its `searched` empty: the rest is a person's, and a shared screen is never sent it; 401\n`unauthorized`; 503 `unavailable`.",
         "operationId": "kiosk_conversation",
         "responses": {
           "200": {
@@ -19545,16 +19545,21 @@
           "place": {
             "type": "string",
             "title": "Place"
+          },
+          "card_s": {
+            "type": "number",
+            "title": "Card S"
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
-          "place"
+          "place",
+          "card_s"
         ],
         "title": "KioskDevice",
-        "description": "The device a kiosk browser is paired as: never a person. `place` is where it stands (`hallway`)."
+        "description": "The device a kiosk is paired as, never a person: `place` where it stands, `card_s` the seconds a card stays open."
       },
       "KioskEvent": {
         "properties": {

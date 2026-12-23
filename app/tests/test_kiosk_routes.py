@@ -2,6 +2,7 @@
 the device rule (public requests refused), the two cookies never standing in for each other, the Inbound built for the
 device, what is counted against its rate, the glance carrying household names only, and controls run through Tools."""
 
+import asyncio
 from collections.abc import Generator
 from datetime import datetime
 from dataclasses import dataclass, field, replace
@@ -13,7 +14,7 @@ from ashley.api.kiosk import inbound_from
 from ashley.api.kiosk_device import KIOSK_COOKIE
 from ashley.api import live as live_route
 from ashley.api.live_models import LiveEvent, LiveResync, LiveState
-from ashley.api.models import ChatReply, ChatRequest, ErrorResponse, KioskControlDone, KioskDevice
+from ashley.api.models import ChatConversation, ChatReply, ChatRequest, ErrorResponse, KioskControlDone, KioskDevice
 from ashley.api.kiosk_glance_models import KioskGlance
 from ashley.api.person import SESSION_COOKIE
 from ashley.channels.devices import Devices, DevicesUnavailable
@@ -21,6 +22,7 @@ from ashley.channels.kiosk.controls import Control
 from ashley.channels.model import Device, DiscordServer, Inbound, Listed, Satellite
 from ashley.conversations.conversations import Conversations
 from ashley.conversations.inflight import InFlight
+from ashley.conversations.model import NewTurn, Shown as Card
 from ashley.inference.inference import Inference
 from ashley.inference.model import ToolCall, ToolResult
 from ashley.inference.reply import Reply
@@ -127,7 +129,7 @@ def test_pairing_sets_a_strict_host_cookie_and_logs_only_the_device(
     response = _app(wired, devices, cookie=None).post("/api/kiosk/session", json={"token": TOKEN})
     out = capsys.readouterr().out
     assert response.status_code == 200
-    assert KioskDevice.model_validate(response.json()) == KioskDevice(id=7, name="hall tablet", place="hallway")
+    assert KioskDevice.model_validate(response.json()) == KioskDevice(id=7, name="hall tablet", place="hallway", card_s=120)
     set_cookie = response.headers["set-cookie"]
     assert set_cookie.startswith(f"{KIOSK_COOKIE}={TOKEN};")
     assert all(part in set_cookie for part in ("HttpOnly", "Secure", "SameSite=strict", "Path=/"))
@@ -263,6 +265,23 @@ def test_the_pages_reads_are_not_counted(client: TestClient, devices: FakeDevice
     for path in ("/api/kiosk/device", "/api/kiosk/conversation", "/api/kiosk/glance", "/api/kiosk/controls"):
         assert client.get(path).status_code == 200, path
     assert devices.counted == []
+
+
+def test_the_kiosks_conversation_carries_no_card_of_a_persons(client: TestClient, wired: Fakes) -> None:
+    cards = (Card("web", "https://example.org/a", "A page"), Card("printer", "01P"), Card("errand", "errand:4"),
+             Card("person", str(ALANA.id)), Card("fact", "7"), Card("turn", "3/30"), Card("bench", "4/9"),
+             Card("searched", "memory/2"))
+
+    async def seeded() -> None:
+        held = await wired.conversations.for_thread(HOME.id, "device:7", "chat", ())
+        await wired.conversations.add_turn(held.id, NewTurn("ashley", "Here.", None, "shared", shown=cards))
+
+    asyncio.run(seeded())
+    read = ChatConversation.model_validate(client.get("/api/kiosk/conversation").json())
+    [turn] = read.turns
+    assert [(c.kind, c.ref, c.title) for c in turn.brought_up] == [("web", "https://example.org/a", "A page"),
+                                                                  ("printer", "01P", None)]
+    assert turn.searched == []
 
 
 def test_the_glance_names_only_the_household_people_home(client: TestClient, wired: Fakes) -> None:

@@ -19,7 +19,7 @@ EVIL = {"origin": "https://evil.test"}
 def test_a_device_token_pairs_the_screen_as_that_device(kiosk: Kiosk) -> None:
     got = kiosk.post("/api/kiosk/session", {"token": TOKEN}, token=None)
     assert got.status_code == 200
-    assert KioskDevice.model_validate(got.json()) == KioskDevice(id=DEVICE.id, name=DEVICE.name, place=DEVICE.place)
+    assert KioskDevice.model_validate(got.json()) == KioskDevice(id=DEVICE.id, name=DEVICE.name, place=DEVICE.place, card_s=120)
     assert kiosk.devices.asked == [TOKEN]
 
 
