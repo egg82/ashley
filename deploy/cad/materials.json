@@ -9,7 +9,32 @@
       "youngs_modulus_mpa": {"value": 2200, "tolerance": 100, "note": "horizontal specimen"},
       "yield_along_layers_mpa": {"value": 50.8, "tolerance": 2.4, "note": "horizontal specimen"},
       "yield_across_layers_mpa": {"value": 37.6, "tolerance": 4.0, "note": "vertical Z-axis specimen"},
-      "poisson_ratio": {"value": 0.35, "assumed": true, "note": "not in the data sheet; assumed, and it moves stress very little"}
+      "poisson_ratio": {"value": 0.35, "assumed": true, "note": "not in the data sheet; assumed, and it moves stress very little"},
+      "heat_deflection_c": [
+        {"value": 55, "tolerance": null, "load_mpa": 0.45, "standard": "ISO 75", "conditions": null, "orientation": null, "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PRUSA_PLA_TechSheet_ENG.pdf", "sheet": "data sheet 1.0, 2018-09-20"},
+        {"value": 55, "tolerance": null, "load_mpa": 0.45, "standard": "ISO 75", "conditions": null, "orientation": null, "source": "https://www.matterhackers.com/r/xFvGl8", "sheet": "data sheet 1.1, 2022-07-27, a reseller's copy"},
+        {"value": 55, "tolerance": null, "load_mpa": 1.8, "standard": "ISO 75", "conditions": null, "orientation": null, "source": "https://www.matterhackers.com/r/xFvGl8", "sheet": "data sheet 1.1, 2022-07-27, a reseller's copy"}
+      ],
+      "creep": [
+        {"value": null, "note": "not found: neither data sheet nor the maker's material page gives a creep figure, and no study of this filament turned up"}
+      ],
+      "impact_charpy_kj_m2": [
+        {"value": 12.7, "tolerance": 0.7, "notched": false, "standard": "ISO 179-1", "conditions": "edgewise blow", "orientation": "horizontal", "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PRUSA_PLA_TechSheet_ENG.pdf", "sheet": "data sheet 1.0, 2018-09-20"},
+        {"value": 13.7, "tolerance": 0.7, "notched": false, "standard": "ISO 179-1", "conditions": "edgewise blow", "orientation": "vertical X/Y", "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PRUSA_PLA_TechSheet_ENG.pdf", "sheet": "data sheet 1.0, 2018-09-20"},
+        {"value": 5.0, "tolerance": 1.4, "notched": false, "standard": "ISO 179-1", "conditions": "edgewise blow", "orientation": "vertical Z", "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PRUSA_PLA_TechSheet_ENG.pdf", "sheet": "data sheet 1.0, 2018-09-20"},
+        {"value": 13, "tolerance": 1, "notched": false, "standard": "ISO 179-1", "conditions": "edgewise blow", "orientation": "horizontal", "source": "https://www.matterhackers.com/r/xFvGl8", "sheet": "data sheet 1.1, 2022-07-27, a reseller's copy"},
+        {"value": 14, "tolerance": 1, "notched": false, "standard": "ISO 179-1", "conditions": "edgewise blow", "orientation": "vertical XZ", "source": "https://www.matterhackers.com/r/xFvGl8", "sheet": "data sheet 1.1, 2022-07-27, a reseller's copy"}
+      ],
+      "water_uptake_percent": [
+        {"value": 0.3, "tolerance": null, "hours": 24, "standard": null, "conditions": "28 °C, 37 % humidity; the maker's own method", "orientation": null, "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PRUSA_PLA_TechSheet_ENG.pdf", "sheet": "data sheet 1.0, 2018-09-20"},
+        {"value": 0.3, "tolerance": null, "hours": 168, "standard": null, "conditions": "28 °C, 37 % humidity; the maker's own method", "orientation": null, "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PRUSA_PLA_TechSheet_ENG.pdf", "sheet": "data sheet 1.0, 2018-09-20"},
+        {"value": 0.3, "tolerance": null, "hours": 672, "standard": null, "conditions": "28 °C, 37 % humidity; the maker's own method", "orientation": null, "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PRUSA_PLA_TechSheet_ENG.pdf", "sheet": "data sheet 1.0, 2018-09-20"},
+        {"value": 0.13, "tolerance": null, "hours": 24, "standard": null, "conditions": "24 °C, 22 % humidity; the maker's own method", "orientation": null, "source": "https://www.matterhackers.com/r/xFvGl8", "sheet": "data sheet 1.1, 2022-07-27, a reseller's copy"},
+        {"value": 0.19, "tolerance": null, "hours": 168, "standard": null, "conditions": "24 °C, 22 % humidity; the maker's own method", "orientation": null, "source": "https://www.matterhackers.com/r/xFvGl8", "sheet": "data sheet 1.1, 2022-07-27, a reseller's copy"}
+      ],
+      "uv": [
+        {"value": "low UV resistance, not ideal outdoors", "standard": null, "conditions": "the maker's statement, with no test or figure", "source": "https://prusament.com/materials/pla/"}
+      ]
     },
     "PETG": {
       "label": "Prusament PETG",
@@ -19,7 +44,34 @@
       "youngs_modulus_mpa": {"value": 1500, "tolerance": 100, "note": "horizontal specimen"},
       "yield_along_layers_mpa": {"value": 47.0, "tolerance": 2.0, "note": "horizontal specimen"},
       "yield_across_layers_mpa": {"value": 30.0, "tolerance": 5.0, "note": "vertical Z-axis specimen"},
-      "poisson_ratio": {"value": 0.35, "assumed": true, "note": "not in the data sheet; assumed, and it moves stress very little"}
+      "poisson_ratio": {"value": 0.35, "assumed": true, "note": "not in the data sheet; assumed, and it moves stress very little"},
+      "heat_deflection_c": [
+        {"value": 68, "tolerance": null, "load_mpa": 0.45, "standard": "ISO 75", "conditions": null, "orientation": null, "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PETG_TechSheet_ENG.pdf", "sheet": "data sheet, undated"},
+        {"value": 68, "tolerance": null, "load_mpa": 0.45, "standard": "ISO 75", "conditions": null, "orientation": null, "source": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf", "sheet": "data sheet 1.1, 2022-02-16"},
+        {"value": 68, "tolerance": null, "load_mpa": 1.8, "standard": "ISO 75", "conditions": null, "orientation": null, "source": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf", "sheet": "data sheet 1.1, 2022-02-16"}
+      ],
+      "creep": [
+        {"value": null, "note": "not found: neither data sheet nor the maker's material page gives a creep figure, and no study of this filament turned up"}
+      ],
+      "impact_charpy_kj_m2": [
+        {"value": "no break", "tolerance": null, "notched": false, "standard": "ISO 179-1", "conditions": "edgewise blow", "orientation": "horizontal", "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PETG_TechSheet_ENG.pdf", "sheet": "data sheet, undated"},
+        {"value": "no break", "tolerance": null, "notched": false, "standard": "ISO 179-1", "conditions": "edgewise blow", "orientation": "vertical X/Y", "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PETG_TechSheet_ENG.pdf", "sheet": "data sheet, undated"},
+        {"value": 5, "tolerance": 1, "notched": false, "standard": "ISO 179-1", "conditions": "edgewise blow", "orientation": "vertical Z", "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PETG_TechSheet_ENG.pdf", "sheet": "data sheet, undated"},
+        {"value": "no break", "tolerance": null, "notched": false, "standard": "ISO 179-1", "conditions": "edgewise blow, 4 J pendulum", "orientation": "horizontal", "source": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf", "sheet": "data sheet 1.1, 2022-02-16"},
+        {"value": "no break", "tolerance": null, "notched": false, "standard": "ISO 179-1", "conditions": "edgewise blow, 4 J pendulum", "orientation": "vertical XZ", "source": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf", "sheet": "data sheet 1.1, 2022-02-16"},
+        {"value": 6, "tolerance": 1, "notched": true, "standard": "ISO 179-1", "conditions": "edgewise blow", "orientation": "horizontal", "source": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf", "sheet": "data sheet 1.1, 2022-02-16"},
+        {"value": 3, "tolerance": 1, "notched": true, "standard": "ISO 179-1", "conditions": "edgewise blow", "orientation": "vertical XZ", "source": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf", "sheet": "data sheet 1.1, 2022-02-16"}
+      ],
+      "water_uptake_percent": [
+        {"value": 0.2, "tolerance": null, "hours": 24, "standard": null, "conditions": "30 °C, 30 % humidity; the maker's own method", "orientation": null, "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PETG_TechSheet_ENG.pdf", "sheet": "data sheet, undated"},
+        {"value": 0.3, "tolerance": null, "hours": 168, "standard": null, "conditions": "30 °C, 30 % humidity; the maker's own method", "orientation": null, "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PETG_TechSheet_ENG.pdf", "sheet": "data sheet, undated"},
+        {"value": 0.3, "tolerance": null, "hours": 672, "standard": null, "conditions": "30 °C, 30 % humidity; the maker's own method", "orientation": null, "source": "https://cdn.shopify.com/s/files/1/1745/6181/files/PETG_TechSheet_ENG.pdf", "sheet": "data sheet, undated"},
+        {"value": 0.07, "tolerance": null, "hours": 24, "standard": null, "conditions": "24 °C, 22 % humidity; the maker's own method", "orientation": null, "source": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf", "sheet": "data sheet 1.1, 2022-02-16"},
+        {"value": 0.1, "tolerance": null, "hours": 168, "standard": null, "conditions": "24 °C, 22 % humidity; the maker's own method", "orientation": null, "source": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf", "sheet": "data sheet 1.1, 2022-02-16"}
+      ],
+      "uv": [
+        {"value": null, "note": "not found: no UV test or figure; the maker's page calls it usable outdoors and says nothing of UV", "source": "https://prusament.com/materials/prusament-petg/"}
+      ]
     }
   }
 }

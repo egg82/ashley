@@ -381,7 +381,10 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
   report's `fea` section (peak von Mises stress and its point and nearest named face, largest deflection, the mesh, a safety
   factor as a low-to-high range), `out/stress_<part>.glb` (the surface coloured by stress, kept as any GLB artifact is) and
   the check `fea_safety_factor:<part>`. Materials are `deploy/cad/materials.json`, each value from a maker's data sheet
-  (the URL beside it) or marked `assumed`. Prints are weaker across layers, which stack along Z as the print check
+  (the URL beside it) or marked `assumed`. Heat deflection, creep, impact strength, water uptake and UV behaviour, which
+  the study does not read, are lists of readings, each with its test standard, conditions, orientation (null where the sheet
+  gives none) and URL; two sheets that differ are both kept, and a figure no source states is `value: null` with a note,
+  never a number borrowed from another material. Prints are weaker across layers, which stack along Z as the print check
   models them: the solve takes the along-layer stiffness and the safety factor is against the across-layer yield less its
   stated tolerance (`low`) and at it (`high`). A study that cannot be answered (`too_large` past `MAX_NODES`, `mesh_failed`,
   `not_solved` when the residual exceeds `1e-6`, `over_time`, `face_not_found`, `unknown_material`) carries a
