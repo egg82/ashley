@@ -166,6 +166,15 @@ async def test_the_picture_after_the_move_is_returned_and_kept_as_a_look(db_url:
 
 
 @sync
+@pytest.mark.changes("camera_turn")
+async def test_a_turn_that_moved_the_camera_says_it_changed_and_one_at_its_limit_does_not(db_url: str) -> None:
+    async with rig(db_url) as (house, home_id, conversation, turn_id):
+        assert (await turned(home_id, conversation, turn_id, 30, 0)).changed is True
+        house.position = (20, 10)
+        assert (await turned(home_id, conversation, turn_id, 30, 0)).changed is False
+
+
+@sync
 async def test_a_turn_of_nothing_is_refused_and_the_house_is_not_asked(db_url: str) -> None:
     async with rig(db_url) as (house, home_id, conversation, turn_id):
         got = await turned(home_id, conversation, turn_id, 0, 0)
