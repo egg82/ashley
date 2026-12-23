@@ -1,0 +1,9 @@
+/* An interactive piece (`InteractiveView.tsx`): a box of one height, held while its page is not running so the chat
+   does not jump, with the page edge to edge. */
+.interactive { display: flex; flex-direction: column; height: 420px; min-width: 0; background: var(--card); }
+.interactive iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+.interactive:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: -2px; }
+.interactive-wait { margin: auto; max-width: 34ch; padding: 14px; text-align: center; }
+.interactive-wait p { margin: 0 0 12px; }
+.interactive-broke { padding: 8px 14px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.chat-large-body .pbody.interactive { height: min(75vh, 720px); }

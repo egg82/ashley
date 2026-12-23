@@ -35,7 +35,7 @@ export function isLarge(id: number): boolean {
   return at.value?.id === id;
 }
 
-const TABBABLE = 'button, a[href], input, textarea, select, [tabindex]:not([tabindex="-1"])';
+const TABBABLE = 'button, a[href], input, textarea, select, iframe, [tabindex]:not([tabindex="-1"])';
 
 /** Tab stays among the overlay's own controls. */
 function keep(e: KeyboardEvent, box: HTMLElement | null, close: () => void): void {

@@ -29,6 +29,7 @@ import '../../src/rooms/her/board/boardPage.css';
 import '../../src/rooms/chat/chat.css';
 import '../../src/rooms/workshop/workshop.css';
 import '../../src/rooms/workshop/pieces/chart.css';
+import '../../src/rooms/workshop/pieces/interactive.css';
 import '../../src/rooms/workshop/pieces/capture.css';
 import '../../src/rooms/workshop/pieces/checklist.css';
 import '../../src/rooms/project/project.css';
