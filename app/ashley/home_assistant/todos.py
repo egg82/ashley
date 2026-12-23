@@ -10,6 +10,7 @@ from .. import services
 from ..connections.model import Opened
 from ..todos.model import Change, TodoItem, TodoList, TodosFailed
 from ..todos.source import TodoSource
+from . import house_values
 from .calendars import moment
 from .ha_json import JsonObject, is_list, obj, rows
 from .homes import Homes, HomesUnavailable
@@ -30,6 +31,9 @@ async def _house(opened: Opened) -> House | None:
 
 
 class HaTodos(TodoSource):
+    async def picked(self, opened: Opened) -> tuple[str, ...]:
+        return (await house_values.read(opened.connection.household_id)).glance_lists
+
     async def lists(self, opened: Opened) -> tuple[TodoList, ...]:
         house = await _house(opened)
         if house is None:

@@ -32,6 +32,16 @@ class RoutedTodos(Todos):
     async def connected(self, household_id: int) -> bool:
         return bool(await self._serving(household_id))
 
+    async def picked(self, household_id: int) -> str | None:
+        serving = await self._serving(household_id)
+        if not serving:
+            raise NotConnected
+        for opened in serving:
+            found = await self._adapters[opened.connection.kind].picked(opened)
+            if found:
+                return found[0]
+        return None
+
     async def board(self, household_id: int, only: tuple[str, ...] | None = None) -> Board:
         began = time.monotonic()
         serving = await self._serving(household_id)
