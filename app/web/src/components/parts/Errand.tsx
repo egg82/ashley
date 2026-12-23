@@ -8,13 +8,14 @@ import { chatPath } from '../../rooms/chat/chats';
 import { moment } from '../../rooms/memory/facts';
 import { UNDONE } from '../../rooms/her/board/offers';
 import { Choices } from '../../rooms/her/Choices';
+import { TapButtons } from './TapButtons';
 import { checkRows, footOf, wallClock, type CheckRow } from './errandView';
 import type { ActDone, ErrandSource } from './sources';
 
 type Brought = (item: BroughtUp) => ComponentChildren;
 
 /** A button that runs `run` once per press and shows what it came to beside it. */
-export function Act({ label, busy, run, agree }: { label: string; busy: string; run: () => Promise<ActDone>; agree?: boolean }) {
+export function Act({ label, busy, run }: { label: string; busy: string; run: () => Promise<ActDone> }) {
   const [state, setState] = useState<ActDone & { working: boolean }>({ working: false, note: null, alert: false });
   const press = async () => {
     setState({ working: true, note: null, alert: false });
@@ -22,7 +23,7 @@ export function Act({ label, busy, run, agree }: { label: string; busy: string; 
   };
   return (
     <>
-      <button class={agree ? 'agree-btn e-agree' : 'btn sm ghost'} type="button" disabled={state.working} onClick={() => void press()}>
+      <button class="btn sm ghost" type="button" disabled={state.working} onClick={() => void press()}>
         {state.working ? busy : label}
       </button>
       {state.note && <span class={`e-note${state.alert ? ' alert' : ''}`} role={state.alert ? 'alert' : 'status'}>{state.note}</span>}
@@ -92,14 +93,25 @@ function assumed(card: ErrandCard, source: ErrandSource, now: Date) {
   );
 }
 
-function forYou(held: ErrandForYou, source: ErrandSource) {
+function forYou(ref: string, held: Pick<ErrandForYou, 'id' | 'summary' | 'can_tap'>, source: ErrandSource) {
+  const said = source.answers.value.get(held.id);
   return step(`y${held.id}`, 'you', 'For you', <>
     <span class="e-t">{held.summary}</span>
     <span class="e-acts">
-      {held.can_tap ? <Act label="Agree" busy="Agreeing…" agree run={() => source.agree(held.id)} />
+      {said?.settled ? null : held.can_tap
+        ? <TapButtons working={said?.working ?? null} answer={(tap) => source.answer(held.id, tap, { ref, summary: held.summary })} />
         : <span class="meta">Reply to her where she asked</span>}
+      {said?.note && <span class={`e-note${said.alert ? ' alert' : ''}`} role={said.alert ? 'alert' : 'status'}>{said.note}</span>}
     </span>
   </>);
+}
+
+/** What waits on the person, with the lines of this errand answered by a tap since, which the card no longer lists. */
+function waitingLines(card: ErrandCard, source: ErrandSource) {
+  const ref = `${card.kind}:${card.id}`;
+  const gone = [...source.answers.value].flatMap(([id, a]) => (
+    a.settled && a.errand?.ref === ref && !card.for_you.some((h) => h.id === id) ? [{ id, summary: a.errand.summary, can_tap: false }] : []));
+  return [...card.for_you, ...gone].map((held) => forYou(ref, held, source));
 }
 
 function asked(question: ErrandQuestion, source: ErrandSource) {
@@ -131,7 +143,7 @@ export function ErrandCardView({ card, source, now = new Date(), brought }: { ca
         {checkRows(card, now).map((r, i) => row(r, i, source, now, brought))}
         {stepsDone(card.errand_steps, source)}
         {card.question && asked(card.question, source)}
-        {card.for_you.map((held) => forYou(held, source))}
+        {waitingLines(card, source)}
       </ul>
       {foot && (
         <p class="meta e-foot">

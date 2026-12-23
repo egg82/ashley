@@ -6,6 +6,7 @@
 import { computed, signal } from '@preact/signals';
 import { ApiError, getWork } from '../api/client';
 import type { WorkItem } from '../api/types';
+import { forgetAnswers } from './answers';
 import { onBenchChanged, onResync, onThreadTurn } from './live';
 import { load as reloadSession } from './session';
 
@@ -36,5 +37,8 @@ export async function loadWork(): Promise<void> {
 export function watchWork(): () => void {
   void loadWork();
   const off = [onThreadTurn(() => void loadWork()), onBenchChanged(() => void loadWork()), onResync(() => void loadWork())];
-  return () => off.forEach((o) => o());
+  return () => {
+    off.forEach((o) => o());
+    forgetAnswers();
+  };
 }

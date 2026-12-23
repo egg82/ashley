@@ -26,8 +26,8 @@
 .board-cols .b-lane:not([data-tiles]) .b-acts { flex-wrap: nowrap; }
 .board-cols .b-lane[data-tiles] .b-top { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 12px; align-items: start; }
 .board-cols .b-lane[data-tiles] .b-acts { grid-column: 2; justify-content: flex-start; max-width: none; margin-top: 8px; }
-.board-cols .b-lane[data-tiles] .b-acts .btn.sm, .board-cols .b-lane[data-tiles] .b-agree { height: 34px; padding: 0 14px; font-size: 14px; }
-.board-cols .b-agree { background: var(--blue); border: 1px solid var(--blue); border-radius: var(--r-1); color: var(--ink-0); font-weight: 600; }
+.board-cols .b-lane[data-tiles] .b-acts .btn.sm, .board-cols .b-lane[data-tiles] .b-acts .agree-btn { height: 34px; padding: 0 14px; font-size: 14px; }
+.board-cols .b-acts .agree-btn { background: var(--blue); border: 1px solid var(--blue); border-radius: var(--r-1); color: var(--ink-0); font-weight: 600; }
 .b-tile { grid-row: 1 / span 2; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--hover); color: var(--gold); }
 .b-lane[data-lane="waiting"] .b-tile { color: var(--warn); }
 .b-lane[data-lane="doing"] .b-tile { color: var(--blue); }
@@ -44,5 +44,5 @@
 @media (max-width: 740px) {
   .board-cols { grid-template-columns: 1fr; gap: 28px; }
   .b-trust { top: auto; right: 12px; left: 12px; bottom: 76px; width: auto; max-height: 70vh; }
-  .board-page .btn, .board-cols .b-lane[data-tiles] .b-agree { min-height: 44px; }
+  .board-page .btn, .board-cols .b-lane[data-tiles] .b-acts .agree-btn { min-height: 44px; }
 }
