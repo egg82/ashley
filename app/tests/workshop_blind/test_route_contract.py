@@ -199,7 +199,9 @@ REFUSALS = [("unknown_kind", add_body(kind="hologram")), ("bad_title", add_body(
             ("changed_since", {"type": "undo", "seq": 1}), ("bad_wake", add_body(kind="wake", text="not a rule")),
             ("bad_facts", add_body(kind="facts", text="not facts")),
             ("bad_chart", add_body(kind="chart", text="not a chart")),
-            ("bad_body", add_body(kind="job")), ("bad_session", add_body(kind="session", text="not a session"))]
+            ("bad_body", add_body(kind="job")),
+            ("not_checklist", {"type": "tick", "piece_id": 1, "item_id": 1, "done": True}),
+            ("bad_checklist", add_body(kind="checklist", text="not a list")), ("bad_session", add_body(kind="session", text="not a session"))]
 
 
 @pytest.mark.parametrize(("why", "body"), REFUSALS)
@@ -231,8 +233,10 @@ def test_every_reason_the_contract_names_is_reachable_through_a_route() -> None:
     surfaced = {"bad_rows"}   # a Surfaced has no route of its own: test_workshop_surfaced.py
     links = {"bad_link", "already_linked", "not_linked"}   # test_workshop_links_routes.py's
     saves = {"already_saved", "not_saved"}   # test_workshop_saves_routes.py's
+    items = {"no_such_item", "already_ticked"}   # test_workshop_checklist_postgres.py's
     assert ({why for why, _ in REFUSALS} | {"full", "not_runnable"} | installs | embeds | cues | points | files | screens
-            | hers | recipes | surfaced | links | saves == set(REASONS))
+            | hers | recipes | surfaced | links | saves
+            | items == set(REASONS))
 
 
 def test_a_full_bench_is_409_full_at_the_shipped_limit(rig: Rig) -> None:

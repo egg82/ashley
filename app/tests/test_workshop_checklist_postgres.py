@@ -122,6 +122,8 @@ def test_the_route_takes_the_owners_tick_and_hides_the_bench_from_anyone_else(si
     assert command(signed_in(ALANA), bench.id, tick)[0] == 200
     again = command(alana, bench.id, tick)
     assert (again[0], again[1]["reason"]) == (409, "already_ticked")
+    absent = command(alana, bench.id, {**tick, "item_id": ITEMS + 1})
+    assert (absent[0], absent[1]["reason"]) == (409, "no_such_item")
     alana.post(f"/api/benches/{bench.id}/close")
     assert command(alana, bench.id, {**tick, "item_id": 2})[0] == 410
 
