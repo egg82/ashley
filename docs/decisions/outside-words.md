@@ -495,6 +495,48 @@ once for the person's own thread or their chat's page; null on every other turn 
 - **Rejected: showing the Agree button from a pending proposal alone.** A notification for an unrelated reply would then
   offer to agree to what it does not show. The id travels with the reply that shows the receipt.
 
+## Every proposal is answered by a tap
+
+Fits into: the tap (`A tap agrees to what was held`) and the proposals store (`Her proposals are one store`). No new
+system: one more field on the command turn, and each kind's own code for carrying it out.
+
+A person can agree to or decline any proposal that waits on them, whatever its kind. `POST /api/chat/agree` and
+`POST /api/chat/decline` take a proposal's id and nothing else. Both are the same command turn: the person's own, signed
+in, with no text and no model step, stored where the proposal was made (`chat_turns.held_in`). The refusals are the same
+too: `gone`, `expired` (by the limit of the tool that proposed it, `board.ttl_s`) and `not_yours`.
+
+| Kind | Agree | Not now |
+|---|---|---|
+| Held calls | each call run as `carry_out` runs it (`Outside.agreed`) | dropped, as `decline` does |
+| Reminder, change to one, watch, money rule | what `arm_reminder` runs (`tools.reminder_agreed`) | dropped, as `decline_reminder` does |
+| House change | what `house_confirm` runs (`HouseChangeTools.carry`) | dropped, as `house_decline` does |
+
+- **A tap and a yes in words run the same code.** They differ only in how the proposal is taken: words take the latest of
+  its topic in the conversation, a tap takes the one whose id was beside the button (`Proposals.take_by_id`). A later
+  proposal that replaced it has another id, so a tap on a page that is out of date is refused `gone` and never agrees to something
+  the person did not read.
+- **Once, however often it is pressed.** Taking deletes the row, and the one statement that deletes it decides which tap
+  won, on either site. A runner that dies while carrying it out leaves an `interrupted` outcome and nothing is repeated.
+- **She still cannot agree to her own proposal.** She proposes and agrees with tool calls, so without a rule one turn
+  could do both, and words from outside could make it. `proposal_gate.gate` wants a person's turn stored after the one she
+  proposed in. A tap stores such a turn, and only the web route can set `Inbound.agree` or `decline`: no tool takes a
+  proposal's id.
+- **The line beside the button says what will run.** She may have explained it well or badly, and on the board her message is
+  not there to read. So code writes the line from the stored fields (`tools.proposal_words`): a reminder's time, repeat and
+  the tools it may use; the reminder a change replaces; a watch's target and end; every id and value an action on the
+  house sends. What a reminder would tell her to do is shown in full as she wrote it, since that text is what runs.
+- **Left on Reply: a change to a reminder that has gone** or is no longer theirs. Code cannot say which reminder it would
+  replace, so `can_tap` is false (`board.tappable`).
+- **She knows later.** The person's turn reads "Agreed." or "Not now." (`outside.json`), and `Turn.agreed` keeps each
+  thing's line and `ran`, `failed`, `not_run` or `declined`, which her history carries as a line marked as the app's.
+- **A house that cannot be changed now leaves the proposal waiting.** It is asked before anything is taken
+  (`proposal_carry.ready`), and the tap answers `unavailable`.
+- **A no has its own route and its own field.** Both sites and two releases can be running at once. A runner that knows only
+  `agree` would ignore a flag that says no and carry the change out; it has no route for a no, and cannot read one as a yes.
+- Rejected: writing her a message that says yes and letting her call the confirm tool, since a model would then decide
+  what the tap meant; dropping the row on a no with no turn stored, since she would offer it again; a confirm tool that takes an id,
+  which she could fill in herself.
+
 ## What she did on her own is one record
 
 `outside_actions` holds every change she made that nobody asked for in that turn: what a tainted turn's tier or judge let

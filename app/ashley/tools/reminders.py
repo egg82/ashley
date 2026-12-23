@@ -19,18 +19,17 @@ from ..connections.connections import Connections, ConnectionsUnavailable
 from ..inference.model import ToolCall, ToolResult, ToolSpec
 from ..people.model import Household
 from ..people.people import People, PeopleUnavailable
-from ..receipts import Shown
 from ..senses.deposit_rule import describe
 from ..senses.deposit_config import CONFIG
-from ..senses.deposits import Deposits, DepositsUnavailable
+from ..senses.deposits import DepositsUnavailable
 from ..senses.proposal_gate import Refusal
-from ..senses.proposal_payloads import REMINDERS, MoneyRule, ReminderChange, ReminderPayload, ReminderSchedule, WatchSchedule
+from ..senses.proposal_payloads import REMINDERS, MoneyRule, ReminderChange, ReminderSchedule
 from ..senses.proposals import Proposal, ProposalRefused, Proposals, ProposalsUnavailable, refusal
 from ..senses.repeat import LOCAL_FORMAT
 from ..senses.wakes import Reminder, Route, Scheduled, Wakes, WakesUnavailable
 from ..undo import Undo
-from . import bench_results, money_rule_args, reminder_shape as shape, reminder_specs as specs, standing_method
-from . import tainted, unasked as unasked_of, watch_agreed
+from . import bench_results, money_rule_args, reminder_agreed, reminder_shape as shape, reminder_specs as specs, standing_method
+from . import tainted, unasked as unasked_of
 from .bench_args import BadArguments, check_names
 from .errand_step import CONFIG as ERRAND
 from .tools import Catalogue, Tools, ToolsUnavailable
@@ -152,7 +151,7 @@ class ReminderTools(Tools):
             raise BadArguments("what is 1 to 500 characters") from e
         return replace(bench_results.ok(call, started, {"id": made, "at": due_at.astimezone(zone).strftime(LOCAL_FORMAT)},
                                         wake=made), undo=Undo("reminder_cancel", str(made)), changed=True,
-                       shown=_handoff(reminder, made, self._speaker_id))
+                       shown=reminder_agreed.handoff(reminder, made, self._speaker_id))
 
     async def _proposed(self, call: ToolCall, started: float, reminder: Reminder, target: int | None,
                         zone: ZoneInfo) -> ToolResult:
@@ -256,32 +255,11 @@ class ReminderTools(Tools):
                                                           CONFIG.proposal_ttl_s)
             if call.name == specs.DECLINE:
                 return bench_results.ok(call, started, {"dropped": True})
-            return await self._agreed(call, started, proposal)
+            return await reminder_agreed.agreed(call, started, proposal.payload, self._household_id, self._speaker_id)
         except ProposalRefused as e:
             return bench_results.failed(call, started, e.reason, _REFUSALS[e.reason])
         except (ProposalsUnavailable, DepositsUnavailable) as e:
             raise ToolsUnavailable("deposits unavailable") from e
-
-    async def _agreed(self, call: ToolCall, started: float, proposal: Proposal[ReminderPayload]) -> ToolResult:
-        """What agreeing to `proposal` does: arms its money rule, makes the change it proposed, or schedules it."""
-        payload = proposal.payload
-        if isinstance(payload, WatchSchedule):
-            return await watch_agreed.arm_agreed(call, started, payload)
-        r = payload.reminder
-        if isinstance(payload, MoneyRule):
-            rule = payload.rule
-            made = await services.get(Deposits).arm(Reminder(r.household_id, r.person_id, r.made_by, r.brief,
-                                                             datetime.now(UTC), None, route=r.route, tools=r.tools,
-                                                             taint=r.taint, made_in=r.made_in, device_id=r.device_id),
-                                                    rule)
-            return replace(bench_results.ok(call, started, {"id": made, "when": describe(rule)}, wake=made), changed=True)
-        if isinstance(payload, ReminderChange):
-            if not await services.get(Wakes).edit(self._household_id, self._speaker_id, payload.target, r):
-                return bench_results.failed(call, started, "not_found", "that reminder has fired or is gone")
-            return replace(bench_results.ok(call, started, {"changed": payload.target}, wake=payload.target), changed=True)
-        made = await services.get(Wakes).schedule(r)
-        return replace(bench_results.ok(call, started, {"id": made}, wake=made), changed=True,
-                       shown=_handoff(r, made, self._speaker_id))
 
     async def _list(self, call: ToolCall, started: float, household: Household) -> ToolResult:
         check_names(call.arguments, specs.LIST_SPEC)
@@ -311,15 +289,6 @@ def _local_at(raw: object) -> datetime:
     if local is None or local.strftime(LOCAL_FORMAT) != text:
         raise BadArguments("at is the local time as YYYY-MM-DDTHH:MM, or a date as YYYY-MM-DD")
     return local
-
-
-def _handoff(reminder: Reminder, made: int, speaker_id: int) -> tuple[Shown, ...]:
-    """The errand `remind` or agreeing to it (`arm_reminder`) just started, brought up beside her words as `show_card`
-    brings a card up, since starting it is her own act: an errand (`ends_at`) for the speaker, by its first check, which is its own id; nothing for a
-    reminder or an errand for someone else, whose card the speaker cannot read."""
-    if reminder.ends_at is None or reminder.person_id != speaker_id:
-        return ()
-    return (Shown("errand", f"open_errand:{made}"),)
 
 
 def _ends(raw: object, due_at: datetime, repeat: object) -> datetime | None:

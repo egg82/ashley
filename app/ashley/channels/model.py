@@ -135,9 +135,11 @@ class Inbound:
     started the turn, None for a turn started by the household itself: a turn with a `taint` is tainted from its first
     step (`channels.taint`). `made_in` is the conversation and turn that made the reminder or watch whose wake this is (`Reminder.made_in`),
     whatever its origin: the action judge's words are read from it only with the origin `inherited` (`channels.judge_words`).
-    `agree` is the id of the held proposal a person tapped Agree on: set only by the web adapter's
-    agree route, with an empty `text`, it makes the turn a command to carry out what was held (`channels.agree`) with no
-    model step, and it never goes through `respond`. `attachment` is the block the person pasted or forwarded with the message, stored on their turn apart from `text`
+    `agree` is the id of the proposal a person tapped Agree on: set only by the web adapter's
+    agree route, with an empty `text`, it makes the turn a command to carry out what was proposed (`channels.agree`) with no
+    model step, and it never goes through `respond`. `decline` is the one they tapped Not now on, set only by its decline
+    route: the same command turn, which drops the proposal and carries out nothing. Two fields, so a runner that knows only
+    `agree` can never read a no as a yes. At most one is set. `attachment` is the block the person pasted or forwarded with the message, stored on their turn apart from `text`
     (`Turn.attachment`) and read by her with it; the adapter that sets it sets `taint` `pasted` when `channels.pasted`
     says it is over the threshold. `said_aloud` says the words came from the page's record button, set only by the web
     chat and kiosk adapters from the request: it offers her to answer aloud (`channels.aloud.offered`), and `medium` stays
@@ -200,6 +202,7 @@ class Inbound:
     taint: Taint | None = None
     made_in: tuple[int, int] | None = None
     agree: int | None = None
+    decline: int | None = None
     attachment: Attachment | None = None
     said_aloud: bool = False
     overhears: bool = False

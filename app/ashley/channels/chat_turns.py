@@ -45,7 +45,7 @@ async def attached(inbound: Inbound, conversation_id: int) -> None:
 
 
 async def held_in(inbound: Inbound, conversation_id: int) -> Inbound:
-    """The tap `inbound` (`Inbound.agree`, made on the speaker's own web thread) on the thread where what it agrees to was
+    """The tap `inbound` (`Inbound.agree` or `decline`, made on the speaker's own web thread) on the thread where what it agrees to was
     held, in `conversation_id`: as it is while that thread still carries the conversation, else as a turn of the
     speaker's chat the conversation is in, else as it is. Reads only. Raises ConversationsUnavailable, also when chats
     cannot be reached."""
@@ -63,7 +63,7 @@ async def held_in(inbound: Inbound, conversation_id: int) -> Inbound:
     except ChatsUnavailable as e:
         raise ConversationsUnavailable("chats cannot be reached") from e
     on = on_chat(inbound.household_id, inbound.speaker_id, chat.id, chat.bench_id, inbound.text)
-    return replace(on, agree=inbound.agree)
+    return replace(on, agree=inbound.agree, decline=inbound.decline)
 
 
 async def bench_of(inbound: Inbound) -> int | None:

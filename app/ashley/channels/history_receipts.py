@@ -7,7 +7,8 @@ from ..conversations.model import AgreedCall, AgreedOutcome, Receipt, Receipts, 
 from ..tools import outside_config
 
 _CONFIG = outside_config.load()
-_STATUS = {"ran": _CONFIG.agreed_ran, "failed": _CONFIG.agreed_failed, "not_run": _CONFIG.not_run}
+_STATUS = {"ran": _CONFIG.agreed_ran, "failed": _CONFIG.agreed_failed, "not_run": _CONFIG.not_run,
+           "declined": _CONFIG.agreed_declined}
 
 
 def line(receipts: Receipts) -> str:
@@ -24,10 +25,12 @@ def line(receipts: Receipts) -> str:
 
 
 def agreed_line(outcome: AgreedOutcome) -> str:
-    """The marked line for `outcome`: each agreed call by code's summary and what became of it, or that the run was
-    interrupted."""
+    """The marked line for `outcome`: each agreed call by code's summary and what became of it, what they said no
+    to, or that the run was interrupted."""
     if outcome.interrupted:
         return _CONFIG.history_agreed_interrupted
+    if all(c.status == "declined" for c in outcome.calls):
+        return _CONFIG.history_declined.format(items="; ".join(c.summary for c in outcome.calls))
     return _CONFIG.history_agreed.format(items="; ".join(_agreed(c) for c in outcome.calls))
 
 

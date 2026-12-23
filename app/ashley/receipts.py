@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, get_args
 
-AgreedStatus = Literal["ran", "failed", "not_run"]
+AgreedStatus = Literal["ran", "failed", "not_run", "declined"]
 _STATUSES: dict[str, AgreedStatus] = {s: s for s in get_args(AgreedStatus)}
 ShownKind = Literal["printer", "person", "fact", "web", "errand"]
 """The kinds of thing a turn of hers can bring up beside her words, each a card the client draws (its parts registry)."""
@@ -139,8 +139,9 @@ class Receipts:
 
 @dataclass(frozen=True)
 class AgreedCall:
-    """One held call the person agreed to: its `summary` as they were shown it, and whether it `ran`, `failed` (the tool
-    answered with an error) or was `not_run` (the tool is not offered now). Never what the call returned."""
+    """One thing the person answered by a tap, a held call or any other proposal: its `summary` as they were shown it, and
+    whether it `ran`, `failed` (the tool answered with an error), was `not_run` (the tool is not offered now) or was
+    `declined` (they tapped Not now, so it never runs). Never what a call returned."""
 
     summary: str
     status: AgreedStatus
@@ -148,7 +149,7 @@ class AgreedCall:
 
 @dataclass(frozen=True)
 class AgreedOutcome:
-    """What became of a held proposal the person agreed to, kept with their agreeing turn and shown beside it, never as
+    """What became of a proposal the person answered by a tap, kept with their answering turn and shown beside it, never as
     her words: each call in the order it was held, or `interrupted` when the runner carrying them out stopped partway,
     so any of them may or may not have taken effect and none is known. Raises ValueError for calls on an interrupted
     outcome."""
