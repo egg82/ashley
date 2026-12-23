@@ -1,0 +1,12 @@
+/* The gallery page's own layout; everything inside a sample is the app's. */
+html, body { height: auto; overflow: visible; }
+.gallery.chat-room { position: static; display: block; columns: 2; column-gap: 28px; padding: 20px; }
+.gallery > section { break-inside: avoid; margin: 0 0 24px; }
+.gal-name { margin: 0 0 6px; font: 600 13px/1.3 var(--f-mono); color: var(--cyan); }
+.gal-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 14px; align-items: start; }
+.gal-missing { column-span: all; color: var(--red); }
+@media (max-width: 740px) {
+  .gallery.chat-room { columns: 1; padding: 16px; }
+  .gal-row { grid-template-columns: minmax(0, 1fr); }
+  .gal-row .pj-result { width: 170px; }
+}
