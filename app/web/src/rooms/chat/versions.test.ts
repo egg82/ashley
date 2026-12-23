@@ -62,7 +62,7 @@ test('only text a person types takes an edit as a new version', () => {
   const takes: Record<PieceKind['format'], boolean> = {
     markdown: true, plain: true, code: true, automation: true, wake: false, facts: false, checklist: false, diagram: false, chart: false, site: false,
     video: false, reader: false, recipe: false, image: false, file: false, clip: false, audio: false, screen: false,
-    controls: false, job: false, session: false, camera: false,
+    controls: false, job: false, session: false, camera: false, print: false,
   };
   for (const [format, wanted] of Object.entries(takes)) {
     const family = ['image', 'file', 'clip', 'audio'].includes(format) ? 'large' : 'stored';

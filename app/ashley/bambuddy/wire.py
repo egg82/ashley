@@ -1,13 +1,14 @@
 """The parts of Bambuddy's JSON bodies she reads, as its OpenAPI document (v1.3.1) writes them: `PrinterResponse`,
 `PrinterStatus` with its `AMSUnit`, `AMSTray` and `HMSErrorResponse`, `SpoolResponse` (the shape the spoolman inventory
-routes document as `InventorySpool`), `SpoolmanSlotAssignmentEnriched`, `FileListResponse`, `FileUploadResponse`, `PrintQueueItemResponse`, `ArchiveResponse` (the
+routes document as `InventorySpool`), `SpoolmanSlotAssignmentEnriched`, `FileListResponse`, `FileUploadResponse`, `PrintQueueItemResponse` (with
+`PrinterStatus.current_archive_id`, both read from Bambuddy v1.3.1's source), `ArchiveResponse` (the
 print archive, whose `timelapse_path` says it holds a timelapse and whose `status` and `completed_at` say how and when the print ended; Bambuddy writes `completed_at` in UTC and stores it with no zone), `ThumbnailResponse` and the stream token's body. The document gives
 `GET /printers/`, the spoolman inventory spools and a file's filament requirements no response schema; those are read as
 the shapes its descriptions name, every field they might leave out optional. Fields she does not read are ignored.
 `parsed` turns a body into one of these or raises BambuddyFailed (`not_bambuddy`)."""
 
 from datetime import datetime
-from typing import TypeVar
+from typing import Literal, TypeVar
 
 from pydantic import BaseModel, RootModel, ValidationError
 
@@ -58,6 +59,7 @@ class Status(BaseModel):
     layer_num: int | None = None
     total_layers: int | None = None
     hms_errors: list[Hms] = []
+    current_archive_id: int | None = None
     previous_tray: int | None = None
     ams: list[Unit] = []
 
@@ -119,6 +121,19 @@ class Requirements(BaseModel):
 class QueueItem(BaseModel):
     id: int
     position: int | None = None
+    created_at: datetime | None = None
+
+
+class QueueEntry(BaseModel):
+    id: int
+    status: Literal["pending", "printing", "completed", "failed", "skipped", "cancelled"]
+    created_at: datetime
+    completed_at: datetime | None = None
+    printer_id: int | None = None
+    printer_name: str | None = None
+    archive_id: int | None = None
+    archive_name: str | None = None
+    library_file_name: str | None = None
 
 
 class Message(BaseModel):

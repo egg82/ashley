@@ -71,7 +71,8 @@ def test_the_queue_is_a_change_offered_only_where_there_is_a_manager(fake: FakeB
 
 def test_an_item_goes_in_staged_with_nothing_else_unless_she_names_it(fake: FakeBambuddy) -> None:
     done = queue(**ASK)
-    assert body(done) == {"outcome": "queued", "item_id": "101", "position": 1, "staged": True}
+    assert body(done) == {"outcome": "queued", "item_id": "101", "position": 1, "queued_at": "2026-11-20T00:00:00+00:00",
+                          "staged": True}
     assert done.undo == Undo("print_cancel", "101"), "what she queued carries the Undo that cancels it"
     assert fake.queued == [{"printer_id": 1, "library_file_id": 2, "manual_start": True}]
 
