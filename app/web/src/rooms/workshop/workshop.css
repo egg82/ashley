@@ -92,6 +92,11 @@
   background: var(--ink-0); color: var(--text-2); font: 13px/1.45 var(--f-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .session:not([data-state="live"]) .session-screen { opacity: 0.6; }
 .job-session .session-screen { border: 1px solid var(--line); border-radius: var(--r-1); }
+/* a household camera: its picture whole, a tall one held to the card */
+.cam-piece { position: relative; display: grid; background: var(--ink-0); min-height: 180px; }
+.cam-piece img, .cam-piece video { display: block; width: 100%; max-height: min(70vh, 460px); object-fit: contain; }
+.chat-large .cam-piece img, .chat-large .cam-piece video { max-height: 75vh; }
+.cam-piece-note { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: 12px; color: var(--text-2); }
 /* new here: a site or video piece, framed */
 .frame-box { display: block; width: 100%; border: 0; background: var(--ink-0); }
 .frame-box.site { height: 360px; }
