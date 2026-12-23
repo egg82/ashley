@@ -22,7 +22,9 @@ WRITE = "python tests/test_suppressions.py --write"
 
 
 def marked(file: Parsed) -> list[tuple[int, str, str]]:
-    return [(line, "comment", text) for line, text in file.comments if MARKER.search(text)]
+    if not MARKER.search(file.source):
+        return []
+    return [(line, "comment", text) for line, text in comments_of(file.source) if MARKER.search(text)]
 
 
 def found(file: Parsed) -> list[tuple[int, str, str]]:
@@ -39,7 +41,7 @@ def found(file: Parsed) -> list[tuple[int, str, str]]:
 
 
 def parse(source: str) -> Parsed:
-    return Parsed(source, ast.parse(source), comments_of(source))
+    return Parsed(source, ast.parse(source))
 
 
 def counted(parsed: dict[Path, Parsed]) -> Ledger:

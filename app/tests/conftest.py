@@ -17,7 +17,7 @@ from ashley.settings import Settings
 from ashley.sure.ledger import SureLedger
 from ashley.wiring import CONNECTION_KINDS
 from pg import throwaway_database
-from source_tree import BRIDGE, KEEPER, ROOT, Parsed, dotted, imported, parse_tree
+from source_tree import BRIDGE, KEEPER, ROOT, SRC, Parsed, dotted, imported, parse_tree
 
 pytest_plugins = ["time_gate", "pytester"]
 
@@ -52,10 +52,16 @@ def collector_warm() -> Generator[None]:
 
 
 @pytest.fixture(scope="session")
-def python_tree() -> dict[Path, Parsed]:
+def unshipped_tree() -> dict[Path, Parsed]:
+    """The tools, the tests, and what runs outside the app: `SRC` without the package."""
+    return parse_tree([d for d in SRC if d != ROOT / "ashley"])
+
+
+@pytest.fixture(scope="session")
+def python_tree(package_tree: dict[Path, Parsed], unshipped_tree: dict[Path, Parsed]) -> dict[Path, Parsed]:
     """All the Python source, tests included, for the gates that count or rule over every file. Parsed once per worker,
-    on first use."""
-    return parse_tree()
+    on first use, in two parts so that a worker holding the package's tree does not parse it again."""
+    return {**package_tree, **unshipped_tree}
 
 
 @pytest.fixture(scope="session")
