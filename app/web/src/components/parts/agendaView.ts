@@ -24,9 +24,10 @@ export function whenOf(time: string | null, wording: string = locale()): string 
   return new Date(Date.UTC(2000, 0, 1, h, m)).toLocaleTimeString(wording, { hour: hour(), minute: '2-digit', timeZone: 'UTC' });
 }
 
-/** An event under way that ends today says until when; `whenOf` words the rest. */
-function spanOf(e: KioskEvent): string {
-  return e.until_time === null ? whenOf(e.time) : `Until ${whenOf(e.until_time)}`;
+/** An event under way that ends today says until when; `whenOf` words the rest. A server older than this page sends no
+ * `until_time` at all. */
+function spanOf(e: Omit<KioskEvent, 'until_time'> & Partial<KioskEvent>): string {
+  return e.until_time ? `Until ${whenOf(e.until_time)}` : whenOf(e.time);
 }
 
 const DAYS = [['today', 'Today'], ['tomorrow', 'Tomorrow']] as const;
