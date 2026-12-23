@@ -19287,6 +19287,17 @@
             "title": "Judged Quiet",
             "default": false
           },
+          "finding": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding"
+          },
           "told": {
             "type": "boolean",
             "title": "Told",
@@ -19315,7 +19326,7 @@
           "brought_up"
         ],
         "title": "ErrandCheck",
-        "description": "One check of an open-ended errand: `id` its wake, `at` when it was due. `notes` is what she noted for the next\ncheck at the end of this one (stored on the next check's row), null on the latest check and when she noted none.\n`judged_quiet` is that she judged it not worth saying; `told` that its words reached the person. `errand_steps` are the\nchanges it made, oldest first, and `brought_up` what her answer to it cited (drawn as cards, as beside any of her lines)."
+        "description": "One check of an open-ended errand: `id` its wake, `at` when it was due. `notes` is what she noted for the next\ncheck at the end of this one (stored on the next check's row), null on the latest check and when she noted none.\n`finding` is what it found, in her words, on the last check of an errand held for her next reply, null on any other.\n`judged_quiet` is that she judged it not worth saying; `told` that its words reached the person. `errand_steps` are the\nchanges it made, oldest first, and `brought_up` what her answer to it cited (drawn as cards, as beside any of her lines)."
       },
       "ErrandForYou": {
         "properties": {

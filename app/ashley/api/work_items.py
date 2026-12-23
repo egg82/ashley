@@ -103,6 +103,20 @@ async def _approving(owner: Owner, bench_id: int) -> bool:
         return False
 
 
+async def _looked(owner: Owner) -> list[WorkItem]:
+    """What her looks found and has not told yet (`Errands.looks`), each as the errand it is."""
+    wakes, items = services.get(Wakes), list[WorkItem]()
+    found = await services.get(Errands).looks(owner.person_id, None, ERRANDS_LISTED)
+    firsts = await wakes.first_checks(owner.household_id, tuple(f.wake_id for f in found)) if found else {}
+    for f in found:
+        first = firsts.get(f.wake_id)
+        checks = () if first is None else await wakes.errand_checks(owner.household_id, owner.person_id, first)
+        if checks:
+            items.append(WorkItem(kind="open_errand", id=f.wake_id, title=checks[-1].reminder.brief, state="done",
+                                  lane=_LANE["done"], at=f.finished_at, errand_id=first))
+    return items
+
+
 async def open_work(owner: Owner, admin: bool = False) -> list[WorkItem]:
     """With `admin`, Set up's waiting rows too. Raises ErrandsUnavailable, WakesUnavailable, JobsUnavailable,
     WorkshopUnavailable, PeopleUnavailable, BoardUnavailable, SessionsUnavailable and DevicesUnavailable."""
@@ -118,6 +132,7 @@ async def open_work(owner: Owner, admin: bool = False) -> list[WorkItem]:
         on_bench[j.bench_id].append(j.state)
     items = [errand_item(h) for h in held]
     items += one_per_errand([i for i in (open_errand_item(s, zone) for s in scheduled) if i is not None])
+    items += await _looked(owner)
     items += one_per_errand([i for i in (standing_errand_item(s) for s in scheduled) if i is not None])
     items += [i for i in (reminder_item(s) for s in scheduled) if i is not None]
     items += [bench_item(b, on_bench[b.id], a) for b, a in zip(benches, approving)]

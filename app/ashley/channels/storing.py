@@ -15,6 +15,9 @@ from .render import delivered, render
 
 log = logging.getLogger("ashley.channels")
 
+NOTHING = "I looked into it and found nothing to tell."
+"""What is held for a look that ended with no words of hers, so it is never silent."""
+
 
 def stored(reply: Reply, inbound: Inbound, speaker: Person | None, phone: int | None, conversation_id: int,
            said_id: int, queued: tuple[Pushed, ...] = (),
@@ -77,7 +80,11 @@ def _agree_push(receipts: Receipts, inbound: Inbound, speaker_id: int | None, co
 def held(reply: Reply, inbound: Inbound, said_id: int, conversation_id: int) -> tuple[Pushed, ...]:
     """What of a standing errand's round `Initiative` kept quiet, for the asker's next reply to tell (`Pushed.held`): her
     words when she had something to say (`says` not `none`) and the turn did not go out (the person's own quiet hours).
-    Nothing for any other turn."""
+    On a check whose words wait for her next reply (`Inbound.tells_next`), her words whatever her `says`, which the store
+    keeps only when the check is the errand's last (`Pushed.look`). Nothing for any other turn."""
+    if inbound.tells_next:
+        return (Pushed(inbound.household_id, inbound.thread, Outbound(conversation_id, inbound.medium, reply.text or
+                       NOTHING), said_id, held=True, asker=inbound.speaker_id, look=inbound.errand),)
     if inbound.method is None or not inbound.later or reply.says == "none" or not reply.text:
         return ()
     if unprompted.speaks(reply, inbound):

@@ -40,7 +40,7 @@ _LISTED: LiteralString = (
 """A reminder its person still needs to see: still to fire, fired and not delivered, or failed, and not dismissed."""
 _SETTLED: LiteralString = (
     "settled_at = now(), outcome = %(outcome)s, "
-    "delivery = CASE WHEN (kind = 'reminder' AND route <> 'quiet' OR kind = 'house' AND route_device_id IS NOT NULL) "
+    "delivery = CASE WHEN (kind = 'reminder' AND route NOT IN ('quiet', 'next_reply') OR kind = 'house' AND route_device_id IS NOT NULL) "
     "AND %(outcome)s = 'turn' THEN 'sending' END")
 _SETTLE_AND_NEXT = (
     "WITH s AS (UPDATE wakes SET " + _SETTLED + " WHERE id = %(id)s AND settled_at IS NULL "
@@ -136,6 +136,8 @@ def _checked(reminder: Reminder) -> None:
         raise ValueError(f"a reminder's brief is 1 to {MAX_BRIEF} characters, without a NUL")
     if reminder.tools is not None and len(reminder.tools) > MAX_TOOLS:
         raise ValueError(f"a reminder has at most {MAX_TOOLS} tools")
+    if reminder.route == "next_reply" and reminder.ends_at is None:
+        raise ValueError("only an errand is held for the next reply")
     if (reminder.route in ("room", "screen")) != (reminder.device_id is not None):
         raise ValueError("a room or screen route names its device, and no other route does")
     if reminder.ends_at is not None and (reminder.repeat is not None or reminder.due_at > reminder.ends_at):

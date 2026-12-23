@@ -13,7 +13,7 @@ from ashley.conversations.model import NewTurn
 from ashley.errands.config import CONFIG, ErrandsConfig
 from ashley.errands.errands import Errands, ErrandsUnavailable
 from ashley.channels.errand.job import ErrandJob
-from ashley.errands.model import Card, Counts, Done, Errand, Held, Reason, State
+from ashley.errands.model import Card, Counts, Done, Errand, Held, Look, Reason, State
 from ashley.inference.inference import Inference
 from ashley.inference.model import Prompt, Task, ToolCalls
 from ashley.inference.reply import Reply
@@ -90,6 +90,15 @@ class FakeErrands(Errands):
 
     async def untold(self, hearer: int, limit: int, owner_only: bool = True) -> tuple[Done, ...]:
         raise AssertionError("the job does not tell")
+
+    async def telling(self, errand_ids: Collection[int], turn_id: int, hold_s: float) -> frozenset[int]:
+        raise AssertionError("not asked here")
+
+    async def looks(self, asker_id: int, wake_ids: Collection[int] | None, limit: int) -> tuple[Look, ...]:
+        raise AssertionError("not asked here")
+
+    async def look_failed(self, asker_id: int, wake_id: int, result: str) -> bool:
+        raise AssertionError("not asked here")
 
     async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:
         raise AssertionError("the job does not tell")

@@ -43,7 +43,7 @@ async def build(inbound: Inbound, who: Who, source: Tools, carried: Awaitable[Ca
     taste_read = asyncio.create_task(taste.overrides(inbound.household_id))
     catalogue, remembered, phone, page_open, got, away = await asyncio.gather(
         tool_loop.offered(source), recall.remembered(inbound, who), to_phone.reachable(inbound, who.speaker),
-        to_phone.looking(inbound, who.speaker), carried, owed.untold(inbound, who.speaker))
+        to_phone.looking(inbound, who.speaker), carried, owed.untold(inbound, who.speaker, None if said is None else said[1]))
     context = prompt.context(who, inbound.place, catalogue, remembered.recalled, remembered.standing or (),
                              phone=phone is not None, page_open=page_open if phone is not None else None,
                              aloud=aloud.offered(inbound), overhears=inbound.overhears,

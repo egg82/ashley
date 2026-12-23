@@ -34,6 +34,7 @@ from ..tools.composite import CompositeTools
 from ..tools.discord_home_tools import HomeTools
 from ..tools.discord_read import DiscordReadTools
 from ..tools.errand_step import ErrandStepTools
+from ..tools.look_into import LookIntoTools
 from ..tools.everyday import HouseholdTools
 from ..tools.house_change import HouseChangeTools
 from ..tools.mail import MailTools
@@ -251,14 +252,25 @@ def _by_voice(inbound: Inbound, arrival: Arrival | None, conversation_id: int | 
     return found
 
 
+def look_into_of(inbound: Inbound, turn: tuple[int, int] | None) -> dict[str, Tools]:
+    """Looking into something past this turn (`look_into`), for the speaker or the person a voice match names, who alone
+    is told what it finds; not on a turn nobody is waiting on, so a look never starts another."""
+    person = inbound.speaker_id if inbound.speaker_id is not None else inbound.heard_as
+    if person is None or turn is None or inbound.unprompted:
+        return {}
+    return {"look_into": LookIntoTools(inbound.household_id, person, turn)}
+
+
 def sources(inbound: Inbound, arrival: Arrival | None = None, conversation_id: int | None = None,
             results: Results | None = None, turn: tuple[int, int] | None = None,
             usable: Callable[[], Tools] | None = None) -> Mapping[str, Tools]:
+    looking = look_into_of(inbound, turn)
     if inbound.speaker_id is None:
-        return {**_screen(inbound), **_seen(inbound, turn), **_by_voice(inbound, arrival, conversation_id, results, turn)}
+        return {**looking, **_screen(inbound), **_seen(inbound, turn), **_by_voice(inbound, arrival, conversation_id, results, turn)}
     household, person = inbound.household_id, inbound.speaker_id
     bench = _bench_of(inbound)
     found: dict[str, Tools] = {} if bench is None else _bench(inbound, person, bench, arrival, conversation_id, results, turn)
+    found.update(looking)
     if bench is None and inbound.chat_id is not None:
         found["bench"] = ChatBenchTools(Owner(household, person), inbound.chat_id,
                                         lambda b: _bench(inbound, person, b, arrival, conversation_id, results, turn),

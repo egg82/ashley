@@ -63,13 +63,18 @@ async def owe(source: str, speaker: Person, conversation_id: int, turn_id: int) 
         return None
 
 
-async def untold(inbound: Inbound, speaker: Person | None) -> tuple[Done, ...]:
-    """The speaker's finished errands this reply may carry (`Errands.untold`, at most `tell_max`); nothing for an
+async def untold(inbound: Inbound, speaker: Person | None, said_id: int | None = None) -> tuple[Done, ...]:
+    """The speaker's finished errands this reply may carry (`Errands.untold`, at most `tell_max`), claimed for the
+    reply to the person turn `said_id` (`Errands.telling`), so of two replies at once one tells each; nothing for an
     unknown speaker, an unprompted turn, or a store out of reach (logged `respond.errands_unavailable`)."""
     if speaker is None or inbound.unprompted or inbound.eval:
         return ()
     try:
-        return await services.get(Errands).untold(speaker.id, CONFIG.tell_max, inbound.audience == "owner")
+        done = await services.get(Errands).untold(speaker.id, CONFIG.tell_max, inbound.audience == "owner")
+        if not done or said_id is None:
+            return done
+        mine = await services.get(Errands).telling([d.id for d in done], said_id, CONFIG.tell_hold_s)
+        return tuple(d for d in done if d.id in mine)
     except ErrandsUnavailable:
         logs.warning(log, "respond.errands_unavailable")
         return ()
@@ -81,12 +86,22 @@ def lines(done: tuple[Done, ...], household: Household) -> tuple[str, ...]:
     return tuple(f"({stamp(d.finished_at, zone)}) {d.result}" for d in done)
 
 
-async def told(done: Collection[Done], conversation_id: int) -> None:
-    """`done` marked told in `conversation_id`. A store that cannot record it is logged `respond.told_unrecorded` and costs only saying it
+async def told(done: Collection[int], conversation_id: int) -> None:
+    """The errands `done`, by id, marked told in `conversation_id`. A store that cannot record it is logged `respond.told_unrecorded` and costs only saying it
     again."""
     if not done:
         return
     try:
-        await services.get(Errands).told([d.id for d in done], conversation_id)
+        await services.get(Errands).told(done, conversation_id)
     except ErrandsUnavailable:
         logs.warning(log, "respond.told_unrecorded", conversation=conversation_id)
+
+
+GAVE_UP = "I could not finish looking into it, so I gave up."
+
+
+async def look_failed(asker_id: int, wake_id: int) -> None:
+    """The look whose check `wake_id` ended without her answer, held to be told as that at her next reply. Raises
+    ErrandsUnavailable. Logs `errands.look_failed` with the wake and `held`."""
+    held = await services.get(Errands).look_failed(asker_id, wake_id, GAVE_UP)
+    logs.warning(log, "errands.look_failed", wake=wake_id, held=int(held))

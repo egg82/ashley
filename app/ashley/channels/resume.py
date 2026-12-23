@@ -25,8 +25,10 @@ from ..inference.reply import Reply
 from ..live.events import FailedWhy
 from ..people.model import Person
 from ..people.people import People
-from . import agree, answering, checkpoint, continued, ending, keep, left, settled, tool_loop
+from . import agree, answering, checkpoint, continued, ending, keep, left, owed, settled, tool_loop
 from .checkpoint import Acting, Checkpoint
+from .model import Inbound
+from ..errands.errands import ErrandsUnavailable
 from .inflight import Saved, dropped
 from .inflight_config import CONFIG as CONFIG, Config as Config
 from .landing import Landing
@@ -80,6 +82,7 @@ async def _resumed(orphan: Orphan) -> None:
         addressed = checkpoint.addressed(orphan.checkpoint)
         if gone and addressed is not None:
             _ended(Showing(*addressed), "unavailable")
+            await _look_failed(addressed[0])
         return
     logs.info(log, "respond.resumed", conversation=orphan.claim.conversation_id, said=orphan.claim.said_id,
               attempts=orphan.attempts, age_ms=int(orphan.age_s * 1000))
@@ -143,6 +146,15 @@ async def _finished(work: Saved) -> None:
     showing.state("idle")
 
 
+async def _look_failed(inbound: Inbound) -> None:
+    if not inbound.tells_next or inbound.errand is None or inbound.speaker_id is None:
+        return
+    try:
+        await owed.look_failed(inbound.speaker_id, inbound.errand)
+    except ErrandsUnavailable:
+        logs.warning(log, "errands.look_unrecorded", wake=inbound.errand)
+
+
 def _ended(showing: Showing, why: FailedWhy) -> None:
     """The turn ended with no reply and its work is gone: its person is told as the request would have told them,
     and she is idle."""
@@ -162,6 +174,8 @@ async def _stored(work: Saved, reply: Reply, showing: Showing, landing: Landing)
                                          showing)
     hers = await record(work, saved.conversation_id, said, showing, queued, act)
     kept(work, act, saved.inbound, saved.conversation_id, saved.said_id, hers, saved.speaker_id)
+    if hers is not None:
+        await owed.told(saved.telling, saved.conversation_id)
 
 
 async def _speaker(saved: Checkpoint) -> Person | None:
