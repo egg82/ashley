@@ -2,7 +2,7 @@
 // pointer or an arrow key can rest on, the y axis's range and each axis's ticks.
 export type ChartData = {
   type: 'line' | 'bar' | 'scatter';
-  x: { type: 'number' | 'time' | 'category'; label: string; unit: string };
+  x: { type: 'number' | 'time' | 'category'; label: string; unit?: string };
   y: { label: string; unit: string };
   series: { name: string; points: [number | string, number | null][] }[];
   note?: string;
