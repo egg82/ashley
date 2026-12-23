@@ -84,9 +84,6 @@ class ListedScreens(Screens):
     async def looking(self, person_id: int, within_s: float) -> bool:
         raise AssertionError("not asked")
 
-    async def showing(self, device_id: int, within_s: float) -> bool:
-        raise AssertionError("not asked")
-
 
 class Respelled(NullLexicons):
     """Respells "Ashley" as "Ash Lee", so the clip's body can be told from its line."""

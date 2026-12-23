@@ -53,8 +53,10 @@ Object.assign(globalThis, { Audio: FakeAudio, document: page });
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const played = () => FakeAudio.made.flatMap((a) => a.played);
 
-beforeEach(() => {
+beforeEach(async () => {
+  world.lines = {};
   announce.dismiss();
+  await settle();
   FakeAudio.made.forEach((a) => (a.played = []));
   FakeAudio.refuse = 'none';
   page.visibilityState = 'visible';
@@ -105,16 +107,141 @@ test('a play that fails another way leaves the line as said, not a play control'
   assert.equal(announce.announcement.value?.phase, 'said');
 });
 
-test('a newer announcement replaces the one playing, whose end no longer touches it; dismissing stops the voice', async () => {
+const shown = () => announce.announcement.value && [announce.announcement.value.clip, announce.announcement.value.phase];
+const end = async () => {
+  FakeAudio.made[0]!.onended!();
+  await settle();
+};
+
+test('one that arrives while another plays waits, and they start in order of arrival as each ends', async () => {
+  world.lines.c = 'Dinner.';
   await announce.announced('a');
-  const element = FakeAudio.made[0]!;
-  const endOfA = element.onended!;
   await announce.announced('b');
-  assert.deepEqual(announce.announcement.value, { clip: 'b', line: 'The door is open.', phase: 'playing' });
-  endOfA();
-  assert.equal(announce.announcement.value?.phase, 'playing', "a's end is not b's");
-  const paused = element.paused;
+  await announce.announced('c');
+  assert.deepEqual(shown(), ['a', 'playing']);
+  assert.deepEqual(played(), ['/clip/a']);
+  await end();
+  assert.deepEqual(shown(), ['b', 'playing']);
+  await end();
+  assert.deepEqual(shown(), ['c', 'playing']);
+  assert.deepEqual(played(), ['/clip/a', '/clip/b', '/clip/c']);
+});
+
+test('one that only lingers is replaced at once, and its linger does not take the newer one away', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    await announce.announced('a');
+    FakeAudio.made[0]!.onended!();
+    await announce.announced('b');
+    assert.deepEqual(shown(), ['b', 'playing']);
+    mock.timers.tick(announce.LINGER_MS);
+    assert.deepEqual(shown(), ['b', 'playing']);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('dismissing takes away the one showing and stops the voice, and the next then starts', async () => {
+  await announce.announced('a');
+  await announce.announced('b');
+  const paused = FakeAudio.made[0]!.paused;
   announce.dismiss();
-  assert.equal(announce.announcement.value, null);
-  assert.equal(element.paused, paused + 1);
+  assert.equal(FakeAudio.made[0]!.paused, paused + 1);
+  await settle();
+  assert.deepEqual(shown(), ['b', 'playing']);
+  announce.dismiss();
+  await settle();
+  assert.equal(shown(), null);
+  assert.deepEqual(played(), ['/clip/a', '/clip/b']);
+});
+
+test('a refused play gives way to one that waits, and to one that comes later', async () => {
+  world.lines.c = 'Dinner.';
+  FakeAudio.refuse = 'blocked';
+  void announce.announced('a');
+  await announce.announced('b');
+  await settle();
+  assert.deepEqual(shown(), ['b', 'blocked']);
+  await announce.announced('c');
+  await settle();
+  assert.deepEqual(shown(), ['c', 'blocked']);
+});
+
+test('a tap on the blocked one while the next line is read plays it, and the next still waits its turn', async () => {
+  FakeAudio.refuse = 'blocked';
+  await announce.announced('a');
+  await settle();
+  FakeAudio.refuse = 'none';
+  const coming = announce.announced('b');
+  announce.playAnnouncement();
+  await coming;
+  assert.deepEqual(shown(), ['a', 'playing']);
+  await end();
+  assert.deepEqual(shown(), ['b', 'playing']);
+});
+
+test('a play that fails another way, and a waiting line that can no longer be read, do not hold the next', async () => {
+  world.lines.c = 'Dinner.';
+  await announce.announced('a');
+  await announce.announced('b');
+  await announce.announced('c');
+  delete world.lines.b;
+  await end();
+  assert.deepEqual(shown(), ['c', 'playing']);
+  world.lines.a = 'Again.';
+  FakeAudio.refuse = 'other';
+  announce.dismiss();
+  await announce.announced('a');
+  await announce.announced('b');
+  await settle();
+  assert.equal(announce.announcement.value?.phase, 'said');
+});
+
+test('a waiting one still takes its turn when the page has left the foreground', async () => {
+  await announce.announced('a');
+  await announce.announced('b');
+  page.visibilityState = 'hidden';
+  await end();
+  assert.deepEqual(shown(), ['b', 'playing']);
+});
+
+test('the same clip told twice plays once, showing or waiting', async () => {
+  await Promise.all([announce.announced('a'), announce.announced('a')]);
+  await announce.announced('b');
+  await announce.announced('b');
+  await announce.announced('a');
+  await end();
+  await end();
+  assert.deepEqual(played(), ['/clip/a', '/clip/b']);
+  assert.deepEqual(shown(), ['b', 'said']);
+});
+
+test('a camera feed the live feed raises opens at once while words wait', async () => {
+  const feed: Record<string, string> = {
+    '../api/client': 'export const liveFeed = () => null;',
+    '../shell/her/moves': 'export const herMoved = () => {}; export const benchChangedBy = () => {};',
+    '../shell/her/state': 'export const herLive = () => {}; export const herLiveLost = () => {};',
+    '../api/screens': 'export const reportVisibility = async () => {};',
+    '../camera/card': 'export const screenCard = { read: async () => { globalThis.cameraReads++; } };',
+    './screen': 'export const screenToken = "t"; export const createReporting = () => ({ start() {}, stop() {} });',
+    './feed': 'export const createFeed = (_open, handlers) => { globalThis.feed = handlers; return { up: () => false }; };',
+  };
+  const live = await build({
+    entryPoints: [fileURLToPath(new URL('../session/live.ts', import.meta.url))], bundle: true, write: false,
+    format: 'esm', platform: 'node', logLevel: 'silent',
+    plugins: [{ name: 'stubs', setup(b) {
+      const all = { ...stubs, ...feed };
+      b.onResolve({ filter: /.*/ }, (args) => (args.path in all ? { path: args.path, namespace: 'stub' } : undefined));
+      b.onLoad({ filter: /.*/, namespace: 'stub' }, (args) => ({ contents: all[args.path], loader: 'js' }));
+    } }],
+  });
+  const heard = globalThis as unknown as { feed: { heard(event: object): void }; cameraReads: number };
+  heard.cameraReads = 0;
+  await import(`data:text/javascript;base64,${Buffer.from(live.outputFiles[0]!.text).toString('base64')}`);
+  heard.feed.heard({ type: 'announce', clip: 'a' });
+  heard.feed.heard({ type: 'announce', clip: 'b' });
+  await settle();
+  heard.feed.heard({ type: 'feed' });
+  assert.equal(heard.cameraReads, 1);
+  assert.deepEqual(played(), ['/clip/a'], 'b waits');
 });

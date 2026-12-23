@@ -112,11 +112,6 @@ class Screens(Service):
     async def looking(self, person_id: int, within_s: float) -> bool:
         """Whether a screen of `person_id` was open or refreshed in the last `within_s`. Raises ScreensUnavailable."""
 
-    @abstractmethod
-    async def showing(self, device_id: int, within_s: float) -> bool:
-        """Whether a screen of the device `device_id` was open or refreshed in the last `within_s`. Raises
-        ScreensUnavailable."""
-
 
 class NullScreens(Screens):
     """What an unwired process sees: every call raises, so nobody is taken to be away."""
@@ -143,7 +138,4 @@ class NullScreens(Screens):
         raise ScreensUnavailable("screens are not wired")
 
     async def looking(self, person_id: int, within_s: float) -> bool:
-        raise ScreensUnavailable("screens are not wired")
-
-    async def showing(self, device_id: int, within_s: float) -> bool:
         raise ScreensUnavailable("screens are not wired")
