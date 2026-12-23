@@ -1,6 +1,6 @@
 // The whole shell, frame and routes, with no server behind it: `fetch` answers the routes the pages read from the Desk
 // harness's fixtures, so any path (`/`, `/board`, `/house`, `/you`, `/settings/household`, `/workshop`) can be opened and
-// looked at. Query: `att` needs (default), zero or unknown for the house glance; `cal` picks the glance's calendar (`../calendar.ts`); `away=1` has her working at a bench the
+// looked at. Query: `att` needs (default), zero or unknown for the house glance; `cal` picks the glance's calendar (`../calendar.ts`); `sky` its weather (`../weather.ts`); `away=1` has her working at a bench the
 // page is not on (the presence pill and the Follow and Stay bar). `/chat/5` is a chat with a document, a 3D model and a code piece
 // under its turns, three saves in the panel, one with a newer version (`long=1` gives it a long title); `?offered=none` empties the board's Would like to lane; `/chat/6` is one with nothing yet; `/chat?all=…` lists them
 // all (`everyChat`). Chat 5 has a checklist: `?list=open|done|long` sets what is ticked, `?tickfail=1` refuses a tick and `?shut=1` closes its bench; `?turns=…` gives the Home Assistant connection settings (`connectionSettings.ts`); `/project/1` has a save of its own. Paths no route answers are logged to `window.unanswered`. `/?signin=failed|unmapped|removed` is the sign-in page of a sign-in that came back refused.
@@ -8,6 +8,7 @@
 import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
 import { CALENDARS } from '../calendar';
+import { skyOf } from '../weather';
 import { benchChangedBy } from '../../src/shell/her/moves';
 import { Shell } from '../../src/shell/Shell';
 import '../../src/shell/motion';
@@ -192,7 +193,7 @@ function answer(path: string, method: string, search = '', init?: RequestInit): 
   if (path === '/api/memory/voice') return json({ prints: PRINTS });
   if (path === '/api/house/glance') {
     const cal = CALENDARS[q.get('cal') ?? ''];
-    return json({ ...glanceOf(q.get('att') ?? 'needs'), ...(cal && { calendar_connected: cal.connected, calendar: cal.events }) });
+    return json({ ...glanceOf(q.get('att') ?? 'needs'), ...skyOf(q.get('sky')), ...(cal && { calendar_connected: cal.connected, calendar: cal.events }) });
   }
   if (path === '/api/house/controls') return json({ controls: CONTROLS });
   if (path === '/api/house/printers') return json({ printers: PRINTERS });

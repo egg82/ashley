@@ -7,7 +7,7 @@ import { ApiError } from '../api/client';
 import { fixHouseAttention, getHouseControls, getHouseGlance, pressHouseControl } from '../api/house';
 import type { HouseGlance, KioskControl } from '../api/types';
 import { pressWith } from '../components/parts/press';
-import type { AgendaSource, AttentionSource, ControlState, ControlsSource, HomeSource } from '../components/parts/sources';
+import type { AgendaSource, AttentionSource, ControlState, ControlsSource, HomeSource, WeatherSource } from '../components/parts/sources';
 import { onResync, onThreadTurn } from './live';
 import { load as reloadSession } from './session';
 
@@ -48,6 +48,9 @@ export const houseControls: ControlsSource = {
 };
 export const houseAgenda: AgendaSource = {
   agenda: computed(() => glance.value && { connected: glance.value.calendar_connected, events: glance.value.calendar }),
+};
+export const houseWeather: WeatherSource = {
+  weather: computed(() => glance.value && { connected: glance.value.weather_connected, reading: glance.value.weather }),
 };
 export const houseHome: HomeSource = { home: computed(() => glance.value?.home), away: computed(() => glance.value?.away) };
 const fixStates = signal<Readonly<Record<string, ControlState>>>({});

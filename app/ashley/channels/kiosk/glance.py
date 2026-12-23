@@ -58,7 +58,7 @@ class GlanceHour:
 
 @dataclass(frozen=True)
 class GlanceWeather:
-    """The weather read at `read_at`, and the `hours` from the one under way on, at most `MAX_HOURS`."""
+    """The weather read at `read_at`, and the `hours` yet to start, at most `MAX_HOURS`."""
 
     temperature: float | None
     temperature_unit: Unit | None
@@ -151,7 +151,7 @@ async def _weather(household: Household, now: datetime) -> Sky:
 
 
 def _sky(found: Forecast, now: datetime, zone: ZoneInfo) -> GlanceWeather:
-    ahead = sorted((h for h in found.hours if h.at + timedelta(hours=1) > now), key=lambda h: h.at)
+    ahead = sorted((h for h in found.hours if h.at > now), key=lambda h: h.at)
     hours = tuple(GlanceHour(h.at.astimezone(zone).strftime("%H:%M"), h.temperature, h.condition, h.rain_chance)
                   for h in ahead[:MAX_HOURS])
     return GlanceWeather(found.temperature, found.unit, found.condition, found.read_at, hours)
