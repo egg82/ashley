@@ -6,9 +6,12 @@ from datetime import timedelta
 import psycopg
 import pytest
 from admin_role_support import Deployment
+from ashley import services
 from ashley.channels.voice.postgres_voices import PostgresVoices
 from ashley.channels.voice.voices import UnknownEnrolee
+from ashley.connections.kinds import ConnectionKinds
 from ashley.connections.postgres import PostgresConnections
+from ashley.connections.settings_write_postgres import PostgresSettingsWriter
 from ashley.db.pool import PoolDatabase
 from ashley.inference.voiceprint import Voiceprint
 from ashley.people import admin
@@ -51,6 +54,18 @@ def test_no_trust_setting_is_written_for_them_or_their_connection(home: Deployme
 def test_they_add_no_connection(home: Deployment) -> None:
     refuses_then_takes(home, lambda db: PostgresConnections(db, SEALER).add(
         home.first, "google", "", "https://box.test", "secret", home.ben), ValueError)
+
+
+def test_their_connection_s_settings_are_not_changed(home: Deployment) -> None:
+    held, kind = connection(home, "google"), services.get(ConnectionKinds).get("google")
+    assert kind is not None
+
+    async def put(db: PoolDatabase) -> object:
+        return await PostgresSettingsWriter(db).put(kind, held, home.first, home.ben, 0, {})
+    removed(home.url, home.ben)
+    assert not seen(home.url, put)
+    removed(home.url, home.ben, False)
+    assert seen(home.url, put)
 
 
 def test_no_voice_enrolment_is_armed_for_them(home: Deployment) -> None:
