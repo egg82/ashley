@@ -30,7 +30,7 @@ other pods run, each tagged by a hash of what it bakes in (`app/tools/ci_image_h
   (read-only root, no network, uid 65534), over real model files (`app/tests/cad_models/`, sources beside them) with the
   print settings the app ships (`app/ashley/workshop/print.json`);
 - the image circuit runs use (`deploy/circuit/Containerfile`: KiCad's official image pinned by digest, with ngspice, and SKiDL
-  pinned), with the helper `deploy/circuit/ashley_circuit.py`, whose tests (`deploy/circuit/test_ashley_circuit.py`) run in
+  pinned), with the helper `deploy/circuit/ashley_circuit.py`, whose tests (`deploy/circuit/test_ashley_*.py`) run in
   that image as the sandbox runs it;
 - the science image Python runs use when `PYTHON_IMAGE` is set (`deploy/python-run/Containerfile`: the stock Alpine Python
   with numpy, scipy, sympy and trimesh at exact versions, all from wheels), hashed by that file alone;

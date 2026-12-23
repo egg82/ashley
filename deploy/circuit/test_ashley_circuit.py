@@ -2,7 +2,8 @@
 not hold):
 
     podman run --rm --read-only --network=none --user 65534 --tmpfs /work:rw,mode=1777 -w /work \
-      -v $PWD/test_ashley_circuit.py:/test/test_ashley_circuit.py:ro localhost/ashley-circuit:test \
+      -v $PWD/test_ashley_circuit.py:/test/test_ashley_circuit.py:ro \
+      -v $PWD/test_ashley_board.py:/test/test_ashley_board.py:ro localhost/ashley-circuit:test \
       python -m unittest discover -v -s /test
 
 Each case runs a script as the sandbox does: a fresh `python -B -c` in an empty working directory whose environment holds
