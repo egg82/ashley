@@ -53,3 +53,13 @@ async def device_controls(conn: Conn, household_id: int, device_id: int) -> tupl
 
 async def delete_device_controls(conn: Conn, device_id: int) -> None:
     await conn.execute("DELETE FROM device_controls WHERE device_id = %s", (device_id,))
+
+
+async def pinned_at_screen(conn: Conn, bench_id: int) -> frozenset[int]:
+    """The pieces whose latest accepted Move setting a hold was made at the screen itself (`By.device`)."""
+    cur = await conn.execute(
+        "SELECT piece FROM (SELECT DISTINCT ON (command->>'piece_id') (command->>'piece_id')::int AS piece, "
+        "command ? 'device' AS here FROM bench_commands WHERE bench_id = %s AND outcome = 'accepted' "
+        "AND command->>'type' = 'move' AND command->>'held' = 'true' ORDER BY command->>'piece_id', seq DESC) latest "
+        "WHERE here", (bench_id,))
+    return frozenset(int(r[0]) for r in await cur.fetchall())

@@ -38,10 +38,11 @@ class Config:
     feed_s: float
     handback_s: float
     card_s: float
+    arrange_idle_s: float
 
     def __post_init__(self) -> None:
         timings = (self.heartbeat_s, self.stream_s, self.thinking_at_most_s, self.reconnect_max_s, self.present_s, self.feed_s, self.handback_s,
-                   self.card_s)
+                   self.card_s, self.arrange_idle_s)
         if self.queue_size < 2 or self.pending_size < 1 or min(timings) <= 0:
             raise ValueError("live timings and pending_size must be positive, queue_size at least 2")
 
@@ -54,7 +55,8 @@ def load() -> Config:
         raise ValueError(f"live.json has exactly {sorted(names)}")
     return Config(int(raw["queue_size"]), float(raw["heartbeat_s"]), float(raw["stream_s"]),
                   float(raw["thinking_at_most_s"]), float(raw["reconnect_max_s"]), int(raw["pending_size"]), float(raw["present_s"]),
-                  float(raw["feed_s"]), float(raw["handback_s"]), float(raw["card_s"]))
+                  float(raw["feed_s"]), float(raw["handback_s"]), float(raw["card_s"]),
+                  float(raw["arrange_idle_s"]))
 
 
 class Live(Service):

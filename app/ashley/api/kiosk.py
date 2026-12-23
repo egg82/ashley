@@ -1,7 +1,8 @@
 """The kiosk, a channel adapter for a shared screen (the hallway tablet) signed in as a device (`kiosk_device`). It
 shows shared things only: its own conversation, on the device's thread `device:<id>` as `POST /api/messages` uses (with
 no card of a person's beside her words), a
-glance (`channels.kiosk.glance`), its layout (`GET /api/kiosk/layout`, the device's screen bench) and the touch controls of that screen's `controls` piece, carried out by code (`channels.kiosk.controls`), and what changed
+glance (`channels.kiosk.glance`), its layout (`GET /api/kiosk/layout`, the device's screen bench) and the touch controls of that screen's `controls` piece, carried out by code (`channels.kiosk.controls`), a move of a piece
+made at the screen (`POST /api/kiosk/layout/moves`, `By.device`), and what changed
 on its screen, as Server-Sent Events like `GET /api/live` but seen as the device: the household's shared events and its
 own thread's turns, never one on a person's channel (`ashley.live.events.shown_to`).
 
@@ -28,22 +29,24 @@ from ..channels.model import Device, Inbound
 from ..live.events import DeviceViewer
 from ..live.live import load as live_config
 from ..live.screens import Screens, ScreensUnavailable
-from ..workshop.model import Piece
-from ..workshop.workshop import ScreenNotFound, Workshop, WorkshopUnavailable
+from ..workshop.commands import KEEP, Move
+from ..workshop.model import AT_SCREEN, Piece, Place
+from ..workshop.workshop import ScreenNotFound, ScreenView, Workshop, WorkshopUnavailable
 from . import chat
 from .chat_models import KioskMessage
 from .live import EventStream, stream_to
 from .kiosk_device import Kiosk, counted, device_for, pair, same_site_write
 from .kiosk_glance_models import KioskEvent, KioskGlance, weather_of
-from .kiosk_layout_models import KioskLayout, KioskPiece
+from .kiosk_layout_models import KioskLayout, KioskMove, KioskPiece
 from .models import (ChatConversation, ChatConversationTurn, ChatReply, ChatRequest, ErrorResponse, KioskControl,
                      KioskControlDone, KioskControls, KioskDevice, KioskPairRequest)
 from .live_models import LiveEvent, ScreenVisibility
 from .screens import unavailable
+from .workshop_models import CommandRefused
 
 router = APIRouter()
 log = logging.getLogger("ashley.api.kiosk")
-CARD_S = live_config().card_s
+_LIVE = live_config()
 _SHARED_CARDS = frozenset({"printer", "web"})
 """The kinds of card that are nobody's: every other names a person's own record."""
 _PAIRED: dict[int | str, dict[str, Any]] = {
@@ -75,7 +78,7 @@ def _unavailable() -> JSONResponse:
 
 
 def _device(device: Device) -> KioskDevice:
-    return KioskDevice(id=device.id, name=device.name, place=device.place, card_s=CARD_S)
+    return KioskDevice(id=device.id, name=device.name, place=device.place, card_s=_LIVE.card_s)
 
 
 @router.post("/api/kiosk/session", response_model=KioskDevice, responses={
@@ -169,14 +172,42 @@ async def kiosk_layout(device: Kiosk) -> KioskLayout | JSONResponse:
         return _unpaired()
     except WorkshopUnavailable:
         return _unavailable()
-    return KioskLayout(laid_out=view.laid_out, seq=view.seq, placed=[_placed(p) for p in view.pieces])
+    return _layout(view)
 
 
-def _placed(piece: Piece) -> KioskPiece:
+@router.post("/api/kiosk/layout/moves", response_model=KioskLayout, responses={
+    **_ACTS, 409: {"model": CommandRefused, "description": "`refused`, with the reason; logged as the screen's next seq"},
+    422: {"description": "FastAPI's validation error: a body outside `KioskMove`"}})
+async def kiosk_move(device: Kiosk, body: KioskMove) -> KioskLayout | JSONResponse:
+    """200 `KioskLayout` after the move; 401 `unauthorized`; 403 `forbidden`; 409 `CommandRefused`; 422 FastAPI's
+    validation error; 429 `rate_limited`; 503 `unavailable`."""
+    await counted(device)
+    move = Move(AT_SCREEN, body.piece_id, Place(body.order, body.size), KEEP if body.pinned is None else body.pinned)
+    try:
+        workshop = services.get(Workshop)
+        applied = await workshop.apply_screen(device.household_id, device.id, move)
+        if applied.outcome != "accepted":
+            return JSONResponse(status_code=409, content=CommandRefused(
+                code="refused", reason=applied.outcome, seq=applied.seq, detail="the screen refused that move"
+            ).model_dump())
+        return _layout(await workshop.screen(device.household_id, device.id))
+    except ScreenNotFound:
+        return _unpaired()
+    except WorkshopUnavailable:
+        return _unavailable()
+
+
+def _layout(view: ScreenView) -> KioskLayout:
+    return KioskLayout(laid_out=view.laid_out, seq=view.seq, arrange_idle_s=_LIVE.arrange_idle_s,
+                       placed=[_placed(p, view) for p in view.pieces])
+
+
+def _placed(piece: Piece, view: ScreenView) -> KioskPiece:
     """A piece of a screen, which always has its size (only a bench's pieces have none)."""
     if piece.place.size is None:
         raise ValueError(f"screen piece {piece.id} has no size")
-    return KioskPiece(id=piece.id, kind=piece.kind, order=piece.place.order, size=piece.place.size)
+    return KioskPiece(id=piece.id, kind=piece.kind, order=piece.place.order, size=piece.place.size,
+                      pinned=piece.place.held, pinned_here=piece.id in view.pinned_here)
 
 
 async def _controls_of(device: Device) -> tuple[Control, ...] | JSONResponse:

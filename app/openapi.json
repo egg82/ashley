@@ -4469,6 +4469,178 @@
         }
       }
     },
+    "/api/devices/{device_id}/pins": {
+      "get": {
+        "summary": "Read Pins",
+        "description": "200 `DevicePins`; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's validation error; 503 `unavailable`.",
+        "operationId": "read_pins",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePins"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the household has no such device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a device id outside its bounds gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database or the house could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/devices/{device_id}/pins/{piece_id}": {
+      "delete": {
+        "summary": "Unpin",
+        "description": "200 `DevicePins` as they are now, unchanged for a piece that was not pinned; 401 `unauthorized`; 403\n`forbidden`; 404 `not_found`: no such device, or no such piece on its screen; 409 `stale`; 422 FastAPI's validation\nerror; 503 `unavailable`.",
+        "operationId": "unpin",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Piece Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePins"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the household has no such device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a device id outside its bounds gets FastAPI's own validation error, which is not this schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: the database or the house could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the request came from another site",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale`: the screen changed meanwhile; nothing was stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/devices/{device_id}": {
       "delete": {
         "summary": "Revoke Device",
@@ -9635,6 +9807,88 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/kiosk/layout/moves": {
+      "post": {
+        "summary": "Kiosk Move",
+        "description": "200 `KioskLayout` after the move; 401 `unauthorized`; 403 `forbidden`; 409 `CommandRefused`; 422 FastAPI's\nvalidation error; 429 `rate_limited`; 503 `unavailable`.",
+        "operationId": "kiosk_move",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KioskMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KioskLayout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: not paired, a revoked device, or from the public internet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`unavailable`: a system it needs could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: from another site, or not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: the device is over its rate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`refused`, with the reason; logged as the screen's next seq",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandRefused"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "FastAPI's validation error: a body outside `KioskMove`"
           }
         }
       }
@@ -17031,6 +17285,47 @@
         "title": "DevicePerEntityField",
         "description": "For each entity picked from those of `domains`, one of the devices the catalogue lists in `turners`. The value's\n`per_action` holds one row per entity: `action` is the entity's id and `ids` its one device."
       },
+      "DevicePin": {
+        "properties": {
+          "piece_id": {
+            "type": "integer",
+            "title": "Piece Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "pinned_here": {
+            "type": "boolean",
+            "title": "Pinned Here"
+          }
+        },
+        "type": "object",
+        "required": [
+          "piece_id",
+          "label",
+          "pinned_here"
+        ],
+        "title": "DevicePin",
+        "description": "A pinned piece of a device's screen: `piece_id` names it, `label` is its title, and `pinned_here` is true when it\nwas pinned at that screen."
+      },
+      "DevicePins": {
+        "properties": {
+          "pins": {
+            "items": {
+              "$ref": "#/components/schemas/DevicePin"
+            },
+            "type": "array",
+            "title": "Pins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pins"
+        ],
+        "title": "DevicePins",
+        "description": "The pinned pieces of a device's screen, in their order there."
+      },
       "DevicesResponse": {
         "properties": {
           "devices": {
@@ -19784,16 +20079,21 @@
             },
             "type": "array",
             "title": "Placed"
+          },
+          "arrange_idle_s": {
+            "type": "number",
+            "title": "Arrange Idle S"
           }
         },
         "type": "object",
         "required": [
           "laid_out",
           "seq",
-          "placed"
+          "placed",
+          "arrange_idle_s"
         ],
         "title": "KioskLayout",
-        "description": "The device's screen as it is laid out. `laid_out` is false while nothing has changed it, and the page then shows its\nfixed layout; `seq` is the last change's number, 0 when not laid out; `placed` are the pieces in order."
+        "description": "The device's screen as it is laid out. `laid_out` is false while nothing has changed it, and the page then shows its\nfixed layout; `seq` is the last change's number, 0 when not laid out; `placed` are the pieces in order;\n`arrange_idle_s` is how long the page stays in Arrange with nothing touched."
       },
       "KioskMessage": {
         "properties": {
@@ -19817,6 +20117,49 @@
         ],
         "title": "KioskMessage",
         "description": "A message on the kiosk's thread: `text` as `ChatRequest`. `said_aloud` says the words came from the page's record\nbutton (tap to talk), which offers her to answer aloud (`channels.aloud`)."
+      },
+      "KioskMove": {
+        "properties": {
+          "piece_id": {
+            "type": "integer",
+            "title": "Piece Id"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Order"
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "small",
+              "medium",
+              "large",
+              "full"
+            ],
+            "title": "Size"
+          },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "piece_id",
+          "order",
+          "size"
+        ],
+        "title": "KioskMove",
+        "description": "A move made at the screen: put piece `piece_id` at `order` among the pieces as they stand (the unpinned others\nshift), at `size`; `pinned` pins it, unpins it (false) or, null, leaves that as it is."
       },
       "KioskPairRequest": {
         "properties": {
@@ -19858,6 +20201,14 @@
               "full"
             ],
             "title": "Size"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned"
+          },
+          "pinned_here": {
+            "type": "boolean",
+            "title": "Pinned Here"
           }
         },
         "type": "object",
@@ -19865,10 +20216,12 @@
           "id",
           "kind",
           "order",
-          "size"
+          "size",
+          "pinned",
+          "pinned_here"
         ],
         "title": "KioskPiece",
-        "description": "One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`),\n`order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,\n`medium` a half, `large` three quarters, `full` the row)."
+        "description": "One piece of the screen: `id` its stable key, `kind` what it is (`clock`, `home`, `conversation`, `controls`, `agenda`, `weather`),\n`order` its place among the pieces (0 first, no gaps) and `size` how much of the row it takes (`small` a quarter,\n`medium` a half, `large` three quarters, `full` the row), `pinned` whether a person holds its order and size, so she\nleaves it, and `pinned_here` whether that was done at this screen."
       },
       "KioskWeather": {
         "properties": {
