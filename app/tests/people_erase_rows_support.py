@@ -55,7 +55,7 @@ class Seeds:
 
     def put_emptied(self, table: str, erased_with: int, columns: tuple[str, ...], **values: object) -> Row:
         """A row that stays when the person is erased, with `columns` made null."""
-        row = self.put(table, **values)
+        row = self.put(table, None, **values)
         assert all(row[c] is not None for c in columns)
         self.marks.setdefault(erased_with, Marks()).emptied.append((table, row, columns))
         return row
