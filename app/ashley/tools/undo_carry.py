@@ -75,7 +75,7 @@ async def _house(undo: Undo, household_id: int, person_id: int, opened: Opened) 
     if not await _there(home.house, undo.within, undo.ref):
         return Carried("gone")
     turn = await opened()
-    tools = HouseChangeTools(household_id, person_id, private=True, turn=turn)
+    tools = HouseChangeTools(household_id, person_id, private=True, turn=turn, unasked=False)
     got = _succeeded(await tools.call(ToolCall(CALL_ID, house_change.CHANGE,
                                                {"op": "delete", "kind": undo.within, "id": undo.ref})))
     return Carried("undone") if json.loads(got.content).get("done") is True else Carried("waiting_on_you", turn[0])

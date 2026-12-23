@@ -18,7 +18,7 @@ from .proposals import Proposal, ProposalRefused, Proposals, ProposalsUnavailabl
 log = logging.getLogger("ashley.senses")
 
 _COLUMNS: LiteralString = ("id, household_id, made_by, conversation_id, turn_id, coalesce(resurfaced_at, created_at), payload, "
-                           "resurfaced_at IS NOT NULL")
+                           "resurfaced_at IS NOT NULL, unasked")
 _ANSWERED: LiteralString = ("EXISTS (SELECT 1 FROM turns t WHERE t.answers = proposals.turn_id AND t.author = 'ashley' "
                             "AND NOT t.follows AND t.text <> %s)")
 """Her answer to the turn the row names is stored and said something."""
@@ -40,10 +40,10 @@ class PostgresProposals(Proposals):
                                    "AND (%s OR conversation_id = %s)",
                                    (proposal.made_by, topic, topic == OUTSIDE.name, proposal.conversation_id))
                 cur = await conn.execute(
-                    "INSERT INTO proposals (household_id, made_by, conversation_id, turn_id, topic, payload, created_at) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                    "INSERT INTO proposals (household_id, made_by, conversation_id, turn_id, topic, payload, created_at, unasked) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
                     (proposal.household_id, proposal.made_by, proposal.conversation_id, proposal.turn_id, topic, Jsonb(stored),
-                     proposal.proposed_at))
+                     proposal.proposed_at, proposal.unasked))
                 made = await cur.fetchone()
                 cur = await conn.execute("DELETE FROM proposals WHERE topic = %s AND resurfaced_at < now() - make_interval(secs => %s) "
                                          "AND " + _ANSWERED + " RETURNING id", (topic, ttl_s, QUIET))
@@ -82,7 +82,7 @@ class PostgresProposals(Proposals):
                 rows = await cur.fetchall()
         except (DatabaseUnavailable, psycopg.Error) as e:
             raise ProposalsUnavailable("database unavailable") from e
-        return tuple(_read(r, topics[r[8]]) for r in rows)
+        return tuple(_read(r, topics[r[9]]) for r in rows)
 
     async def resurface(self, proposal: Proposal[Payload], conversation_id: int, turn_id: int) -> bool:
         return await self._one(
@@ -137,4 +137,5 @@ class PostgresProposals(Proposals):
 
 
 def _read[P: Payload](row: tuple[Any, ...], topic: Topic[P]) -> Proposal[P]:
-    return Proposal(int(row[1]), int(row[2]), int(row[3]), int(row[4]), row[5], topic.decode(row[6]), int(row[0]), bool(row[7]))
+    return Proposal(int(row[1]), int(row[2]), int(row[3]), int(row[4]), row[5], topic.decode(row[6]), int(row[0]), bool(row[7]),
+                    row[8])

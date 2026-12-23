@@ -61,7 +61,7 @@ from ..tools.standing_method import StandingMethodTools
 from ..tools.tools import Tools
 from ..tools.watches import WatchTools
 from ..workshop.model import Owner
-from . import said_links
+from . import said_links, standing
 from .chat_bench import ChatBenchTools
 from .audience import owner_alone, use_of
 from .limits import load as load_limits, smallest_result_chars
@@ -283,13 +283,16 @@ def sources(inbound: Inbound, arrival: Arrival | None = None, conversation_id: i
     if owner_alone(inbound) and services.get(Connections).can_open():
         found["code_host"] = CodeHostTools(household, person, bench, _CODE_HOST, READABLE_CHARS)
         found["claude_code"] = ClaudeCodeTools(household, person, _CLAUDE_CODE, READABLE_CHARS, bench)
-        found["watches"] = WatchTools(household, person, bench_id=bench, turn=turn, usable=usable)
+        found["watches"] = WatchTools(household, person, bench_id=bench, turn=turn, usable=usable,
+                                       unasked=standing.nobody_asked(inbound))
     if inbound.discord_channel is not None:
         found["discord_read"] = DiscordReadTools(inbound.discord_channel, READABLE_CHARS)
     found["reminders"] = ReminderTools(household, person, private=owner_alone(inbound), turn=turn, usable=usable,
-                                       routable=partial(reminder_device.takes, household))
+                                       routable=partial(reminder_device.takes, household),
+                                       unasked=standing.nobody_asked(inbound))
     found["devices"] = DeviceTools(household)
     found["find"] = FindTools(Hearer(household, person, owner_alone(inbound)))
     found.update(_screen(inbound))
-    found["house_change"] = HouseChangeTools(household, person, private=owner_alone(inbound), turn=turn)
+    found["house_change"] = HouseChangeTools(household, person, private=owner_alone(inbound), turn=turn,
+                                          unasked=standing.nobody_asked(inbound))
     return found

@@ -23,7 +23,8 @@ class Standing:
     """Who the turn answers, from the channel's fields: the `speaker_id` of `household_id`, whether the reply reaches them
     alone (`private`, `channels.audience.owner_alone`), whether the turn may agree to held calls (`agreeing`: a
     person's own message whose origin is not tainted), and whether no person's message started it (`unasked`), with
-    the record that did (`cause`, None when its builder names none)."""
+    the record that did (`cause`, None when its builder names none). `nobody_asked` is True where code knows no one
+    asked anything of this turn, None otherwise."""
 
     household_id: int
     speaker_id: int
@@ -31,6 +32,7 @@ class Standing:
     agreeing: bool
     unasked: bool = False
     cause: Cause | None = None
+    nobody_asked: bool | None = None
 
 
 def changed(call: ToolCall, spec: ToolSpec | None, st: Standing | None, config: OutsideConfig) -> Receipt:

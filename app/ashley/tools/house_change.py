@@ -25,7 +25,7 @@ from ..senses.proposal_gate import Refusal
 from ..senses.proposal_payloads import HOUSE, HouseChange
 from ..senses.proposals import Proposal, ProposalRefused, Proposals, ProposalsUnavailable, refusal
 from ..undo import Undo
-from . import connection_of, house_args as args
+from . import connection_of, house_args as args, unasked as unasked_of
 from .house_look_config import load as load_look
 from .house_query import Query
 from .house_targets import entity_of, resolve
@@ -37,7 +37,7 @@ _LOOK = load_look()
 CHANGE = "house_change"
 CONFIRM = "house_confirm"
 DECLINE = "house_decline"
-_ARGUMENTS = ("op", "kind", "id", "data", "ids", "name", "area", "domain")
+_ARGUMENTS = ("op", "kind", "id", "data", "ids", "name", "area", "domain", unasked_of.ARGUMENT)
 CHANGE_SPEC = ToolSpec(CHANGE, (
     "Change how the house is set up. op write: an automation or script (data the config object; id only to replace an existing one) or a helper (data "
     "{\"type\": \"input_boolean\", \"name\": ...}; with an id, it changes that helper); create: an area, floor or label "
@@ -53,7 +53,7 @@ CHANGE_SPEC = ToolSpec(CHANGE, (
         "data": {"type": "string", "description": "A JSON object in text: the config, the fields to set, or the action's data."},
         "ids": {"type": "array", "items": {"type": "string"}, "description": "perform: exact ids of the things."},
         "name": {"type": "string", "description": "perform: words from the thing's name."},
-        "area": {"type": "string"}, "domain": {"type": "string"}},
+        "area": {"type": "string"}, "domain": {"type": "string"}, unasked_of.ARGUMENT: unasked_of.PROPERTY},
      "required": ["op", "kind"]}, outside=False, tier="judged", label="Changed how the house is set up")
 CONFIRM_SPEC = ToolSpec(CONFIRM, (
     "Carry out the change you proposed to the person earlier in this conversation, now that they have answered. Only "
@@ -73,12 +73,14 @@ INSTRUCTIONS = (
 
 class HouseChangeTools(Tools):
     def __init__(self, household_id: int, speaker_id: int, *, private: bool, turn: tuple[int, int] | None = None,
-                 judge: Irreversible | None = None, ttl_s: float | None = None) -> None:
+                 judge: Irreversible | None = None, ttl_s: float | None = None, unasked: bool | None = None) -> None:
         """`turn` is the conversation and the person's turn she is answering; without it she can propose nothing.
         `judge` says what needs the person's OK and `ttl_s` how long a proposal can be confirmed; by default the shipped
-        `irreversible.json` and `house_look.json`."""
+        `irreversible.json` and `house_look.json`. `unasked` is what code knows of a proposal made here
+        (`ashley.tools.unasked`)."""
         self._household_id, self._speaker_id, self._irreversible = household_id, speaker_id, judge or _IRREVERSIBLE
         self._ttl_s, self._private, self._turn = _LOOK.proposal_ttl_s if ttl_s is None else ttl_s, private, turn
+        self._unasked = unasked
 
     async def catalogue(self) -> Catalogue:
         if await self._house() is None:
@@ -165,7 +167,8 @@ class HouseChangeTools(Tools):
                 True), op=change.op, kind=change.kind)
         summary = await _describe(house, change)
         await services.get(Proposals).propose(Proposal(
-            self._household_id, self._speaker_id, *self._turn, datetime.now(UTC), HouseChange(change, summary)), self._ttl_s)
+            self._household_id, self._speaker_id, *self._turn, datetime.now(UTC), HouseChange(change, summary),
+            unasked=unasked_of.of(call.arguments, self._unasked)), self._ttl_s)
         body = _body(False, change, proposed=summary,
                      next="tell the person exactly this and ask; do it only after they answer yes in a later message")
         return _done(call, "proposed", started, ToolResult(call.id, body), op=change.op, kind=change.kind)
