@@ -9,6 +9,7 @@ export const KINDS: WorkshopKinds = {
     { name: 'code', family: 'stored', label: 'Code', max_chars: 50000, format: 'code', language: 'python' },
     { name: 'automation', family: 'stored', label: 'Automation', max_chars: 50000, format: 'automation', language: null },
     { name: 'model', family: 'stored', label: 'Model', max_chars: 50000, format: 'code', language: 'build123d' },
+    { name: 'interactive', family: 'stored', label: 'Interactive', max_chars: 50000, format: 'interactive', language: null },
   ],
   link_kinds: [
     { name: 'part_of', label: 'part of' }, { name: 'depends_on', label: 'depends on' }, { name: 'version_of', label: 'version of' },

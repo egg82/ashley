@@ -18,6 +18,7 @@ import '../../src/rooms/workshop/pieces/capture.css';
 import '../../src/rooms/workshop/pieces/checklist.css';
 import type { BenchPiece } from '../../src/api/types';
 import { benchOf, KINDS, modelPiece } from '../fixtures';
+import { paged } from '../shell/chats';
 import { bracketGlb } from '../shell/glb';
 
 const q = new URLSearchParams(location.search);
@@ -33,6 +34,8 @@ if (q.get('image')) {
   pieces.push({ ...pieces[0]!, id: 101, kind: 'image', title: 'North wall photo', body: '', placement: { ...pieces[0]!.placement, order: 1000 },
     file: { name: 'wall.svg', url: '/wall.svg', media_type: 'image/svg+xml', size_bytes: 160, image: true } as BenchPiece['file'] });
 }
+// `page=calc|anim|broken` adds interactive pieces (`../shell/chats.ts`), `marked=1` as written from outside words.
+pieces.push(...paged(q).map((x) => ({ ...x, placement: { ...pieces[0]!.placement, order: -1 }, version_of: null }) as BenchPiece));
 const only = Number(q.get('piece') ?? 0);
 const view = only ? { ...bench, pieces: pieces.filter((p) => p.id === only), links: [], shelf: [], recent: [] } : { ...bench, pieces };
 const rules = { ...KINDS, kinds: [...KINDS.kinds, { name: 'image', family: 'large' as const, label: 'Image', max_chars: 0, format: 'plain' as const, language: null }] };
