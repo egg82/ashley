@@ -28,4 +28,4 @@ async def lines(inbound: Inbound, who: Who, catalogue: Catalogue | None) -> tupl
         logs.warning(log, "waiting.unavailable", person=who.speaker.id)
         return ()
     private = owner_alone(inbound)
-    return tuple(p.summary if private else "; ".join(p.headlines) for p in found if p.tap)
+    return tuple(p.summary if private else "; ".join(p.headlines) for p in found if p.headlines)

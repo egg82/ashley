@@ -3,7 +3,7 @@ locator, a model that fails the test if it is ever asked, and tools that record 
 
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
 from ashley import services
@@ -21,7 +21,7 @@ from ashley.inference.model import ToolCall, ToolResult, ToolSpec
 from ashley.people.model import Account, Household, Person
 from ashley.people.people import People
 from ashley.senses.postgres_proposals import PostgresProposals
-from ashley.senses.proposal_payloads import HeldCall, HeldCalls
+from ashley.senses.proposal_payloads import HeldCall, HeldCalls, Payload
 from ashley.senses.proposals import Proposal, Proposals
 from ashley.senses.presence import Presence
 from ashley.tools.tools import Catalogue, Tools
@@ -90,11 +90,23 @@ class World:
         return await self.proposals.propose(Proposal(self.home, by, conversation.id, said.id,
                                                      datetime.now(UTC) - age, HeldCalls(calls)), 10**9)
 
+    async def propose(self, payload: Payload, who: int | None = None, age: timedelta = timedelta(0)) -> int:
+        """She proposed `payload` to `who` (Alana) on their web thread; the proposal's id."""
+        by = who or self.alana
+        conversation = await self.conversations.for_thread(self.home, f"person:{by}:web", "chat", [by], remembered=True,
+                                                           channel="web", place=None)
+        said = await self.conversations.add_turn(conversation.id, NewTurn("person", "could you", by, "private", by))
+        return await self.proposals.propose(Proposal(self.home, by, conversation.id, said.id,
+                                                     datetime.now(UTC) - age, payload), 10**9)
+
     def tap(self, proposal_id: int, who: int | None = None) -> Inbound:
         by = who or self.alana
         return Inbound(household_id=self.home, thread=f"person:{by}:web", text="", kind="chat", medium="text",
                        audience="owner", speaker_id=by, shared=False, place=None, channel="web", later=True,
                        later_by="turn", on_page=True, taint=None, agree=proposal_id)
+
+    def no(self, proposal_id: int, who: int | None = None) -> Inbound:
+        return replace(self.tap(proposal_id, who), agree=None, decline=proposal_id)
 
 
 @asynccontextmanager
