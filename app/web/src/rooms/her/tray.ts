@@ -49,6 +49,12 @@ export function takenOut(thread: string, file: File): void {
   set(thread, trayOn(thread).filter((h) => h.file !== file));
 }
 
+/** `file`'s picture could not be drawn (a type this browser does not decode): its chip shows its name instead. */
+export function undrawn(thread: string, file: File): void {
+  for (const h of trayOn(thread)) if (h.file === file && h.url) URL.revokeObjectURL(h.url);
+  set(thread, trayOn(thread).map((h) => (h.file === file ? { ...h, url: null } : h)));
+}
+
 /** `file` was not kept, for `why`: it stays in `thread`'s tray, saying so; whether that tray holds it. */
 export function refusedIn(thread: string, file: File, why: string): boolean {
   marked(thread, [file], why);

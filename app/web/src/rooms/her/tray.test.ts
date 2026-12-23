@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { addedTo, movedTo, refusedIn, retrying, takenOut, trayOn, withMoved, withTray } from './tray.ts';
+import { addedTo, movedTo, refusedIn, retrying, takenOut, trayOn, undrawn, withMoved, withTray } from './tray.ts';
 
 const made: string[] = [];
 const revoked: string[] = [];
@@ -29,6 +29,12 @@ test('a file taken out has its thumbnail revoked, and no other', () => {
   addedTo('a', [cat, dog]);
   takenOut('a', cat);
   assert.deepEqual([names('a'), revoked], [['dog.jpg'], ['blob:1']]);
+});
+
+test('an image that cannot be drawn keeps its place without its thumbnail', () => {
+  addedTo('a', [cat, notes]);
+  undrawn('a', cat);
+  assert.deepEqual([names('a'), trayOn('a').map((h) => h.url), revoked], [['cat.jpg', 'notes.pdf'], [null, null], ['blob:1']]);
 });
 
 test('a refused file stays with why, until it is sent again', () => {
