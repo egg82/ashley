@@ -6,9 +6,11 @@ logged. A printer's recordings are the timelapses of its print archives (`GET /a
 `timelapse_path`, newest first), and a recording's picture is the middle of three frames Bambuddy cuts from the video
 (`GET /api/v1/archives/:id/timelapse/thumbnails`), taken with no time stated. Bambuddy gives a printer camera no live
 feed this port can pass on (its stream is motion JPEG), so a live look is `NoLiveFeed` (the source's default). A printer's detector is its print
-failing: an archive whose `status` is `failed` (Bambuddy's own word, which is the detection's class), at its `completed_at`.
+ending: an archive whose `status` is `completed` or `failed` (Bambuddy's own words, each the detection's class), at its
+`completed_at`, with the archive's name. A cancelled or aborted print, and an `archived` file that was never printed, are
+no detection.
 Each `follow` pass, which the detection singleton makes every `tick_s`, reads the listed printers' archives and tells the
-failures that ended within `detection.json`'s `failure_lookback_s`; the Detections record keeps one told twice from acting twice. Nothing here
+prints that ended within `detection.json`'s `print_lookback_s`; the Detections record keeps one told twice from acting twice. Nothing here
 retries."""
 
 import base64
@@ -33,8 +35,8 @@ DOMAIN = "printer"
 ARCHIVES_SEEN = 50
 FRAMES = 3
 WIDTH = 320
-FAILED = "failed"
-LOOKBACK = timedelta(seconds=load().failure_lookback_s)
+ENDED = ("completed", "failed")
+LOOKBACK = timedelta(seconds=load().print_lookback_s)
 
 log = logging.getLogger("ashley.bambuddy")
 _REASON: dict[BambuddyReason, Reason] = {"refused": "refused", "unreachable": "unreachable",
@@ -96,8 +98,9 @@ class BambuddyCameras(CameraSource):
         for camera in listed:
             for archive in await _archives(opened, camera):
                 at = _ended(archive)
-                if archive.status == FAILED and at is not None and at >= since:
-                    await record(Detection(camera.id, archive.status, at))
+                if archive.status in ENDED and at is not None and at >= since:
+                    name = (archive.print_name or archive.filename).replace("\x00", "")
+                    await record(Detection(camera.id, archive.status, at, name or None))
         return len(listed)
 
 

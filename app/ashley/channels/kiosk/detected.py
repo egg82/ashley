@@ -118,7 +118,7 @@ async def _told(household_id: int, detection: Detection) -> None:
     """Store the wake her turn on `detection` is. Raises WakesUnavailable."""
     known = await _known(household_id, detection.camera_id)
     received = await services.get(Wakes).detected(
-        DetectionWake(household_id, detection.camera_id, detection.kind, detection.at, known))
+        DetectionWake(household_id, detection.camera_id, detection.kind, detection.at, known, detection.print_name))
     logs.info(log, "camera.detection_wake", household=household_id, camera=_short(detection.camera_id),
               kind=detection.kind, new=received.new, known=-1 if known is None else len(known))
 

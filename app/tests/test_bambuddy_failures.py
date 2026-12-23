@@ -1,7 +1,7 @@
 """A printer's failed print as a camera detection, over a fake Bambuddy built from its documented and live-read shapes
 (`ArchiveResponse`: `status`, `completed_at` in UTC with no zone): a print archive that ended `failed` is one detection of
 the class `failed`, the printer's snapshot is what she looks at as she tells it, and the same failure read on every pass,
-a printer the household has not listed, a class not in `speak_on`, a print that was cancelled or finished and a failure
+a printer the household has not listed, a class not in `speak_on`, a print that was cancelled and a failure
 from before the lookback each make nothing more."""
 
 import logging
@@ -69,6 +69,7 @@ async def test_a_failed_print_is_one_detection_told_with_the_printers_snapshot_a
         s.model.script = [SAYS]
         assert await runner.sweep() == 1
         assert await s.outcome() == "turn" and s.seen_in() == 1 and "`failed`" in s.note()
+        assert 'print="Benchy" printer="Shed X1C"' in s.note()
         assert [p for p, _, _ in fake.seen if "snapshot" in p] == ["/api/v1/printers/1/camera/snapshot"]
         assert await s.outbox() == 1
         text = "\n".join(r.getMessage() for r in caplog.records)
@@ -110,8 +111,8 @@ async def test_a_class_not_in_speak_on_makes_no_wake(
 async def test_only_a_print_that_failed_within_the_lookback_is_a_detection(
         db_url: str, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch) -> None:
     caplog.set_level(logging.INFO)
-    lookback = load().failure_lookback_s
-    archives = [ended("cancelled", 20, 31), ended("completed", 20, 32), ended("failed", lookback + 60, 33),
+    lookback = load().print_lookback_s
+    archives = [ended("cancelled", 20, 31), ended("failed", lookback + 60, 33),
                 {**ended("failed", 20, 34), "completed_at": None}]
     async with printers(db_url, monkeypatch, archives) as (s, _):
         await s.w.tick(PRINTING)
@@ -123,7 +124,7 @@ async def test_a_failure_that_ended_across_a_gap_longer_than_three_passes_is_sti
         db_url: str, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch) -> None:
     caplog.set_level(logging.INFO)
     gap = 10 * load().tick_s
-    assert gap < load().failure_lookback_s
+    assert gap < load().print_lookback_s
     async with printers(db_url, monkeypatch, [ended("failed", gap)]) as (s, _):
         await s.w.tick(PRINTING)
         await s.w.tick(PRINTING)

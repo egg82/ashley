@@ -7,13 +7,15 @@ kiosk whose page is in the foreground, else the first by id.
 She is told the detector's class and time and the camera's title, and, when the camera's recordings (`Cameras.recordings`) now
 hold one that was not there when the event was heard, begins with having looked at it (`Inbound.seen`,
 `ashley.channels.seen`): she says what that picture shows. A class of `look_now_on` begins with the camera's view now instead,
-waiting for nothing. A recording that has not appeared leaves the wake due, until
+waiting for nothing. A class of `no_look_on` is told with no picture: nothing is waited for and she is offered no tool.
+A print's name (`DetectionWake.print_name`) and the printer, which is the camera's title, are handed to her as data, and the
+turn is tainted `detection`. A recording that has not appeared leaves the wake due, until
 `detection.json`'s `look_wait_s` has passed since the event was stored, then she is told no picture could be had and to say
 she could not see; the same when the recordings were unreadable at the event. Which recording is new is decided by ids, never
-by a title. Her tools are `camera_look` alone, since her look is in the turn as a call of it.
+by a title. Otherwise her tools are `camera_look` alone, since her look is in the turn as a call of it.
 
 Whether it goes out is Initiative's: the turn has no moment, so it goes out on her `says`, and nothing goes out while every
-person of the household is within their own quiet hours at the event's time (`Inbound.quiet`), except for a class in
+person of the household is within their own quiet hours, at the event's time or as it is told (`Inbound.quiet`), except for a class in
 `detection.json`'s `speak_in_quiet_on` (a ring), which is never held and does not ask People; a household with no people is
 never quiet. A wake past `max_age_s`, with the camera gone from the household's list or its connection, or with no screen
 to say it on, is settled without a turn. The wake's id is the turn's `source`, so a wake handed in twice is one turn.
@@ -21,8 +23,10 @@ to say it on, is settled without a turn. The wake's id is the turn's `source`, s
 Logs `detection_wake.done` with the wake id, the class, whether she began with a look (`seen`) and duration_ms;
 `detection_wake.refused` with the wake id. Never a camera, a title or a picture."""
 
+import json
 import logging
 import time
+from datetime import UTC, datetime
 
 from ... import logs, services
 from ...cameras.cameras import Cameras
@@ -45,6 +49,7 @@ log = logging.getLogger("ashley.channels.wake")
 WAIT_S = load().look_wait_s
 NOW = load().look_now_on
 ALWAYS = load().speak_in_quiet_on
+UNSEEN = load().no_look_on
 
 
 class Waiting(Exception):
@@ -58,11 +63,16 @@ def said(wake: DetectionWake) -> str:
 
 def note(wake: DetectionWake, device: Device, title: str | None) -> str:
     """What only she reads, with the turn."""
-    where = "" if title is None else f", the camera {title}"
-    looked = ("If a camera_look result in this turn shows what the detector captured, or the camera as it is now, say only what that picture "
-              "shows. If there is none, or it says it failed, say that you could not see, and do not guess what it shows "
-              "or who it is.")
-    return (f"A camera's own detector reported `{wake.kind}` at {wake.at.isoformat(timespec='minutes')}{where}. {looked}\n"
+    if wake.print_name is None:
+        where = "" if title is None else f", the camera {title}"
+    else:
+        printer = "" if title is None else f" printer={json.dumps(title, ensure_ascii=False)}"
+        where = f", print={json.dumps(wake.print_name, ensure_ascii=False)}{printer}"
+    looked = ("" if wake.kind in UNSEEN else
+              " If a camera_look result in this turn shows what the detector captured, or the camera as it is now, say only "
+              "what that picture shows. If there is none, or it says it failed, say that you could not see, and do not guess "
+              "what it shows or who it is.")
+    return (f"A camera's own detector reported `{wake.kind}` at {wake.at.isoformat(timespec='minutes')}{where}.{looked}\n"
             f"Say in one short line what happened and where, as it is said aloud and shown on the screens in the "
             f"{device.place}, where whoever is near may hear it: say nothing private. It is said only if you set `says` to reply.")
 
@@ -74,7 +84,8 @@ def inbound(wake_id: int, wake: DetectionWake, device: Device, title: str | None
                    audience=device.audience, speaker_id=None, shared=True, place=device.place, channel="web",
                    remembers=False, later=True, later_by="outbox", device_id=device.id, source=f"wake:{wake_id}",
                    unprompted=True, author="household", note=note(wake, device, title),
-                   tools_only=(LOOK,), taint=None, quiet=quiet, seen=seen, cause=Cause("wake", wake_id))
+                   tools_only=() if wake.kind in UNSEEN else (LOOK,),
+                   taint=None if wake.print_name is None else "detection", quiet=quiet, seen=seen, cause=Cause("wake", wake_id))
 
 
 async def fired(wake_id: int, wake: DetectionWake, age_s: float) -> Outcome:
@@ -103,9 +114,11 @@ async def fired(wake_id: int, wake: DetectionWake, age_s: float) -> Outcome:
 
 
 async def _seen(wake: DetectionWake, age_s: float) -> tuple[str, str | None] | None:
-    """What she begins by looking at: the camera's view now for a class of `look_now_on`, else the camera and its newest
+    """What she begins by looking at: nothing for a class of `no_look_on`; the camera's view now for a class of `look_now_on`, else the camera and its newest
     recording not there when the event was heard; None when none is to be had. Raises Waiting, NoSuchCamera, NotConnected,
     CamerasUnavailable."""
+    if wake.kind in UNSEEN:
+        return None
     if wake.kind in NOW:
         return wake.camera_id, None
     fresh = await _recording(wake, age_s)
@@ -149,9 +162,10 @@ async def _screen(household_id: int) -> Device | None:
 
 
 async def _quiet(wake: DetectionWake) -> bool:
-    """Whether the wake is held: every person of the household within their own quiet hours at its time, unless its class
-    is in `speak_in_quiet_on`. Raises PeopleUnavailable."""
+    """Whether the wake is held: every person of the household within their own quiet hours, at its time or now, unless its
+    class is in `speak_in_quiet_on`. Raises PeopleUnavailable."""
     if wake.kind in ALWAYS:
         return False
     found = await services.get(People).household(wake.household_id)
-    return found is not None and bool(found.people) and all(held(p, wake.at) for p in found.people)
+    return found is not None and bool(found.people) and any(
+        all(held(p, at) for p in found.people) for at in (wake.at, datetime.now(UTC)))

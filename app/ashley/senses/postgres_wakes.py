@@ -93,7 +93,10 @@ def _due(r: tuple[Any, ...]) -> Due:
         wake = WatchWake(int(r[2]), int(r[8]), int(r[17]), "paused" if r[6] == "paused" else "changed", dict(r[18]))
     elif r[1] == "detection":
         known = r[18].get("known")
-        wake = DetectionWake(int(r[2]), str(r[18]["camera"]), str(r[4]), r[7], None if known is None else tuple(str(k) for k in known))
+        printed = r[18].get("print")
+        wake = DetectionWake(int(r[2]), str(r[18]["camera"]), str(r[4]), r[7],
+                             None if known is None else tuple(str(k) for k in known),
+                             None if printed is None else str(printed))
     else:
         wake = Wake(int(r[2]), r[3], r[4], r[5], r[6], r[7])
     return Due(int(r[0]), wake, float(r[13]))
@@ -168,9 +171,11 @@ class PostgresWakes(Wakes):
         self._database = database
 
     async def detected(self, wake: DetectionWake) -> Received:
-        if _CLASS.match(wake.kind) is None or "\x00" in wake.camera_id or any("\x00" in k for k in wake.known or ()):
-            raise ValueError("a detection's class is a lowercase slug and its camera and recordings hold no NUL")
-        changes = {"camera": wake.camera_id, **({} if wake.known is None else {"known": list(wake.known)})}
+        if _CLASS.match(wake.kind) is None or "\x00" in wake.camera_id or any("\x00" in k for k in wake.known or ()) \
+                or "\x00" in (wake.print_name or ""):
+            raise ValueError("a detection's class is a lowercase slug and its camera, recordings and print name hold no NUL")
+        changes = {"camera": wake.camera_id, **({} if wake.known is None else {"known": list(wake.known)}),
+                   **({} if wake.print_name is None else {"print": wake.print_name})}
         event_id = _detection_id(wake)
         stored = await self._one(
             "WITH made AS (INSERT INTO wakes (household_id, kind, event_id, event, at, changes) "
