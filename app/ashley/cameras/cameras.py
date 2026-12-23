@@ -33,6 +33,11 @@ class Cameras(Service):
         outcome and duration_ms, never a name or a byte."""
 
     @abstractmethod
+    async def turn(self, household_id: int, camera_id: str, right: int, up: int) -> None:
+        """`source.CameraSource.turn` for the camera `camera_id` (one she may look through), by the connection that holds
+        it. Raises NoSuchCamera, NoTurn, NotConnected, CamerasUnavailable, CamerasFailed."""
+
+    @abstractmethod
     async def recordings(self, household_id: int, camera_id: str) -> tuple[Recording, ...]:
         """What the camera `camera_id` (one she may look through) has captured, newest first, at most
         the count the router was given. Raises NoSuchCamera, NotConnected, CamerasUnavailable, CamerasFailed. Logs
@@ -80,6 +85,9 @@ class NullCameras(Cameras):
         raise NotConnected
 
     async def look(self, household_id: int, camera_id: str) -> Still:
+        raise NotConnected
+
+    async def turn(self, household_id: int, camera_id: str, right: int, up: int) -> None:
         raise NotConnected
 
     async def recordings(self, household_id: int, camera_id: str) -> tuple[Recording, ...]:

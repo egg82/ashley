@@ -6,7 +6,8 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
 from ..connections.model import Opened
-from .model import Camera, Candidate, DetectionRecorder, LiveConfig, LiveSignal, NoLiveFeed, Recording, Still
+from .model import (Camera, Candidate, DetectionRecorder, LiveConfig, LiveSignal, NoLiveFeed, NoTurn, Recording,
+                    Still)
 
 
 class CameraSource(ABC):
@@ -29,6 +30,12 @@ class CameraSource(ABC):
         """One picture of the recording `recording_id` (as `recordings` listed it); None when the source has no such
         recording for `camera`. Asks once. Raises CamerasFailed."""
         return None
+
+    async def turn(self, opened: Opened, camera: Camera, right: int, up: int) -> None:
+        """Move `camera` by `right` and `up` degrees as seen in its picture (negative is left and down), and return once
+        the service has taken the move, which may be before it ends. A source whose cameras do not turn raises NoTurn,
+        as this does. Raises CamerasFailed, NoTurn."""
+        raise NoTurn("no_device")
 
     async def follow(self, opened: Opened, record: DetectionRecorder) -> int:
         """Follow the detectors of the cameras `cameras` lists, each detection handed to `record` as it happens, in

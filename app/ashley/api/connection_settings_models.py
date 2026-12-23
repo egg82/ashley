@@ -31,6 +31,14 @@ class EntityPerActionField(BaseModel):
     domains: list[str]
 
 
+class DevicePerEntityField(BaseModel):
+    """For each entity picked from those of `domains`, one of the devices the catalogue lists in `turners`. The value's
+    `per_action` holds one row per entity: `action` is the entity's id and `ids` its one device."""
+
+    type: Literal["device_per_entity"]
+    domains: list[str]
+
+
 class PortSwitchField(BaseModel):
     """The ports of the connection's kind a person may switch off, as a list of port names from `ports`; a connection
     serves every port not listed."""
@@ -39,8 +47,8 @@ class PortSwitchField(BaseModel):
     ports: list[str]
 
 
-SettingField = Annotated[EntityListField | ActionListField | EntityPerActionField | PortSwitchField,
-                         Field(discriminator="type")]
+SettingField = Annotated[EntityListField | ActionListField | EntityPerActionField | DevicePerEntityField
+                         | PortSwitchField, Field(discriminator="type")]
 
 
 class SettingInfo(BaseModel):
@@ -54,7 +62,8 @@ class SettingInfo(BaseModel):
 
 
 class ActionIds(BaseModel):
-    """The `ids` picked for one `action` of an entity-per-action setting."""
+    """The `ids` picked for one `action` of an entity-per-action setting, or for one entity of a device-per-entity
+    one."""
 
     action: str
     ids: list[str]
@@ -134,10 +143,18 @@ class CatalogueActionInfo(BaseModel):
     looks_up_only: bool
 
 
+class CatalogueTurnerInfo(BaseModel):
+    """A device that pans or tilts: its id as `device` and the `name` to show."""
+
+    device: str
+    name: str
+
+
 class ConnectionCatalogue(BaseModel):
     """What the connection's service has now for a setting to pick from, read live at `read_at`, narrowed to `domains`
     when asked."""
 
     entities: list[CatalogueEntityInfo]
     actions: list[CatalogueActionInfo]
+    turners: list[CatalogueTurnerInfo]
     read_at: datetime

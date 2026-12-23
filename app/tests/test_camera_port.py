@@ -33,7 +33,7 @@ from ashley.home_assistant.house import Snapshot
 from ashley.inference.model import ToolCall, ToolResult
 from ashley.looks.looks import Looks
 from ashley.looks.postgres import PostgresLooks
-from ashley.tools.camera_specs import CAMERAS, LOOK, RECORDINGS
+from ashley.tools.camera_specs import CAMERAS, LOOK, RECORDINGS, TURN
 from ashley.tools.camera_tools import CameraTools
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from contract.conversations_support import household, scalar
@@ -101,8 +101,8 @@ def body(result: ToolResult) -> dict[str, Any]:
 async def test_only_the_cameras_a_person_named_are_listed_each_labelled_with_its_source(db_url: str) -> None:
     async with world(db_url) as (_, home, conversation, turn):
         got = body(await run(home, conversation, turn, CAMERAS, {}))
-        assert got["cameras"] == [{"id": PORCH, "title": "Porch", "source": NAME},
-                                  {"id": HALL, "title": "Hall", "source": NAME}]
+        assert got["cameras"] == [{"id": PORCH, "title": "Porch", "source": NAME, "turns": False},
+                                  {"id": HALL, "title": "Hall", "source": NAME, "turns": False}]
         services.register(SettingsReader, Settings(()))
         assert body(await run(home, conversation, turn, CAMERAS, {}))["cameras"] == []
 
@@ -171,7 +171,7 @@ async def test_a_house_that_cannot_give_a_still_is_an_error_and_a_roster_it_cann
 async def test_a_port_switched_off_or_no_store_offers_nothing(db_url: str) -> None:
     async with world(db_url) as (_, home, conversation, turn):
         tools = CameraTools(home, conversation, turn)
-        assert [s.name for s in (await tools.catalogue()).specs] == [CAMERAS, LOOK, RECORDINGS]
+        assert [s.name for s in (await tools.catalogue()).specs] == [CAMERAS, LOOK, RECORDINGS, TURN]
         services.register(SettingsReader, Settings(off=frozenset({"camera"})))
         assert (await tools.catalogue()).specs == ()
         assert (await run(home, conversation, turn, LOOK, {"camera": PORCH})).content.startswith("not_connected")
@@ -182,10 +182,11 @@ async def test_a_port_switched_off_or_no_store_offers_nothing(db_url: str) -> No
 
 
 @sync
-async def test_every_camera_tool_is_a_read_that_is_outside_words(db_url: str) -> None:
+async def test_every_camera_tool_is_outside_words_and_only_the_turn_changes_anything(db_url: str) -> None:
     async with world(db_url) as (_, home, conversation, turn):
         specs = (await CameraTools(home, conversation, turn).catalogue()).specs
-        assert [(s.reads, s.outside) for s in specs] == [(True, True)] * 3
+        assert [(s.name, s.reads, s.outside, s.tier) for s in specs if not s.reads] == [(TURN, False, True, "runs")]
+        assert [(s.reads, s.outside) for s in specs[:-1]] == [(True, True)] * 3
 
 
 @sync

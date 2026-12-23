@@ -10,7 +10,7 @@ from typing import Any
 
 from ashley.cameras.model import Candidate, LiveConfig, LiveSignal
 from ashley.home_assistant.house import (ActionInfo, ConfigItem, ConfigKind, Event, House, HouseRejected, HouseUnavailable,
-                                         LogEntry, Performed, Preview, Reading, Record, RecordKind, Snapshot, Series, State, Window)
+                                         LogEntry, PanTilt, Performed, Preview, Reading, Record, RecordKind, Snapshot, Series, State, Window)
 
 NOW = datetime(2026, 11, 1, 12, 0, tzinfo=UTC)
 
@@ -46,6 +46,7 @@ class MemoryHouse(House):
     done: list[tuple[str, str, str, tuple[str, ...], Mapping[str, Any]]] = field(
         default_factory=list[tuple[str, str, str, tuple[str, ...], Mapping[str, Any]]])
     reads: int = 0
+    turning: list[PanTilt] = field(default_factory=list[PanTilt])
 
     def _up(self) -> None:
         self.reads += 1
@@ -71,6 +72,10 @@ class MemoryHouse(House):
     async def snapshot(self, camera: str) -> Snapshot | None:
         self._up()
         return self.stills.get(camera)
+
+    async def pan_tilts(self) -> tuple[PanTilt, ...]:
+        self._up()
+        return tuple(self.turning)
 
     async def events(self, camera: str) -> tuple[Event, ...]:
         self._up()

@@ -17,6 +17,9 @@ CONSEQUENTIAL = "consequential_entities"
 GLANCE_CALENDARS = "glance_calendars"
 DISCREET_CALENDARS = "discreet_calendars"
 LOOK_CAMERAS = "look_cameras"
+CAMERA_TURNS = "camera_turns"
+CAMERA_INVERT_PAN = "camera_invert_pan"
+CAMERA_INVERT_TILT = "camera_invert_tilt"
 
 
 @dataclass(frozen=True)
@@ -25,7 +28,8 @@ class HouseValues:
     reads whose response a trusted service writes. `reads`: scripts that change nothing though the house does not say.
     `consequential`: entities always judged. `glance_calendars`: the calendars the kiosk's glance shows. `discreet_calendars`: calendars she answers
 about only when asked directly, never volunteering them. `look_cameras`: the cameras she may list and look through; none
-    until a person names them."""
+    until a person names them. `camera_turns`: the device that turns a camera, by camera; `inverted_pan` and
+    `inverted_tilt`: the cameras whose picture moves against that device's own pan or tilt."""
 
     household_reads: Mapping[str, tuple[str, ...]] = field(default_factory=dict[str, tuple[str, ...]])
     service_reads: tuple[str, ...] = ()
@@ -34,6 +38,9 @@ about only when asked directly, never volunteering them. `look_cameras`: the cam
     glance_calendars: tuple[str, ...] = ()
     discreet_calendars: tuple[str, ...] = ()
     look_cameras: tuple[str, ...] = ()
+    camera_turns: Mapping[str, str] = field(default_factory=dict[str, str])
+    inverted_pan: tuple[str, ...] = ()
+    inverted_tilt: tuple[str, ...] = ()
 
 
 def of(values: SettingValues) -> HouseValues:
@@ -42,11 +49,16 @@ def of(values: SettingValues) -> HouseValues:
     return HouseValues({a: tuple(ids) for a, ids in per_action.items()} if isinstance(per_action, dict) else {},
                        _ids(values.get(SERVICE_READS)), _ids(values.get(READS)), _ids(values.get(CONSEQUENTIAL)),
                        _ids(values.get(GLANCE_CALENDARS)), _ids(values.get(DISCREET_CALENDARS)),
-                       _ids(values.get(LOOK_CAMERAS)))
+                       _ids(values.get(LOOK_CAMERAS)), _one_each(values.get(CAMERA_TURNS)),
+                       _ids(values.get(CAMERA_INVERT_PAN)), _ids(values.get(CAMERA_INVERT_TILT)))
 
 
 def _ids(value: SettingValue | None) -> tuple[str, ...]:
     return tuple(value) if isinstance(value, list) else ()
+
+
+def _one_each(value: SettingValue | None) -> Mapping[str, str]:
+    return {camera: ids[0] for camera, ids in value.items() if ids} if isinstance(value, dict) else {}
 
 
 async def read(household_id: int) -> HouseValues:

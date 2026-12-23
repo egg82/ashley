@@ -24,13 +24,15 @@ from .. import logs, services
 from ..connections.connections import Connections, ConnectionsUnavailable
 from ..connections.kinds import CatalogueUnavailable, ConnectionKind, ConnectionKinds
 from ..connections.model import Catalogued, Connection
-from ..connections.settings import (ActionList, EntityList, EntityListPerAction, Field, PortSwitches, SettingsInvalid,
-                                    SettingValue, SettingValues)
+from ..connections.settings import (ActionList, DevicePerEntity, EntityList, EntityListPerAction, Field, PortSwitches,
+                                    SettingsInvalid, SettingValue, SettingValues)
 from ..connections.settings_read import SettingsReader, StoredSettings
 from ..connections.settings_write import SettingsWriter, VersionConflict
+from ..people.model import Person as PersonRecord
 from ..people.people import People, PeopleUnavailable
 from .connection_settings_models import (ActionIds, ActionListField, CatalogueActionInfo, CatalogueEntityInfo,
-                                         ConnectionCatalogue, ConnectionSettings, ConnectionSettingsRequest,
+                                         CatalogueTurnerInfo, ConnectionCatalogue, ConnectionSettings,
+                                         ConnectionSettingsRequest, DevicePerEntityField,
                                          EntityListField, EntityPerActionField, PortSwitchField, SettingChange, SettingChanges,
                                          SettingEntry, SettingField, SettingInfo, SettingsRefused)
 from .admin_gate import may_change, refused
@@ -86,6 +88,8 @@ def _field(field: Field) -> SettingField:
         return EntityPerActionField(type="entity_per_action", for_actions=list(field.actions), domains=list(field.domains))
     if isinstance(field, PortSwitches):
         return PortSwitchField(type="port_switches", ports=list(field.ports))
+    if isinstance(field, DevicePerEntity):
+        return DevicePerEntityField(type="device_per_entity", domains=list(field.domains))
     if isinstance(field, EntityList):
         return EntityListField(type="entity_list", domains=list(field.domains))
     assert isinstance(field, ActionList)
@@ -147,8 +151,10 @@ async def write_settings(signed_in: Person, connection_id: int,
             return _not_found()
         if not may_change(signed_in, held[1]):
             return refused(signed_in, "connections.settings")
+        values = _values(body.values)
+        await _devices_offered(*held, person, values)
         stored = await services.get(SettingsWriter).put(held[1], connection_id, person.household_id, person.id,
-                                                        body.revision, _values(body.values))
+                                                        body.revision, values)
         if stored is None:
             return _not_found()
         return await _wire(*held, stored)
@@ -161,8 +167,32 @@ async def write_settings(signed_in: Person, connection_id: int,
         logs.info(log, "connections.settings.refused", household=person.household_id, person=person.id,
                   connection=connection_id, reason="version_conflict")
         return _error(409, "version_conflict", "the settings changed since you opened them; reload and try again")
-    except (ConnectionsUnavailable, PeopleUnavailable):
+    except (ConnectionsUnavailable, PeopleUnavailable, CatalogueUnavailable):
         return _unavailable()
+
+
+async def _devices_offered(connection: Connection, kind: ConnectionKind, person: PersonRecord, values: SettingValues) -> None:
+    """Every device newly given to an entity is one the connection's catalogue lists now, so never another household's;
+    one already stored is kept, since a device may only be offline. Raises SettingsInvalid, CatalogueUnavailable,
+    ConnectionsUnavailable."""
+    keys = [s.key for s in kind.configurable if isinstance(s.field, DevicePerEntity)]
+    named = [(key, value) for key, value in values.items() if key in keys and isinstance(value, dict)]
+    if not named:
+        return
+    stored = (await services.get(SettingsReader).stored(connection.id, person.household_id)).values
+    fresh: list[tuple[str, list[str]]] = []
+    for key, value in named:
+        held = stored.get(key)
+        before = held if isinstance(held, dict) else {}
+        fresh += [(key, ids) for entity, ids in value.items() if ids and before.get(entity) != ids]
+    if not fresh:
+        return
+    opened = await services.get(Connections).opened(connection.id, person.household_id, person.id)
+    found = None if opened is None or kind.catalogue is None else await kind.catalogue(opened)
+    offered: set[str] = set() if found is None else {t.device for t in found.turners}
+    for key, ids in fresh:
+        if not set(ids) <= offered:
+            raise SettingsInvalid(key, "bad_id")
 
 
 @router.get("/api/connections/{connection_id}/settings/history", response_model=SettingChanges, responses=_READ)
@@ -188,6 +218,7 @@ def _narrowed(found: Catalogued, domains: list[str]) -> ConnectionCatalogue:
         entities=[CatalogueEntityInfo(entity_id=e.id, name=e.name, domain=e.domain, device_class=e.device_class)
                   for e in found.entities if not keep or e.domain in keep],
         actions=[CatalogueActionInfo(name=a.name, domain=a.domain, looks_up_only=a.looks_up_only) for a in found.actions if not keep or a.domain in keep],
+        turners=[CatalogueTurnerInfo(device=t.device, name=t.name) for t in found.turners],
         read_at=datetime.now(UTC))
 
 

@@ -3,7 +3,10 @@
 camera the setting does not name is neither listed nor looked through. A camera that gives no still on demand answers
 none; nothing here retries. A camera's recordings are the events its own detector captured (`House.events`); a
 recording's picture is the middle frame of the event's animated preview, taken with no time stated. A camera's detector
-reports as it happens through the event entities of its device, followed over the held sockets (`follow`)."""
+reports as it happens through the event entities of its device, followed over the held sockets (`follow`). A camera
+turns when a person set the device that turns it (`camera_turns`): its step number is set and its button pressed, the
+other way for an axis the person marked inverted. The proxy's still of a stream is its last keyframe (`components/stream`
+`KeyFrameConverter`), so one asked just after a move can be from before it; waiting is the caller's."""
 
 import asyncio
 import io
@@ -15,13 +18,13 @@ from PIL import Image, UnidentifiedImageError
 
 from .. import services
 from ..cameras.model import (Camera, CamerasFailed, Candidate, Detection, DetectionRecorder, LiveConfig, LiveSignal,
-                             NoLiveFeed, Recording, Still)
+                             NoLiveFeed, NoTurn, Recording, Still)
 from ..cameras.source import CameraSource
 from ..connections.model import Opened
 from . import house_values
 from .held_states import Follower, HeldStates, StateChange
 from .homes import Homes, HomesUnavailable
-from .house import House, HouseRejected, HouseUnavailable, Snapshot
+from .house import House, HouseRejected, HouseUnavailable, PanTilt, Snapshot
 
 NAME = "home_assistant"
 OWNER = "cameras"
@@ -44,9 +47,9 @@ class HaCameras(CameraSource):
             states = await house.states()
         except HouseUnavailable as e:
             raise CamerasFailed("unreachable") from e
-        allowed = (await house_values.read(opened.connection.household_id)).look_cameras
-        return tuple(Camera(s.id, s.name, NAME, opened.connection.id) for s in states
-                     if s.domain == "camera" and s.id in allowed)
+        values = await house_values.read(opened.connection.household_id)
+        return tuple(Camera(s.id, s.name, NAME, opened.connection.id, s.id in values.camera_turns) for s in states
+                     if s.domain == "camera" and s.id in values.look_cameras)
 
     async def still(self, opened: Opened, camera: Camera) -> Still | None:
         house = await _house(opened)
@@ -57,6 +60,28 @@ class HaCameras(CameraSource):
         except HouseUnavailable as e:
             raise CamerasFailed("unreachable") from e
         return None if got is None else Still(got.data, got.media_type, datetime.now(UTC))
+
+    async def turn(self, opened: Opened, camera: Camera, right: int, up: int) -> None:
+        values = await house_values.read(opened.connection.household_id)
+        device = values.camera_turns.get(camera.id)
+        if device is None:
+            raise NoTurn("no_device")
+        house = await _house(opened)
+        if house is None:
+            raise CamerasFailed("unreachable")
+        if camera.id in values.inverted_pan:
+            right = -right
+        if camera.id in values.inverted_tilt:
+            up = -up
+        try:
+            found = next((p for p in await house.pan_tilts() if p.device == device), None)
+            if found is None:
+                raise NoTurn("device_gone")
+            await _press(house, found, right, up)
+        except HouseRejected as e:
+            raise CamerasFailed("refused") from e
+        except HouseUnavailable as e:
+            raise CamerasFailed("unreachable") from e
 
     async def recordings(self, opened: Opened, camera: Camera) -> tuple[Recording, ...]:
         house = await _house(opened)
@@ -130,6 +155,24 @@ class HaCameras(CameraSource):
             raise NoLiveFeed from e
         except HouseUnavailable as e:
             raise CamerasFailed("unreachable") from e
+
+
+async def _press(house: House, device: PanTilt, right: int, up: int) -> None:
+    """Press `device` by `right` and `up` in its own sense. Both axes are checked before either moves: an entity the house
+    reports `unavailable` takes a press and does nothing. Raises NoTurn, CamerasFailed, HouseRejected, HouseUnavailable."""
+    presses: list[tuple[str, str, int]] = []
+    for axis, degrees in ((device.pan, right), (device.tilt, up)):
+        if not degrees:
+            continue
+        if axis is None:
+            raise NoTurn("no_axis")
+        presses.append((axis.step, axis.plus if degrees > 0 else axis.minus, abs(degrees)))
+    states = {s.id: s.state for s in await house.states()}
+    if any(states.get(entity, "unavailable") == "unavailable" for step, button, _ in presses for entity in (step, button)):
+        raise CamerasFailed("unreachable")
+    for step, button, degrees in presses:
+        await house.perform("number.set_value", (step,), {"value": degrees})
+        await house.perform("button.press", (button,), {})
 
 
 def _heard(detectors: Mapping[str, str], record: DetectionRecorder) -> Follower:

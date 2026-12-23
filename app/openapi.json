@@ -13753,7 +13753,7 @@
           "ids"
         ],
         "title": "ActionIds",
-        "description": "The `ids` picked for one `action` of an entity-per-action setting."
+        "description": "The `ids` picked for one `action` of an entity-per-action setting, or for one entity of a device-per-entity\none."
       },
       "ActionListField": {
         "properties": {
@@ -14821,6 +14821,25 @@
         ],
         "title": "CatalogueEntityInfo",
         "description": "A thing the service has: `entity_id` (`domain.object_id`), `name` to show, its `domain` and `device_class`."
+      },
+      "CatalogueTurnerInfo": {
+        "properties": {
+          "device": {
+            "type": "string",
+            "title": "Device"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device",
+          "name"
+        ],
+        "title": "CatalogueTurnerInfo",
+        "description": "A device that pans or tilts: its id as `device` and the `name` to show."
       },
       "ChatAttachment": {
         "properties": {
@@ -16201,6 +16220,13 @@
             "type": "array",
             "title": "Actions"
           },
+          "turners": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogueTurnerInfo"
+            },
+            "type": "array",
+            "title": "Turners"
+          },
           "read_at": {
             "type": "string",
             "format": "date-time",
@@ -16211,6 +16237,7 @@
         "required": [
           "entities",
           "actions",
+          "turners",
           "read_at"
         ],
         "title": "ConnectionCatalogue",
@@ -16763,6 +16790,29 @@
         ],
         "title": "DeviceControlsRequest",
         "description": "The whole list a device is to show: it replaces what it had, if the list is still at `base_version`, the `piece_version`\nlast read."
+      },
+      "DevicePerEntityField": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "device_per_entity",
+            "title": "Type"
+          },
+          "domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Domains"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "domains"
+        ],
+        "title": "DevicePerEntityField",
+        "description": "For each entity picked from those of `domains`, one of the devices the catalogue lists in `turners`. The value's\n`per_action` holds one row per entity: `action` is the entity's id and `ids` its one device."
       },
       "DevicesResponse": {
         "properties": {
@@ -25001,6 +25051,9 @@
                 "$ref": "#/components/schemas/EntityPerActionField"
               },
               {
+                "$ref": "#/components/schemas/DevicePerEntityField"
+              },
+              {
                 "$ref": "#/components/schemas/PortSwitchField"
               }
             ],
@@ -25009,6 +25062,7 @@
               "propertyName": "type",
               "mapping": {
                 "action_list": "#/components/schemas/ActionListField",
+                "device_per_entity": "#/components/schemas/DevicePerEntityField",
                 "entity_list": "#/components/schemas/EntityListField",
                 "entity_per_action": "#/components/schemas/EntityPerActionField",
                 "port_switches": "#/components/schemas/PortSwitchField"

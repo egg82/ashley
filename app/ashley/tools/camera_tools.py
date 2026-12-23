@@ -1,6 +1,7 @@
 """Her eyes through the household's cameras, for one turn (`channels.turn_tools`): `cameras` lists those she may look
 through, `camera_look` gives her one still as an image in the result and `camera_recordings` lists what a camera's own
-detector captured (`camera_look` with a `recording` shows one), through the Cameras port
+detector captured (`camera_look` with a `recording` shows one), and `camera_turn` points one that turns
+(`ashley.tools.camera_turn`), through the Cameras port
 (`ashley.cameras.cameras`). The still is made fit like a bench look's (`ashley.looks.pictures`) and kept with the turn as a
 look (`ashley.tools.bench_picture`, on no bench), so the page shows what she saw and a turn takes at most
 `max_looks_per_turn` of them. Offered to a known speaker in any chat while an object store is wired and the household has a
@@ -20,8 +21,8 @@ from ..looks import config as looks_config
 from ..looks import pictures
 from ..looks.looks import LooksUnavailable
 from ..looks.pictures import CannotPrepare
-from . import bench_picture, bench_results
-from .camera_specs import CAMERAS, INSTRUCTIONS, LOOK, RECORDINGS, camera_id, look_arguments, specs
+from . import bench_picture, bench_results, camera_turn
+from .camera_specs import CAMERAS, INSTRUCTIONS, LOOK, RECORDINGS, TURN, camera_id, look_arguments, specs
 from .tools import Catalogue, Tools, ToolsUnavailable
 
 CONFIG = looks_config.load()
@@ -44,7 +45,7 @@ class CameraTools(Tools):
             served = await services.get(Cameras).connected(self._household_id)
         except CamerasUnavailable as e:
             raise ToolsUnavailable("cameras unavailable") from e
-        return Catalogue(specs(), INSTRUCTIONS) if served else Catalogue((), None)
+        return Catalogue(specs(camera_turn.CONFIG.max_degrees), INSTRUCTIONS) if served else Catalogue((), None)
 
     async def call(self, call: ToolCall) -> ToolResult:
         """Never raises: an unknown tool, bad arguments, no source, no still or a source failing are each an error result."""
@@ -55,6 +56,8 @@ class CameraTools(Tools):
             return await self._look(call, started)
         if call.name == RECORDINGS:
             return await self._recordings(call, started)
+        if call.name == TURN:
+            return await camera_turn.turn(self._household_id, self._said, call, started)
         return bench_results.failed(call, started, "unknown_tool", f"no tool named {call.name}")
 
     async def _list(self, call: ToolCall, started: float) -> ToolResult:
@@ -64,7 +67,8 @@ class CameraTools(Tools):
             return bench_results.failed(call, started, "unavailable", _UNAVAILABLE)
         except NotConnected:
             return bench_results.failed(call, started, "not_connected", _NOT_CONNECTED)
-        body: dict[str, object] = {"cameras": [{"id": c.id, "title": c.title, "source": c.source} for c in found.cameras]}
+        body: dict[str, object] = {"cameras": [{"id": c.id, "title": c.title, "source": c.source, "turns": c.turns}
+                                               for c in found.cameras]}
         if found.unread:
             body["unread"] = list(found.unread)
         return bench_results.ok(call, started, body, rows=len(found.cameras))

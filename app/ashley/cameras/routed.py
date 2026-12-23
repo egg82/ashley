@@ -83,6 +83,9 @@ class RoutedCameras(Cameras):
             raise NoStill
         return got
 
+    async def turn(self, household_id: int, camera_id: str, right: int, up: int) -> None:
+        await self._through(household_id, camera_id, "turn", lambda a, o, c: a.turn(o, c, right, up))
+
     async def recordings(self, household_id: int, camera_id: str) -> tuple[Recording, ...]:
         began = time.monotonic()
         kind, got = await self._through(household_id, camera_id, "recordings", lambda a, o, c: a.recordings(o, c))

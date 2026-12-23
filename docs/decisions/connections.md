@@ -252,6 +252,18 @@ the same port (`decisions.md`, "A bench watch keeps her looking at a bench").
   never a camera's name or a byte.
 - **A look on no bench**: `bench_looks.bench_id` is nullable (migration 0125; `piece_id` already was), so `Look.bench_id` and
   `ChatLook.bench_id` may be null and the page captions it "a camera". Which camera is not stored; the row says it was a camera.
+- **Turning a camera is an optional capability of the port** (`CameraSource.turn`; a source without it says the camera
+  does not turn), not a house action: finding the motor's buttons through her house tools took most of a turn's rounds
+  (issue #413). She gives `camera_turn` directions as seen in the picture, in degrees, and gets back the picture after the
+  move; it runs without asking (`tier="runs"`), as a look does not. What turns a camera and which axes its mounting
+  mirrors are three settings of the Home Assistant connection (`camera_turns`, `camera_invert_pan`,
+  `camera_invert_tilt`), written only by a person and empty for a new household. A device is offered only when its
+  entities carry the pan and tilt `translation_key`s (`ashley.home_assistant.ha_pan_tilt`), never for its name, and a
+  newly set one must be among those the house offers then.
+- **The picture after a move is judged in code** (`ashley.tools.camera_turn`): the proxy's still of a stream is its last
+  keyframe (Home Assistant `components/stream`, `KeyFrameConverter`), so the tool waits for two new frames that agree as
+  a bench watch compares them. Unchanged is the limit of that direction; no new frame is said as such and nothing is
+  claimed. A dark or plain view, or a move too small to shift 3 cells in 100, also reads as unchanged.
 - **Recordings are the camera port's second capability** (`CameraSource.recordings` and `recording_still`; `Cameras.recordings`
   and `look_recording`): what a camera's own detector captured, found through the same listed cameras, so the `look_cameras`
   list governs them and a camera she may not look through has none for her. A `Recording` is an id, its camera and a `title`
