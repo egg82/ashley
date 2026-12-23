@@ -123,7 +123,7 @@ export function BoardRow({ item, cause, open, extra, openPart, tile }: { item: W
   const said = item.kind === 'proposal' ? answers.value.get(item.id) : undefined;
   const shown = said?.settled ? [] : offers(item, open);
   return (
-    <li class={`b-row${item.undone && item.undone.how !== 'waiting_on_you' ? ' undone' : ''}`}>
+    <li class={`b-row${item.undone?.how === 'undone' ? ' undone' : ''}`}>
       <div class="b-top">
         {tile && <Tile kind={item.kind} />}
         <div class="b-t">
