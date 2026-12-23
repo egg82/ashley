@@ -222,7 +222,7 @@ her words (`receipts.Shown` kind `errand`, `outside-words.md`); a retried turn f
 | `give_up(errand_id, attempt, reason)` | Sets it `given_up` with `reason` (`refused`), under the same condition. |
 | `sweep(claim_s, max_age_s) -> Counts` | `running` errands claimed more than `claim_s` ago become `given_up`, reason `interrupted`; `due` ones older than `max_age_s` become `given_up`, reason `expired`. |
 | `untold(hearer, limit) -> tuple[Done, ...]` | The hearer's `done` errands not yet told that `MAY_HEAR` lets them hear, oldest first. |
-| `told(errand_ids)` | Sets `told_at` on each. |
+| `told(errand_ids, conversation_id)` | Sets `told_at` on each, and the conversation it was told in, once. |
 | `held(asker_id, limit) -> tuple[Held, ...]` | The asker's errands that are `due`, `running`, or `done` and not yet told, newest first; a held answer is left out. |
 
 **The job** is `ashley.channels.errand.job.ErrandJob`, a singleton under `Lease` named `errands`, started in
@@ -253,9 +253,15 @@ as its owner, `shared` when the household could hear the ask and `private` when 
 `done` errands not yet told, filtered by `ashley.hearing.MAY_HEAR` for the reply's hearer (the asker as owner), oldest
 first, at most `tell_max`. `respond` reads it for a known speaker beside recall, and the prompt carries each as a
 `# While they were away` line: you did this, say so briefly. Once her turn is stored (the answer's, for a held reply),
-`ashley.errands.errands.Errands.told` sets those errands' `told_at`. A failure there is logged
+`ashley.errands.errands.Errands.told` sets those errands' `told_at` and `told_conversation_id`, in one statement. A
+failure there is logged
 `respond.told_unrecorded` and costs only saying it again. An unknown speaker carries none, and a private result waits
 for a channel only its owner hears. Raising it unprompted is Initiative's job, through the outbox.
+
+**The errand's card says where she told it** (`ErrandCard.told_in`), to the asker alone, as the card is theirs. It is
+the conversation's channel and place, with a link when the conversation is in a chat of theirs that is not deleted. An
+errand told before this was stored, or whose conversation is deleted (the key is set to NULL, so the errand and
+`told_at` stay), says when and no place. The place is never worked out after the fact.
 
 **An answer that outlived the outbox is held the same way.** A held answer ("let me check", then the answer) is queued
 with the person turn it answers (`outbox.answers`). When `PostgresOutbox.take` removes one older than `stale_s` it

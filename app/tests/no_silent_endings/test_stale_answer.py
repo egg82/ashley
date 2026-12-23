@@ -32,8 +32,9 @@ def test_a_stale_push_is_dropped_logged_and_held_for_the_asker(
                 taken.extend(l.id for l in await outbox.take("person:"))
                 errands: Errands = PostgresErrands(db)
                 untold.extend(d.result for d in await errands.untold(world.who.id, 5))
+                held_in = int(scalar(world.url, "SELECT conversation_id FROM errands LIMIT 1"))
                 for _ in range(2):
-                    await errands.told([d.id for d in await errands.untold(world.who.id, 5)])
+                    await errands.told([d.id for d in await errands.untold(world.who.id, 5)], held_in)
                 assert await errands.untold(world.who.id, 5) == ()
             finally:
                 services.unregister(Outbox)

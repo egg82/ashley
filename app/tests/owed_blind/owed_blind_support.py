@@ -103,7 +103,7 @@ class FakeErrands(Errands):
             raise ErrandsUnavailable("down")
         return tuple(self.waiting[:limit])
 
-    async def told(self, errand_ids: Collection[int]) -> None:
+    async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:
         self.trace.append("told")
         if self.fail_told:
             raise ErrandsUnavailable("down")

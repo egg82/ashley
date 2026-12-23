@@ -63,8 +63,9 @@ class Errands(Service):
         results. Raises ErrandsUnavailable."""
 
     @abstractmethod
-    async def told(self, errand_ids: Collection[int]) -> None:
-        """Set `told_at` on each errand not already told. Raises ErrandsUnavailable."""
+    async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:
+        """Set `told_at`, and `told_conversation_id` to the conversation of the same household it was told in, on each
+        errand not already told. Raises ErrandsUnavailable."""
 
     @abstractmethod
     async def held(self, asker_id: int, limit: int) -> tuple[Held, ...]:
@@ -105,7 +106,7 @@ class NullErrands(Errands):
     async def untold(self, hearer: int, limit: int, owner_only: bool = True) -> tuple[Done, ...]:
         raise ErrandsUnavailable("errands are not wired")
 
-    async def told(self, errand_ids: Collection[int]) -> None:
+    async def told(self, errand_ids: Collection[int], conversation_id: int) -> None:
         raise ErrandsUnavailable("errands are not wired")
 
     async def held(self, asker_id: int, limit: int) -> tuple[Held, ...]:

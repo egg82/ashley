@@ -4994,6 +4994,7 @@ export interface components {
          *     other. `errand_checks` are oldest first and empty for a one-shot errand; `earlier_pruned` is that its first check has been
          *     pruned, so the checks listed are not all it made. `for_you` are its pending proposals, newest first. `told_at` is
          *     when a one-shot errand's result was told, null while it has not been and for an open-ended one (see `errand_checks[].told`).
+         *     `told_in` is where, null whenever `told_at` is and when the place was not kept.
          *     `state` is where a one-shot errand stands (`due`, `running`, `done` or `given_up`), null for an open-ended one.
          *     `errand_steps` are the changes a one-shot errand's run made, oldest first, empty for an open-ended one, whose steps
          *     are on its checks. `assumed` is what she took each vague part of an open-ended errand's ask to mean as its newest
@@ -5026,6 +5027,7 @@ export interface components {
             for_you: components["schemas"]["ErrandForYou"][];
             /** Told At */
             told_at?: string | null;
+            told_in?: components["schemas"]["ErrandToldIn"] | null;
             /**
              * Errand Steps
              * @default []
@@ -5119,6 +5121,20 @@ export interface components {
             /** Can Undo */
             can_undo: boolean;
             undone?: components["schemas"]["ActionUndone"] | null;
+        };
+        /**
+         * ErrandToldIn
+         * @description The conversation a result was told in. `channel` is what it started on and `place` where, when the channel is a
+         *     shared device; each null when not recorded. `chat_id` is the asker's chat it is in, the page that opens it, null
+         *     when there is none they may open.
+         */
+        ErrandToldIn: {
+            /** Channel */
+            channel: ("voice" | "discord" | "device" | "web") | null;
+            /** Place */
+            place: string | null;
+            /** Chat Id */
+            chat_id: number | null;
         };
         /**
          * ErrorResponse

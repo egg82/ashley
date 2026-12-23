@@ -15,7 +15,7 @@ def test_unregistered_errands_is_a_null_that_raises_unavailable() -> None:
     async def every_call() -> None:
         for call in (errands.owe(1, 1, 1, 1, "house"), errands.claim(frozenset({"house"}), 600),
                      errands.release(1, 1, 3), errands.finish(1, 1, "x"), errands.give_up(1, 1, "refused"),
-                     errands.sweep(300, 600), errands.untold(1, 5), errands.told((1,))):
+                     errands.sweep(300, 600), errands.untold(1, 5), errands.told((1,), 1)):
             with pytest.raises(ErrandsUnavailable):
                 await call
 

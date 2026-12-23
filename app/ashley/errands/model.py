@@ -52,7 +52,8 @@ class Held:
 @dataclass(frozen=True)
 class Card:
     """A one-shot errand as its asker's card reads it: where it stands (`state`), the person turn that asked (`turn_id`
-    of `conversation_id`), and when it was asked (`at`) and told (`told_at`, None until it is)."""
+    of `conversation_id`), and when it was asked (`at`) and told (`told_at`, None until it is). `told_conversation_id`
+    is where it was told, None until it is and when the place was not kept."""
 
     id: int
     state: State
@@ -60,6 +61,7 @@ class Card:
     turn_id: int
     at: datetime
     told_at: datetime | None
+    told_conversation_id: int | None
 
 
 @dataclass(frozen=True)

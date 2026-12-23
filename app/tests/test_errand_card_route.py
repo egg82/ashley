@@ -129,6 +129,41 @@ def test_a_one_shot_errand_carries_its_words_and_when_it_was_told(world: World, 
     assert running.state == "running" and running.told_at is None
 
 
+def told_errand(w: World, channel: str | None, place: str | None, chat_of: int | None = None) -> int:
+    """A done errand of Alana's told in a new conversation on `channel` at `place`, in a chat of `chat_of`'s when given."""
+    chat = None if chat_of is None else int(scalar(w.url, "INSERT INTO chats (household_id, owner_id, title) "
+                                                          "VALUES (%s, %s, 'Bins') RETURNING id", (w.home, chat_of)))
+    where = int(scalar(w.url, "INSERT INTO conversations (household_id, kind, channel, place, chat_id) "
+                              "VALUES (%s, 'chat', %s, %s, %s) RETURNING id", (w.home, channel, place, chat)))
+    made = errand(w, w.alana, "done", told=True)
+    scalar(w.url, "UPDATE errands SET told_conversation_id = %s WHERE id = %s RETURNING id", (where, made))
+    return made
+
+
+def test_a_card_says_where_it_was_told_and_opens_only_the_askers_own_live_chat(world: World, client: TestClient) -> None:
+    in_chat = told_errand(world, "web", None, chat_of=world.alana)
+    at_speaker = told_errand(world, "voice", "kitchen")
+    in_sams = told_errand(world, "web", None, chat_of=world.sam)
+    chat = read(client, "errand", in_chat).told_in
+    assert chat is not None and (chat.channel, chat.place) == ("web", None)
+    assert chat.chat_id == scalar(world.url, "SELECT max(c.chat_id) FROM conversations c JOIN chats h ON h.id = c.chat_id "
+                                             "WHERE h.owner_id = %s", (world.alana,))
+    spoken = read(client, "errand", at_speaker).told_in
+    assert spoken is not None and (spoken.channel, spoken.place, spoken.chat_id) == ("voice", "kitchen", None)
+    others = read(client, "errand", in_sams).told_in
+    assert others is not None and others.chat_id is None
+    scalar(world.url, "UPDATE chats SET deleted_at = now() WHERE owner_id = %s RETURNING id", (world.alana,))
+    deleted = read(client, "errand", in_chat).told_in
+    assert deleted is not None and deleted.chat_id is None
+
+
+def test_one_told_with_no_place_kept_and_one_not_told_name_none(world: World, client: TestClient) -> None:
+    before = read(client, "errand", errand(world, world.alana, "done", told=True))
+    waiting = read(client, "errand", errand(world, world.alana, "done"))
+    assert before.told_at is not None and before.told_in is None
+    assert waiting.told_at is None and waiting.told_in is None
+
+
 def test_a_proposal_made_in_a_check_turn_is_for_you_and_one_made_elsewhere_is_not(world: World, client: TestClient) -> None:
     first, second, _ = three(world)
     in_check = answer(world, second, [])
