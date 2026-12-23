@@ -2384,7 +2384,9 @@ export interface paths {
         };
         /**
          * Kiosk Conversation
-         * @description 200 `ChatConversation`, the open one on the device's thread; 401 `unauthorized`; 503 `unavailable`.
+         * @description 200 `ChatConversation`, the open one on the device's thread, each turn's `brought_up` holding only `printer` and
+         *     `web` cards and its `searched` empty: the rest is a person's, and a shared screen is never sent it; 401
+         *     `unauthorized`; 503 `unavailable`.
          */
         get: operations["kiosk_conversation"];
         put?: never;
@@ -6059,7 +6061,7 @@ export interface components {
         };
         /**
          * KioskDevice
-         * @description The device a kiosk browser is paired as: never a person. `place` is where it stands (`hallway`).
+         * @description The device a kiosk is paired as, never a person: `place` where it stands, `card_s` the seconds a card stays open.
          */
         KioskDevice: {
             /** Id */
@@ -6068,6 +6070,8 @@ export interface components {
             name: string;
             /** Place */
             place: string;
+            /** Card S */
+            card_s: number;
         };
         /**
          * KioskEvent
