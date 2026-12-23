@@ -126,6 +126,21 @@ def test_an_unmapped_account_is_refused_and_listed_by_its_hash(client: TestClien
     assert client.get("/api/me").status_code == 401
 
 
+def test_a_removed_person_is_refused_as_removed_and_is_not_listed_as_waiting(
+        client: TestClient, fake: FakeIdp, db_url: str, people: tuple[int, int],
+        capsys: pytest.CaptureFixture[str]) -> None:
+    scalar(db_url, "UPDATE people SET removed_at = now() WHERE id = %s RETURNING id", (people[1],))
+    capsys.readouterr()
+    done = sign_in(client, fake)
+    assert done.headers["location"] == "/?signin=removed"
+    assert f"reason=removed person={people[1]}" in capsys.readouterr().out
+    assert scalar(db_url, "SELECT count(*) FROM signin_unmapped") == 0
+    assert scalar(db_url, "SELECT count(*) FROM sessions") == 0
+    assert client.get("/api/me").status_code == 401
+    scalar(db_url, "UPDATE people SET removed_at = NULL WHERE id = %s RETURNING id", (people[1],))
+    assert sign_in(client, fake).headers["location"] == "/memory"
+
+
 def test_an_error_from_the_provider_is_a_refusal(client: TestClient, fake: FakeIdp) -> None:
     started = client.get("/api/auth/signin")
     code, state = fake.authorize(started.headers["location"])

@@ -105,7 +105,10 @@ A person with `people.removed_at` set is not of the household, though their row 
 
 - **`People` leaves them out** of `Household.people`, `person_for` and `accounts`, so no turn is theirs, no reminder for
   them fires, a Discord message from their account is a stranger's, and they are not counted as home.
-- **They are not signed in.** `Sessions` finds no session of theirs and opens none.
+- **They are not signed in.** `Sessions` finds no session of theirs and opens none. A sign-in by their account ends at
+  `/?signin=removed` and is not listed as waiting for a person (`Sessions.removed`, never `Sessions.refused`).
+- **She stops bringing them up.** A standing fact about them leaves `Memory.profile`, whoever owns it; a household fact
+  they merely told her stays, and `recall` still answers when someone asks about them.
 - **Their voice is an unknown speaker's.** `Voices.prints` leaves out the same people `People` does: a match naming
   someone outside the household would fail the turn (`ashley.channels.speaker.who`).
 - **An admin always remains among the people who are not removed.** `Admins` counts, picks, grants and revokes among
