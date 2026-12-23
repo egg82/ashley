@@ -10,6 +10,8 @@ the feed's own auto-clear. A class in `speak_on` is claimed the same way, so the
 guarantee hold for it too, and it is stored as a `detection` wake (`Wakes.detected`) with the camera's recordings known
 at that moment: her turn on it, with a look at the recording the detector captured, is `ashley.channels.wake.detection_turn`.
 Nothing is spoken here.
+A detection with a `fault` (a printer out of filament) is first noted as sighted (`Detections.sighted`) and takes the time
+its occurrence began as its `at`, so a fault that stays or flickers within `fault_grace_s` is claimed once.
 
 Logs `camera.detection` (household, a short hash of the camera, class, outcome: `shown`, `no_screen`, `told` for a class
 that is only spoken on, `ignored`, `duplicate`, `too_soon`, `unavailable`) and `camera.detection_wake` (household, camera
@@ -21,6 +23,7 @@ import hashlib
 import logging
 from collections import Counter
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from ... import logs, services
@@ -100,6 +103,9 @@ async def _decide(household_id: int, detection: Detection, settings: DetectionSe
     if not (feeds or speaks):
         return "ignored"
     try:
+        if detection.fault is not None:
+            began = await services.get(Detections).sighted(household_id, detection, settings.fault_grace_s)
+            detection = replace(detection, at=began)
         claimed = await services.get(Detections).claim(household_id, detection, settings.min_gap_s)
         if claimed != "new":
             return claimed
@@ -118,7 +124,8 @@ async def _told(household_id: int, detection: Detection) -> None:
     """Store the wake her turn on `detection` is. Raises WakesUnavailable."""
     known = await _known(household_id, detection.camera_id)
     received = await services.get(Wakes).detected(
-        DetectionWake(household_id, detection.camera_id, detection.kind, detection.at, known, detection.print_name))
+        DetectionWake(household_id, detection.camera_id, detection.kind, detection.at, known, detection.print_name,
+                      detection.runout))
     logs.info(log, "camera.detection_wake", household=household_id, camera=_short(detection.camera_id),
               kind=detection.kind, new=received.new, known=-1 if known is None else len(known))
 

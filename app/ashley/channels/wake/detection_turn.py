@@ -9,7 +9,8 @@ hold one that was not there when the event was heard, begins with having looked 
 `ashley.channels.seen`): she says what that picture shows. A class of `look_now_on` begins with the camera's view now instead,
 waiting for nothing. A class of `no_look_on` is told with no picture: nothing is waited for and she is offered no tool.
 A print's name (`DetectionWake.print_name`) and the printer, which is the camera's title, are handed to her as data, and the
-turn is tainted `detection`. A recording that has not appeared leaves the wake due, until
+turn is tainted `detection`. A runout (`DetectionWake.runout`) hands her the printer, the slot that ran out and whether
+the print is paused as data, each said as unknown when it is. A recording that has not appeared leaves the wake due, until
 `detection.json`'s `look_wait_s` has passed since the event was stored, then she is told no picture could be had and to say
 she could not see; the same when the recordings were unreadable at the event. Which recording is new is decided by ids, never
 by a title. Otherwise her tools are `camera_look` alone, since her look is in the turn as a call of it.
@@ -31,7 +32,7 @@ from datetime import UTC, datetime
 from ... import logs, services
 from ...cameras.cameras import Cameras
 from ...cameras.detection_settings import load
-from ...cameras.model import CamerasFailed, NoSuchCamera, NotConnected
+from ...cameras.model import CamerasFailed, NoSuchCamera, NotConnected, Runout
 from ...live.screens import Screens
 from ...people.people import People
 from ...people.quiet import held
@@ -63,7 +64,9 @@ def said(wake: DetectionWake) -> str:
 
 def note(wake: DetectionWake, device: Device, title: str | None) -> str:
     """What only she reads, with the turn."""
-    if wake.print_name is None:
+    if wake.runout is not None:
+        where = f". The printer is out of filament: {_runout(wake.runout, title)}"
+    elif wake.print_name is None:
         where = "" if title is None else f", the camera {title}"
     else:
         printer = "" if title is None else f" printer={json.dumps(title, ensure_ascii=False)}"
@@ -75,6 +78,12 @@ def note(wake: DetectionWake, device: Device, title: str | None) -> str:
     return (f"A camera's own detector reported `{wake.kind}` at {wake.at.isoformat(timespec='minutes')}{where}.{looked}\n"
             f"Say in one short line what happened and where, as it is said aloud and shown on the screens in the "
             f"{device.place}, where whoever is near may hear it: say nothing private. It is said only if you set `says` to reply.")
+
+
+def _runout(runout: Runout, title: str | None) -> str:
+    printer, slot = ("unknown" if v is None else json.dumps(v, ensure_ascii=False) for v in (title, runout.slot))
+    paused = "unknown" if runout.paused is None else "yes" if runout.paused else "no"
+    return f"printer={printer}, ran_out_slot={slot}, print_paused={paused}"
 
 
 def inbound(wake_id: int, wake: DetectionWake, device: Device, title: str | None, seen: tuple[str, str | None] | None,

@@ -47,16 +47,30 @@ class Recording:
 
 
 @dataclass(frozen=True)
+class Runout:
+    """A printer out of filament, as far as its source says: `slot` the slot that ran out, named in the source's numbering,
+    and `paused` whether the print is paused. None is not known."""
+
+    slot: str | None
+    paused: bool | None
+
+
+@dataclass(frozen=True)
 class Detection:
     """What a camera's own detector reported: the camera (`camera_id`, as `Camera.id`), the detector's own class
     (`kind`, a field the source states, never read out of text) and when it saw it (`at`). A neutral record; a source
     that tells more (a score, a zone, the still it judged) adds fields here. `print_name` is the print a printer's detector
-    reports on, as the source writes it: outside text, never parsed or logged."""
+    reports on, as the source writes it: outside text, never parsed or logged.
+
+    `fault` is the detector's code for a condition that lasts and has no time of its own: `at` is then when this sighting
+    was made, and the Detections record replaces it with when the occurrence began. `runout` goes with a printer's."""
 
     camera_id: str
     kind: str
     at: datetime
     print_name: str | None = None
+    fault: str | None = None
+    runout: Runout | None = None
 
 
 DetectionRecorder = Callable[[Detection], Awaitable[None]]

@@ -9,9 +9,12 @@ feed this port can pass on (its stream is motion JPEG), so a live look is `NoLiv
 ending: an archive whose `status` is `completed` or `failed` (Bambuddy's own words, each the detection's class), at its
 `completed_at`, with the archive's name. A cancelled or aborted print, and an `archived` file that was never printed, are
 no detection.
-Each `follow` pass, which the detection singleton makes every `tick_s`, reads the listed printers' archives and tells the
-prints that ended within `detection.json`'s `print_lookback_s`; the Detections record keeps one told twice from acting twice. Nothing here
-retries."""
+Its other detector is filament running out: a runout fault (`runout.py`) in the printer's status
+(`GET /api/v1/printers/:id/status`) is a detection of the class `runout`, sighted as of now.
+Each `follow` pass, which the detection singleton makes every `tick_s`, reads the listed printers' archives and statuses
+and tells the prints that ended within `detection.json`'s `print_lookback_s` and the runout faults there now; the
+Detections record keeps one told twice from acting twice. A printer whose status cannot be read is logged
+(`bambuddy.status_failed`) and passed over. Nothing here retries."""
 
 import base64
 import binascii
@@ -25,7 +28,7 @@ from ..cameras.model import (Camera, CamerasFailed, CamerasUnavailable, Detectio
                              Recording, Still)
 from ..cameras.source import CameraSource
 from ..connections.model import Opened
-from . import wire
+from . import runout, wire
 from .client import Reason as BambuddyReason
 from .read import Reader
 
@@ -101,7 +104,21 @@ class BambuddyCameras(CameraSource):
                 if archive.status in ENDED and at is not None and at >= since:
                     name = (archive.print_name or archive.filename).replace("\x00", "")
                     await record(Detection(camera.id, archive.status, at, name or None))
+        now = datetime.now(UTC)
+        for camera in listed:
+            try:
+                await _runouts(opened, camera, now, record)
+            except CamerasFailed as e:
+                logs.warning(log, "bambuddy.status_failed", connection=opened.connection.id, reason=e.reason)
         return len(listed)
+
+
+async def _runouts(opened: Opened, camera: Camera, now: datetime, record: DetectionRecorder) -> None:
+    status = await _READER.get(opened, f"/api/v1/printers/{_printer_of(camera)}/status", {}, wire.Status)
+    if status is None:
+        raise CamerasFailed("unrecognised")
+    for code in runout.faults(status):
+        await record(Detection(camera.id, "runout", now, fault=code, runout=runout.read(status)))
 
 
 async def _archives(opened: Opened, camera: Camera) -> list[wire.Archive]:
