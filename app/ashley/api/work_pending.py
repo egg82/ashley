@@ -11,7 +11,7 @@ from .work_models import ActionUndone, KeptQuiet, KeptQuietEntry, WorkItem
 
 
 def proposal_item(p: board.Pending) -> WorkItem:
-    return WorkItem(kind="proposal", id=p.id, title=p.summary, state="waiting_on_you", lane="waiting", at=p.proposed_at,
+    return WorkItem(kind="proposal", id=p.id, title=p.summary, state="waiting_on_you", lane="would_like" if p.unasked else "waiting", at=p.proposed_at,
                     conversation_id=p.conversation_id, can_tap=p.tap)
 
 

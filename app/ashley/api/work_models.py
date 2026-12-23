@@ -56,9 +56,9 @@ class WorkItem(BaseModel):
     blocked on them or on their machine, a check whose words have not reached them, a proposal); `open`, a bench with
     nothing in flight; `done`, finished with its result not yet told, or an action carried out; `stopped`, an errand's check that could not be
     sent or a watch paused after failing; `on_hold`, a watch the person paused. `lane` is where the board puts it: `waiting`, `doing`, `done_untold` or
-    `would_like` (something she offered unasked), `on_her_own` (every `action`, and only those) or `kept_quiet` (every
-    `kept_quiet`, and only that). It follows `state` for
-    every other kind, and nothing yet marks a proposal as offered unasked, so no item is `would_like`. `at` is when it
+    `would_like` (a `proposal` she offered unasked, and only that; one that was asked for, or where that is unknown,
+    is `waiting`), `on_her_own` (every `action`, and only those) or `kept_quiet` (every `kept_quiet`, and only that).
+    It follows `state` for every other item. `at` is when it
     last moved, or when an action was made: a bench's last change (else when it opened),
     an errand's next check due or a one-shot's asking, or finishing when `done`, a watch's last wake (else when it was
     armed), a proposal's making, a `kept_quiet`'s newest entry. `until_local` is when an `open_errand` ends, as the household's wall clock

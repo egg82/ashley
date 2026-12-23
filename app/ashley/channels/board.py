@@ -30,7 +30,7 @@ class BoardUnavailable(Exception):
 class Pending:
     """A proposal still waiting for the person's OK: `summary` is written by code from its payload, `tap` whether
     Agree can be a tap (held calls), `conversation_id` and `turn_id` where it was made, and `headlines` the held calls' labels, which name
-    nothing private (`Receipt.headline`)."""
+    nothing private (`Receipt.headline`). `unasked` is True where she offered it with nobody asking."""
 
     id: int
     summary: str
@@ -39,6 +39,7 @@ class Pending:
     turn_id: int
     tap: bool
     headlines: tuple[str, ...] = ()
+    unasked: bool = False
 
 
 @dataclass(frozen=True)
@@ -119,7 +120,7 @@ async def pending(household_id: int, person_id: int) -> tuple[Pending, ...]:
         raise BoardUnavailable("proposals unavailable") from e
     return tuple(Pending(p.id, summary(p.payload), p.proposed_at, p.conversation_id, p.turn_id,
                          isinstance(p.payload, HeldCalls),
-                         headlines(p.payload))
+                         headlines(p.payload), p.unasked is True)
                  for p in found
                  if p.id is not None and p.household_id == household_id
                  and refusal(p, p.turn_id + 1, now, ttl_s(p.payload)) is None)
