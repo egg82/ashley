@@ -561,3 +561,26 @@ value is null and stays a gap. She writes numbers as a chart, never as a Mermaid
 
 **Why.** A Mermaid chart is a picture scaled to fit: its labels cannot be read on a phone, and no value in it can be
 read. A chart library would add a dependency for three forms.
+
+## A capture is a file's samples, reduced by the server
+
+**Decision.** A piece of kind `capture` shows a logic trace or a waveform. Its body (`workshop.capture`) names the file
+piece the samples are in and never holds them; a sample rate, labels and units may be added, and fill only what the file
+leaves out, which the answer marks as given. `GET /api/benches/{id}/pieces/{id}/capture` streams the file and reduces the
+window asked (`workshop.captures`): a stretch of time keeps its first and last change, how many there were and the level
+after, or its lowest and highest value, so a pulse narrower than a pixel is still told. A unit or a time base nobody states
+is told as unknown, and a file that breaks its format shows what came before the break.
+
+**Formats.** VCD (IEEE 1364; one-bit and real variables, a wider vector counted as left out), the CSV `sigrok-cli` writes
+(libsigrok `src/output/csv.c`), and Keysight's XY-value CSV (Infiniium help, "Waveform Files (XY Values) (.csv)"). A
+Miniware DS213's CSV is not read: no published layout was found. A run rewrites any other file as a VCD.
+
+**Bounds.** `captures.json`: 64 MiB, 15 s a read, two reads at once in a pod. On a loaded host a busy trace read at 5 to 9 MiB/s
+and a quiet one at 40, and a first read passes over the file twice, so a large busy file can answer `too_slow`.
+
+**Why not a chart.** A chart's body is numbers she writes, at most 50,000 characters; a trace is millions of samples, and
+copying some of them into a body would lose the glitch it was taken to find.
+
+**References.** A piece id, which only a `file` piece on the bench satisfies (`bad_capture`); filing a bench renumbers it, and is
+refused when the file piece is gone, as for a facts piece's citation. Rejected: the file's hash, which she never sees and the
+object sweep would not count as a name.

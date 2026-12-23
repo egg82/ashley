@@ -203,7 +203,8 @@ REFUSALS = [("unknown_kind", add_body(kind="hologram")), ("bad_title", add_body(
             ("not_checklist", {"type": "tick", "piece_id": 1, "item_id": 1, "done": True}),
             ("bad_checklist", add_body(kind="checklist", text="not a list")), ("bad_session", add_body(kind="session", text="not a session")),
             ("bad_camera", add_body(kind="camera", text="not a camera")),
-            ("bad_print", add_body(kind="print", text="not a print"))]
+            ("bad_print", add_body(kind="print", text="not a print")),
+            ("bad_capture", add_body(kind="capture", text="not a capture"))]
 
 
 @pytest.mark.parametrize(("why", "body"), REFUSALS)

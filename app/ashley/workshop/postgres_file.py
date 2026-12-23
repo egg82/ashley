@@ -8,7 +8,7 @@ from typing import Any
 
 from psycopg import AsyncConnection
 
-from . import facts, model_inputs, postgres_links, postgres_saves
+from . import capture, facts, model_inputs, postgres_links, postgres_saves
 from . import postgres_rows as rows
 from .codec import decode_command, decode_effect
 from .commands import Add, Added, Archive, Command, Reason
@@ -31,9 +31,21 @@ async def _adders(conn: Conn, bench_id: int, pieces: list[Piece]) -> dict[int, B
     return {int(seq): decode_command(raw, By(person_id)).by for seq, person_id, raw in await cur.fetchall()}
 
 
-def _cites(piece: Piece, rules: Rules) -> bool:
+def _cited(piece: Piece, rules: Rules) -> tuple[int, ...]:
+    """The pieces `piece`'s body names by id."""
     kind = rules.kinds.get(piece.kind)
-    return kind is not None and kind.format == "facts"
+    if kind is not None and kind.format == "capture":
+        ref = capture.reference_of(piece.text.body)
+        return () if ref is None else (ref.file,)
+    return facts.pieces_cited(piece.text.body) if kind is not None and kind.format == "facts" else ()
+
+
+def _carried(piece: Piece, ids: dict[int, int], rules: Rules) -> str | None:
+    """`piece`'s body naming those pieces by their new `ids`; None when `ids` lacks one."""
+    if not _cited(piece, rules):
+        return piece.text.body
+    renumber = capture.renumbered if rules.kinds[piece.kind].format == "capture" else facts.recited
+    return renumber(piece.text.body, ids)
 
 
 def cited_first(pieces: list[Piece], rules: Rules) -> list[Piece]:
@@ -47,7 +59,7 @@ def cited_first(pieces: list[Piece], rules: Rules) -> list[Piece]:
         if piece.id in seen:
             return
         seen.add(piece.id)
-        for cited in facts.pieces_cited(piece.text.body) if _cites(piece, rules) else ():
+        for cited in _cited(piece, rules):
             if cited in by_id:
                 put(by_id[cited])
         out.append(piece)
@@ -69,9 +81,9 @@ async def replayed(conn: Conn, source: Bench, target: Bench, next_seq: int, by: 
     new_ids = {p.id: next_seq + n for n, p in enumerate(pieces)}
     ids: dict[int, int] = {}
     for piece in pieces:
-        body = facts.recited(piece.text.body, new_ids) if _cites(piece, rules) else piece.text.body
+        body = _carried(piece, new_ids, rules)
         if body is None:
-            return len(ids), next_seq, "bad_citation"
+            return len(ids), next_seq, "bad_capture" if rules.kinds[piece.kind].format == "capture" else "bad_citation"
         added = Add(replace(adders[piece.id], outside=piece.outside), piece.kind, replace(piece.text, body=body),
                     piece.place.size, FiledFrom(source.id, piece.id))
         decision = await decided(conn, target.id, target.household_id, next_seq, target.title, added, rules)
