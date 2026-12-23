@@ -80,7 +80,7 @@ export function Kiosk() {
   const arranged = layout.value;
   if (arranged)
     return (
-      <main class="kiosk k-laid" onKeyDown={(e) => { touched(); if (e.key === 'Escape') { if (picked.value === null) leave(); else picked.value = null; } }}>
+      <main class="kiosk k-laid" onPointerDown={touched} onKeyDown={(e) => { touched(); if (e.key === 'Escape') { if (picked.value === null) leave(); else picked.value = null; } }}>
         <Head clock={false} arrange={arranged.arrange_idle_s !== null} />
         <Board layout={arranged} />
         {arranging.value && <ArrangeNote />}
