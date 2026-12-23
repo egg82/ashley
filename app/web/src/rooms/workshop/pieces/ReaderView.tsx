@@ -6,9 +6,9 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { BenchPiece } from '../../../api/types';
 import { cueBenchPlayer } from '../../../session/live';
-import { reduced } from '../../../shell/motion';
 import { apply } from '../model/bench';
 import { cut } from '../model/passage';
+import { bringIntoView } from './intoView';
 import { Foot } from './Status';
 import { usePlayhead } from '../model/playhead';
 import { lineAt } from '../model/transcript';
@@ -56,11 +56,6 @@ function Line({ text, point, mark, spoken, onPlay }: {
       </button>
     </p>
   );
-}
-
-function bringIntoView(box: HTMLElement, mark: HTMLElement): void {
-  const top = mark.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
-  box.scrollTo({ top: Math.max(0, top - (box.clientHeight - mark.offsetHeight) / 2), behavior: reduced() ? 'auto' : 'smooth' });
 }
 
 export function ReaderView({ bench, piece, closed }: { bench: number; piece: BenchPiece; closed: boolean }) {
