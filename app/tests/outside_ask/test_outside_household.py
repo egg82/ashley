@@ -167,10 +167,14 @@ def test_house_do_goes_through_the_households_house(db_url: str) -> None:
     async def body(h: Home) -> None:
         via = await h.connect("home_assistant")
         source = HouseTools(house(), RULES, LOOK, house_state_config.load(), "", h.home)
-        call = ToolCall("c", "house_do", {"action": "light.turn_on", "name": "Front Porch"})
+        call = ToolCall("c", "house_do", {"action": "light.turn_on", "name": "Porch String"})
         await h.did(source, call)
         assert h.written() == [(via, "shared")]
-        assert [a.label for a in await h.shared()] == [LAMP]
+        assert [(a.label, a.summary) for a in await h.shared()] == [(LAMP, "Porch String on")]
+        await h.did(source, call, "owner")
+        with psycopg.connect(h.url) as conn:
+            kept = conn.execute("SELECT summary FROM outside_actions WHERE visibility = 'private'").fetchall()
+        assert kept == [(f"{LAMP} (action: light.turn_on)",)]
 
     scenario(db_url, body)
 

@@ -97,7 +97,7 @@ def test_she_moves_resizes_removes_adds_and_undoes_and_the_log_says_who(db_url: 
         read = json.loads((await tools.call(call("screen_read"))).content)
         assert [(p["kind"], p["size"], p["last_changed_by"]) for p in read["pieces"]] == [
             ("conversation", "large", "ashley"), ("home", "small", "ashley"), ("controls", "medium", "ashley")]
-        assert read["kinds_addable"] == ["clock", "agenda", "weather"] and read["undo_next"] == 6
+        assert read["kinds_addable"] == ["clock", "agenda", "weather", "board"] and read["undo_next"] == 6
         assert (await tools.call(call("screen_add", kind="clock", size="small"))).is_error is False
         again = await tools.call(call("screen_add", kind="clock", size="small"))
         assert again.is_error and again.content.startswith("already_shown")

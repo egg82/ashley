@@ -19,7 +19,7 @@ from ..home_assistant.house_values import HouseValues
 from ..home_assistant.irreversible import Irreversible
 from ..inference.model import ToolSpec
 from ..senses.outside_record import OutsideRecord, OutsideRecordUnavailable
-from . import house_args as args, tainted
+from . import house_args as args, house_line, tainted
 from .excluding import is_excluded
 from .house_answer import Answer, error, fit
 from .house_look_config import HouseLookConfig
@@ -140,10 +140,12 @@ def _answer(action: str, named: tuple[str, ...], done: Performed, names: Mapping
             config: HouseLookConfig) -> Answer:
     changed = [{"id": s.id, "name": s.name, "state": s.state} for s in done.changed if s.id in named or not named]
     moved = {c["id"] for c in changed}
+    still = [names.get(i, i) for i in named if i not in moved]
     body = {"done": True, "action": action, "changed": changed,
-            **({"unchanged": [names.get(i, i) for i in named if i not in moved]} if named and len(moved) < len(named) else {}),
+            **({"unchanged": still} if named and len(moved) < len(named) else {}),
             **({} if done.response is None else {"response": done.response})}
     text, form = fit([body, {**body, "response": f"too long to show ({len(str(done.response))} characters)"}],
                      config.max_chars)
+    line = house_line.of([s for s in done.changed if s.id in moved], still if len(moved) < len(named) else ())
     return Answer(text, False, {"action": action, "named": len(named), "changed": len(changed),
-                                "form": form})
+                                "form": form}, household_line=line)
