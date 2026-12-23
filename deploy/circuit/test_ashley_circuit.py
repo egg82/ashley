@@ -57,6 +57,32 @@ ac.finish("board")
 """
 
 
+TWO_PARTS = """
+import ashley_circuit as ac
+from skidl import *
+vin, gnd = Net("VIN"), Net("GND")
+r1 = Part("Device", "R", value="1k", footprint="Resistor_SMD:R_0603_1608Metric")
+d1 = Part("Device", "LED", value="red", footprint="LED_SMD:LED_0603_1608Metric")
+vin & r1 & d1 & gnd
+ac.finish("two")
+"""
+
+WIDE = """
+import ashley_circuit as ac
+from skidl import *
+nets = [Net(f"N{i}") for i in range(31)]
+for i in range(30):
+    r = Part("Device", "R", value="1k", footprint="Resistor_SMD:R_0603_1608Metric")
+    nets[i] += r[1]
+    nets[i + 1] += r[2]
+ac.finish("wide")
+"""
+
+
+def view_box(svg: str) -> list[float]:
+    return [float(n) for n in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]
+
+
 def run(script: str) -> tuple[subprocess.CompletedProcess[str], Path]:
     work = Path(tempfile.mkdtemp(dir="/work"))
     env = {"PATH": os.environ["PATH"], "HOME": str(work), "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
@@ -192,6 +218,57 @@ class Esp32Board(unittest.TestCase):
         self.assertEqual(spice["skipped"], "unmodelled_parts")
         self.assertEqual(spice["unmodelled"], ["U1", "U2"])
         self.assertEqual(spice["values"], {})
+
+
+class DrawnSheet(unittest.TestCase):
+    """The SVG holds the drawing alone: no drawing sheet, and no more paper than it needs."""
+
+    def sheet_of(self, script: str, name: str) -> str:
+        done, work = run(script)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return (work / "out" / f"{name}.svg").read_text()
+
+    def assert_cut_to_the_drawing(self, svg: str, parts: tuple[str, ...]) -> None:
+        import ashley_circuit as ac
+        left, top, width, height = view_box(svg)
+        xs, ys = zip(*ac._drawn_points(svg))
+        for edge, gap in (("left", min(xs) - left), ("top", min(ys) - top), ("right", left + width - max(xs)),
+                          ("bottom", top + height - max(ys))):
+            self.assertAlmostEqual(gap, ac.MARGIN_MM, delta=0.01, msg=edge)
+        self.assertIn(f'width="{width:.4f}mm" height="{height:.4f}mm"', svg)
+        self.assertNotIn("Generated with SKiDL", svg)
+        for part in parts:
+            self.assertIn(f"<desc>{part}</desc>", svg)
+
+    def test_a_two_part_circuit(self) -> None:
+        svg = self.sheet_of(TWO_PARTS, "two")
+        self.assert_cut_to_the_drawing(svg, ("R1", "D1"))
+        self.assertLess(view_box(svg)[2], 100)
+
+    def test_the_esp32_board(self) -> None:
+        self.assert_cut_to_the_drawing(self.sheet_of(ESP32, "board"), ("U1", "U2", "C1", "R1"))
+
+    def test_a_circuit_wider_than_it_is_tall(self) -> None:
+        svg = self.sheet_of(WIDE, "wide")
+        self.assert_cut_to_the_drawing(svg, ("R1", "R30"))
+        self.assertGreater(view_box(svg)[2], 1.5 * view_box(svg)[3])
+
+    def test_the_bounds_take_in_circles_and_arcs(self) -> None:
+        import ashley_circuit as ac
+        page = ('<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210">'
+                '<circle cx="50" cy="50" r="10"/><path d="M80 50 A5 5 0.0 0 0 90 50"/></svg>')
+        left, top, width, height = view_box(ac.crop(page))
+        self.assertEqual((round(left, 2), round(top, 2)), (37.46, 37.46))
+        self.assertGreater(left + width, 90 + ac.MARGIN_MM - 0.01)
+        self.assertGreater(top + height, 60 + ac.MARGIN_MM - 0.01)
+
+    def test_a_drawing_whose_bounds_cannot_be_found_keeps_its_page(self) -> None:
+        import ashley_circuit as ac
+        for drawn in ('<image x="1" y="1" width="5" height="5"/>', '<path d="M1 1 l5 5"/>',
+                      '<g transform="rotate(90)"><path d="M1 1 L2 2"/></g>', ""):
+            page = ('<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210">'
+                    f'{drawn and drawn + '<rect x="1" y="1" width="2" height="2"/>'}</svg>')
+            self.assertEqual(ac.crop(page), page, drawn)
 
 
 class Connectivity(unittest.TestCase):
