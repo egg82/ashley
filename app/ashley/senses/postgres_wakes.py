@@ -9,7 +9,6 @@ from typing import Any, LiteralString, get_args
 import psycopg
 from psycopg.types.json import Jsonb
 
-from ..cameras.model import Runout
 from ..db.database import Database, DatabaseUnavailable
 from .deposit_rule import from_json as rule_from_json
 from .deposit_rule import landed_from_json
@@ -18,6 +17,7 @@ from .assumed import from_json as from_assumed
 from .assumed import to_json as assumed_json
 from .repeat import from_json, to_json
 from ..conversations.quiet import QUIET
+from .wake_records import FilamentOut
 from .wakes import (MAX_BRIEF, MAX_TOOLS, Check, Delivery, DetectionWake, Due, Outcome, Received, Reminder, Route, SaidBefore,
                     Scheduled, Wake, Wakes, WakesUnavailable, WatchWake, stored_route)
 
@@ -100,7 +100,7 @@ def _due(r: tuple[Any, ...]) -> Due:
         wake = DetectionWake(int(r[2]), str(r[18]["camera"]), str(r[4]), r[7],
                              None if known is None else tuple(str(k) for k in known),
                              None if printed is None else str(printed),
-                             None if out is None else Runout(out["slot"], out["paused"]))
+                             None if out is None else FilamentOut(out["slot"], out["paused"]))
     else:
         wake = Wake(int(r[2]), r[3], r[4], r[5], r[6], r[7])
     return Due(int(r[0]), wake, float(r[13]))
