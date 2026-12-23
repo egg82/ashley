@@ -26,7 +26,7 @@
 .k-p { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 22px; background: var(--card);
   border: 1px solid var(--line); border-radius: var(--r-3); overflow: hidden; }
 .k-p > * { min-height: 0; }
-.k-p h2.label, .k-p .k-talk > h2 { margin: 0 0 10px; font: 600 22px/1.2 var(--f-display); color: var(--text); }
+.k-p h2.label:not(.brought-card h2), .k-p .k-talk > h2 { margin: 0 0 10px; font: 600 22px/1.2 var(--f-display); color: var(--text); }
 .k-people { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .k-person { height: auto; padding: 0; border: 0; background: none; font: 600 18px/1.3 var(--f-body); color: var(--text); gap: 10px; }
 .k-person .who.sm { width: 26px; height: 26px; font-size: 13px; }
