@@ -14,7 +14,7 @@ from ..text import NoNul
 from .bench_ask_models import TurnAsk
 from .bench_embed_models import PieceVideo
 from .bench_file_models import PieceFile
-from .bench_reader_models import PiecePartPointer, PiecePointer, PieceReader
+from .bench_reader_models import PieceLinesPointer, PiecePartPointer, PiecePointer, PieceReader
 from .bench_recipe_models import PieceRecipe
 from .bench_wake_models import PieceWake
 from .bench_site_models import PieceSite
@@ -135,6 +135,7 @@ class BenchPiece(BaseModel):
     Assistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and
     for a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for
     a reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).
+    `line_pointer` is the lines of a code piece she highlighted (null for none, any other kind, or once it has changed).
     `part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).
     `file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).
     `site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).
@@ -161,6 +162,7 @@ class BenchPiece(BaseModel):
     video: PieceVideo | None
     reader: PieceReader | None
     pointer: PiecePointer | None
+    line_pointer: PieceLinesPointer | None
     part_pointer: PiecePartPointer | None
     file: PieceFile | None
     site: PieceSite | None
@@ -324,8 +326,8 @@ class TurnRefused(BaseModel):
 
 
 class ClearHighlightRequest(BaseModel):
-    """Take the highlight off reader piece `piece_id`, as it is at `base_version` (a `Point` with no passage). Refused
-    `not_reader` for any other piece and `stale_base` when it has changed since."""
+    """Take the highlight off piece `piece_id`, a reader or code piece, as it is at `base_version` (a `Point` at nothing;
+    on a model piece it takes the part pointer away). Refused `not_reader` for any other piece and `stale_base` when it has changed since."""
 
     model_config = ConfigDict(extra="forbid")
 

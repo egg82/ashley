@@ -23,6 +23,7 @@ from .links import PieceLink
 from .model import Author, Bench, By, Change, Match, Owner, Piece
 from .proposals import Proposal
 from .reactions import Unseen
+from .code_lines import Lines
 from .reader import Passage
 from .saves import SavedPiece
 from .turn_reads import TurnReads
@@ -47,13 +48,14 @@ class Logged:
 
 @dataclass(frozen=True)
 class Pointer:
-    """The highlight of a reader piece, `passage`, or the part of a model piece pointed at, `part`: one of the two, put
-    up by command `seq` against the piece's `version`. A screen shows it only while the piece is still at that version."""
+    """The highlight of a reader piece, `passage`, or of a code piece, `lines`, or the part of a model piece pointed at,
+    `part`: one of the three, put up by command `seq` against the piece's `version`. A screen shows it only while the piece is still at that version."""
 
     seq: int
     version: int
     passage: Passage | None
     part: str | None = None
+    lines: Lines | None = None
 
 
 @dataclass(frozen=True)
@@ -72,7 +74,7 @@ class BenchView:
     old. `undo_next` is the `seq` the next Undo should name, walked over the last `undo_window` commands
     (`undo_walk.next_undo`), None when there is none. `shelf` is its archived pieces, the most recently archived first.
     `proposals` holds, for each piece on the layout waiting on the person's approval to install it, her proposal
-    (`proposals.pending`). `pointers` holds the highlight of each reader piece, or the part pointed at of each model piece, that has one, by piece id, whether or not
+    (`proposals.pending`). `pointers` holds the highlight of each reader piece, or the highlighted lines of each code piece, or the part pointed at of each model piece, that has one, by piece id, whether or not
     the piece has changed since (`Pointer.version`). `frames` holds the measure of each site address recorded on the
     bench (`record_site_frame`), by address. `surfaced` holds every (piece id, choice row by name and value) an accepted
     `Surfaced` named, however old (`surfacing.unshown` reads it). `links` is its links whose two ends are both on the

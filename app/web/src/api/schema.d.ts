@@ -4140,6 +4140,7 @@ export interface components {
          *     Assistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and
          *     for a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for
          *     a reader piece with no body yet), and `pointer` its highlight (null for none, or once the piece has changed since).
+         *     `line_pointer` is the lines of a code piece she highlighted (null for none, any other kind, or once it has changed).
          *     `part_pointer` is the part of a model piece she pointed at (null for none, any other kind, or once it has changed).
          *     `file` is an image or file piece's bytes, understood, with a short-lived link to them (null for any other kind).
          *     `site` is a site piece's address, measured (null for any other kind, and for a site piece with no address yet).
@@ -4184,6 +4185,7 @@ export interface components {
             video: components["schemas"]["PieceVideo"] | null;
             reader: components["schemas"]["PieceReader"] | null;
             pointer: components["schemas"]["PiecePointer"] | null;
+            line_pointer: components["schemas"]["PieceLinesPointer"] | null;
             part_pointer: components["schemas"]["PiecePartPointer"] | null;
             file: components["schemas"]["PieceFile"] | null;
             site: components["schemas"]["PieceSite"] | null;
@@ -4860,8 +4862,8 @@ export interface components {
         };
         /**
          * ClearHighlightRequest
-         * @description Take the highlight off reader piece `piece_id`, as it is at `base_version` (a `Point` with no passage). Refused
-         *     `not_reader` for any other piece and `stale_base` when it has changed since.
+         * @description Take the highlight off piece `piece_id`, a reader or code piece, as it is at `base_version` (a `Point` at nothing;
+         *     on a model piece it takes the part pointer away). Refused `not_reader` for any other piece and `stale_base` when it has changed since.
          */
         ClearHighlightRequest: {
             /**
@@ -7716,6 +7718,19 @@ export interface components {
             format: "markdown" | "plain" | "code" | "automation" | "wake" | "facts" | "checklist" | "diagram" | "chart" | "site" | "video" | "reader" | "recipe" | "image" | "file" | "clip" | "audio" | "screen" | "controls" | "job" | "session" | "camera";
             /** Language */
             language: string | null;
+        };
+        /**
+         * PieceLinesPointer
+         * @description The lines of a code piece she highlighted: lines `first` to `last` of its body, counted from 1, both included.
+         *     `seq` is the command that put them up. Null when there are none, or the piece has changed since.
+         */
+        PieceLinesPointer: {
+            /** Seq */
+            seq: number;
+            /** First */
+            first: number;
+            /** Last */
+            last: number;
         };
         /**
          * PiecePartPointer
