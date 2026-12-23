@@ -34,7 +34,7 @@ def kind(name: str, check: Checks, personal: bool = False, fixed: str | None = N
                           removed="Now removed.", holders=frozenset({"person"} if personal else {"household"}), schemes=frozenset({"https"}),
                           address_placeholder="https://music.example", secret_field="token", secret_label="Token",
                           secret_noun="token", check=check, refusals={r: f"{name} says {r}" for r in REASONS},
-                          ports=frozenset(), fixed_address=fixed)
+                          ports=frozenset(), done_visibility="members", fixed_address=fixed)
 
 
 @pytest.fixture

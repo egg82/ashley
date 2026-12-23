@@ -79,7 +79,7 @@ KIND = ConnectionKind(
     holders=frozenset({"household"}), schemes=frozenset({"http", "https"}), address_placeholder="http://nas:9000",
     secret_field="token",
     secret_label='Bucket and keys as JSON: {"bucket": "…", "access_key": "…", "secret_key": "…"}',
-    secret_noun="keys", check=check, ports=frozenset({"files"}), deployment=True, addresses=True,
+    secret_noun="keys", check=check, ports=frozenset({"files"}), done_visibility="members", deployment=True, addresses=True,
     refusals={"bad_url": "Each endpoint is an http or https address, comma-separated",
               "key_refused": "The bucket and keys must be the JSON shown, and an endpoint turned the keys away",
               "unreachable": "An endpoint did not answer in time; try again shortly",

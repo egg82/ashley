@@ -46,7 +46,7 @@ KIND = ConnectionKind(
     holders=frozenset({"household"}), schemes=frozenset({"https", "http"}),
     address_placeholder="https://openrouter.ai/api/v1", secret_field="api_key",
     secret_label="API key (any text, for a server that takes none)", secret_noun="key", check=_check,
-    ports=frozenset({"inference"}), most=MOST, deployment=True, label_pattern=LABEL_PATTERN,
+    ports=frozenset({"inference"}), done_visibility="members", most=MOST, deployment=True, label_pattern=LABEL_PATTERN,
     reserved_labels=frozenset(spend_catalog.load().providers), picks_catalogue_provider=True,
     refusals={"bad_url": "that is not an address a provider is reached at (https, or http on your own network)",
               "key_refused": "the provider turned that key away",

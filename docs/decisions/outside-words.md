@@ -585,6 +585,19 @@ turns did; the board's "On her own" lane reads it.
   changed. A claim left by a pod that stopped partway lapses after `undo.json`'s `claim_s`. A second Undo of a taken
   one is 409 `already_undone`. `/api/work` items carry `can_undo` (an undo, not taken) and `undone` (when, and how it
   stands). Each request logs one `undo.done` line with the action, the undo's kind and the outcome.
+- **Who else may read a row is decided when it is written** (columns `connection_id` and `visibility`), by
+  `outside_done.record`, and never again. `connection_id` is the connection the call went through, by the same
+  `Tools.connection` that decides whose approvals apply; `house_do` names the household's house. A row is `shared` only
+  when what the turn says is heard by the household (`channels.history.heard`), the household holds that connection,
+  and its kind's `done_visibility` is `shared` (`ConnectionKind`, required of every kind: Home Assistant says `shared`,
+  every other kind `members`). Everything else is `private`: a turn private to one person, a person's own connection, a
+  call through none (a reminder) or through one that cannot be read, and every row kept before these columns or inserted
+  by an older pod. A row written where the household hears it has the label alone as its `summary`, never an argument.
+- **The household's read** (`OutsideRecord.of_household`) is the shared rows, which are what `ashley.hearing.MAY_HEAR`
+  passes with no speaker, newest first, at most `limit`, never an eval's. It gives each row's id, label, summary, time and how its Undo
+  stands: no person, reason, explanation, conversation, tool or cause. The tablet does not show it yet: no route calls
+  it. A shared row stays as written when its connection is removed or handed over, and when its person is removed;
+  erasing the person deletes it with the rest of their rows.
 - A row kept before causes and undos, or naming a kind this release does not know, reads back with neither. Rows are
   kept and pruned with the rest of the table (`actions_keep_s`). `GET /api/outside-actions` serves both as
   `OutsideAction.cause` and `OutsideAction.undo`.

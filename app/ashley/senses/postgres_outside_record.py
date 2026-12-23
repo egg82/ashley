@@ -1,5 +1,6 @@
 """The outside record in Postgres: `outside_actions`, one row per change she made that nobody asked for in that turn,
-with its cause and undo in plain columns (null on rows kept before them) and whether that undo was taken (`undone_*`),
+with its cause, undo and connection in plain columns (null on rows kept before them), its `visibility` (`private` on a
+row that does not say) and whether that undo was taken (`undone_*`),
 `outside_writes`, one row per list entity a tainted turn wrote, and `kept_quiet`, one row per unprompted turn she kept
 quiet."""
 
@@ -11,12 +12,18 @@ import psycopg
 
 from ..db.database import Database, DatabaseUnavailable
 from ..undo import undo_of
-from .outside_record import (CauseKind, DoneAction, OutsideRecord, OutsideRecordUnavailable, QuietEntry, QuietLately, Recorded, Settled,
-                             Why, cause_of, undone_of)
+from .outside_record import (CauseKind, DoneAction, HouseholdAction, OutsideRecord, OutsideRecordUnavailable, QuietEntry, QuietLately,
+                             Recorded, Settled, Why, cause_of, undone_of)
 
 _COLUMNS: LiteralString = ("household_id, person_id, conversation_id, turn_id, tool, summary, tier, reason, explanation, at, label, "
-            "cause_kind, cause_id, undo_kind, undo_ref, undo_within")
+            "cause_kind, cause_id, undo_kind, undo_ref, undo_within, connection_id, visibility")
 _KEPT: LiteralString = "id, " + _COLUMNS + ", undone_at, undone_by, undone_how"
+# `ashley.hearing.MAY_HEAR` with no speaker passes `shared` alone; a test holds the two together.
+_HOUSEHOLD: LiteralString = (
+    "SELECT id, label, summary, at, undone_at, undone_by, undone_how FROM outside_actions "
+    "WHERE household_id = %s AND visibility = 'shared' "
+    "AND NOT EXISTS (SELECT FROM conversations c WHERE c.id = outside_actions.conversation_id AND c.eval) "
+    "ORDER BY at DESC, id DESC LIMIT %s")
 
 
 class PostgresOutsideRecord(OutsideRecord):
@@ -30,14 +37,15 @@ class PostgresOutsideRecord(OutsideRecord):
         cause, undo = action.cause, action.undo
         await self._run(
             "WITH made AS (INSERT INTO outside_actions (household_id, person_id, conversation_id, turn_id, tool, summary, "
-            "tier, decision, reason, explanation, at, label, cause_kind, cause_id, undo_kind, undo_ref, undo_within) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, 'run', %s, %s, %s, %s, %s, %s, %s, %s, %s)) "
+            "tier, decision, reason, explanation, at, label, cause_kind, cause_id, undo_kind, undo_ref, undo_within, "
+            "connection_id, visibility) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, 'run', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)) "
             "DELETE FROM outside_actions WHERE at < now() - make_interval(secs => %s)",
             (action.household_id, action.person_id, action.conversation_id, action.turn_id, action.tool, action.summary,
              action.tier, action.reason, action.explanation, action.at, action.label,
              None if cause is None else cause.kind, None if cause is None else cause.id,
              None if undo is None else undo.kind, None if undo is None else undo.ref,
-             None if undo is None else undo.within, self._actions_keep_s))
+             None if undo is None else undo.within, action.connection_id, action.visibility, self._actions_keep_s))
 
     async def of_turn(self, conversation_id: int, turn_id: int) -> tuple[DoneAction, ...]:
         rows = await self._rows(
@@ -51,6 +59,10 @@ class PostgresOutsideRecord(OutsideRecord):
             "AND NOT EXISTS (SELECT FROM conversations c WHERE c.id = outside_actions.conversation_id AND c.eval) "
             "ORDER BY at DESC, id DESC LIMIT %s", (household_id, person_id, limit))
         return tuple(_recorded(r) for r in rows)
+
+    async def of_household(self, household_id: int, limit: int) -> tuple[HouseholdAction, ...]:
+        rows = await self._rows(_HOUSEHOLD, (household_id, limit))
+        return tuple(_household(r) for r in rows)
 
     async def of_causes(self, household_id: int, person_id: int, kind: CauseKind, ids: Sequence[int]) -> tuple[Recorded, ...]:
         rows = await self._rows(
@@ -134,14 +146,21 @@ def _text(value: Any) -> str | None:
 
 def _recorded(r: tuple[Any, ...]) -> Recorded:
     """A row of `_KEPT` as `Recorded`."""
-    return Recorded(int(r[0]), _action(r[1:17]), undone_of(r[17], None if r[18] is None else int(r[18]), _text(r[19])))
+    return Recorded(int(r[0]), _action(r[1:19]), undone_of(r[19], None if r[20] is None else int(r[20]), _text(r[21])))
 
 
 def _action(r: tuple[Any, ...]) -> DoneAction:
     """A row of `_COLUMNS` as a `DoneAction`."""
     return DoneAction(int(r[0]), int(r[1]), int(r[2]), int(r[3]), str(r[4]), str(r[5]), str(r[6]), _text(r[7]),
                       _text(r[8]), r[9], str(r[10]), cause_of(_text(r[11]), None if r[12] is None else int(r[12])),
-                      undo_of(_text(r[13]), _text(r[14]), _text(r[15])))
+                      undo_of(_text(r[13]), _text(r[14]), _text(r[15])),
+                      None if r[16] is None else int(r[16]), "shared" if r[17] == "shared" else "private")
+
+
+def _household(r: tuple[Any, ...]) -> HouseholdAction:
+    """A row of `_HOUSEHOLD` as a `HouseholdAction`."""
+    undone = undone_of(r[4], None if r[5] is None else int(r[5]), _text(r[6]))
+    return HouseholdAction(int(r[0]), str(r[1]), str(r[2]), r[3], None if undone is None else undone.how)
 
 
 def _quiet(r: tuple[Any, ...]) -> QuietEntry:
