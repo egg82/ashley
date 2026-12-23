@@ -7,6 +7,7 @@ import time
 
 from .. import logs
 from ..inference.model import ToolCall, ToolResult
+from ..workshop import chart
 from ..workshop.commands import Reason
 
 log = logging.getLogger("ashley.tools")
@@ -56,6 +57,12 @@ HINTS: dict[Reason, str] = {
                         "characters) and value (up to 80) plain words, options optionally 2 to 6 such values with value one of "
                         "them, source stated, seen, datasheet, accepted or guessed, turn (the person's turn that says it) only with "
                         "stated or accepted, piece (the bench piece it comes from) only with seen or datasheet",
+    "bad_chart": 'a chart piece\'s body is {"type": "line", "bar" or "scatter", "x": {"type": "number", "time" or "category", '
+                 '"label", "unit"}, "y": {"label", "unit"}, "series": [{"name", "points": [[x, y], ...]}], "note", "source"}: '
+                 'note and source optional, unit "" when there is none, series names distinct, at most '
+                 f'{chart.MAX_SERIES} series of {chart.MAX_POINTS} points. A time x is YYYY-MM-DD or YYYY-MM-DDTHH:MM, no '
+                 'zone. y is a number, or null where it is missing (never 0 for missing), with at least one number. A '
+                 f'line or bar series names each x once; a bar chart\'s x type is category, at most {chart.MAX_BAR_CATEGORIES} of them',
     "confirmed_measurement": "that edit changes the number or choice of a row whose source is not guessed and keeps where it "
                              "came from (a number's source and ref, a choice's source, turn and piece): a confirmed row "
                              "changes only when the person gives a new answer or a new source exists, and the row then says "

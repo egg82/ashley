@@ -1,0 +1,8 @@
+{
+  "max_series": 4,
+  "max_points": 500,
+  "max_bar_categories": 40,
+  "max_label_chars": 60,
+  "max_unit_chars": 16,
+  "max_text_chars": 200
+}
