@@ -4240,7 +4240,7 @@ export interface components {
          *     sits (on the shelf, where it sat when archived). `changed_by` is the `seq` of the last command
          *     that added, edited, moved, archived or restored it, and `changed_at` and `changed_author` (`changed_person_id` for a person's, null
          *     for hers) are when that command was decided and who made it, however long ago. `last_run` is the piece's latest
-         *     run, whoever ran it, null for a piece never run, and `simulations` the latest run of each weak-points simulation made of it,
+         *     run, whoever ran it, null for a piece never run, and `simulations` the latest run of each simulation made of it (weak points, motion),
          *     which `last_run` never is (empty for a piece never simulated). `automation` is an automation piece's installing into Home
          *     Assistant (null for any other kind). `video` is a video piece's video, understood (null for any other kind, and
          *     for a video piece with no body yet). `reader` is a reader piece's page, understood (null for any other kind, and for
@@ -4291,7 +4291,7 @@ export interface components {
             outside: boolean;
             last_run: components["schemas"]["PieceRun"] | null;
             /** Simulations */
-            simulations: components["schemas"]["PieceSimulation"][];
+            simulations: (components["schemas"]["PieceStudies"] | components["schemas"]["PieceMotions"])[];
             automation: components["schemas"]["PieceAutomation"] | null;
             video: components["schemas"]["PieceVideo"] | null;
             reader: components["schemas"]["PieceReader"] | null;
@@ -8138,6 +8138,21 @@ export interface components {
             last: number;
         };
         /**
+         * PieceMotions
+         * @description The latest motion run of a model piece; `run.piece_version` is the version it was of. `motions` is null when the
+         *     run left no motion results that can be read, which includes a run that did not finish.
+         */
+        PieceMotions: {
+            /**
+             * Profile
+             * @constant
+             */
+            profile: "motion";
+            run: components["schemas"]["PieceRun"];
+            /** Motions */
+            motions: (components["schemas"]["SimMotionSolved"] | components["schemas"]["SimMotionSkipped"])[] | null;
+        };
+        /**
          * PiecePartPointer
          * @description The part of a model piece she pointed at: `part`, a part's name in its latest run's report (`ReportPart.name`).
          *     `seq` is the command that pointed at it. Null when there is none, or the piece has changed since.
@@ -8266,18 +8281,6 @@ export interface components {
             run_output: components["schemas"]["RunOutput"] | null;
         };
         /**
-         * PieceSimulation
-         * @description The latest run of a model piece for the simulation `profile`; `run.piece_version` is the version it was of.
-         *     `studies` is null when the run left no study results that can be read, which includes a run that did not finish.
-         */
-        PieceSimulation: {
-            /** Profile */
-            profile: string;
-            run: components["schemas"]["PieceRun"];
-            /** Studies */
-            studies: (components["schemas"]["SimStudySolved"] | components["schemas"]["SimStudySkipped"])[] | null;
-        };
-        /**
          * PieceSite
          * @description A site piece's address, measured. `frameable` is true when the site lets a page frame it, false when it refused
          *     (an `X-Frame-Options` of DENY or SAMEORIGIN, a `frame-ancestors` that leaves this page out, or a non-2xx answer), and
@@ -8289,6 +8292,21 @@ export interface components {
             frameable: boolean | null;
             /** Title */
             title: string;
+        };
+        /**
+         * PieceStudies
+         * @description The latest weak-points run of a model piece; `run.piece_version` is the version it was of. `studies` is null when
+         *     the run left no study results that can be read, which includes a run that did not finish.
+         */
+        PieceStudies: {
+            /**
+             * Profile
+             * @constant
+             */
+            profile: "fea";
+            run: components["schemas"]["PieceRun"];
+            /** Studies */
+            studies: (components["schemas"]["SimStudySolved"] | components["schemas"]["SimStudySkipped"])[] | null;
         };
         /**
          * PieceVideo
@@ -9430,6 +9448,64 @@ export interface components {
             did: number;
             /** Firings */
             firings: components["schemas"]["ShadowFiring"][];
+        };
+        /**
+         * SimGap
+         * @description The smallest gap between two parts that never share volume (0 where they touch), and how far through the motion
+         *     it is (`at_share`, 0 to 1).
+         */
+        SimGap: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            /** Gap Mm */
+            gap_mm: number;
+            /** At Share */
+            at_share: number;
+        };
+        /**
+         * SimHit
+         * @description Parts `a` and `b` share volume at positions of the motion from `from_share` to `to_share` of the way through it
+         *     (0 is where it starts, 1 where it ends), though not necessarily at every one between. `as_drawn` is true when they
+         *     also share volume where they are drawn.
+         */
+        SimHit: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            /** From Share */
+            from_share: number;
+            /** To Share */
+            to_share: number;
+            /** As Drawn */
+            as_drawn: boolean;
+        };
+        /**
+         * SimMotionSkipped
+         * @description A declared motion with no answer: `skip_reason` says why and `detail` says it at length.
+         */
+        SimMotionSkipped: {
+            /** Motion */
+            motion: string;
+            /** Skip Reason */
+            skip_reason: string;
+            /** Detail */
+            detail: string;
+        };
+        /**
+         * SimMotionSolved
+         * @description A declared motion that was swept, looking only at the positions at its steps. `hits` has an entry per pair of
+         *     parts that shares volume at any of them (the check `motion_overlap:<motion>` judges it). `gap` is over the other
+         *     pairs, null when there is none or the run's time ran out before it was measured.
+         */
+        SimMotionSolved: {
+            /** Motion */
+            motion: string;
+            /** Hits */
+            hits: components["schemas"]["SimHit"][];
+            gap: components["schemas"]["SimGap"] | null;
         };
         /**
          * SimStudySkipped

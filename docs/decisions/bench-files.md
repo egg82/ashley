@@ -536,10 +536,13 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
     reads the section strictly, `bench_simulate` gives each motion with a line saying only its steps were looked at and how
     far one went, and the design run's readout names a declared motion with any unasked study. Her method is in the
     `engineering` seed skill.
-  - **The card carries no motion run yet.** `BenchPiece.simulations` leaves out every profile but `fea`, since its only
-    reading is a study's: a motion run would show as one that declared no study. Rejected: a second field on the wire before
-    the card that reads it.
-  Not built: the card. The image is pinned (`CAD_IMAGE`) only after the app that writes `sim.json` is live on both sites.
+  - **The card carries each motion run beside the study run**, `BenchPiece.simulations` a union told apart by
+    `profile`. A motion's positions are numbers its script chose (0 to 1, degrees, millimetres), so the wire carries
+    each as its share of the way through `span`, and the card says it as a percentage. One line a motion, with the
+    verdict of its `motion_overlap:<name>` check: what overlaps and where, an overlap also there as drawn told apart,
+    or the smallest gap. Once a simulation it says that only the steps were looked at. Rejected: positions and `span`
+    on the wire, which leaves each reader to convert them. The image is pinned (`CAD_IMAGE`) only after the app that
+    writes `sim.json` is live on both sites.
 - **A tolerance fit runs the script again at each end of the ranges, holding the made part still.** A script says which
   dimension is which: `measured(name)` is what a made part is designed from, `real(name)` the object's own size, for the
   reference parts and the checks; the two are equal in every run but one whose `sim.json` is `{"profile": "tolerance",
