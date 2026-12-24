@@ -30,6 +30,8 @@ class OpenScreen:
     person_id: int | None
     device_id: int | None
     visible: bool | None
+    bench_chat: int | None = None
+    """The chat whose bench view the page last reported showing."""
 
     @property
     def kind(self) -> Literal["web", "kiosk"]:
@@ -67,8 +69,9 @@ class Screens(Service):
         the household's rows left by pods that died. Raises ScreensUnavailable."""
 
     @abstractmethod
-    async def person_visible(self, person_id: int, token: str, visible: bool) -> None:
-        """The page of `person_id` that opened under `token` is in the foreground or not. Changes nothing when that
+    async def person_visible(self, person_id: int, token: str, visible: bool, bench_chat: int | None = None) -> None:
+        """The page of `person_id` that opened under `token` is in the foreground or not, and shows the bench view of
+        chat `bench_chat` (None: none). Changes nothing when that
         person has no such screen open, and never another person's. Raises ScreensUnavailable."""
 
     @abstractmethod
@@ -125,7 +128,7 @@ class NullScreens(Screens):
     async def device_opened(self, household_id: int, device_id: int, token: str | None = None) -> int:
         raise ScreensUnavailable("screens are not wired")
 
-    async def person_visible(self, person_id: int, token: str, visible: bool) -> None:
+    async def person_visible(self, person_id: int, token: str, visible: bool, bench_chat: int | None = None) -> None:
         raise ScreensUnavailable("screens are not wired")
 
     async def device_visible(self, device_id: int, token: str, visible: bool) -> None:

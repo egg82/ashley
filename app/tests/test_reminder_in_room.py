@@ -63,7 +63,7 @@ class OpenScreens(Screens):
     async def device_opened(self, household_id: int, device_id: int, token: str | None = None) -> int:
         return 1
 
-    async def person_visible(self, person_id: int, token: str, visible: bool) -> None:
+    async def person_visible(self, person_id: int, token: str, visible: bool, bench_chat: int | None = None) -> None:
         return None
 
     async def device_visible(self, device_id: int, token: str, visible: bool) -> None:

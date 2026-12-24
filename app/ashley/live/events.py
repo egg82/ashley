@@ -127,6 +127,21 @@ class BenchCued:
 
 
 @dataclass(frozen=True)
+class BenchStaged:
+    """She put piece `piece_id` on the stage of the bench view of chat `chat_id`; None gives the stage back to the newest
+    result. Shown to the chat's owner alone, to the screens open now: nothing keeps it, and it is not a change of the
+    bench."""
+
+    shown: Shown
+    chat_id: int
+    piece_id: int | None
+
+    def __post_init__(self) -> None:
+        if self.shown.person_id is None:
+            raise ValueError("a stage is moved for its person only")
+
+
+@dataclass(frozen=True)
 class PageMoved:
     """She moved the person's page to `room`, and within the workshop to bench `bench_id` when it is set. Shown to that
     person's own screens alone, each of which decides for itself whether to follow now."""
@@ -197,7 +212,7 @@ class PersonRemoved:
             raise ValueError("a removal ends one person's streams")
 
 
-Told = HerState | ThreadTurn | TurnFailed | BenchChanged | BenchCued | PageMoved | ScreenChanged | Announced | FeedChanged
+Told = HerState | ThreadTurn | TurnFailed | BenchChanged | BenchCued | BenchStaged | PageMoved | ScreenChanged | Announced | FeedChanged
 """What a screen is told."""
 Event = Told | PersonRemoved
 Watcher = Viewer | DeviceViewer
@@ -236,6 +251,8 @@ def encode(event: Event) -> str:
     if isinstance(event, BenchCued):
         return json.dumps({**base, "type": "cue", "bench_id": event.bench_id, "piece_id": event.piece_id,
                            "action": event.action, "seconds": event.seconds})
+    if isinstance(event, BenchStaged):
+        return json.dumps({**base, "type": "stage", "chat_id": event.chat_id, "piece_id": event.piece_id})
     if isinstance(event, ScreenChanged):
         return json.dumps({**base, "type": "screen", "screen": event.device_id, "seq": event.seq})
     if isinstance(event, PageMoved):
@@ -269,6 +286,8 @@ def decode(payload: str) -> Event | None:
         if raw["type"] == "cue" and raw["action"] in get_args(CueName):
             return BenchCued(shown, int(raw["bench_id"]), int(raw["piece_id"]), raw["action"],
                              None if raw["seconds"] is None else float(raw["seconds"]))
+        if raw["type"] == "stage":
+            return BenchStaged(shown, int(raw["chat_id"]), None if raw["piece_id"] is None else int(raw["piece_id"]))
         if raw["type"] == "screen":
             return ScreenChanged(shown, int(raw["screen"]), int(raw["seq"]))
         if raw["type"] == "announce":

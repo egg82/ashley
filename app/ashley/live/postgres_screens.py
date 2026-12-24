@@ -30,18 +30,18 @@ class PostgresScreens(Screens):
         await self._prune(household_id)
         return await self._insert("device_id", household_id, device_id, token)
 
-    async def person_visible(self, person_id: int, token: str, visible: bool) -> None:
-        await self._run("UPDATE live_screens SET visible = %s WHERE person_id = %s AND token = %s::uuid",
-                        (visible, person_id, token))
+    async def person_visible(self, person_id: int, token: str, visible: bool, bench_chat: int | None = None) -> None:
+        await self._run("UPDATE live_screens SET visible = %s, bench_chat = %s WHERE person_id = %s AND token = %s::uuid",
+                        (visible, bench_chat, person_id, token))
 
     async def device_visible(self, device_id: int, token: str, visible: bool) -> None:
         await self._run("UPDATE live_screens SET visible = %s WHERE device_id = %s AND token = %s::uuid",
                         (visible, device_id, token))
 
     async def open_screens(self, household_id: int, within_s: float) -> tuple[OpenScreen, ...]:
-        rows = await self._run("SELECT person_id, device_id, visible FROM live_screens WHERE household_id = %s "
+        rows = await self._run("SELECT person_id, device_id, visible, bench_chat FROM live_screens WHERE household_id = %s "
                                f"AND seen_at > now() - make_interval(secs => %s) AND {not_removed('person_id')} ORDER BY id", (household_id, within_s))
-        return tuple(OpenScreen(row[0], row[1], row[2]) for row in rows)
+        return tuple(OpenScreen(row[0], row[1], row[2], row[3]) for row in rows)
 
     async def show_feed(self, household_id: int, camera_id: str, until: datetime, people: tuple[int, ...],
                         devices: tuple[int, ...], within_s: float, cause: str | None = None,
