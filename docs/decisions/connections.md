@@ -506,18 +506,27 @@ Ledger's shape (above). Reads came first; the two writes are below.
   Outcomes are `uploaded` and `rejected`, and the tool's own `no_such_piece`, `not_a_model` and `gone` (the store lacks
   the bytes). An STL, or a 3MF with no slice in it, uploads but does not queue: it is sliced first (below), or by the
   person where Bambuddy has no slicer.
-- **A library file is sliced in Bambuddy, with a setup a person saved there** (`Printing.slice`,
-  `ashley.tools.printing_slice.PrintSliceTools`, offered beside the queue; `ashley.bambuddy.slicing`, from Bambuddy's
-  source). The presets are a Bambuddy slicer pipeline: a named printer, process, filament and plate choice the household
-  already keeps, so there is no setting of ours. With several she picks by name and printer, which is also how the
-  filament follows the spool; with none, or with `use_slicer_api` off (no sidecar), the answer says what a person does.
-  The answer is the sliced file's id with its print time and grams, unknown when the slicer reports none (Bambuddy writes
-  0). A call waits `slice_wait_s` (`printing.json`), then answers `slicing` with the job to read; Bambuddy keeps jobs in
-  memory, so one it no longer has, or gives to another file, is `gone`. Its tier is `judged`, as the upload's: it writes
-  a library file and moves no printer. The key needs nothing beyond the upload's to read status and manage the library;
-  a pipeline holding Bambu Cloud presets also needs cloud access on the key, else `refused`. Rejected: preset names in a
-  setting of ours, a second copy of what Bambuddy holds. Rejected: listing Bambuddy's presets for her to assemble a
-  triple from, which is hundreds of stock profiles and a choice nobody made.
+- **A library file is sliced in Bambuddy for a printer and the AMS slots she names** (`Printing.slice`,
+  `ashley.tools.printing_slice.PrintSliceTools`, offered beside the queue; `ashley.bambuddy.slicing` and
+  `ashley.bambuddy.profiles`, from Bambuddy's source). `printing_slice` takes the file, the printer and which slot feeds
+  each filament, in `printing_queue`'s `slots`, so the slot sliced for is the slot queued. Code finds the profiles as
+  Bambuddy's own Slice dialog does: the printer's from its model and nozzle; the process from the file's own, else the
+  layer height nearest 0.2 mm; each filament from the profile Bambuddy saved for the slot, else by that profile's name or
+  the spool's brand, else the generic one for the material. The answer names each profile and how it was found
+  (`saved_profile`, `name`, `generic`). Another nozzle's or printer's profile is never taken. No person has to prepare
+  anything in Bambuddy beyond the slicer being on.
+  - **The build plate is Textured PEI unless she names another** (`build_plate`), and the answer says which. With no
+    `bed_type`, Bambu Studio slices for the Cool Plate, for which its PETG, ABS, ASA, PA and PC profiles have no
+    temperature; the Textured PEI Plate has one for those, PLA and TPU. Read from BambuStudio's `PrintConfig.cpp` and its
+    BBL filament profiles on 2026-12-23; no slice was run against a live Bambuddy.
+  - The answer is the sliced file's id with its print time and grams, unknown when the slicer reports none (Bambuddy
+    writes 0). A call waits `slice_wait_s` (`printing.json`), then answers `slicing` with the job to read; Bambuddy keeps
+    jobs in memory, so one it no longer has, or gives to another file, is `gone`. Its tier is `judged`, as the upload's:
+    it writes a library file and moves no printer. A saved Bambu Cloud profile needs cloud access on the key.
+  - Rejected: a slicer pipeline a person saves in Bambuddy, which fixes the filament beforehand; none was saved, so
+    nothing sliced. Listing the profiles for her to choose from was rejected earlier as a choice nobody made; the loaded
+    slot makes that choice, and she is shown only the few process names. Rejected: profile names in a setting of ours, a
+    second copy of what Bambuddy holds.
 - Rejected: queuing as `judged` or `runs`, which would let a tainted turn start a print the person never saw. Rejected:
   keeping it `asks` in every turn, which asked "want it printed?" of a person who had just asked for the print. Rejected:
   `add-to-queue` for its batch convenience, which has nowhere to put `manual_start`. Rejected: one tool doing upload and
