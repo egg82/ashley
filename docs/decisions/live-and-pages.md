@@ -54,6 +54,16 @@ and fans out to its own streams; nothing about a screen is kept beyond its open 
   the same `INSERT … SELECT`, and a closing stream keeps its row while its feed runs (heartbeat moved back, so nothing counts it
   as open). An open feed holds a build reload (`session/update.ts`), since a reload makes a new token. A person putting a feed away clears all of that person's own screens (`dismiss_feed` by person), never the
   kiosk's row or anyone else's; the kiosk's own ✕ clears only its row.
+- **A still picture is the same column of that row, with a picture where the video is.** `screen_show_picture` names a camera
+  `cameras` gave, and with it a `recording` `camera_recordings` gave: a look now through a camera that may have no live video,
+  or what its detector captured. The same screens, expiry, swipe and card. Only the reference is kept
+  (`live_screens.feed_picture`, `feed_recording`; no bytes), and the screen's own token fetches the JPEG from the camera while
+  the row shows it (`GET /api/screens/feed/picture`, the kiosk's `GET /api/kiosk/feed/picture`), so a look now is the camera
+  at the moment the screen asks. The household's `look_cameras` list decides who may see it, as for video, at the show and at
+  each read. A picture has its own column and is read only by a page that asks with `pictures=true`, so a pod or a page from
+  before it shows nothing rather than opening the camera live.
+- **Rejected for the screens:** a bench's photo or capture (one person's, with no visibility field to test for the hall
+  screen), a look she kept (no result gives it an id), and a URL.
 - **Rejected: polling per room.** Every open screen would ask every few seconds whether anything happened, mostly to
   hear no, and a screen would learn of a kitchen question only at its next poll.
 - **Rejected: Redis pub/sub or an etcd watch.** Redis is a new stateful service on both sites with its own failover to
