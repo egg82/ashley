@@ -145,6 +145,15 @@ there, so the person is not left on an empty bench while her answer sits in chat
   the walk name it; a stored playhead position on the piece, which a cue-and-seek would write on every command and a person's own scrubbing
   would contradict; reusing `BenchChanged` with a flag, which makes every screen read the bench back for a moment and
   makes "the person's change" depend on a flag each reader must remember.
+- **She moves the stage of a chat's bench view, and nothing else** (`ashley.tools.bench_stage.BenchStageTools`, her
+  `bench_stage`, offered with the tools of a chat's own bench). It names a result by piece id, or none for the newest,
+  and is a cue in kind: `BenchStaged` on Live to the person's open screens, kept nowhere, no Command, nothing to undo.
+  A view of that chat takes it over what the person last picked, and their next tap takes it back; a picked result stays
+  while newer ones arrive, and the newest is followed, as for a tap. Each view's page reports the chat it shows with its
+  visibility (`live_screens.bench_chat`), so with no such view in the foreground she is told and nothing is claimed
+  shown. It has its own `type` on the wire because a page from before reads a cue action it does not know as play.
+  Rejected: `PageMoved` with a piece, which a page from before would follow as a move; a `Cue` command, which the
+  bench's log would keep.
 - **A site or video piece is put up by a search result's number, or by a URL someone else supplied.** Her search shows
   no URLs, so a URL she typed for a reference was composed from memory. `bench_add` and `bench_edit` of a site or video
   piece take `result` (and, for a video, `start`) in place of a body, and the server writes the URL from the turn's
