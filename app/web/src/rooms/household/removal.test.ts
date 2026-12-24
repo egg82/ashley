@@ -31,8 +31,11 @@ test('only the kinds they have something of are listed, singular for one', () =>
   assert.deepEqual(theirs({ ...nothing, private_chats: 1, own_watches: 3 }), ['1 chat', '3 watches']);
 });
 
-test('until when is the kept days from now', () => {
-  assert.equal(putBackUntil(30, new Date('2026-03-01T12:00:00Z')), 'You can put them back for 30 days, until Mar 31, 2026.');
+test('until when is the kept days from now, to the minute, and what is erased then is said only of someone with something', () => {
+  const now = new Date(2026, 3, 1, 9, 5);
+  assert.equal(putBackUntil(30, now, false), 'You can put them back until May 1, 2026, 09:05.');
+  assert.equal(putBackUntil(30, now, true),
+    'You can put them back until May 1, 2026, 09:05. After that, what is theirs alone is erased for good:');
 });
 
 test('a preview that cannot be read is said so, and they can still be removed', async () => {

@@ -8748,16 +8748,15 @@ export interface components {
          * @description What removing one person would touch. The `private_` and `own_` counts are of what is theirs alone, kept and
          *     out of everyone's reach while they are removed, and erased `keep_days` after; nothing of what a count is of is
          *     served. `private_chats`: their chats, not counting deleted ones. `projects`: their projects, open and closed; a
-         *     chat's own pieces are not one. `own_facts`: what she holds now as their private or discreet memory, and every
-         *     fact about them that no one else owns; older versions of a fact go with it uncounted. `own_connections`: every
+         *     chat's own pieces are not one. `own_facts`: what she holds now as their private memory, their discreet
+         *     memory that is not about someone else, and every fact about them that no one else owns; older versions of a fact go with it uncounted. `own_connections`: every
          *     connection of theirs, one they shared with the household included; one they gave the household stays.
          *     `own_reminders`: reminders for them still to fire that no one else set; one someone else set for them, or they
          *     set for someone else, stays and is not counted. `own_watches`: their watches that have not ended. `automations`: those they installed from a project
          *     that Home Assistant still has, switched on or off; they keep running. It is null when they installed some and Home
          *     Assistant could not be asked which it still has; an empty list says there are none. `proton_mailbox`: whether
          *     Proton Bridge holds an account of theirs, which it goes on syncing until the account is signed out. `keep_days`:
-         *     for how many days after removal they can be put back. Nothing is erased yet when that period ends: the erasure is
-         *     not built, so a panel does not say anything has been erased.
+         *     for how many days after removal they can be put back; then what the counts are of is erased for good.
          */
         RemovalPreview: {
             /** Private Chats */
@@ -8803,7 +8802,8 @@ export interface components {
         /**
          * RemovedPerson
          * @description A removed person who is not erased. `removed_by` is null when no remover was recorded. `restorable_until` is
-         *     when `POST /api/people/{id}/restore` stops working for them, and `expired` whether that has passed.
+         *     when `POST /api/people/{id}/restore` stops working for them, and `expired` whether that has passed, after which what was
+         *     theirs alone is erased and they leave this list.
          */
         RemovedPerson: {
             /** Id */
