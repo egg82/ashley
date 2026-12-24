@@ -165,5 +165,6 @@ async def test_the_log_names_ids_and_counts_never_a_camera_or_a_capture(db_url: 
         with caplog.at_level(logging.DEBUG):
             await call(tools(w), screen_feed_specs.PICTURE, camera=PORCH, recording=GATE)
             await feed.still(kiosk_of(w), w.tokens["kiosk"], START)
-        assert "tools.call" in caplog.text
-        assert "Porch" not in caplog.text and "zq_porch" not in caplog.text and "zq_capture" not in caplog.text
+        logged = "\n".join(f"{r.getMessage()} {getattr(r, 'fields', {})}" for r in caplog.records)
+        assert "tools.call" in logged and "camera.feed_reach" in logged
+        assert "Porch" not in logged and "zq_porch" not in logged and "zq_capture" not in logged
