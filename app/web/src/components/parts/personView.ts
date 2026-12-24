@@ -24,13 +24,13 @@ export function ofKind(facts: readonly MemoryFact[], kind: FactKind | null): rea
   return kind === null ? facts : facts.filter((f) => f.kind === kind);
 }
 
-export function personView(allFacts: readonly MemoryFact[], now: number, kind: FactKind | null = null): PersonView {
+export function personView(allFacts: readonly MemoryFact[], now: number, me: number | undefined, kind: FactKind | null = null): PersonView {
   const facts = ofKind(allFacts, kind);
-  const mine = facts.filter((f) => tabOf(f) === 'you');
+  const mine = facts.filter((f) => tabOf(f, me) === 'you');
   return {
     fresh: mine.filter((f) => isNew(f, now)).sort(newest),
     yours: mine.filter((f) => !isNew(f, now)).sort(byKind),
-    household: facts.filter((f) => tabOf(f) === 'household').sort(newest),
+    household: facts.filter((f) => tabOf(f, me) === 'household').sort(newest),
   };
 }
 

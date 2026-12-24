@@ -31,8 +31,8 @@ from ashley.memory.memory import Memory
 from ashley.inference.model import Message, Usage
 from ashley.inference.spend import Call
 from ashley.memory import writer_prompt
-from ashley.memory.model import Add, Forget, Invalidate, NewFact, Noop, Op, Update
-from ashley.memory.writer_output import Written, WrittenOp
+from ashley.memory.model import Add, Fact, Forget, Invalidate, NewFact, Noop, Op, Update
+from ashley.memory.writer_output import Written, WrittenOp, to_ops
 from ashley.people.people import People
 from catalogue_support import shipped
 from writer_support import ExpectedProvider, ScriptedInference, op
@@ -109,6 +109,15 @@ def test_a_person_outside_the_household_is_dropped_whether_about_or_owner(people
     ops, _ = decide(op("add", None, 3, 1), op("add", None, 1, 3), op("update", KNOWN_ID, 1, 99),
                     op("add", None, 2, 1, "Alana bought Elodie a gift"))
     assert ops == (Add(NewFact(2, 1, "shared", False, "other", False, "Alana bought Elodie a gift", FIRST_TURN)),)
+
+
+@pytest.mark.parametrize("written_owner", [None, 1, 9])
+def test_an_update_of_a_fact_whose_owner_left_keeps_whose_it_is_and_who_may_know(written_owner: int | None) -> None:
+    known = Fact(5, 1, None, 9, "members", "finance", False, "The rent is 900", 1, write.NOW, None, None)
+    written = Written(ops=(op("update", 5, None, written_owner, "The rent is 950", visibility="shared", kind="finance"),
+                           op("add", None, None, 9, "The rent is late")))
+    assert to_ops(written, (known,), {1}, ()).ops == (
+        Update(5, NewFact(None, 9, "members", True, "finance", False, "The rent is 950", None)),)
 
 
 def test_a_blank_fact_is_dropped(people: None) -> None:

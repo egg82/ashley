@@ -18,8 +18,8 @@ Rule = Literal["turn_heard", "fact_owner", "fact_about", "bench_owner", "wake_ma
 """What decides a `by_audience` reference:
 
 - `turn_heard`: a turn heard `private` is deleted; one anyone else could hear stays.
-- `fact_owner`: a `private` or `discreet` fact they own is deleted; a `shared` or `members` one stays and loses its
-  owner.
+- `fact_owner`: a `private` or `discreet` fact they own is deleted; a `shared` or `members` one stays and still
+  names them.
 - `fact_about`: a fact about them stays when another person owns it, and is deleted otherwise.
 - `bench_owner`: what is on a bench they own is deleted with it; on the household's bench, which has no owner, it
   stays.

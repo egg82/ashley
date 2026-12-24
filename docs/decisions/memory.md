@@ -104,7 +104,8 @@ is broken.
   writer's fields (`about` null and `visibility_stated` false clear `owner`, counted as `owner_cleared` in
   `memory.write`), because the model's owner on such a fact flips with unrelated prompt edits: a one-sentence change
   to `writer.md` turned "remember the spare key is in the green watering can" into the teller's fact 4 times in 5. An
-  `update` keeps the owner written, since a person may have made a household fact theirs. Rejected: a prose rule in
+  `update` keeps the owner written, since a person may have made a household fact theirs; when the fact's owner has been
+  removed it keeps that owner and who may know it, since the writer cannot name someone removed. Rejected: a prose rule in
   `writer.md` alone, which did not hold the owner.
 - **Read in two tiers:** the household's standing facts always in the prompt; everything else by search filtered on
   visibility first. A retriever finds what a message names, and "order sushi for dinner" never names the shellfish
@@ -161,7 +162,7 @@ is broken.
 A signed-in person reaches the facts that concern them through `/api/memory/facts` (`app/ashley/api/memory.py`).
 
 - **What concerns a person:** the current facts about them, the ones they own, and household facts (about and owned
-  by nobody), filtered exactly as recall filters for that person on an owner-only channel. So another person's
+  by nobody; an erased owner counts as nobody, and only their name stays), filtered exactly as recall filters for that person on an owner-only channel. So another person's
   private fact never shows, even one about them (a surprise party), and the fact a correction replaced shows only
   when they may see it too. This one set is what they may see, correct and forget; any fact outside it is 404 to
   every route, the same answer as a fact that does not exist, so nobody learns one is there.
@@ -181,7 +182,7 @@ A signed-in person reaches the facts that concern them through `/api/memory/fact
   conversation of its own as the source. Only a fact's owner may make it the household's, and only when it is about no
   one: the owner becomes none and it becomes shared, because a household fact is always shared. A fact about its owner
   stays theirs, since handing it over would share it with everyone and lose who it is about; who hears it is its
-  visibility's job. Any household member may make a household fact theirs: the owner becomes them, about stays none and the
+  visibility's job. An erased owner's fact moves nowhere, so their name stays on it. Any household member may make a household fact theirs: the owner becomes them, about stays none and the
   visibility carries over. A fact about someone else, or owned by someone else, or already where it was asked to go, is
   403.
 - **Forgetting is a hard delete of the fact and every version it replaced**, in one transaction, as the write job's

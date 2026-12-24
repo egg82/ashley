@@ -35,7 +35,7 @@ class InferenceFactWriter(FactWriter):
         prompt = writer_prompt.prompt(conversation, known, household, now)
         written = await services.get(Inference).generate("memory_write", prompt, writer_output.Written,
                                                          conversation_id=conversation.id)
-        converted = writer_output.to_ops(written, {f.id for f in known}, {p.id for p in household.people},
+        converted = writer_output.to_ops(written, known, {p.id for p in household.people},
                                         conversation.turns)
         kept = Counter(type(op).__name__.lower() for op in converted.ops)
         logs.info(log, "memory.write", conversation=conversation.id, known=len(known), written=len(written.ops),

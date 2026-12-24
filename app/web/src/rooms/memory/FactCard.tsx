@@ -40,6 +40,7 @@ function Foot({ fact }: { fact: MemoryFact }) {
   return (
     <div class="foot">
       <span class="meta">since {day(fact.valid_from)}</span>
+      {fact.owner && fact.owner.id !== person.value?.id && <span class="meta">from {fact.owner.name}</span>}
       <span class="src meta">
         {sourceLabel(fact.source)} · {moment(fact.source.started_at)}
         {whereLabel(fact.source) && ` · ${whereLabel(fact.source)}`}
