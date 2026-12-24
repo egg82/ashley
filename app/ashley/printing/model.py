@@ -176,45 +176,81 @@ class Uploading:
     already_there: bool = False
 
 
-@dataclass(frozen=True)
-class SliceSetup:
-    """A way to slice that a person saved in the manager: a printer, process and filament settings under one `name`.
-    `printer_model` and `printer_id` are the printers it is meant for, None when it names none."""
-
-    id: str
-    name: str
-    printer_model: str | None
-    printer_id: str | None
+BuildPlate = Literal["Cool Plate", "Engineering Plate", "High Temp Plate", "Textured PEI Plate", "Supertack Plate"]
+"""The build plates a model can be sliced for. The plate on the printer has to be the one it was sliced for."""
 
 
 @dataclass(frozen=True)
 class SliceRequest:
-    """A slice to run: library file `file_id` with the setup `setup_id` (`SliceSetup.id`), `plate` the plate of a
-    multi-plate file (from 1; None for the manager's choice)."""
+    """A slice to run: library file `file_id` for printer `printer_id`, its filaments fed as `placements` say (every one
+    the plate prints with needs a placement). `process` is the name of the layer-height settings, None for the manager's
+    default; `build_plate` None for the adapter's default; `plate` the plate of a multi-plate file (from 1; None for the
+    first)."""
 
     file_id: str
-    setup_id: str
+    printer_id: str
+    placements: tuple[Placement, ...] = ()
+    process: str | None = None
+    build_plate: BuildPlate | None = None
     plate: int | None = None
 
 
-Sliced = Literal["slicing", "sliced", "not_found", "rejected", "refused", "timed_out", "failed", "gone"]
-"""Where a slice stands: `slicing`, not finished; `sliced`; `not_found`, the file or the setup is not the household's;
-`rejected`, the model or the settings cannot be sliced; `refused`, the key may not use the setup's settings; `timed_out`,
-the manager stopped waiting for the slicer; `failed`, the slicer failed or did not answer; `gone`, the manager no longer
-has the job."""
+ProfileFound = Literal["saved_profile", "name", "generic"]
+"""How a slot's filament settings were found: `saved_profile`, the ones the manager keeps for that slot; `name`, by the
+name of those or of the spool's brand; `generic`, the generic ones for the slot's material."""
+
+
+@dataclass(frozen=True)
+class FedProfile:
+    """One filament of a slice: the file's filament `need`, the AMS `unit` and `slot` it is fed from, and the name of the
+    settings used for it."""
+
+    need: int
+    unit: int
+    slot: int
+    profile: str
+    found: ProfileFound
+
+
+@dataclass(frozen=True)
+class SliceProfiles:
+    """What a slice was made with: the names of the printer's and the process's settings, the build plate, and each placed
+    filament."""
+
+    printer: str
+    process: str
+    build_plate: str
+    filaments: tuple[FedProfile, ...]
+
+
+Sliced = Literal["slicing", "sliced", "not_set_up", "not_found", "no_printer", "no_such_filament", "missing_slots",
+                 "no_such_slot", "empty_slot", "no_printer_profile", "no_process_profile", "unknown_process",
+                 "no_filament_profile", "rejected", "refused", "timed_out", "failed", "gone"]
+"""Where a slice stands: `slicing`, not finished; `sliced`. Not started: `not_set_up`, the manager has no slicer;
+`not_found`, no such file; `no_printer`, no such printer is connected; `no_such_filament`, the file has no filament of
+that number; `missing_slots`, a filament the plate prints with has no placement; `no_such_slot`, `empty_slot`, a placement
+names a slot the printer lacks or that holds nothing; `no_printer_profile`, `no_process_profile`, `no_filament_profile`,
+the slicer has no settings for that printer, nozzle or slot's material; `unknown_process`, the named one is not one of the
+printer's. Ended: `rejected`, the model or the settings cannot be sliced; `refused`, the key may not use the settings;
+`timed_out`, the manager stopped waiting for the slicer; `failed`, the slicer failed or did not answer; `gone`, the
+manager no longer has the job."""
 
 
 @dataclass(frozen=True)
 class Slicing:
     """What a slice did. `job_id` reads it again while it is `slicing`. When `sliced`, `file_id` is the sliced file in the
     library, `print_seconds` how long it takes to print and `grams` the filament it needs, each None when the manager
-    does not say."""
+    does not say. `used` is what a slice started by this call was made with. `needs` are the file's filaments a refusal is
+    about, `processes` the names an `unknown_process` can be chosen from."""
 
     state: Sliced
     job_id: str | None = None
     file_id: str | None = None
     print_seconds: int | None = None
     grams: float | None = None
+    used: SliceProfiles | None = None
+    needs: tuple[int, ...] = ()
+    processes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

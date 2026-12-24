@@ -16,7 +16,7 @@ from .. import logs
 from ..connections.model import Opened
 from ..printing.model import (AmsUnit, Cancelled, Fault, JobState, NotConnected, Need, Page, PrintFile, PrintJob,
                               Printer, PrintingFailed, PrintingUnavailable, QueueRequest, Queueing, Reason, Slot,
-                              SliceRequest, SliceSetup, Slicing, Uploading)
+                              SliceRequest, Slicing, Uploading)
 from ..printing.printing import Printing
 from . import queueing, slicing, wire
 from .client import Reason as BambuddyReason
@@ -118,9 +118,6 @@ class BambuddyPrinting(Printing):
             return Uploading("rejected")
         assert not isinstance(put, str)
         return Uploading("uploaded", str(put.duplicate_of or put.id), put.duplicate_of is not None)
-
-    async def slice_setups(self, household_id: int) -> tuple[SliceSetup, ...] | None:
-        return await slicing.setups(_READER, await _READER.need(household_id))
 
     async def slice(self, household_id: int, request: SliceRequest) -> Slicing:
         return await slicing.start(_READER, await _READER.need(household_id), request)
