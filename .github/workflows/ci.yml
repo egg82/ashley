@@ -350,6 +350,13 @@ jobs:
           docker build --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}"
           -f ${{ matrix.context }}/Containerfile -t "${{ matrix.local }}" ${{ matrix.context }}
 
+      # gVisor mounts its own tmpfs on an image's empty /tmp, and refuses to start a container whose /tmp is a link.
+      - name: The image's /tmp is an empty directory
+        if: contains(fromJSON('["ashley-cad", "ashley-circuit", "ashley-python-run"]'), matrix.image)
+        run: >
+          docker run --rm --network=none "${{ matrix.local }}"
+          python -c "import os; assert not os.path.islink('/tmp') and os.listdir('/tmp') == [], os.listdir('/tmp')"
+
       # As the sandbox runs it: read-only root, no network, uid 65534, over real model files and the print settings the
       # app ships.
       - name: Test the CAD helper in its image
@@ -369,7 +376,8 @@ jobs:
       - name: Test the circuit helper in its image
         if: matrix.image == 'ashley-circuit'
         run: >
-          docker run --rm --read-only --network=none --user 65534 --tmpfs /work:rw,mode=1777 -w /work -e HOME=/work
+          docker run --rm --read-only --network=none --user 65534 --tmpfs /work:rw,mode=1777 --tmpfs /tmp:rw,mode=1777
+          -w /work -e HOME=/work
           -v "$PWD/deploy/circuit/test_ashley_circuit.py:/test/test_ashley_circuit.py:ro"
           -v "$PWD/deploy/circuit/test_ashley_board.py:/test/test_ashley_board.py:ro"
           "${{ matrix.local }}" python -m unittest discover -v -s /test

@@ -94,8 +94,6 @@ GERBER_LAYERS = "F.Cu,B.Cu,F.Mask,B.Mask,F.Paste,B.Paste,F.Silkscreen,B.Silkscre
 
 _SCRATCH = Path(tempfile.mkdtemp(prefix=".ashley-circuit-", dir="."))
 _WORK = Path.cwd()
-TMP_NAME = ".ashley-tmp"
-"""The directory in the working directory that the image's `/tmp` points at, for ngspice's `tmpfile()`."""
 
 
 def _footprint_tables() -> tuple[Path, Path]:
@@ -113,12 +111,10 @@ def _environment() -> None:
     for table in _footprint_tables():
         shutil.copy(TEMPLATES / "fp-lib-table", table)
     (tables / "sym-lib-table").write_text(EMPTY_SYMBOL_TABLE)
-    (_WORK / TMP_NAME).mkdir(exist_ok=True)
 
 
 def _tidy() -> None:
     shutil.rmtree(_SCRATCH, ignore_errors=True)
-    shutil.rmtree(_WORK / TMP_NAME, ignore_errors=True)
     for name in SKIDL_LEFTOVERS:
         (_WORK / name).unlink(missing_ok=True)
 
