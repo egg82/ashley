@@ -21,6 +21,9 @@ Name the question first, then take the cheapest method that answers it.
 - **Where it moves, what it hits, what force or torque drives it**: mechanism maths, a script that steps the input
   through its whole travel, so a jam or a dead point between the two ends is not missed.
 - **Whether a model's parts run into each other as they move**: a motion sweep, below.
+- **Whether a model still fits at either end of its measurements' ±**: a tolerance fit. Design made parts from
+  `measured(name)`; use `real(name)` from `ashley_cad` for the object's own size, in `reference` parts and checks.
+  `bench_run`, then `bench_simulate` with profile `tolerance` at the same version.
 - **How air or water flows around or through it**: a hand estimate from drag or pipe-flow formulas first, saying the
   range they hold over. CFD comes after, and only where a place you can run on has a solver; where none does, say so.
   Before handing a solve to a machine, read its container images in `claude_machines`: an image already there is a
