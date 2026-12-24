@@ -108,7 +108,11 @@ def bodies() -> dict[str, object]:
                                   library_file(3, "Benchy Boat Mk2", "2026-11-10T00:00:00")],
         "/api/v1/library/files/2": library_file(2, "Phone stand"),
         "/api/v1/settings/": {"use_slicer_api": True, "preferred_slicer": "bambu_studio", "slice_engine": "sidecar"},
-        "/api/v1/slicer-pipelines/": {"pipelines": [pipeline(4, "PLA 0.20")]},
+        "/api/v1/slicer/loaded-spools": spools_loaded(*trays()),
+        "/api/v1/slicer/presets": presets(),
+        "/api/v1/slicer/printer-models": {"Bambu Lab X1 Carbon": "X1C", "Bambu Lab P1P": "P1P"},
+        "/api/v1/library/files/2/plates": {"file_id": 2, "filename": "Phone stand.3mf", "plates": [],
+                                           "embedded_printer": None, "embedded_process": None},
         "/api/v1/library/files/2/filament-requirements": {
             "file_id": 2, "filename": "Phone stand.3mf", "filaments": [
                 {"slot_id": 1, "type": "PLA", "color": "#FF0000", "used_grams": 10.5},
@@ -116,15 +120,52 @@ def bodies() -> dict[str, object]:
     }
 
 
-def pipeline(id_: int, name: str, model: str | None = "X1C") -> dict[str, object]:
-    """A `SlicerPipelineResponse`."""
-    return {"id": id_, "name": name, "description": None,
-            "printer_preset": {"source": "standard", "id": "Bambu Lab X1 Carbon 0.4 nozzle"},
-            "process_preset": {"source": "standard", "id": "0.20mm Standard @BBL X1C"},
-            "filament_presets": [{"source": "local", "id": "3"}], "bed_type": "Textured PEI Plate",
-            "filament_map": None, "created_by": None, "created_at": "2026-11-01T00:00:00",
-            "updated_at": "2026-11-01T00:00:00", "target_kind": "printer_class", "target_printer_id": None,
-            "target_model_class": model, "fanout_strategy": "max_parallel"}
+def profile(name: str, source: str = "standard", id_: str | None = None, material: str | None = None) -> dict[str, object]:
+    """A `UnifiedPreset`; a bundled one is addressed by its name."""
+    return {"id": id_ or name, "name": name, "source": source, "filament_type": material, "filament_colour": None,
+            "compatible_printers": None, "inherits": None}
+
+
+def tier(printer: list[object] | None = None, process: list[object] | None = None,
+         filament: list[object] | None = None) -> dict[str, object]:
+    return {"printer": printer or [], "process": process or [], "filament": filament or []}
+
+
+def presets() -> dict[str, object]:
+    """A `UnifiedPresetsResponse`. Another nozzle's and another printer's profiles come first, so that taking the first
+    of a name is wrong. "Acme PLA Silk" is the person's own, in their cloud."""
+    standard = tier(
+        [profile("Bambu Lab X1 Carbon 0.2 nozzle"), profile("Bambu Lab X1 Carbon 0.4 nozzle")],
+        [profile(n) for n in ("0.08mm Extra Fine @BBL X1C", "0.20mm Standard @BBL P1P",
+                              "0.20mm Standard @BBL X1C 0.2 nozzle", "0.16mm Optimal @BBL X1C",
+                              "0.20mm Standard @BBL X1C", "0.24mm Draft @BBL X1C")],
+        [profile(n, material=m) for n, m in (
+            ("Generic PLA @BBL X1C 0.2 nozzle", "PLA"), ("Generic PLA @BBL P1P", "PLA"), ("Generic PLA @BBL X1C", "PLA"),
+            ("Generic PETG @BBL X1C", "PETG"), ("Bambu PLA Basic @BBL X1C", "PLA"))])
+    mine = tier(filament=[profile("Acme PLA Silk @BBL X1C", "cloud", "PFUSacme1", "PLA")])
+    return {"local": tier(), "orca_cloud": tier(), "cloud": mine, "standard": standard, "cloud_status": "ok",
+            "orca_cloud_status": "not_authenticated", "stock_aliases": {}}
+
+
+def loaded(tray_id: int, type_: str | None, idx: str | None = None, color: str = "FF0000FF", brand: str | None = None,
+           saved: tuple[str, str, str] | None = None) -> dict[str, object]:
+    """A `LoadedSpoolTray`; `saved` is the profile Bambuddy keeps for the slot: its source, id and name."""
+    return {"ams_id": 0, "tray_id": tray_id, "tray_type": type_, "tray_sub_brands": brand, "tray_color": color,
+            "tray_info_idx": idx, "exists": type_ is not None, "state": 11,
+            "saved_preset": None if saved is None else {
+                "preset_source": saved[0], "preset_id": saved[1], "preset_name": saved[2], "tray_info_idx": idx}}
+
+
+def spools_loaded(*trays: dict[str, object], nozzle: str | None = "0.4") -> dict[str, object]:
+    """A `LoadedSpoolsResponse` of the one X1C with one AMS."""
+    return {"printers": [{"id": 1, "name": "Shed X1C", "model": "X1C", "external": [], "external_holders": 1, "rack": [],
+                          "nozzles": [{"extruder_id": 0, "diameter": nozzle, "flow": None}],
+                          "ams": [{"id": 0, "is_ams_ht": False, "trays": list(trays)}]}]}
+
+
+def trays() -> list[dict[str, object]]:
+    return [loaded(0, "PLA", "Pacme01", saved=("cloud", "PFUSacme1", "Acme PLA Silk")),
+            loaded(1, "PETG", "GFG99", "00FF00FF"), loaded(2, None), loaded(3, "PLA", "GFA00", "FFFFFF", "PLA Basic")]
 
 
 def slice_job(status: str, source: int = 2, **more: object) -> dict[str, object]:

@@ -9,10 +9,10 @@ household."""
 
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, get_args
 
 from ..inference.model import ToolSpec
-from ..printing.model import Placement, QueueRequest
+from ..printing.model import BuildPlate, Placement, QueueRequest, SliceRequest
 from .printing_config import PrintingConfig
 
 QUEUE = "printing_queue"
@@ -21,6 +21,8 @@ UPLOAD = "printing_upload"
 SLICE = "printing_slice"
 
 _ID = re.compile(r"^[0-9]{1,12}$")
+_PROCESS_CHARS = 200
+BUILD_PLATES: tuple[BuildPlate, ...] = get_args(BuildPlate)
 MODEL_SUFFIXES = (".stl", ".3mf")
 """What a bench file may be to go to the library: the two kinds of printable model a bench holds."""
 
@@ -38,23 +40,31 @@ UPLOAD_INSTRUCTIONS = ("printing_upload puts a bench's STL or 3MF file piece in 
                        "library file's id, which printing_queue takes. Bambuddy queues only a sliced file, so an STL or "
                        "an unsliced 3MF is sliced first: with printing_slice when you have it, else (or when it answers "
                        "not_set_up) by the person in their slicer.")
-SLICE_INSTRUCTIONS = ("printing_slice slices a library STL or 3MF in Bambuddy and answers with the print time, the "
-                      "filament needed and the sliced file's id, which printing_queue takes. It moves no printer. A "
-                      "setup is printer and filament settings a person saved in Bambuddy as a slicer pipeline: when it "
-                      "answers choose_setup, pick the one whose name and printer fit the printer and the filament in "
-                      "the slot you would print from (printing_ams), or ask. When it answers slicing, say it is still "
-                      "going; call again with the same file_id and the job_id to read it, and do not start it again. "
-                      "A time or filament answered as unknown is unknown, not zero.")
+SLICE_INSTRUCTIONS = ("printing_slice slices a library STL or 3MF in Bambuddy for one printer, with the filament in the "
+                      "AMS slots you name, and answers with the print time, the filament needed and the sliced file's id, "
+                      "which printing_queue takes. It moves no printer. Pick the slot holding the filament the person "
+                      "wants (printing_ams), and give printing_queue the same slots afterwards. An STL has one filament, "
+                      "need 1; a 3MF's are listed by printing_needs. The settings are found from the printer, its nozzle "
+                      "and what the slot holds; say which filament profile was used, and say so when it was only the "
+                      "generic one for the material (chosen_by generic). Leave process out unless the person wants "
+                      "another layer height; a wrong name answers with the names there are. The model is sliced for the "
+                      "build plate the answer names, so say which, and give build_plate when the printer has another "
+                      "one on. When it answers slicing, say it is still going; call again with the same file_id and the "
+                      "job_id to read it, and do not start it again. A time or filament answered as unknown is unknown, "
+                      "not zero.")
 
 
-def queue_spec(config: PrintingConfig) -> ToolSpec:
-    slots = {"type": "array", "maxItems": config.placements_max, "items": {
+def _slots_schema(config: PrintingConfig, description: str) -> dict[str, object]:
+    return {"type": "array", "maxItems": config.placements_max, "items": {
         "type": "object", "properties": {
             "need": {"type": "integer", "minimum": 1, "description": "the file's filament, by the slot printing_needs gives"},
             "unit": {"type": "integer", "minimum": 1, "description": "the AMS unit, as printing_ams gives it"},
             "slot": {"type": "integer", "minimum": 1, "description": "the slot of that unit"}},
-        "required": ["need", "unit", "slot"]},
-             "description": "which AMS slot feeds each filament you have an opinion on"}
+        "required": ["need", "unit", "slot"]}, "description": description}
+
+
+def queue_spec(config: PrintingConfig) -> ToolSpec:
+    slots = _slots_schema(config, "which AMS slot feeds each filament you have an opinion on")
     queue = {"type": "object", "properties": {
         "file_id": {"type": "string", "description": "the library file, by the id printing_files gives"},
         "printer_id": {"type": "string", "description": "the printer, by the id printing_printers gives"},
@@ -81,38 +91,53 @@ def upload_spec() -> ToolSpec:
                     label="Added a file to the print library")
 
 
-def slice_spec() -> ToolSpec:
+def slice_spec(config: PrintingConfig) -> ToolSpec:
     wanted = {"type": "object", "properties": {
         "file_id": {"type": "string", "description": "the library file to slice, by the id printing_files gives"},
-        "setup": {"type": "string", "description": "the saved setup's id, as an earlier choose_setup answer gave it"},
+        "printer_id": {"type": "string", "description": "the printer, by the id printing_printers gives"},
+        "slots": _slots_schema(config, "which AMS slot feeds each filament the file prints with"),
+        "process": {"type": "string", "description": "the process profile's exact name; omit for the default"},
+        "build_plate": {"type": "string", "enum": list(BUILD_PLATES),
+                        "description": "the build plate on the printer; omit for Textured PEI Plate"},
         "plate": {"type": "integer", "minimum": 1, "description": "the plate of a multi-plate file; omit for the first"},
         "job_id": {"type": "string", "description": "a slice still going, to read it instead of starting one"}},
               "required": ["file_id"]}
-    return ToolSpec(SLICE, "Slice a library file, or read a slice still going: print time, filament needed and the "
-                    "sliced file.", wanted, reads=False, outside=False, tier="judged", label="Sliced a model in Bambuddy")
+    return ToolSpec(SLICE, "Slice a library file for a printer and the filament in its AMS slots, or read a slice still "
+                    "going: print time, filament needed and the sliced file.", wanted, reads=False, outside=False,
+                    tier="judged", label="Sliced a model in Bambuddy")
 
 
 @dataclass(frozen=True)
 class SliceCall:
     file_id: str
-    setup_id: str | None
-    plate: int | None
     job_id: str | None
+    request: SliceRequest | None
+    """The slice to start, None when a job is to be read."""
 
 
-def slice_call(arguments: dict[str, object]) -> SliceCall | str:
+def slice_call(arguments: dict[str, object], config: PrintingConfig) -> SliceCall | str:
     """`printing_slice`'s arguments checked, or the reason they are wrong, which names no value."""
-    file, setup, job = (arguments.get(k) for k in ("file_id", "setup", "job_id"))
+    file, job = arguments.get("file_id"), arguments.get("job_id")
     if not isinstance(file, str) or not _ID.match(file):
         return "file_id is an id as printing_files gives it"
-    if setup is not None and (not isinstance(setup, str) or not _ID.match(setup)):
-        return "setup is an id as a choose_setup answer gives it"
-    if job is not None and (not isinstance(job, str) or not _ID.match(job)):
-        return "job_id is an id as printing_slice gives it"
+    if job is not None:
+        if not isinstance(job, str) or not _ID.match(job):
+            return "job_id is an id as printing_slice gives it"
+        return SliceCall(file, job, None)
+    printer, process, bed = (arguments.get(k) for k in ("printer_id", "process", "build_plate"))
+    if not isinstance(printer, str) or not _ID.match(printer):
+        return "printer_id is an id as printing_printers gives it"
+    if process is not None and (not isinstance(process, str) or not 0 < len(process) <= _PROCESS_CHARS):
+        return "process is a process profile's name"
+    if bed is not None and bed not in BUILD_PLATES:
+        return f"build_plate is one of: {', '.join(BUILD_PLATES)}"
     plate = _positive(arguments.get("plate"))
     if arguments.get("plate") is not None and plate is None:
         return "plate is a whole number from 1"
-    return SliceCall(file, setup, plate, job)
+    placements = _placements(arguments.get("slots"), config)
+    if isinstance(placements, str):
+        return placements
+    return SliceCall(file, None, SliceRequest(file, printer, placements, process, bed, plate))
 
 
 def queue_request(arguments: dict[str, object], config: PrintingConfig) -> QueueRequest | str:

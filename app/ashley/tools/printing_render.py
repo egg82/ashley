@@ -3,7 +3,7 @@
 
 from collections.abc import Sequence
 
-from ..printing.model import AmsUnit, Need, Page, Placement, PrintFile, Printer, QueueRequest, Queueing, SliceSetup, Slicing, Slot, Uploading
+from ..printing.model import AmsUnit, Need, Page, Placement, PrintFile, Printer, QueueRequest, Queueing, SliceProfiles, Slicing, Slot, Uploading
 from ..stock.model import Page as StockPage, Spool
 
 
@@ -66,19 +66,21 @@ def uploaded(done: Uploading) -> dict[str, object]:
     return _set({"outcome": done.outcome, "file_id": done.file_id, "already_there": done.already_there or None})
 
 
-def setups(found: Sequence[SliceSetup]) -> dict[str, object]:
-    return {"outcome": "choose_setup", "setups": [_set({"id": s.id, "name": s.name, "printer_model": s.printer_model,
-                                                        "printer_id": s.printer_id}) for s in found]}
+def _used(used: SliceProfiles) -> dict[str, object]:
+    return {"printer_profile": used.printer, "process_profile": used.process, "build_plate": used.build_plate,
+            "filaments": [{"need": f.need, "unit": f.unit, "slot": f.slot, "profile": f.profile, "chosen_by": f.found}
+                          for f in used.filaments]}
 
 
 def sliced(done: Slicing, source: str) -> dict[str, object]:
-    """A slice that is `slicing` (with what reads it again) or `sliced`: a time or weight the manager did not say is
-    `unknown`."""
+    """A slice that is `slicing` (with what reads it again) or `sliced`, with what a slice this call started was made
+    with: a time or weight the manager did not say is `unknown`."""
+    used = {} if done.used is None else _used(done.used)
     if done.state == "slicing":
-        return _set({"outcome": done.state, "file_id": source, "job_id": done.job_id})
+        return _set({"outcome": done.state, "file_id": source, "job_id": done.job_id}) | used
     return {"outcome": done.state, "file_id": done.file_id,
             "print_seconds": "unknown" if done.print_seconds is None else done.print_seconds,
-            "grams": "unknown" if done.grams is None else done.grams}
+            "grams": "unknown" if done.grams is None else done.grams} | used
 
 
 def _slot_at(printer: Printer, placement: Placement) -> Slot | None:
