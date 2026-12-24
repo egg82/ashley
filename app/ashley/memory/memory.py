@@ -79,7 +79,7 @@ class Memory(Service):
     @abstractmethod
     async def held(self, household_id: int, person_id: int, fact_id: int | None = None) -> tuple[Held, ...]:
         """The current facts of the household that concern `person_id`, newest `valid_from` first: those about them,
-        those they own, and household facts (about and owned by nobody). Filtered as `recall` filters for that person
+        those they own, and household facts (about and owned by nobody, an erased owner counting as nobody). Filtered as `recall` filters for that person
         on an owner-only channel, so another person's private fact never comes back, even when it is about them;
         `replaced` likewise only when they may see the fact it names. With `fact_id`, at most that fact. These are
         the facts the person may correct and forget (`decisions.md`, "People see, correct and forget what she

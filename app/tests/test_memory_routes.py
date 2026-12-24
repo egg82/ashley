@@ -259,6 +259,32 @@ def test_household_money_is_every_members_to_see_correct_and_forget(client: Test
     assert listed(client) == {}
 
 
+def test_a_fact_whose_owner_was_erased_is_handled_as_the_households_and_keeps_their_name(client: TestClient, home: Home) -> None:
+    with psycopg.connect(home.url) as conn:
+        sam = admin.add_person(conn, home.id, "Sam")
+    shelf = home.fact(None, sam, "The shelf holds twenty kilos")
+    rent = home.fact(None, sam, "The rent is paid on the first", "members", kind="finance")
+    of_ella = home.fact(home.ella, sam, "Ella is allergic to nuts")
+    asked = home.fact(home.alana, sam, "Alana dislikes surprises", "discreet")
+    ends = "UPDATE people SET removed_at = now(), erased_at = %s WHERE id = %s RETURNING id"
+    scalar(home.url, ends, (None, sam))
+    assert set(listed(client)) == {asked}, "until they are erased it is still theirs"
+    scalar(home.url, ends, ("2026-01-01T00:00Z", sam))
+    assert set(listed(client)) == {shelf, rent, asked}
+    home.sign_in(home.ella)
+    assert set(listed(client)) == {shelf, rent, of_ella}
+    for change in ({"text": "x", "visibility": "private"}, {"text": "x", "visibility": "discreet"}):
+        assert client.post(f"/api/memory/facts/{shelf}/corrections", json=change).status_code == 403
+    assert [move(client, shelf, to).status_code for to in ("mine", "household")] == [403, 403]
+    for fact, visibility in ((shelf, "shared"), (rent, "members")):
+        fixed = client.post(f"/api/memory/facts/{fact}/corrections", json={"text": "Now it says this"})
+        assert fixed.status_code == 201
+        new = MemoryFact.model_validate(fixed.json())
+        assert new.owner is not None and (new.owner.name, new.visibility) == ("Sam", visibility)
+        assert client.delete(f"/api/memory/facts/{new.id}").status_code == 200
+    assert set(listed(client)) == {of_ella}
+
+
 def test_a_private_money_fact_made_the_households_is_members_not_shared(client: TestClient, home: Home) -> None:
     savings = home.fact(None, home.alana, "The house deposit fund holds six thousand dollars", "private", kind="finance")
     made = move(client, savings, "household")

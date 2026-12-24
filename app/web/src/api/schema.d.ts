@@ -7297,7 +7297,7 @@ export interface components {
         /**
          * MemoryFact
          * @description A current fact that concerns the signed-in person: about them, theirs (`owner`), or the household's (`about`
-         *     and `owner` both null). `valid_from` is when it became true to her, so "new this week" is a filter on it.
+         *     and `owner` both null, or `owner` someone since erased, whose name says whose it was). `valid_from` is when it became true to her, so "new this week" is a filter on it.
          *     `standing` facts reach every reply; the rest come back when a message bears on them. `replaced` is the fact this
          *     one superseded, when there was one the reader may see.
          */

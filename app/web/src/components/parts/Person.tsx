@@ -9,6 +9,7 @@ import { FactRow } from '../../rooms/memory/FactRow';
 import { moment } from '../../rooms/memory/facts';
 import { corrected } from '../../rooms/memory/memory';
 import { Forget } from '../../rooms/memory/VoiceTab';
+import { person } from '../../session/session';
 import { Enrol } from './Enrol';
 import { KindChips } from './KindChips';
 import { kindsOf, personView, printsOldestFirst } from './personView';
@@ -33,7 +34,7 @@ export function PersonFacts({ source, kind = null }: { source: PersonSource; kin
   if (facts === undefined) return <p class="meta">Reading what she knows…</p>;
   if (facts === null) return <Unknown what="what she knows" source={source} />;
   if (!facts.length) return <p class="meta">She doesn't know anything about you yet. What she learns in conversations shows up here.</p>;
-  const view = personView(facts, Date.now(), kind);
+  const view = personView(facts, Date.now(), person.value?.id, kind);
   return (
     <>
       {view.fresh.length > 0 && (

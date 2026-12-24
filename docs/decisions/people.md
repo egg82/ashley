@@ -168,6 +168,8 @@ could see is deleted; what the household shares stays and still names their row,
 - **Which facts go is said once** (`postgres_removal_reads.OWN_FACT`), and the panel's count reads the same condition. It
   takes their `discreet` facts, and a shared fact about them that nobody else owns, though others can hear those. A fact is
   judged by itself, never by the chain it is in.
+- **A shared or `members` fact of theirs keeps its owner, so their name stays on it.** Everyone else handles it as a
+  household fact: `nobody_left` (`app/ashley/db/removed.py`) is the one condition, which the memory page's read asks.
 - **A conversation's row stays**, without their chat: facts cite it.
 - **What she did for them goes only where nobody else could see it.** A private `outside_actions` row goes; a shared one is
   on the household's board and stays until it is pruned with the rest.

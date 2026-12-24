@@ -9,7 +9,7 @@ from psycopg import AsyncConnection
 
 from ..conversations.model import Channel
 from ..conversations.model import Kind as ConversationKind
-from ..db.removed import not_removed
+from ..db.removed import nobody_left, not_removed
 from ..hearing import MAY_HEAR
 from .model import Asker, Fact, Held, Kind, NewFact, Recalled, Replaced, Source, Visibility
 
@@ -197,7 +197,7 @@ async def forget(conn: Connection, household_id: int, target: int) -> int | None
 
 _QUALIFIED = ", ".join("f." + name.strip() for name in _COLUMNS.split(","))
 
-# The facts that concern the person (about them, theirs, the household's, or any member's household money), as recall filters them for that person
+# The facts that concern the person (about them, theirs, the household's, an erased owner's counting as that, or any member's household money), as recall filters them for that person
 # alone; the fact each replaced, under the same filter; and its source conversation.
 _HELD = f"""
     SELECT {_QUALIFIED}, p.text, p.valid_to, c.kind, c.started_at, c.channel, c.place,
@@ -205,7 +205,7 @@ _HELD = f"""
                    WHERE cp.conversation_id = f.source_conversation_id AND cp.person_id = %(speaker)s) AS took_part
     FROM (SELECT {_COLUMNS} FROM facts
           WHERE {_VISIBLE_TO_ASKER}
-            AND (owner_id = %(speaker)s OR about_id = %(speaker)s OR (owner_id IS NULL AND (about_id IS NULL OR visibility = 'members')))
+            AND (owner_id = %(speaker)s OR about_id = %(speaker)s OR ({nobody_left("owner_id")} AND (about_id IS NULL OR visibility = 'members')))
             AND (%(fact)s::bigint IS NULL OR id = %(fact)s::bigint)) f
     JOIN conversations c ON c.id = f.source_conversation_id
     LEFT JOIN LATERAL (SELECT text, valid_to FROM facts WHERE superseded_by = f.id AND {MAY_HEAR}) p ON true

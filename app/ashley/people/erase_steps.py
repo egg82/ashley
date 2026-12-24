@@ -44,13 +44,10 @@ _OWN_TURN: LiteralString = """visibility = 'private' AND (owner_id = %(person)s 
 (`api.history.heard_by`), so it is theirs only when nobody else did."""
 
 NAMED: tuple[Step, ...] = (
-    Step("facts", (("facts", "about_id"),), (
+    Step("facts", (("facts", "owner_id"), ("facts", "about_id")), (
         "UPDATE facts SET superseded_by = NULL WHERE superseded_by = ANY(%(ids)s)",
         "DELETE FROM facts WHERE id = ANY(%(ids)s)"),
         pick=f"SELECT id FROM facts WHERE {OWN_FACT} ORDER BY id LIMIT %(batch)s"),
-    Step("fact_owners", (("facts", "owner_id"),), ("UPDATE facts SET owner_id = NULL WHERE id = ANY(%(ids)s)",),
-         pick="SELECT id FROM facts WHERE owner_id = %(person)s AND visibility IN ('shared', 'members') "
-              "ORDER BY id LIMIT %(batch)s"),
     Step("wakes", (("wakes", "person_id"),), (f"DELETE FROM wakes WHERE {OWN_WAKE}",)),
     Step("actions", (("outside_actions", "person_id"),), (
         "DELETE FROM outside_actions WHERE person_id = %(person)s AND visibility = 'private'",)),

@@ -9,9 +9,10 @@ export type RoomTab = Tab | 'reminders' | 'outside' | 'voice';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** A household fact is about no one and owned by no one (`MemoryFact`'s contract). */
-export function tabOf(fact: MemoryFact): Tab {
-  return fact.about === null && fact.owner === null ? 'household' : 'you';
+/** A household fact is about no one and is not the reader's (`me`): the server sends one with another owner only once that
+ * owner is erased, and it is then the household's (`MemoryFact`'s contract). */
+export function tabOf(fact: MemoryFact, me: number | undefined): Tab {
+  return fact.about === null && (fact.owner === null || fact.owner.id !== me) ? 'household' : 'you';
 }
 
 /** Where the signed-in person (`me`) may move a fact about no one: theirs goes to the household, the household's

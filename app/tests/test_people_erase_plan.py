@@ -29,7 +29,7 @@ def test_every_other_reference_that_is_not_kept_has_one_step() -> None:
 
 def test_the_steps_written_by_hand_run_in_this_order() -> None:
     assert [step.name for step in plan(REFERENCES)][:len(NAMED)] == [
-        "facts", "fact_owners", "wakes", "actions", "messages", "threads", "work", "turns", "participants", "chats",
+        "facts", "wakes", "actions", "messages", "threads", "work", "turns", "participants", "chats",
         "benches", "connections"]
 
 
