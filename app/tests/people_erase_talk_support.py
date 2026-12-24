@@ -117,10 +117,11 @@ def _facts(seeds: Seeds, household: int, person: int, other: int, private: Row, 
 
     for visibility in ("private", "discreet"):
         fact(person, owner_id=person, visibility=visibility)
+        fact(person, owner_id=person, about_id=person, visibility=visibility)
     fact(person, owner_id=person, about_id=other, visibility="private")
     fact(other, owner_id=other, about_id=person, visibility="private")
-    fact(person, owner_id=person, about_id=other, visibility="discreet")
-    fact(other, owner_id=other, about_id=person, visibility="discreet")
+    fact(None, owner_id=person, about_id=other, visibility="discreet")
+    fact(None, owner_id=other, about_id=person, visibility="discreet")
     fact(person, about_id=person, visibility="shared")
     fact(person, about_id=person, owner_id=person, visibility="shared", source=private)
     fact(None, owner_id=other, about_id=person, visibility="shared")

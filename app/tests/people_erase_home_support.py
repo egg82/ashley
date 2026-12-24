@@ -22,6 +22,7 @@ class Home:
     before: Tables
     marks: Marks
     kims: Marks
+    cys: Marks
 
     @property
     def url(self) -> str:
@@ -59,7 +60,7 @@ def home(db_url: str) -> Home:
         seeds.marks[person].gone.append(("accounts", row_of(db_url, "accounts", "external_id",
                                                             f"sub-{'ben' if person == found.ben else 'kim'}")))
     seeds.marks[found.ben].ends.append(row_of(db_url, "people", "id", found.ben))
-    return Home(found, dump(db_url), seeds.marks[found.ben], seeds.marks[found.kim])
+    return Home(found, dump(db_url), seeds.marks[found.ben], seeds.marks[found.kim], seeds.marks[found.cy])
 
 
 def over[T](url: str, call: Callable[[Database], Awaitable[T]]) -> T:

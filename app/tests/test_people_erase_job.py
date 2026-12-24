@@ -31,7 +31,7 @@ def two(home: Home) -> Home:
     before = dump(home.url)
     kim = scalar(home.url, "SELECT to_jsonb(t) FROM people t WHERE id = %s", (home.people.kim,))
     home.kims.ends.append(kim)
-    return Home(home.people, before, home.marks, home.kims)
+    return Home(home.people, before, home.marks, home.kims, home.cys)
 
 
 def tick(home: Home, warn_after_s: float = NEVER) -> None:
