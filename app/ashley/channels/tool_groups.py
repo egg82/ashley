@@ -12,6 +12,7 @@ SUMMARY: Mapping[str, str] = {
     "method": "a standing errand's method",
     "bench": "read and edit the pieces of a bench",
     "tidy": "mark a tidy finding on a bench as fine",
+    "stage": "put one result large on the bench screen the person is standing at, or go back to the newest",
     "automations": "read and write the house's automations on a bench",
     "skills": "the household's skills for a kind of work on a bench",
     "files": "make a file piece on a bench",
