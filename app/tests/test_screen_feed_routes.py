@@ -322,14 +322,15 @@ def test_a_still_picture_is_read_by_a_page_that_draws_them_and_fetched_as_a_jpeg
     world.house.stills = {PORCH: Snapshot(noise((64, 48)), "image/png")}
     at = NOW - timedelta(seconds=1)
     world.screens.shown[TOKEN] = (owner, ScreenFeed(PORCH, NOW + timedelta(seconds=90), "asked", at, True))
-    assert client().get(prefix, params={"screen": TOKEN}).json() == {"feed": None}
-    got = ScreenFeedRead.model_validate(client().get(prefix, params={"screen": TOKEN, "pictures": True}).json()).feed
+    asks = client()
+    assert asks.get(prefix, params={"screen": TOKEN}).json() == {"feed": None}
+    got = ScreenFeedRead.model_validate(asks.get(prefix, params={"screen": TOKEN, "pictures": True}).json()).feed
     assert got is not None and (got.picture, got.camera_title, got.ice_servers) == ("now", "Porch", [])
-    picture = client().get(f"{prefix}/picture/{TOKEN}")
+    picture = asks.get(f"{prefix}/picture/{TOKEN}")
     assert picture.status_code == 200 and picture.headers["content-type"] == "image/jpeg"
     assert picture.headers["cache-control"] == "no-store" and picture.content.startswith(b"\xff\xd8")
-    assert client().post(f"{prefix}/offer", json={"screen": TOKEN, "offer": OFFER}).status_code == 404
-    assert client().get(f"{prefix}/picture/{uuid4()}").status_code == 404
+    assert asks.post(f"{prefix}/offer", json={"screen": TOKEN, "offer": OFFER}).status_code == 404
+    assert asks.get(f"{prefix}/picture/{uuid4()}").status_code == 404
 
 
 def test_a_picture_from_a_camera_that_gives_none_is_404_and_the_house_down_503(world: World) -> None:
