@@ -20,7 +20,7 @@ def test_each_language_s_pod_is_isolated_and_made_from_its_profile(language: Lan
 def test_a_build123d_pod_runs_the_cad_image_with_its_own_deadline_and_limits() -> None:
     made = manifest(job("build123d"), config(), RUNNER, RUNTIME)
     assert container(made)["image"] == CAD
-    assert made["spec"]["activeDeadlineSeconds"] == 120
+    assert made["spec"]["activeDeadlineSeconds"] == 240
     assert container(made)["resources"]["limits"] == {"cpu": "1", "memory": "1Gi"}
     assert container(made)["resources"]["requests"] == {"cpu": "500m", "memory": "1Gi"}
 

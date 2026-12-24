@@ -12,7 +12,7 @@ from sandbox_languages_support import CAD, config, shipped_data
 def test_the_shipped_tunables_hold_a_build123d_profile_with_no_image() -> None:
     shipped = load()
     profile = shipped.languages["build123d"]
-    assert (profile.script_timeout_s, profile.pod_deadline_s) == (60, 120)
+    assert (profile.script_timeout_s, profile.pod_deadline_s) == (60, 240)
     assert (profile.cpu, profile.cpu_request, profile.memory, profile.work_mib) == ("1", "500m", "1Gi", 32)
     assert profile.image == ""
 
@@ -38,7 +38,7 @@ def test_giving_build123d_an_image_offers_it_after_python() -> None:
     assert given.offered() == ("python", "build123d")
     profile = given.profile("build123d")
     assert profile is not None and profile.image == CAD
-    assert (profile.script_timeout_s, profile.pod_deadline_s, profile.memory) == (60, 120, "1Gi")
+    assert (profile.script_timeout_s, profile.pod_deadline_s, profile.memory) == (60, 240, "1Gi")
 
 
 def test_giving_an_image_changes_a_copy_and_not_the_python_profile() -> None:
@@ -62,14 +62,14 @@ def test_an_image_for_a_language_with_no_profile_is_refused() -> None:
 
 
 def test_the_longest_deadline_counts_a_profile_that_is_not_run() -> None:
-    assert load().longest_deadline_s() == 120
-    assert config().longest_deadline_s() == 120
+    assert load().longest_deadline_s() == 240
+    assert config().longest_deadline_s() == 240
 
 
 def test_the_longest_deadline_is_python_s_when_it_is_the_longest() -> None:
     data = shipped_data()
-    data["languages"]["python"]["pod_deadline_s"] = 200
-    assert parse(data).longest_deadline_s() == 200
+    data["languages"]["python"]["pod_deadline_s"] = 300
+    assert parse(data).longest_deadline_s() == 300
 
 
 def test_languages_without_python_are_a_value_error() -> None:
