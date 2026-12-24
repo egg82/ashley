@@ -97,7 +97,7 @@ class RecordingScreens(Screens):
 
     calls: list[tuple[str, int]] = field(default_factory=list[tuple[str, int]])
     tokens: list[str | None] = field(default_factory=list[str | None])
-    reports: list[tuple[str, int, str, bool]] = field(default_factory=list[tuple[str, int, str, bool]])
+    reports: list[tuple[object, ...]] = field(default_factory=list[tuple[object, ...]])
 
     async def opened(self, household_id: int, person_id: int, token: str | None = None) -> int:
         self.calls.append(("opened", person_id))
@@ -109,8 +109,8 @@ class RecordingScreens(Screens):
         self.tokens.append(token)
         return 42
 
-    async def person_visible(self, person_id: int, token: str, visible: bool) -> None:
-        self.reports.append(("person", person_id, token, visible))
+    async def person_visible(self, person_id: int, token: str, visible: bool, bench_chat: int | None = None) -> None:
+        self.reports.append(("person", person_id, token, visible, *(() if bench_chat is None else (bench_chat,))))
 
     async def device_visible(self, device_id: int, token: str, visible: bool) -> None:
         self.reports.append(("device", device_id, token, visible))
@@ -170,6 +170,9 @@ def test_a_visibility_report_is_the_signed_in_persons_own_whatever_the_body_says
                            headers={"origin": PUBLIC})
     assert response.status_code == 204 and response.content == b""
     assert screens.reports == [("person", ALANA.id, TOKEN, False)]
+    viewing = client.post("/api/screens/visibility", json={"screen": TOKEN, "visible": True, "bench_chat": 7})
+    assert viewing.status_code == 204
+    assert screens.reports[-1] == ("person", ALANA.id, TOKEN, True, 7)
 
 
 def test_a_visibility_report_needs_a_session_and_a_token(fake: FakeLive) -> None:

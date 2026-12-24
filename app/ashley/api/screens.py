@@ -39,7 +39,7 @@ async def report_visibility(body: ScreenVisibility, signed_in: Person) -> Respon
     `ScreenVisibility`; 503 `unavailable`."""
     who = signed_in.person
     try:
-        await services.get(Screens).person_visible(who.id, str(body.screen), body.visible)
+        await services.get(Screens).person_visible(who.id, str(body.screen), body.visible, body.bench_chat)
     except ScreensUnavailable:
         return unavailable()
     logs.info(log, "screens.visibility", person=who.id, visible=body.visible)

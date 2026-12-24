@@ -22,12 +22,12 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 from .. import logs, services
 from ..live import live as live_config
-from ..live.events import (Announced, BenchChanged, BenchCued, FeedChanged, HerState, PageMoved, ScreenChanged, Told, TurnFailed, Viewer,
+from ..live.events import (Announced, BenchChanged, BenchCued, BenchStaged, FeedChanged, HerState, PageMoved, ScreenChanged, Told, TurnFailed, Viewer,
                            Watcher)
 from ..live.fanout import Resync, Subscription
 from ..live.live import Live, LiveUnavailable
 from ..live.screens import Screens, ScreensUnavailable
-from .live_models import (LiveAnnounce, LiveBench, LiveCue, LiveEvent, LiveFailed, LiveFeed, LivePage, LiveResync, LiveScreen, LiveState,
+from .live_models import (LiveAnnounce, LiveBench, LiveCue, LiveEvent, LiveFailed, LiveFeed, LivePage, LiveResync, LiveScreen, LiveStage, LiveState,
                           LiveTurn)
 from .models import ErrorResponse
 from .person import Person
@@ -111,6 +111,8 @@ def wire(got: Told | Resync) -> LiveEvent:
     if isinstance(got, BenchCued):
         return LiveEvent(LiveCue(type="cue", bench_id=got.bench_id, piece_id=got.piece_id, action=got.action,
                                  seconds=got.seconds))
+    if isinstance(got, BenchStaged):
+        return LiveEvent(LiveStage(type="stage", chat_id=got.chat_id, piece_id=got.piece_id))
     if isinstance(got, ScreenChanged):
         return LiveEvent(LiveScreen(type="screen", device_id=got.device_id, seq=got.seq))
     if isinstance(got, PageMoved):

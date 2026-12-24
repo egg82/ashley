@@ -12,7 +12,7 @@ import { herLive, herLiveLost } from '../shell/her/state';
 import type { Cue } from '../rooms/workshop/pieces/player';
 import { screenCard } from '../camera/card';
 import { createFeed } from './feed';
-import { createReporting, screenToken } from './screen';
+import { benchChatShown, createReporting, screenToken } from './screen';
 
 const threadTurns = new Set<(thread: string) => void>();
 const threadFailures = new Set<(thread: string, why: TurnFailedWhy) => void>();
@@ -20,6 +20,7 @@ const benchChanges = new Set<(bench: number, seq: number) => void>();
 const screenChanges = new Set<(device: number, seq: number) => void>();
 const benchCues = new Set<(bench: number, piece: number, cue: Cue, by: CueBy) => void>();
 const resyncs = new Set<() => void>();
+const stagings = new Set<(chat: number, piece: number | null) => void>();
 
 const feed = createFeed(() => liveFeed(screenToken), {
   heard(event) {
@@ -32,6 +33,7 @@ const feed = createFeed(() => liveFeed(screenToken), {
     }
     else if (event.type === 'screen') screenChanges.forEach((h) => h(event.device_id, event.seq));
     else if (event.type === 'cue') benchCues.forEach((h) => h(event.bench_id, event.piece_id, event, 'her'));
+    else if (event.type === 'stage') stagings.forEach((h) => h(event.chat_id, event.piece_id));
     else if (event.type === 'page') herMoved(event.room, event.bench_id ?? null);
     else if (event.type === 'announce') void announced(event.clip);
     else if (event.type === 'feed') void screenCard.read();
@@ -46,7 +48,7 @@ const feed = createFeed(() => liveFeed(screenToken), {
 
 /** Whether the feed is open; while it is not, nothing it would have said is heard. */
 export const liveUp = feed.up;
-const reporting = createReporting(feed.up, (visible) => reportVisibility(screenToken, visible));
+const reporting = createReporting(feed.up, (visible) => reportVisibility(screenToken, visible, benchChatShown.value));
 
 /** Opens the feed, unless it is open or opening, and reports whether the page is in the foreground while it is up. */
 export function openLive(): void {
@@ -105,6 +107,13 @@ export function onBenchCue(heard: (bench: number, piece: number, cue: Cue, by: C
  * over the network, and nothing is logged on the bench. */
 export function cueBenchPlayer(bench: number, piece: number, cue: Cue): void {
   benchCues.forEach((h) => h(bench, piece, cue, 'person'));
+}
+
+/** Calls `heard` with the chat and the piece each time she moves the stage of one of the person's bench views (null: back
+ * to the newest result); returns the unsubscribe. A screen that was not listening never hears it. */
+export function onStaged(heard: (chat: number, piece: number | null) => void): () => void {
+  stagings.add(heard);
+  return () => stagings.delete(heard);
 }
 
 /** Calls `readBack` whenever what is shown may be out of date: the feed (re)opened or fell behind. */

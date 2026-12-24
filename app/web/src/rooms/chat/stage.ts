@@ -76,6 +76,13 @@ export function pickOf(id: number, lead: BenchPiece | null): number | null {
   return id === lead?.id ? null : id;
 }
 
+/** What `chosen` becomes when she moves the stage of chat `here`'s view: `current` for another chat's. Her null is the
+ * newest result, followed again. */
+export function herPick(here: number, chat: number, piece: number | null, lead: BenchPiece | null, current: number | null): number | null {
+  if (chat !== here) return current;
+  return piece === null ? null : pickOf(piece, lead);
+}
+
 /** The version a piece says it is, "v2, from v1"; null for a piece with no other version. */
 export function versionSays(piece: BenchPiece, older: BenchPiece | undefined, newer: BenchPiece | undefined): string | null {
   if (piece.version_number <= 1 && !newer) return null;

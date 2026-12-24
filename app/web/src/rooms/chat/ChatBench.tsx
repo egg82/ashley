@@ -9,6 +9,8 @@ import { useLocation } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
 import type { BenchPiece } from '../../api/types';
 import { person } from '../../session/session';
+import { onStaged } from '../../session/live';
+import { benchChatShown } from '../../session/screen';
 import { Presence } from '../../shell/frame/Presence';
 import { chatBenchOf } from '../../shell/rooms';
 import { TalkButton, TalkLine } from '../../speech/TalkButton';
@@ -22,7 +24,7 @@ import { SaveToggle } from './Results';
 import { bench, benchClosed, enterChat, leaveChat, loadChat, loadState, piecesById, refresh, send, sending, summary, talking, talks } from './openChat';
 import { StageVersions } from './StageVersions';
 import { isModel } from '../workshop/pieces/modelFacts';
-import { chipVersion, chosen, newest, pickOf, resultsOf, staged } from './stage';
+import { chipVersion, chosen, herPick, newest, pickOf, resultsOf, staged } from './stage';
 import { PartMarking } from '../workshop/solid/marks';
 import { Plan } from '../workshop/pieces/plan';
 import { markedOn, partsOf, tapOn, tapped } from './thisOne';
@@ -97,6 +99,9 @@ function Stage() {
           <span class="meta">{kind?.label ?? shown.kind}</span>
           <span class="chat-piece-tools"><SaveToggle key={shown.id} bench={at} piece={shown} /></span>
         </header>
+        {chosen.value === shown.id && (
+          <button class="btn gb-newest" type="button" onClick={() => { chosen.value = null; }}>Back to the newest</button>
+        )}
         <StageVersions piece={shown} lead={lead()} />
         <PartMarking.Provider value={marks}>
           <PieceBody bench={at} piece={shown} kind={kind} closed={benchClosed.value} reread={refresh} />
@@ -136,7 +141,9 @@ export function ChatBench() {
     chosen.value = null;
     tapped.value = null;
     enterChat(id);
-    return () => { tapped.value = null; leaveChat(); };
+    benchChatShown.value = id;
+    const stop = onStaged((chat, piece) => { chosen.value = herPick(id, chat, piece, lead(), chosen.value); });
+    return () => { stop(); benchChatShown.value = null; tapped.value = null; leaveChat(); };
   }, [id]);
   if (id === null) return null;
   const state = loadState.value;

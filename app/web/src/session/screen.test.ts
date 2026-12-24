@@ -98,3 +98,15 @@ test('a report that fails is dropped and the next goes out', async () => {
   await Promise.resolve();
   assert.equal(calls, 2);
 });
+
+test('a signal the report reads sends a report as it changes', () => {
+  const sent: (number | null)[] = [];
+  const up = signal(true);
+  const shown = signal<number | null>(null);
+  const reporting = createReporting(up, async () => void sent.push(shown.value), fakePage());
+  reporting.start();
+  shown.value = 7;
+  shown.value = null;
+  reporting.stop();
+  assert.deepEqual(sent, [null, 7, null]);
+});

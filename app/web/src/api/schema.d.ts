@@ -7091,7 +7091,7 @@ export interface components {
          * LiveEvent
          * @description One event on `GET /api/live`, the JSON of one `data:` line, told apart by `type`.
          */
-        LiveEvent: components["schemas"]["LiveState"] | components["schemas"]["LiveTurn"] | components["schemas"]["LiveFailed"] | components["schemas"]["LiveBench"] | components["schemas"]["LiveCue"] | components["schemas"]["LivePage"] | components["schemas"]["LiveScreen"] | components["schemas"]["LiveAnnounce"] | components["schemas"]["LiveFeed"] | components["schemas"]["LiveResync"];
+        LiveEvent: components["schemas"]["LiveState"] | components["schemas"]["LiveTurn"] | components["schemas"]["LiveFailed"] | components["schemas"]["LiveBench"] | components["schemas"]["LiveCue"] | components["schemas"]["LiveStage"] | components["schemas"]["LivePage"] | components["schemas"]["LiveScreen"] | components["schemas"]["LiveAnnounce"] | components["schemas"]["LiveFeed"] | components["schemas"]["LiveResync"];
         /**
          * LiveFailed
          * @description A turn on `thread`, one of this person's own, ended with no reply after its request had returned pending (an
@@ -7172,6 +7172,22 @@ export interface components {
             device_id: number;
             /** Seq */
             seq: number;
+        };
+        /**
+         * LiveStage
+         * @description She put piece `piece_id` on the stage of this person's bench view of chat `chat_id`, or gave the stage back to the
+         *     newest result (`piece_id` null). Heard only by the screens open now; a view of another chat does nothing.
+         */
+        LiveStage: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stage";
+            /** Chat Id */
+            chat_id: number;
+            /** Piece Id */
+            piece_id: number | null;
         };
         /**
          * LiveState
@@ -9225,7 +9241,8 @@ export interface components {
         /**
          * ScreenVisibility
          * @description What a page reports about itself: `screen` is the token it made at load and opened its feed under, `visible`
-         *     whether it is in the foreground now (the Page Visibility API's `visible`). Sent on every change and on a heartbeat.
+         *     whether it is in the foreground now (the Page Visibility API's `visible`), `bench_chat` the chat whose bench view it
+         *     shows, null when it shows none. Sent on every change and on a heartbeat.
          */
         ScreenVisibility: {
             /**
@@ -9235,6 +9252,8 @@ export interface components {
             screen: string;
             /** Visible */
             visible: boolean;
+            /** Bench Chat */
+            bench_chat?: number | null;
         };
         /**
          * SearchedSource

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { BenchPiece } from '../../api/types';
 import type { Line } from '../her/overlay';
 import type { Talk } from './openChat';
-import { captionOf, newest, resultIds, resultsOf, staged } from './stage.ts';
+import { captionOf, herPick, newest, resultIds, resultsOf, staged } from './stage.ts';
 
 const line = (key: string, author: Line['author'], text: string): Line => ({ key, author, text, at: '2026-12-20T10:00:00Z' });
 const talk = (lines: Line[], pieces: [number, number[]][]): Talk => ({ conversation: 1, at: '2026-12-20T10:00:00Z', lines, pieces: new Map(pieces) });
@@ -89,4 +89,12 @@ test('several calls with different outcomes, and an interrupted run, are past al
     assert.equal(caption.past, true);
     assert.equal(caption.yours?.agreed, agreed);
   }
+});
+
+test('her move of the stage picks on its own chat only, and the newest is followed again', () => {
+  const lead = { id: 9 } as BenchPiece;
+  assert.equal(herPick(5, 5, 3, lead, null), 3);
+  assert.equal(herPick(5, 5, 9, lead, 3), null);
+  assert.equal(herPick(5, 5, null, lead, 3), null);
+  assert.equal(herPick(5, 6, 3, lead, 4), 4);
 });
