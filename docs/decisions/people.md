@@ -169,6 +169,8 @@ could see is deleted; what the household shares stays and still names their row,
   takes their `discreet` facts, and a shared fact about them that nobody else owns, though others can hear those. A fact is
   judged by itself, never by the chain it is in.
 - **A conversation's row stays**, without their chat: facts cite it.
+- **What she did for them goes only where nobody else could see it.** A private `outside_actions` row goes; a shared one is
+  on the household's board and stays until it is pruned with the rest.
 - **A wake for them that another person set stays**, since its maker still sees it listed; so does another person's
   proposal that names them. `memory_writes` stays too: it says how far a conversation has been read, and without it a
   shared one would be remembered twice.

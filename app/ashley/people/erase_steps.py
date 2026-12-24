@@ -52,6 +52,8 @@ NAMED: tuple[Step, ...] = (
          pick="SELECT id FROM facts WHERE owner_id = %(person)s AND visibility IN ('shared', 'members') "
               "ORDER BY id LIMIT %(batch)s"),
     Step("wakes", (("wakes", "person_id"),), (f"DELETE FROM wakes WHERE {OWN_WAKE}",)),
+    Step("actions", (("outside_actions", "person_id"),), (
+        "DELETE FROM outside_actions WHERE person_id = %(person)s AND visibility = 'private'",)),
     Step("messages", (("outbox", "thread"),), (MESSAGES,)),
     Step("threads", (("conversation_threads", "thread"),), (THREADS,)),
     Step("work", (("turn_work", "checkpoint"),), (WORK,)),

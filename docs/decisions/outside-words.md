@@ -598,8 +598,8 @@ turns did; the board's "On her own" lane reads it.
 - **The household's read** (`OutsideRecord.of_household`) is the shared rows, which are what `ashley.hearing.MAY_HEAR`
   passes with no speaker, newest first, at most `limit`, never an eval's. It gives each row's id, label, summary, time and how its Undo
   stands: no person, reason, explanation, conversation, tool or cause. The tablet shows it as the `board` piece of its
-  screen (`GET /api/kiosk/board`, at most `live.json`'s `board_rows`), with no Undo. A shared row stays as written when its connection is removed or handed over, and when its person is removed;
-  erasing the person deletes it with the rest of their rows.
+  screen (`GET /api/kiosk/board`, at most `live.json`'s `board_rows`), with no Undo. A shared row stays as written when its connection is removed or handed over, and when its person is
+  removed or erased. Erasing the person deletes their private rows.
 - A row kept before causes and undos, or naming a kind this release does not know, reads back with neither. Rows are
   kept and pruned with the rest of the table (`actions_keep_s`). `GET /api/outside-actions` serves both as
   `OutsideAction.cause` and `OutsideAction.undo`.
