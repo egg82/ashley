@@ -80,6 +80,23 @@ def _owner_id(who: Owner) -> dict[str, int]:
     return {"person": who.person_id} if who.person_id is not None else {"device": who.device_id or 0}
 
 
+def _picture_route(router: APIRouter, owner_of: Owned, owner: str) -> None:
+    @router.get("/picture/{screen}", operation_id=f"{owner}_feed_picture", response_class=Response, responses=_PICTURE_ERRORS)
+    async def picture(who: Annotated[Owner, Depends(owner_of)], screen: UUID) -> Response:
+        """200 the still picture this screen shows, `image/jpeg`; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's
+        validation error; 503 `unavailable`."""
+        try:
+            data = await feed.still(who, str(screen), _now())
+        except NotShowing:
+            return _refused("no_such_camera")
+        except FeedRefused as e:
+            return _refused(e.reason)
+        except ScreensUnavailable:
+            return unavailable()
+        logs.info(log, "screen.feed", route="picture", outcome="ok", bytes=len(data), **_owner_id(who))
+        return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
 def routes(prefix: str, owner_of: Owned, owner: str) -> APIRouter:
     """The five routes under `prefix` for the owner `owner_of` signs in; `owner` names them in the contract."""
     router = APIRouter(prefix=prefix)
@@ -103,20 +120,7 @@ def routes(prefix: str, owner_of: Owned, owner: str) -> APIRouter:
             "raised_by": showing.cause, "raised_at": showing.at, "picture": showing.picture,
             **{"ice_servers": [], "data_channel": None, **showing.config}}))
 
-    @router.get("/picture/{screen}", operation_id=f"{owner}_feed_picture", response_class=Response, responses=_PICTURE_ERRORS)
-    async def picture(who: Annotated[Owner, Depends(owner_of)], screen: UUID) -> Response:
-        """200 the still picture this screen shows, `image/jpeg`; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's
-        validation error; 503 `unavailable`."""
-        try:
-            data = await feed.still(who, str(screen), _now())
-        except NotShowing:
-            return _refused("no_such_camera")
-        except FeedRefused as e:
-            return _refused(e.reason)
-        except ScreensUnavailable:
-            return unavailable()
-        logs.info(log, "screen.feed", route="picture", outcome="ok", bytes=len(data), **_owner_id(who))
-        return Response(content=data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+    _picture_route(router, owner_of, owner)
 
     @router.post("/dismiss", operation_id=f"{owner}_feed_dismiss", status_code=204, response_class=Response, responses={
         k: v for k, v in _ERRORS.items() if k in (401, 403, 422, 503)})
