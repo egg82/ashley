@@ -171,6 +171,10 @@ def test_a_project_filament_the_plate_does_not_print_with_needs_none(fake: FakeB
 
 def test_the_default_process_is_the_files_own_or_its_namesake(fake: FakeBambuddy) -> None:
     fake.answers[NEEDS] = project((1, True))
+    fake.answers[PRESETS] = presets() | {"standard": tier(
+        [profile("Bambu Lab X1 Carbon 0.4 nozzle")],
+        [profile(n) for n in ("0.16mm High Quality @BBL X1C", "0.16mm Optimal @BBL X1C", "0.24mm Draft @BBL X1C")],
+        [profile("Generic PLA @BBL X1C", material="PLA")])}
     fake.answers[PLATES] = {"embedded_process": "0.16mm Optimal @BBL P1P"}
     assert json.loads(asked(1).content)["process_profile"] == "0.16mm Optimal @BBL X1C"
     fake.answers[PLATES] = {"embedded_process": "0.23mm Mine"}
