@@ -60,12 +60,13 @@ recorded in Postgres before and after (`ashley.runs`, "Code runs" in `systems.md
   Python's carries its `image` in the file, since another language's is given at start. The top level keeps what a
   run shares whatever its language: namespace, RuntimeClass, the chars limits and file count (one reply shape) and
   the poll. Rejected: python as the top-level fields beside a `languages` map, two shapes for one idea.
-  `build123d` is 60 s (`activeDeadlineSeconds` 120, counting a cold image pull), 1 CPU, 1 Gi, in the CAD image
+  `build123d` is 60 s (`activeDeadlineSeconds` 240, which counts a node's first pull of the image: up to 75 s
+  measured, and at 120 a sound script was stopped for it), 1 CPU, 1 Gi, in the CAD image
   (`deploy/cad/`) the app is given as `CAD_IMAGE`, pinned by digest. The pod is otherwise the code run's: no network, no
   token, read-only root, gVisor, deleted however it ends. A profile without an image is not offered, so with `CAD_IMAGE`
   unset the Sandbox runs Python only and a `build123d` Run is refused as a language it does not run; it never falls back
   to the Python image. Loose `run_code` stays Python (`tools.run_code.LOOSE`); `code_runs.language` allows both.
-  `circuit` is the same shape (60 s, 1 CPU, 1 Gi) in the circuit image (`deploy/circuit/`), given as
+  `circuit` is the same shape (60 s and 240 s, 1 CPU, 1 Gi) in the circuit image (`deploy/circuit/`), given as
   `CIRCUIT_IMAGE`; its log is 8 MiB and it carries back 8 MiB of the files its `artifact_suffixes` name. Its memory was measured: KiCad's rules check over a schematic
   whose project names only the libraries it uses stays near 300 MiB, where the stock table of every library takes it
   past 1 GiB.

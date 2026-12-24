@@ -67,6 +67,6 @@ def test_a_pod_between_one_and_two_longest_deadlines_old_is_kept(tmp_path: Path)
 
 def test_a_build123d_run_sweeps_leftovers_like_any_other(tmp_path: Path) -> None:
     world = rig(tmp_path, Script(log=envelope_line(0)))
-    world.kube.leftover("run-old", (datetime.now(UTC) - timedelta(seconds=300)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    world.kube.leftover("run-old", (datetime.now(UTC) - timedelta(seconds=600)).strftime("%Y-%m-%dT%H:%M:%SZ"))
     run(world.sandbox.run(job("build123d", "run-2")))
     assert "run-old" in world.kube.deleted

@@ -19,7 +19,7 @@
     },
     "build123d": {
       "script_timeout_s": 60,
-      "pod_deadline_s": 120,
+      "pod_deadline_s": 240,
       "cpu": "1",
       "cpu_request": "500m",
       "memory": "1Gi",
@@ -30,7 +30,7 @@
     },
     "circuit": {
       "script_timeout_s": 60,
-      "pod_deadline_s": 120,
+      "pod_deadline_s": 240,
       "cpu": "1",
       "cpu_request": "500m",
       "memory": "1Gi",

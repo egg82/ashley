@@ -67,7 +67,7 @@ def test_a_build123d_pod_never_started_is_unavailable_only_past_its_own_deadline
     cad = rig(tmp_path / "a", Script(phases=["Pending"]))
     with pytest.raises(SandboxUnavailable):
         run(cad.sandbox.run(job("build123d")))
-    assert cad.clock.now >= 120 and cad.kube.pods == {}
+    assert cad.clock.now >= 240 and cad.kube.pods == {}
     python = rig(tmp_path / "b", Script(phases=["Pending"]))
     with pytest.raises(SandboxUnavailable):
         run(python.sandbox.run(job("python")))
@@ -97,7 +97,7 @@ def old_pod(world: Any, name: str, age_s: int) -> None:
 
 def test_a_pod_older_than_twice_the_longest_deadline_is_swept(tmp_path: Path) -> None:
     world = rig(tmp_path)
-    old_pod(world, "run-old", 300)
+    old_pod(world, "run-old", 600)
     run(world.sandbox.run(job("python", "run-2")))
     assert "run-old" in world.kube.deleted
 
