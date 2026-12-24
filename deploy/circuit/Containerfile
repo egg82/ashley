@@ -16,6 +16,9 @@ RUN python3 -m venv /opt/circuit && /opt/circuit/bin/pip install --no-cache-dir 
 ENV PATH=/opt/circuit/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 COPY --from=router --chmod=755 /router/freerouting-cli /opt/circuit/bin/
 COPY ashley_circuit.py /opt/circuit/lib/python3.13/site-packages/
+# The pod's root is read-only, so a font list not made here is made again by every run: the base image's is older than
+# its font directories, and fontconfig then reads every font afresh.
+RUN fc-cache -f
 # ngspice calls tmpfile(), which is /tmp by definition, and prints no measure without one. gVisor mounts its own tmpfs on
 # an empty /tmp, so it must be a directory and empty: over a symbolic link the container does not start.
 RUN rm -rf /tmp && mkdir -m 1777 /tmp

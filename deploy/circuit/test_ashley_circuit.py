@@ -294,6 +294,40 @@ class Connectivity(unittest.TestCase):
         self.assertEqual(ac.nets_of(text), {frozenset({("R1", "2"), ("R2", "1")})})
 
 
+class Cheap(unittest.TestCase):
+    """What a sandbox run pays for in system calls, which gVisor makes dear: none of it changes what is checked."""
+
+    def said(self, script: str) -> str:
+        done, _ = run(script)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip().splitlines()[-1]
+
+    def test_no_tool_is_run_twice_to_the_same_end(self) -> None:
+        watch = ("import atexit, subprocess\nreal, ran = subprocess.run, []\n"
+                 "subprocess.run = lambda args, *a, **k: ran.append(list(args)) or real(args, *a, **k)\n"
+                 "atexit.register(lambda: print(sum(c[1:3] == ['sch', 'erc'] for c in ran), "
+                 "sum(c[1:] == ['version'] for c in ran)))\n")
+        script = DIVIDER.format(extra=FLAGS, spice=", board=ac.board(20, 15)")
+        self.assertEqual(self.said(watch + script), "1 1")
+
+    def test_importing_loads_no_plotting_library(self) -> None:
+        self.assertEqual(self.said("import ashley_circuit, sys\nprint('matplotlib' in sys.modules)"), "False")
+
+    def test_inspices_plot_is_still_its_own_when_called(self) -> None:
+        script = ("import ashley_circuit, InSpice\ntry:\n    InSpice.plot(None)\nexcept AttributeError:\n    pass\n"
+                  "import sys\nprint(sys.modules['InSpice.Probe.Plot'].__file__.endswith('Plot.py'))")
+        self.assertEqual(self.said(script), "True")
+
+    def test_the_tools_keep_the_memory_they_free(self) -> None:
+        script = "import ashley_circuit, os\nprint(os.environ.get('MALLOC_TOP_PAD_'))"
+        self.assertEqual(self.said(script), str(128 * 1024 * 1024))
+
+    def test_the_fonts_are_already_listed(self) -> None:
+        home = Path(tempfile.mkdtemp(dir="/work"))
+        subprocess.run(["fc-list"], env={"HOME": str(home)}, capture_output=True, check=True)
+        self.assertEqual([p.name for p in home.glob(".cache/fontconfig/*.cache-*")], [])
+
+
 class Order(unittest.TestCase):
     def test_importing_skidl_first_fails_with_the_fix(self) -> None:
         done, _ = run("import skidl\nimport ashley_circuit\n")

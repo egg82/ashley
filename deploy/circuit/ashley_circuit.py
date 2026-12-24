@@ -31,6 +31,7 @@ the script and `finish` wrote. SKiDL's names (`Part`, `Net`, `NC`, `default_circ
 import atexit
 import builtins
 import csv
+import functools
 import io
 import json
 import math
@@ -40,6 +41,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import zipfile
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -79,6 +81,10 @@ PCBNEW_PATH = "/usr/lib/python3/dist-packages"
 ROUTER = "freerouting-cli"
 ROUTE_TIMEOUT_S = 25
 """The router's share of a run's 60 s."""
+MALLOC_TOP_PAD = 128 * 1024 * 1024
+"""What glibc keeps of the heap it could give back, in the tools started from here. Without it KiCad's rules checks grow
+and shrink their threads' heaps a page at a time, hundreds of thousands of `mprotect` calls, and in the sandbox (gVisor)
+a system call is dear: a four-part board's design rules check took 12.3 s, and 4.6 s with it."""
 PART_GAP_MM = 1.0
 """Left between the courtyards of parts placed by code: two default tracks (0.2 mm) and the clearance (0.2 mm) around each."""
 MAX_SPOTS = 3000
@@ -106,6 +112,7 @@ def _environment() -> None:
         os.environ.setdefault(name, str(SYMBOLS))
     os.environ.setdefault("KICAD10_FOOTPRINT_DIR", str(FOOTPRINTS))
     os.environ["HOME"] = str(_SCRATCH)
+    os.environ.setdefault("MALLOC_TOP_PAD_", str(MALLOC_TOP_PAD))
     tables = _SCRATCH / ".config" / "kicad" / KICAD_SERIES
     tables.mkdir(parents=True)
     for table in _footprint_tables():
@@ -119,12 +126,32 @@ def _tidy() -> None:
         (_WORK / name).unlink(missing_ok=True)
 
 
+def _plot(*args: Any, **kwargs: Any) -> Any:
+    """InSpice's `plot`, loaded when first called."""
+    del sys.modules["InSpice.Probe.Plot"]
+    from InSpice.Probe.Plot import plot
+    return plot(*args, **kwargs)
+
+
+def _leave_plotting_out() -> None:
+    """SKiDL imports InSpice, which loads matplotlib for its `plot` alone: most of the time the import takes in the
+    sandbox."""
+    module = types.ModuleType("InSpice.Probe.Plot")
+    module.plot = _plot
+    sys.modules[module.__name__] = module
+
+
 _environment()
 atexit.register(_tidy)
+_leave_plotting_out()
 
 import skidl  # noqa: E402  (must follow _environment, which SKiDL reads at import)
+from schematizer.engine import sexp_schematic  # noqa: E402
 
 skidl.set_default_tool(skidl.KICAD10)
+# The generator ends by running KiCad's rules check on what it wrote and only logs that it found something; `_erc` runs
+# the check on the same file, at every severity, and reports it.
+sexp_schematic._validate_with_kicad_cli = lambda filepath: None
 
 
 class CircuitError(Exception):
@@ -464,10 +491,15 @@ def _project(path: Path) -> None:
                                 "meta": {"filename": path.name, "version": 3}}, indent=2))
 
 
+@functools.cache
+def _kicad_version() -> str:
+    return _tool("kicad-cli", "version").strip()
+
+
 def _versions() -> dict[str, str]:
     said = _tool("ngspice", "-v")
     ngspice = re.search(r"ngspice-([0-9.]+)", said)
-    return {"kicad": _tool("kicad-cli", "version").strip(), "skidl": metadata.version("skidl"),
+    return {"kicad": _kicad_version(), "skidl": metadata.version("skidl"),
             "ngspice": ngspice.group(1) if ngspice else "unknown"}
 
 
@@ -724,7 +756,7 @@ def _board(name: str, asked: Board, netlist: str) -> dict[str, Any]:
         "width": asked.width, "height": asked.height, "layers": 2, "track": asked.track, "placed": sorted(asked.place),
         "minimums": None, "reason": None, "detail": None, "drc": None, "parity": None, "unrouted": None,
         "connectivity": None, "files": {},
-        "tools": {"kicad": _tool("kicad-cli", "version").strip(), "freerouting": None}}
+        "tools": {"kicad": _kicad_version(), "freerouting": None}}
     try:
         found["minimums"] = _in_pcbnew(_lay_out, name, asked, netlist)
         found["tools"]["freerouting"] = _route(name)
