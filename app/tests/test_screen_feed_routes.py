@@ -299,6 +299,9 @@ def test_no_log_holds_an_offer_an_answer_a_candidate_or_a_camera(world: World, c
     signals(kiosk())
     kiosk().post("/api/kiosk/feed/candidate", json={"screen": TOKEN, "session_id": "zqsession01", "candidate": LINE})
     kiosk().get("/api/kiosk/feed", params={"screen": TOKEN})
+    world.screens.shown[TOKEN] = (("device", DEVICE.id), ScreenFeed(PORCH, NOW + timedelta(seconds=90), picture=True))
+    world.house.stills = {PORCH: Snapshot(noise((64, 48)), "image/png")}
+    assert kiosk().get(f"/api/kiosk/feed/picture/{TOKEN}").status_code == 200
     out = capsys.readouterr().out
     assert "screen.feed" in out
     for secret in ("zqOFFERBODY", "zqANSWERBODY", "zqCANDIDATE", "192.0.2", "zq_porch", "Porch", "zqsession01", TOKEN):
@@ -322,22 +325,22 @@ def test_a_still_picture_is_read_by_a_page_that_draws_them_and_fetched_as_a_jpeg
     assert client().get(prefix, params={"screen": TOKEN}).json() == {"feed": None}
     got = ScreenFeedRead.model_validate(client().get(prefix, params={"screen": TOKEN, "pictures": True}).json()).feed
     assert got is not None and (got.picture, got.camera_title, got.ice_servers) == ("now", "Porch", [])
-    picture = client().get(f"{prefix}/picture", params={"screen": TOKEN})
+    picture = client().get(f"{prefix}/picture/{TOKEN}")
     assert picture.status_code == 200 and picture.headers["content-type"] == "image/jpeg"
     assert picture.headers["cache-control"] == "no-store" and picture.content.startswith(b"\xff\xd8")
     assert client().post(f"{prefix}/offer", json={"screen": TOKEN, "offer": OFFER}).status_code == 404
-    assert client().get(f"{prefix}/picture", params={"screen": str(uuid4())}).status_code == 404
+    assert client().get(f"{prefix}/picture/{uuid4()}").status_code == 404
 
 
 def test_a_picture_from_a_camera_that_gives_none_is_404_and_the_house_down_503(world: World) -> None:
     world.screens.shown[TOKEN] = (("device", DEVICE.id), ScreenFeed(PORCH, NOW + timedelta(seconds=90), picture=True))
-    assert kiosk().get("/api/kiosk/feed/picture", params={"screen": TOKEN}).status_code == 404
+    assert kiosk().get(f"/api/kiosk/feed/picture/{TOKEN}").status_code == 404
     world.house.down = True
-    assert kiosk().get("/api/kiosk/feed/picture", params={"screen": TOKEN}).status_code == 503
+    assert kiosk().get(f"/api/kiosk/feed/picture/{TOKEN}").status_code == 503
 
 
 def test_a_screen_not_signed_in_gets_no_picture(world: World) -> None:
     app = create_app(Settings(database_url="", build_version="test", public_url=PUBLIC))
     client = TestClient(app, base_url=PUBLIC, headers={"origin": PUBLIC})
-    assert client.get("/api/kiosk/feed/picture", params={"screen": TOKEN}).status_code == 401
-    assert client.get("/api/screens/feed/picture", params={"screen": TOKEN}).status_code == 401
+    assert client.get(f"/api/kiosk/feed/picture/{TOKEN}").status_code == 401
+    assert client.get(f"/api/screens/feed/picture/{TOKEN}").status_code == 401

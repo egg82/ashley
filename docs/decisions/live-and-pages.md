@@ -58,7 +58,7 @@ and fans out to its own streams; nothing about a screen is kept beyond its open 
   `cameras` gave, and with it a `recording` `camera_recordings` gave: a look now through a camera that may have no live video,
   or what its detector captured. The same screens, expiry, swipe and card. Only the reference is kept
   (`live_screens.feed_picture`, `feed_recording`; no bytes), and the screen's own token fetches the JPEG from the camera while
-  the row shows it (`GET /api/screens/feed/picture`, the kiosk's `GET /api/kiosk/feed/picture`), so a look now is the camera
+  the row shows it (`GET /api/screens/feed/picture/{screen}`, the kiosk's `GET /api/kiosk/feed/picture/{screen}`), so a look now is the camera
   at the moment the screen asks. The household's `look_cameras` list decides who may see it, as for video, at the show and at
   each read. A picture has its own column and is read only by a page that asks with `pictures=true`, so a pod or a page from
   before it shows nothing rather than opening the camera live.

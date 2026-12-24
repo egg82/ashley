@@ -58,7 +58,7 @@ import { changeList, chatsAnswer, everyChat, CHAT_BENCH, FILED, KINDS_BODY, PROJ
 import { ASKING, CONTROLS, CONVERSATION, glanceOf, PRINTERS, WORK } from '../desk/fixtures';
 
 const q = new URLSearchParams(location.search);
-// `pic` (`now` or `recorded`): a still picture from a camera on this page's card, fetched from `/api/screens/feed/picture`,
+// `pic` (`now` or `recorded`): a still picture from a camera on this page's card, fetched from `/api/screens/feed/picture/<screen>`,
 // which whoever serves the harness answers.
 if (q.get('pic')) setTimeout(() => void screenCard.read(), 800);
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });

@@ -30,7 +30,7 @@ export function routes(prefix: '/api/screens/feed' | '/api/kiosk/feed'): FeedRou
       return ((await response.json()) as { feed: ScreenFeed | null }).feed;
     },
     picture(screen, at) {
-      return `${prefix}/picture?screen=${screen}&at=${encodeURIComponent(at)}`;
+      return `${prefix}/picture/${screen}?at=${encodeURIComponent(at)}`;
     },
     async dismiss(screen) {
       const response = await send(`${prefix}/dismiss`, 'POST', { screen });

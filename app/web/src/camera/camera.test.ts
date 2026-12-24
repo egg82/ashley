@@ -319,5 +319,5 @@ test('a page says it draws pictures, and fetches one under its own token', async
   await lib.kioskRoutes.read('tok');
   assert.deepEqual(asked, ['/api/kiosk/feed?screen=tok&pictures=true']);
   assert.equal(lib.screenRoutes.picture('tok', '2026-11-28T14:02:00+00:00'),
-    '/api/screens/feed/picture?screen=tok&at=2026-11-28T14%3A02%3A00%2B00%3A00');
+    '/api/screens/feed/picture/tok?at=2026-11-28T14%3A02%3A00%2B00%3A00');
 });

@@ -2671,7 +2671,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/screens/feed/picture": {
+    "/api/screens/feed/picture/{screen}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2776,7 +2776,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/kiosk/feed/picture": {
+    "/api/kiosk/feed/picture/{screen}": {
         parameters: {
             query?: never;
             header?: never;
@@ -9194,7 +9194,7 @@ export interface components {
          *     and what the page's connection needs (`ice_servers`, and `data_channel`, the channel its offer carries when it is
          *     not null). An empty `ice_servers` means the service gave none. `raised_by` is what raised it, the detector's class or
          *     `asked` when she put it up, and `raised_at` when; both are null for a feed shown before they were kept. `picture` is
-         *     set when the screen shows a still picture in place of live video, read from the feed's `/picture` route: taken `now`,
+         *     set when the screen shows a still picture in place of live video, read from the feed's `/picture/{screen}` route: taken `now`,
          *     or `recorded` earlier by the camera's detector.
          */
         ScreenFeed: {
@@ -19043,11 +19043,11 @@ export interface operations {
     };
     screen_feed_picture: {
         parameters: {
-            query: {
+            query?: never;
+            header?: never;
+            path: {
                 screen: string;
             };
-            header?: never;
-            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -19344,11 +19344,11 @@ export interface operations {
     };
     kiosk_feed_picture: {
         parameters: {
-            query: {
+            query?: never;
+            header?: never;
+            path: {
                 screen: string;
             };
-            header?: never;
-            path?: never;
             cookie?: never;
         };
         requestBody?: never;
