@@ -69,7 +69,7 @@ class ListedScreens(Screens):
     async def device_opened(self, household_id: int, device_id: int, token: str | None = None) -> int:
         raise AssertionError("not asked")
 
-    async def person_visible(self, person_id: int, token: str, visible: bool) -> None:
+    async def person_visible(self, person_id: int, token: str, visible: bool, bench_chat: int | None = None) -> None:
         raise AssertionError("not asked")
 
     async def device_visible(self, device_id: int, token: str, visible: bool) -> None:

@@ -26,6 +26,7 @@ from ..tools.claude_code_config import load as claude_code_config
 from ..tools.code_host import CodeHostTools
 from ..tools.bench_run import BenchRunTools
 from ..tools.bench_skills import BenchSkillTools
+from ..tools.bench_stage import BenchStageTools
 from ..tools.bench_tidy import BenchTidyTools
 from ..tools.bench_watch import BenchWatchTools
 from ..tools.browser_session import BrowserSessionTools, drives
@@ -87,7 +88,7 @@ _CODE_HOST = codehost_config.load()
 _CLAUDE_CODE = claude_code_config()
 READABLE_CHARS = smallest_result_chars(load_limits())
 AT_BENCH = frozenset({"bench", "tidy", "automations", "skills", "files", "printables", "bench_watch", "look", "image",
-                      "media", "jobs", "bench_run", "print_upload"})
+                      "media", "jobs", "bench_run", "print_upload", "stage"})
 """The keys of the sources that work one bench: every tool that takes one of its pieces' ids is under one of these."""
 ERRAND = "errand"
 """The key `check_again` goes under on a check of an errand, beside the turn's tools as narrowed, never narrowed itself."""
@@ -241,6 +242,8 @@ def _bench(inbound: Inbound, person: int, bench: int, arrival: Arrival | None, c
     found["files"] = BenchFileTools(household, person, bench)
     found["printables"] = BenchPrintablesTools(household, person, bench, results)
     found["bench_watch"] = BenchWatchTools(household, person, bench)
+    if inbound.chat_id is not None and inbound.moved_to is None:
+        found["stage"] = BenchStageTools(household, person, bench, inbound.chat_id)
     if turn is not None:
         found["look"] = BenchLookTools(household, person, bench, *turn)
         found["image"] = BenchImageTools(household, person, bench, turn[0])
