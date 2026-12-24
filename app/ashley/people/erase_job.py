@@ -1,5 +1,5 @@
 """The job that erases removed people once they can no longer be put back (`erase`), a singleton under the lease
-`people_erase`. **Not wired: nothing starts it**, and no module may import this one until something should
+`people_erase` that `ashley.wiring.leased` starts. Nothing else may import this module, so nothing runs it without the lease
 (`tests/test_people_erase_plan.py`).
 
 A tick takes everyone due, one after another. One whose erasure raises or is not finished is left for the next tick, and

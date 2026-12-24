@@ -2,6 +2,7 @@
 `wire` once, the app (`ashley.main.create_app`) and the tools and tests included."""
 
 from collections.abc import Callable, Coroutine
+from functools import partial
 from dataclasses import replace
 from typing import Any
 
@@ -73,6 +74,7 @@ from .live import live as live_config
 from .live.live import Live
 from .live.postgres import PostgresLive
 from .home_assistant.kind import HOME_ASSISTANT
+from .people import erase_job
 from .people.accounts import Accounts
 from .people.admins import Admins
 from .people.household_write import HouseholdWriter
@@ -317,6 +319,14 @@ def warmups(settings: Settings) -> list[Coroutine[Any, Any, None]]:
     running.extend(seeds(settings))
     running.extend((settle_secrets(settings), _subscriptions(settings.vapid_subject)))
     return running
+
+
+def leased() -> tuple[tuple[str, Callable[[], Coroutine[Any, Any, None]]], ...]:
+    """The singletons built here, each its lease's name and its body, for `wiring_singletons.singletons` to run under that
+    lease: the one that erases removed people for good once they can no longer be put back (`people.erase_job`)."""
+    kept = signin_policy.load()
+    erasing = partial(erase_job.run, kept.removed_keep_days, kept.erase_tick_s, kept.erase_warn_after_s)
+    return ((erase_job.NAME, erasing),)
 
 
 async def _subscriptions(subject: str) -> None:
