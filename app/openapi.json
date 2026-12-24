@@ -10188,6 +10188,16 @@
               ],
               "title": "Screen"
             }
+          },
+          {
+            "name": "pictures",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Pictures"
+            }
           }
         ],
         "responses": {
@@ -10203,6 +10213,81 @@
           },
           "401": {
             "description": "`unauthorized`: no live session, or not a paired device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "FastAPI's validation error: a `screen` that is not a UUID, or a body outside its model"
+          },
+          "503": {
+            "description": "`unavailable`: the open screens, or the camera's service, cannot be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/screens/feed/picture": {
+      "get": {
+        "summary": "Picture",
+        "description": "200 the still picture this screen shows, `image/jpeg`; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's\nvalidation error; 503 `unavailable`.",
+        "operationId": "screen_feed_picture",
+        "parameters": [
+          {
+            "name": "screen",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Screen"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session, or not a paired device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the request came from another site or was not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: this screen shows no feed, or its camera is no longer one she may show or gives no live video",
             "content": {
               "application/json": {
                 "schema": {
@@ -10442,6 +10527,16 @@
               ],
               "title": "Screen"
             }
+          },
+          {
+            "name": "pictures",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Pictures"
+            }
           }
         ],
         "responses": {
@@ -10457,6 +10552,81 @@
           },
           "401": {
             "description": "`unauthorized`: no live session, or not a paired device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "FastAPI's validation error: a `screen` that is not a UUID, or a body outside its model"
+          },
+          "503": {
+            "description": "`unavailable`: the open screens, or the camera's service, cannot be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/kiosk/feed/picture": {
+      "get": {
+        "summary": "Picture",
+        "description": "200 the still picture this screen shows, `image/jpeg`; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's\nvalidation error; 503 `unavailable`.",
+        "operationId": "kiosk_feed_picture",
+        "parameters": [
+          {
+            "name": "screen",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Screen"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no live session, or not a paired device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`forbidden`: the request came from another site or was not JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: this screen shows no feed, or its camera is no longer one she may show or gives no live video",
             "content": {
               "application/json": {
                 "schema": {
@@ -27483,6 +27653,21 @@
             ],
             "title": "Raised At"
           },
+          "picture": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "now",
+                  "recorded"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture"
+          },
           "ice_servers": {
             "items": {
               "$ref": "#/components/schemas/FeedIceServer"
@@ -27509,11 +27694,12 @@
           "handback_s",
           "raised_by",
           "raised_at",
+          "picture",
           "ice_servers",
           "data_channel"
         ],
         "title": "ScreenFeed",
-        "description": "The feed this screen shows: the camera's `camera_title`, the seconds it stays (`remaining_s`, after which the page\ntakes it down), the seconds more the kiosk's takeover stays after that before it hands the screen back (`handback_s`),\nand what the page's connection needs (`ice_servers`, and `data_channel`, the channel its offer carries when it is\nnot null). An empty `ice_servers` means the service gave none. `raised_by` is what raised it, the detector's class or\n`asked` when she put it up, and `raised_at` when; both are null for a feed shown before they were kept."
+        "description": "The feed this screen shows: the camera's `camera_title`, the seconds it stays (`remaining_s`, after which the page\ntakes it down), the seconds more the kiosk's takeover stays after that before it hands the screen back (`handback_s`),\nand what the page's connection needs (`ice_servers`, and `data_channel`, the channel its offer carries when it is\nnot null). An empty `ice_servers` means the service gave none. `raised_by` is what raised it, the detector's class or\n`asked` when she put it up, and `raised_at` when; both are null for a feed shown before they were kept. `picture` is\nset when the screen shows a still picture in place of live video, read from the feed's `/picture` route: taken `now`,\nor `recorded` earlier by the camera's detector."
       },
       "ScreenFeedRead": {
         "properties": {

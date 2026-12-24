@@ -1,6 +1,6 @@
 // The kiosk with no server behind it, for looking at its parts: `fetch` answers the device routes from the fixtures
 // below and the live feed is a stub that never speaks. Query: `laid=1` answers a layout she arranged (clock, home,
-// controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `sky` its weather (`../weather.ts`), laid out too; `list` the shared list (`../list.ts`), laid out too at `listSize`; `done` what she did lately (`several`, `states`, `long`, `none`, `unread`), laid out too, `doneSize` that piece's size; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover); `click` a selector to click once it has read; `card` the seconds a card stays open (120); `talk` a conversation with cards beside her words (`TALKS`). Built by
+// controls, conversation), else the fixed page; `cal` picks the glance's calendar (`../calendar.ts`) and lays the agenda out; `sky` its weather (`../weather.ts`), laid out too; `list` the shared list (`../list.ts`), laid out too at `listSize`; `done` what she did lately (`several`, `states`, `long`, `none`, `unread`), laid out too, `doneSize` that piece's size; `feed=<s>` a camera feed read at 2.5 s that is quiet after that many seconds (the takeover), `pic` (`now` or `recorded`) that feed as a still picture, fetched from `/api/kiosk/feed/picture`, which whoever serves the harness answers; `click` a selector to click once it has read; `card` the seconds a card stays open (120); `talk` a conversation with cards beside her words (`TALKS`). Built by
 // `node harness/kiosk/build.mjs <outdir>`, never into the app's bundle. A layout takes moves (Arrange), with `pinned`
 // naming pieces pinned to start with and `refuse=1` answering every move with a refusal. It imports only what main's
 // kiosk has, so the same file renders an older checkout for comparison.
@@ -113,7 +113,9 @@ async function answer(path: string, init?: RequestInit): Promise<Response> {
   await new Promise((r) => setTimeout(r, 100));
   if (path.startsWith('/api/kiosk/feed')) {
     const left = Number(q.get('feed') ?? 0) - (Date.now() - fedAt) / 1000;
-    return json({ feed: left > 0 ? { camera_title: 'Front door', remaining_s: left, handback_s: 6, data_channel: null, ice_servers: [] } : null });
+    const picture = q.get('pic');
+    return json({ feed: left > 0 ? { camera_title: 'Front door', remaining_s: left, handback_s: 6, data_channel: null, ice_servers: [],
+      picture, ...(picture && { raised_by: 'asked', raised_at: '2026-11-28T14:02:00Z' }) } : null });
   }
   if (path === '/api/kiosk/device') return json(DEVICE);
   if (path === '/api/kiosk/glance') {

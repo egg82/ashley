@@ -1,6 +1,7 @@
 // A camera's live feed as a card over the screen (`card.ts`): it slides in, plays muted, says "The camera did not answer"
-// when the connection fails, and goes by a swipe, its close button, or on its own when its time is up. The card is never
-// blank: until the picture plays it says it is connecting.
+// when the connection fails, and goes by a swipe, its close button, or on its own when its time is up. A still picture from
+// a camera is the same card with the picture where the video is. The card is never blank: until the video plays or the
+// picture loads it says what it is waiting for, and after a failure what did not arrive.
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Card } from './card';
@@ -8,6 +9,8 @@ import { useInterruptSlot } from './slot';
 import { causeLine } from './cause';
 import { hour, locale } from '../household/format';
 import { flicked, swiped } from './swipe';
+
+const STILL = { now: 'Still picture', recorded: 'Recorded earlier' };
 
 export function CameraFeed({ card }: { card: Card }) {
   const shown = card.showing.value;
@@ -19,9 +22,12 @@ export function CameraFeed({ card }: { card: Card }) {
   // a slot that says `top` is laid out over a list (the Pocket, a narrow Desk): the card goes up, not sideways
   const top = slot?.getAttribute('data-interrupt') === 'top';
   const title = shown?.feed.camera_title;
-  const why = shown ? causeLine(shown.feed.raised_by, shown.feed.raised_at, (when) => when.toLocaleTimeString(locale(), { hour: hour(), minute: '2-digit' })) : null;
+  const picture = shown?.feed.picture ?? null;
+  const src = card.pictureSrc();
+  const cause = shown ? causeLine(shown.feed.raised_by, shown.feed.raised_at, (when) => when.toLocaleTimeString(locale(), { hour: hour(), minute: '2-digit' })) : null;
+  const why = [picture && STILL[picture], cause].filter(Boolean).join(' · ');
   // one connection per feed shown (a phase change is not a new feed); a card moved to another slot is a new video element
-  useEffect(() => (title && video.current ? card.open(video.current).close : undefined), [title, slot]);
+  useEffect(() => (title && video.current ? card.open(video.current).close : undefined), [title, slot, picture]);
   if (!shown) return null;
   const away = (): void => {
     if (top && document.documentElement.dataset.motion !== 'reduced') setLeaving(true);
@@ -35,7 +41,7 @@ export function CameraFeed({ card }: { card: Card }) {
   const dragged = top ? { transform: `translateY(${Math.min(drag, 0)}px)`, opacity: 1 - Math.min(-drag / 160, 0.6) }
     : { transform: `translateX(${drag}px)`, opacity: 1 - Math.min(Math.abs(drag) / 300, 0.6) };
   const view = (
-    <aside class={`cam-feed${leaving ? ' leaving' : ''}`} role="region" aria-label={`Live camera: ${shown.feed.camera_title}`}
+    <aside class={`cam-feed${leaving ? ' leaving' : ''}`} role="region" aria-label={`${picture ? 'Picture from' : 'Live camera:'} ${shown.feed.camera_title}`}
       style={drag && !leaving ? dragged : undefined}
       onAnimationEnd={leaving ? card.dismiss : undefined}
       onPointerDown={(e) => { from.current = top ? e.clientY : e.clientX; }}
@@ -46,12 +52,14 @@ export function CameraFeed({ card }: { card: Card }) {
           {shown.feed.camera_title}
           {why && <span class="cam-why">{why}</span>}
         </span>
-        <button class="btn sm ghost" type="button" aria-label="Dismiss the camera" onClick={away}>✕<span class="cam-away"> Put away</span></button>
+        <button class="btn sm ghost" type="button" aria-label={picture ? 'Dismiss the picture' : 'Dismiss the camera'} onClick={away}>✕<span class="cam-away"> Put away</span></button>
       </header>
       <div class="cam-view" data-phase={shown.phase}>
-        <video ref={video} muted playsInline autoPlay onPlaying={card.playing} />
-        {shown.phase === 'connecting' && <p class="cam-note">Connecting to the camera…</p>}
-        {shown.phase === 'failed' && <p class="cam-note cam-failed">The camera did not answer.</p>}
+        {src
+          ? <img key={src} src={src} alt="" draggable={false} onLoad={card.playing} onError={card.failed} />
+          : <video ref={video} muted playsInline autoPlay onPlaying={card.playing} />}
+        {shown.phase === 'connecting' && <p class="cam-note">{picture ? 'Loading the picture…' : 'Connecting to the camera…'}</p>}
+        {shown.phase === 'failed' && <p class="cam-note cam-failed">{picture ? 'The picture did not load.' : 'The camera did not answer.'}</p>}
       </div>
     </aside>
   );
