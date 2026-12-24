@@ -10,6 +10,7 @@ import { render } from 'preact';
 import { LocationProvider } from 'preact-iso';
 import { CALENDARS } from '../calendar';
 import { skyOf } from '../weather';
+import { screenCard } from '../../src/camera/card';
 import { benchChangedBy } from '../../src/shell/her/moves';
 import { Shell } from '../../src/shell/Shell';
 import '../../src/shell/motion';
@@ -22,6 +23,7 @@ import '../../src/shell/setup/setup.css';
 import '../../src/rooms/rooms.css';
 import '../../src/rooms/her/chat.css';
 import '../../src/kiosk/kiosk.css';
+import '../../src/camera/camera.css';
 import '../../src/signin/signin.css';
 import '../../src/rooms/her/desk.css';
 import '../../src/rooms/her/home/home.css';
@@ -56,6 +58,9 @@ import { changeList, chatsAnswer, everyChat, CHAT_BENCH, FILED, KINDS_BODY, PROJ
 import { ASKING, CONTROLS, CONVERSATION, glanceOf, PRINTERS, WORK } from '../desk/fixtures';
 
 const q = new URLSearchParams(location.search);
+// `pic` (`now` or `recorded`): a still picture from a camera on this page's card, fetched from `/api/screens/feed/picture`,
+// which whoever serves the harness answers.
+if (q.get('pic')) setTimeout(() => void screenCard.read(), 800);
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const me = { id: 1, name: 'Sam Reed', household_id: 1, admin: true };
 const at = '2026-11-27T10:00:00Z';
@@ -194,6 +199,10 @@ function answer(path: string, method: string, search = '', init?: RequestInit): 
     ? everyChat(q.get('all'), asked.get('before'))
     : chatsAnswer(path, method, search);
   if (chats) return chats.status === 204 ? new Response(null, { status: 204 }) : json(chats.body, chats.status);
+  if (path === '/api/screens/feed' && q.get('pic')) {
+    return json({ feed: { camera_title: 'Front door', remaining_s: 90, handback_s: 6, raised_by: 'asked', raised_at: '2026-11-28T14:02:00Z',
+      picture: q.get('pic'), data_channel: null, ice_servers: [] } });
+  }
   if (path === '/harness/model.glb') return new Response(bracketGlb(), { headers: { 'content-type': 'model/gltf-binary' } });
   if (path === '/api/benches/31') return json(CHAT_BENCH);
   if (path === '/api/benches/1') return json(q.get('shelf') === 'none' ? { ...PROJECT_BENCH, shelf: [] } : PROJECT_BENCH);

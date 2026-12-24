@@ -5,13 +5,14 @@ import { build } from 'esbuild';
 import type * as Card from './card.ts';
 import type * as Connect from './connect.ts';
 import type * as Swipe from './swipe.ts';
+import type * as Screen from '../api/screenFeed.ts';
 import type { FeedRoutes } from '../api/screenFeed.ts';
 import type { ScreenFeed } from '../api/types.ts';
 
 // The camera modules import extensionless siblings, so they are bundled as the client's own build does and loaded from
 // that bundle; the api client (which these never call) is replaced by the one class they take from it.
 const built = await build({
-  stdin: { contents: "export * from './card'; export * from './connect'; export * from './swipe';",
+  stdin: { contents: "export * from './card'; export * from './connect'; export * from './swipe'; export * from '../api/screenFeed';",
            resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts' },
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
   plugins: [{ name: 'stubs', setup(b) {
@@ -20,9 +21,9 @@ const built = await build({
   } }],
 });
 const lib = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as
-  typeof Card & typeof Connect & typeof Swipe;
+  typeof Card & typeof Connect & typeof Swipe & typeof Screen;
 
-const FEED: ScreenFeed = { camera_title: 'Porch', remaining_s: 90, handback_s: 6, raised_by: 'ring', raised_at: '2026-11-28T14:02:00Z', data_channel: null, ice_servers: [
+const FEED: ScreenFeed = { camera_title: 'Porch', remaining_s: 90, handback_s: 6, raised_by: 'ring', raised_at: '2026-11-28T14:02:00Z', picture: null, data_channel: null, ice_servers: [
   { urls: ['stun:stun.example.test:3478'], username: null, credential: null },
   { urls: ['turn:turn.example.test:3478'], username: 'zq-user', credential: 'zq-pass' }] };
 
@@ -47,6 +48,7 @@ const routes: FeedRoutes = {
     if (next instanceof Error) throw next;
     return next ?? null;
   },
+  picture: (screen, at) => `/picture?screen=${screen}&at=${at}`,
   async dismiss(screen) { calls.dismissed.push(screen); },
   async offer(_screen, sdp) { calls.offers.push(sdp); return bytes(streamed); },
   async candidate(_screen, session, init) { calls.candidates.push([session, init.candidate ?? '', String(init.sdpMid)]); },
@@ -286,4 +288,36 @@ test('no media within the connect time fails it, and closing it ends it without 
   } finally {
     mock.timers.reset();
   }
+});
+
+test('a still picture has an address, live video none, and a new picture from the same camera starts over', async () => {
+  const still: ScreenFeed = { ...FEED, picture: 'now', ice_servers: [] };
+  reads = [FEED, still, still, { ...still, raised_at: '2026-11-28T14:05:00Z' }];
+  const card = lib.createCard(routes, 'tok');
+  await card.read();
+  assert.equal(card.pictureSrc(), null);
+  card.playing();
+  await card.read();
+  assert.equal(card.showing.value?.phase, 'connecting', 'the same camera, now as a picture');
+  assert.equal(card.pictureSrc(), '/picture?screen=tok&at=2026-11-28T14:02:00Z');
+  card.playing();
+  await card.read();
+  assert.equal(card.showing.value?.phase, 'live', 'the same picture read again stays');
+  await card.read();
+  assert.equal(card.showing.value?.phase, 'connecting');
+  assert.equal(card.pictureSrc(), '/picture?screen=tok&at=2026-11-28T14:05:00Z');
+  card.dismiss();
+  assert.equal(card.pictureSrc(), null);
+});
+
+test('a page says it draws pictures, and fetches one under its own token', async (t) => {
+  const asked: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    asked.push(url);
+    return new Response(JSON.stringify({ feed: null }), { status: 200 });
+  });
+  await lib.kioskRoutes.read('tok');
+  assert.deepEqual(asked, ['/api/kiosk/feed?screen=tok&pictures=true']);
+  assert.equal(lib.screenRoutes.picture('tok', '2026-11-28T14:02:00+00:00'),
+    '/api/screens/feed/picture?screen=tok&at=2026-11-28T14%3A02%3A00%2B00%3A00');
 });

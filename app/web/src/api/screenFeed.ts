@@ -1,4 +1,4 @@
-// A camera's live feed on a screen: what this screen shows, its swipe, and the signalling of its WebRTC offer, for the
+// A camera's live feed on a screen: what this screen shows (a still picture included), its swipe, and the signalling of its WebRTC offer, for the
 // person's page (`/api/screens/feed`) and the paired kiosk (`/api/kiosk/feed`). The media goes from the camera to the page;
 // these routes carry only the offer, the camera's answer and candidates, and the screen's token (`session/screen.ts`).
 import { ApiError } from './client';
@@ -7,6 +7,8 @@ import type { FeedSignal, ScreenFeed } from './types';
 export interface FeedRoutes {
   /** The feed this screen shows, or null. 401 and 503 throw ApiError. */
   read(screen: string): Promise<ScreenFeed | null>;
+  /** Where the still picture this screen shows is fetched from; `at`, the feed's `raised_at`, tells one from the next. */
+  picture(screen: string, at: string): string;
   /** Takes the feed off this screen. */
   dismiss(screen: string): Promise<void>;
   /** Relays the offer; resolves with the stream of the camera's signals, which ends when `abort` fires or the server
@@ -23,9 +25,12 @@ async function send(path: string, method: string, body: object | undefined, abor
 export function routes(prefix: '/api/screens/feed' | '/api/kiosk/feed'): FeedRoutes {
   return {
     async read(screen) {
-      const response = await send(`${prefix}?screen=${screen}`, 'GET', undefined);
+      const response = await send(`${prefix}?screen=${screen}&pictures=true`, 'GET', undefined);
       if (response.status !== 200) throw new ApiError(response.status, `GET ${prefix}`);
       return ((await response.json()) as { feed: ScreenFeed | null }).feed;
+    },
+    picture(screen, at) {
+      return `${prefix}/picture?screen=${screen}&at=${encodeURIComponent(at)}`;
     },
     async dismiss(screen) {
       const response = await send(`${prefix}/dismiss`, 'POST', { screen });

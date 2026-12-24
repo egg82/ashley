@@ -1,5 +1,5 @@
 // What one screen shows of a camera: the feed it was given (`GET .../feed`, read again whenever the live feed says it
-// changed), whether it is connecting, playing or has failed, and when it leaves on its own. The page's two screens, a
+// changed), whether it is connecting, showing or has failed, and when it leaves on its own. The page's two screens, a
 // person's and the kiosk's, each hold one (`screenCard`, `kioskCard`); `CameraFeed.tsx` shows it and opens the connection.
 import { signal, type ReadonlySignal } from '@preact/signals';
 import { kioskRoutes, screenRoutes, type FeedRoutes } from '../api/screenFeed';
@@ -8,7 +8,8 @@ import { connect, type Link } from './connect';
 import { handBackAt } from './handback';
 import { screenToken } from '../session/screen';
 
-/** `connecting` until the camera's picture plays, `live` while it does, `failed` when it could not be had or ended. */
+/** `connecting` until the camera's video plays or its still picture loads, `live` while it shows, `failed` when it could not
+ * be had or ended. */
 export type Phase = 'connecting' | 'live' | 'failed';
 
 export interface Showing {
@@ -23,7 +24,9 @@ export interface Card {
   read(): Promise<void>;
   /** Opens the feed now shown in `video`, whose link ends it; the card hears whether it plays or fails. */
   open(video: HTMLVideoElement): Link;
-  /** The picture is playing. */
+  /** Where the still picture now shown is fetched from, or null when the card shows live video or nothing. */
+  pictureSrc(): string | null;
+  /** The video is playing, or the still picture loaded. */
   playing(): void;
   /** The feed could not be had, or ended before its time. */
   failed(): void;
@@ -44,7 +47,11 @@ export function createCard(routes: FeedRoutes, screen: string, handsBack = false
   function show(feed: ScreenFeed): void {
     clearTimeout(leaves);
     leaves = setTimeout(clear, handBackAt(feed.remaining_s, handsBack ? feed.handback_s : 0) * 1000);
-    if (showing.value?.feed.camera_title !== feed.camera_title) showing.value = { feed, phase: 'connecting' };
+    const was = showing.value?.feed;
+    // live video raised again keeps its connection; a still picture raised again is a new picture
+    if (was?.camera_title !== feed.camera_title || was.picture !== feed.picture || (feed.picture && was.raised_at !== feed.raised_at)) {
+      showing.value = { feed, phase: 'connecting' };
+    }
   }
 
   const card: Card = {
@@ -62,6 +69,10 @@ export function createCard(routes: FeedRoutes, screen: string, handsBack = false
       const feed = showing.value?.feed;
       if (!feed) return { close: () => undefined };
       return connect(routes, screen, feed, video, () => card.failed());
+    },
+    pictureSrc() {
+      const feed = showing.value?.feed;
+      return feed?.picture ? routes.picture(screen, feed.raised_at ?? '') : null;
     },
     playing() {
       if (showing.value?.phase === 'connecting') showing.value = { ...showing.value, phase: 'live' };

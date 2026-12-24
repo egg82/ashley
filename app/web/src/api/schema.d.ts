@@ -2671,6 +2671,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/screens/feed/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Picture
+         * @description 200 the still picture this screen shows, `image/jpeg`; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's
+         *     validation error; 503 `unavailable`.
+         */
+        get: operations["screen_feed_picture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/screens/feed/dismiss": {
         parameters: {
             query?: never;
@@ -2747,6 +2768,27 @@ export interface paths {
          *     validation error; 503 `unavailable`.
          */
         get: operations["kiosk_feed_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kiosk/feed/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Picture
+         * @description 200 the still picture this screen shows, `image/jpeg`; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's
+         *     validation error; 503 `unavailable`.
+         */
+        get: operations["kiosk_feed_picture"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9151,7 +9193,9 @@ export interface components {
          *     takes it down), the seconds more the kiosk's takeover stays after that before it hands the screen back (`handback_s`),
          *     and what the page's connection needs (`ice_servers`, and `data_channel`, the channel its offer carries when it is
          *     not null). An empty `ice_servers` means the service gave none. `raised_by` is what raised it, the detector's class or
-         *     `asked` when she put it up, and `raised_at` when; both are null for a feed shown before they were kept.
+         *     `asked` when she put it up, and `raised_at` when; both are null for a feed shown before they were kept. `picture` is
+         *     set when the screen shows a still picture in place of live video, read from the feed's `/picture` route: taken `now`,
+         *     or `recorded` earlier by the camera's detector.
          */
         ScreenFeed: {
             /** Camera Title */
@@ -9164,6 +9208,8 @@ export interface components {
             raised_by: string | null;
             /** Raised At */
             raised_at: string | null;
+            /** Picture */
+            picture: ("now" | "recorded") | null;
             /** Ice Servers */
             ice_servers: components["schemas"]["FeedIceServer"][];
             /** Data Channel */
@@ -18951,6 +18997,7 @@ export interface operations {
         parameters: {
             query?: {
                 screen?: string | null;
+                pictures?: boolean;
             };
             header?: never;
             path?: never;
@@ -18969,6 +19016,71 @@ export interface operations {
             };
             /** @description `unauthorized`: no live session, or not a paired device */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description FastAPI's validation error: a `screen` that is not a UUID, or a body outside its model */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unavailable`: the open screens, or the camera's service, cannot be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    screen_feed_picture: {
+        parameters: {
+            query: {
+                screen: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description `unauthorized`: no live session, or not a paired device */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: the request came from another site or was not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: this screen shows no feed, or its camera is no longer one she may show or gives no live video */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19186,6 +19298,7 @@ export interface operations {
         parameters: {
             query?: {
                 screen?: string | null;
+                pictures?: boolean;
             };
             header?: never;
             path?: never;
@@ -19204,6 +19317,71 @@ export interface operations {
             };
             /** @description `unauthorized`: no live session, or not a paired device */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description FastAPI's validation error: a `screen` that is not a UUID, or a body outside its model */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `unavailable`: the open screens, or the camera's service, cannot be reached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    kiosk_feed_picture: {
+        parameters: {
+            query: {
+                screen: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description `unauthorized`: no live session, or not a paired device */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `forbidden`: the request came from another site or was not JSON */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `not_found`: this screen shows no feed, or its camera is no longer one she may show or gives no live video */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
