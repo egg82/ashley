@@ -8,7 +8,7 @@ from abc import abstractmethod
 
 from ..services import Service
 from .model import (Cancelled, NotConnected, Need, Page, PrintFile, PrintJob, Printer, QueueRequest, Queueing,
-                    SliceRequest, SliceSetup, Slicing, Uploading)
+                    SliceRequest, Slicing, Uploading)
 
 
 class Printing(Service):
@@ -61,13 +61,9 @@ class Printing(Service):
         library), PrintingUnavailable, NotConnected."""
 
     @abstractmethod
-    async def slice_setups(self, household_id: int) -> tuple[SliceSetup, ...] | None:
-        """The ways to slice that people saved, None when the manager has no slicer. Raises PrintingFailed,
-        PrintingUnavailable, NotConnected."""
-
-    @abstractmethod
     async def slice(self, household_id: int, request: SliceRequest) -> Slicing:
-        """Start a slice: `slicing` with its `job_id`, `not_found` or `rejected`. It moves no printer. Raises
+        """Start a slice with the settings for the printer and the placed slots: `slicing` with its `job_id` and what it
+        uses, else why it did not start (`model.Sliced`). It moves no printer. Raises
         PrintingFailed (`refused` for a key that may not manage the library), PrintingUnavailable, NotConnected."""
 
     @abstractmethod
@@ -104,9 +100,6 @@ class NullPrinting(Printing):
         raise NotConnected
 
     async def upload(self, household_id: int, name: str, data: bytes) -> Uploading:
-        raise NotConnected
-
-    async def slice_setups(self, household_id: int) -> tuple[SliceSetup, ...] | None:
         raise NotConnected
 
     async def slice(self, household_id: int, request: SliceRequest) -> Slicing:

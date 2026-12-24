@@ -2,7 +2,7 @@
 `PrinterStatus` with its `AMSUnit`, `AMSTray` and `HMSErrorResponse`, `SpoolResponse` (the shape the spoolman inventory
 routes document as `InventorySpool`), `SpoolmanSlotAssignmentEnriched`, `FileListResponse`, `FileUploadResponse`, `PrintQueueItemResponse` (with
 `PrinterStatus.current_archive_id`, both read from Bambuddy v1.3.1's source), `ArchiveResponse` (the
-print archive, whose `timelapse_path` says it holds a timelapse and whose `status` and `completed_at` say how and when the print ended; Bambuddy writes `completed_at` in UTC and stores it with no zone), `ThumbnailResponse` and the stream token's body; and for slicing, `AppSettings`, `SlicerPipelineResponse`, the slice route's answer and the slice job's body, read from v1.3.1's and v1.4.1's source. The document gives
+print archive, whose `timelapse_path` says it holds a timelapse and whose `status` and `completed_at` say how and when the print ended; Bambuddy writes `completed_at` in UTC and stores it with no zone), `ThumbnailResponse` and the stream token's body; and for slicing, `AppSettings`, `LoadedSpoolsResponse`, `UnifiedPresetsResponse`, the printer models, a file's plates, the slice route's answer and the slice job's body, read from v1.3.1's and v1.4.1's source. The document gives
 `GET /printers/`, the spoolman inventory spools and a file's filament requirements no response schema; those are read as
 the shapes its descriptions name, every field they might leave out optional. Fields she does not read are ignored.
 `parsed` turns a body into one of these or raises BambuddyFailed (`not_bambuddy`)."""
@@ -112,9 +112,11 @@ class Filament(BaseModel):
     type: str | None = None
     color: str | None = None
     used_grams: float | None = None
+    used_in_plate: bool | None = None
 
 
 class Requirements(BaseModel):
+    filename: str = ""
     filaments: list[Filament] = []
 
 
@@ -180,22 +182,73 @@ class PresetRef(BaseModel):
     id: str
 
 
-class Pipeline(BaseModel):
-    """`SlicerPipelineResponse`: printer, process and filament presets a person saved under a name."""
+class SpoolPreset(BaseModel):
+    preset_id: str
+    preset_name: str
+    preset_source: str
+    tray_info_idx: str | None = None
 
+
+class LoadedTray(BaseModel):
+    tray_id: int
+    tray_type: str | None = None
+    tray_sub_brands: str | None = None
+    tray_color: str | None = None
+    tray_info_idx: str | None = None
+    exists: bool | None = None
+    saved_preset: SpoolPreset | None = None
+
+
+class LoadedUnit(BaseModel):
     id: int
+    trays: list[LoadedTray]
+
+
+class Nozzle(BaseModel):
+    extruder_id: int
+    diameter: str | None = None
+
+
+class LoadedPrinter(BaseModel):
+    id: int
+    model: str | None = None
+    ams: list[LoadedUnit] = []
+    nozzles: list[Nozzle] = []
+
+
+class LoadedSpools(BaseModel):
+    """`LoadedSpoolsResponse`, which lists only the printers Bambuddy is connected to."""
+
+    printers: list[LoadedPrinter]
+
+
+class Profile(BaseModel):
+    id: str
     name: str
-    printer_preset: PresetRef
-    process_preset: PresetRef
-    filament_presets: list[PresetRef]
-    bed_type: str | None = None
-    filament_map: list[int] | None = None
-    target_model_class: str | None = None
-    target_printer_id: int | None = None
+    filament_type: str | None = None
+    compatible_printers: list[str] | None = None
 
 
-class Pipelines(BaseModel):
-    pipelines: list[Pipeline]
+class Tier(BaseModel):
+    printer: list[Profile] = []
+    process: list[Profile] = []
+    filament: list[Profile] = []
+
+
+class Presets(BaseModel):
+    local: Tier = Tier()
+    orca_cloud: Tier = Tier()
+    cloud: Tier = Tier()
+    standard: Tier
+    stock_aliases: dict[str, PresetRef] = {}
+
+
+class PrinterModels(RootModel[dict[str, str]]):
+    pass
+
+
+class Plates(BaseModel):
+    embedded_process: str | None = None
 
 
 class SliceStarted(BaseModel):
