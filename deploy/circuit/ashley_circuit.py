@@ -80,7 +80,7 @@ PCBNEW_PATH = "/usr/lib/python3/dist-packages"
 """Where KiCad's own Python module is; the image's system Python and the virtualenv's are the same 3.13."""
 ROUTER = "freerouting-cli"
 ROUTE_TIMEOUT_S = 25
-"""The router's share of a run's 60 s."""
+"""The router's share of a run, which `runs.json` stops at `script_timeout_s`."""
 MALLOC_TOP_PAD = 128 * 1024 * 1024
 """What glibc keeps of the heap it could give back, in the tools started from here. Without it KiCad's rules checks grow
 and shrink their threads' heaps a page at a time, hundreds of thousands of `mprotect` calls, and in the sandbox (gVisor)
