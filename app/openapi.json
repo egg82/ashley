@@ -22527,6 +22527,9 @@
             "$ref": "#/components/schemas/LiveCue"
           },
           {
+            "$ref": "#/components/schemas/LiveStage"
+          },
+          {
             "$ref": "#/components/schemas/LivePage"
           },
           {
@@ -22555,6 +22558,7 @@
             "page": "#/components/schemas/LivePage",
             "resync": "#/components/schemas/LiveResync",
             "screen": "#/components/schemas/LiveScreen",
+            "stage": "#/components/schemas/LiveStage",
             "state": "#/components/schemas/LiveState",
             "turn": "#/components/schemas/LiveTurn"
           }
@@ -22684,6 +22688,38 @@
         ],
         "title": "LiveScreen",
         "description": "Command `seq` changed the screen of device `device_id`, one of the household's: a tablet showing that screen reads\nits layout back, and the Devices room its buttons."
+      },
+      "LiveStage": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "stage",
+            "title": "Type"
+          },
+          "chat_id": {
+            "type": "integer",
+            "title": "Chat Id"
+          },
+          "piece_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "chat_id",
+          "piece_id"
+        ],
+        "title": "LiveStage",
+        "description": "She put piece `piece_id` on the stage of this person's bench view of chat `chat_id`, or gave the stage back to the\nnewest result (`piece_id` null). Heard only by the screens open now; a view of another chat does nothing."
       },
       "LiveState": {
         "properties": {
@@ -27731,6 +27767,17 @@
           "visible": {
             "type": "boolean",
             "title": "Visible"
+          },
+          "bench_chat": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bench Chat"
           }
         },
         "type": "object",
@@ -27739,7 +27786,7 @@
           "visible"
         ],
         "title": "ScreenVisibility",
-        "description": "What a page reports about itself: `screen` is the token it made at load and opened its feed under, `visible`\nwhether it is in the foreground now (the Page Visibility API's `visible`). Sent on every change and on a heartbeat."
+        "description": "What a page reports about itself: `screen` is the token it made at load and opened its feed under, `visible`\nwhether it is in the foreground now (the Page Visibility API's `visible`), `bench_chat` the chat whose bench view it\nshows, null when it shows none. Sent on every change and on a heartbeat."
       },
       "SearchedSource": {
         "properties": {

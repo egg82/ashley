@@ -62,6 +62,15 @@ class LiveCue(BaseModel):
     seconds: float | None
 
 
+class LiveStage(BaseModel):
+    """She put piece `piece_id` on the stage of this person's bench view of chat `chat_id`, or gave the stage back to the
+    newest result (`piece_id` null). Heard only by the screens open now; a view of another chat does nothing."""
+
+    type: Literal["stage"]
+    chat_id: int
+    piece_id: int | None
+
+
 class LivePage(BaseModel):
     """She moved this person's page to `room`, and to bench `bench_id` in the workshop when it is set: each of their
     open pages flies there, or, while the person is in the middle of something, offers to follow her."""
@@ -104,13 +113,15 @@ class LiveResync(BaseModel):
     type: Literal["resync"]
 
 
-class LiveEvent(RootModel[Annotated[LiveState | LiveTurn | LiveFailed | LiveBench | LiveCue | LivePage | LiveScreen | LiveAnnounce | LiveFeed | LiveResync, Field(discriminator="type")]]):
+class LiveEvent(RootModel[Annotated[LiveState | LiveTurn | LiveFailed | LiveBench | LiveCue | LiveStage | LivePage | LiveScreen | LiveAnnounce | LiveFeed | LiveResync, Field(discriminator="type")]]):
     """One event on `GET /api/live`, the JSON of one `data:` line, told apart by `type`."""
 
 
 class ScreenVisibility(BaseModel):
     """What a page reports about itself: `screen` is the token it made at load and opened its feed under, `visible`
-    whether it is in the foreground now (the Page Visibility API's `visible`). Sent on every change and on a heartbeat."""
+    whether it is in the foreground now (the Page Visibility API's `visible`), `bench_chat` the chat whose bench view it
+    shows, null when it shows none. Sent on every change and on a heartbeat."""
 
     screen: UUID
     visible: bool
+    bench_chat: int | None = None

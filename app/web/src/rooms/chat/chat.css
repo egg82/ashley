@@ -143,6 +143,7 @@
 .gb-chip-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gb-versions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
 .gb-versions .vchip { margin-right: auto; font-size: 15px; }
+.gb-newest { display: block; width: calc(100% - 32px); min-height: 44px; margin: 8px 16px; }
 .gb-caption { grid-area: caption; display: grid; gap: 18px; min-width: 0; }
 .gb-yours, .gb-hers { min-width: 0; padding-left: 16px; border-left: 3px solid var(--blue); }
 .gb-hers { border-color: var(--brass); }

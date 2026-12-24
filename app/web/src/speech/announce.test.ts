@@ -223,7 +223,7 @@ test('a camera feed the live feed raises opens at once while words wait', async 
     '../shell/her/state': 'export const herLive = () => {}; export const herLiveLost = () => {};',
     '../api/screens': 'export const reportVisibility = async () => {};',
     '../camera/card': 'export const screenCard = { read: async () => { globalThis.cameraReads++; } };',
-    './screen': 'export const screenToken = "t"; export const createReporting = () => ({ start() {}, stop() {} });',
+    './screen': 'export const screenToken = "t"; export const benchChatShown = { value: null }; export const createReporting = () => ({ start() {}, stop() {} });',
     './feed': 'export const createFeed = (_open, handlers) => { globalThis.feed = handlers; return { up: () => false }; };',
   };
   const live = await build({

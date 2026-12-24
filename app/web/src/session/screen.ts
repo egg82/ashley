@@ -3,10 +3,13 @@
 // against it, so any pod of either site can say which screens are open and being looked at. It reports once the feed is
 // up, on every change of the Page Visibility API's state, and every `REPORT_MS` while the feed is up, since a lost
 // report is corrected by the next. Nothing is reported while the feed is down: there is no open screen to name.
-import { effect } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 
 /** How often a visible or hidden page repeats its report while its feed is up. */
 export const REPORT_MS = 30_000;
+
+/** The chat whose bench view this page shows, null for none; the signed-in person's report carries it. */
+export const benchChatShown = signal<number | null>(null);
 
 /** This page load's name for its screen: a random version-4 UUID. */
 export const screenToken: string = makeToken();
@@ -48,8 +51,8 @@ export interface Reporting {
   stop(): void;
 }
 
-/** Reports `page`'s visibility through `send` whenever `up` holds, as described above. A report that fails is dropped:
- * the next one says the same. */
+/** Reports `page`'s visibility through `send` whenever `up` holds, as described above, and at once when a signal `send`
+ * reads changes. A report that fails is dropped: the next one says the same. */
 export function createReporting(up: { readonly value: boolean }, send: (visible: boolean) => Promise<unknown>,
                                 page: Page = browserPage): Reporting {
   let stopEffect: (() => void) | undefined;
