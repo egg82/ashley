@@ -5,6 +5,7 @@ import type { ListedDevice, MemoryFact, Voiceprint } from '../../src/api/types';
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
 const maya = { id: 1, household_id: 1, name: 'Maya', admin: true } as MemoryFact['owner'];
+const sam = { id: 9, household_id: 1, name: 'Sam', admin: false } as MemoryFact['owner'];
 const source = (days: number, channel: 'voice' | 'discord' | 'web', place: string | null): MemoryFact['source'] => ({
   conversation_id: 31, conversation_kind: 'chat', started_at: ago(days), took_part: true, channel, place,
 });
@@ -27,6 +28,8 @@ export const FACTS: MemoryFact[] = [
   fact(8, 'home', 'The bins go out on Wednesday night.', 2, { about: null, owner: null }),
   fact(9, 'home', 'The spare key lives in the blue pot by the back door.', 200, { about: null, owner: null, visibility: 'members' }),
   fact(10, 'routine', 'Dinner is at half past six on weekdays.', 75, { about: null, owner: null }),
+  fact(11, 'home', 'The attic shelf holds twenty kilos.', 150, { about: null, owner: sam }),
+  fact(12, 'health', 'Is allergic to walnuts.', 160, { owner: sam, visibility: 'discreet' }),
 ];
 
 export const PRINTS: Voiceprint[] = [

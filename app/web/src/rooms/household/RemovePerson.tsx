@@ -6,7 +6,7 @@ import { person as me } from '../../session/session';
 import { loadWork } from '../../session/work';
 import { loadPeople, people, peopleState } from './people';
 import { type Asking, ask, asking, loadRemoved, putBack, refused, remove, removed, setShowRemoved, showRemoved, working } from './removal';
-import { day, putBackUntil, theirs } from './removalWords';
+import { day, dayAndTime, putBackUntil, theirs } from './removalWords';
 import { loadWaiting } from './waiting';
 
 const reread = () => Promise.all([loadPeople(), loadWaiting(), loadWork()]);
@@ -34,19 +34,22 @@ function Touches({ name, preview }: { name: string; preview: Asking['preview'] }
     return (
       <>
         <p class="unk">couldn't read what is theirs</p>
-        <p>You can still remove {name}. The list of removed people shows how long you have to put them back.</p>
+        <p>You can still remove {name}. The list of removed people shows until when you can put them back. After that, what is theirs
+          alone is erased for good. Their name stays on what they shared, and automations they installed keep running.</p>
       </>
     );
   }
   const counted = theirs(preview);
   return (
     <>
+      <p>{putBackUntil(preview.keep_days, new Date(), counted.length > 0)}</p>
       {counted.length === 0 ? <p>They have nothing of their own here.</p> : (
         <>
-          <p>These are kept, but nobody can open them while {name} is removed:</p>
           <ul>{counted.map((line) => <li key={line}>{line}</li>)}</ul>
+          <p>Until then, nobody can open any of it.</p>
         </>
       )}
+      <p>Their name stays on what they shared.</p>
       {preview.automations === null && (
         <p>Couldn't ask Home Assistant which of their automations it still has. Any it has keep running.</p>
       )}
@@ -57,7 +60,6 @@ function Touches({ name, preview }: { name: string; preview: Asking['preview'] }
         </>
       )}
       {preview.proton_mailbox && <p>Proton Bridge keeps syncing their mailbox until its account is signed out.</p>}
-      <p>{putBackUntil(preview.keep_days, new Date())}</p>
     </>
   );
 }
@@ -110,8 +112,8 @@ function Gone({ p }: { p: RemovedPerson }) {
         <span class="meta">
           {day(new Date(p.removed_at))} · {p.removed_by ? `by ${p.removed_by.name}` : "who removed them wasn't recorded"}
           {p.expired
-            ? ` · could be put back until ${day(new Date(p.restorable_until))}`
-            : ` · can be put back until ${day(new Date(p.restorable_until))}`}
+            ? ' · too late to put back; what was theirs alone is being erased'
+            : ` · can be put back until ${dayAndTime(new Date(p.restorable_until))}, then what was theirs alone is erased for good`}
         </span>
       </div>
       {!p.expired && (
