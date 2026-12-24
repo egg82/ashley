@@ -134,7 +134,7 @@ A person with `people.removed_at` set is not of the household, though their row 
 ## Every reference to a person says what erasing them does to it
 
 `app/ashley/people/references.py` lists each column that refers to a person, with one outcome, for the job that erases
-a removed person to read; nothing erases one yet ("Erasing a person is a plan built from the list"). What only they
+a removed person to read ("Erasing a person is a plan built from the list"). What only they
 could see is deleted; what the household shares stays and still names their row, which is never deleted.
 
 - **A gate holds the list to the migrated schema** (`app/tests/test_person_references.py`): a key to `people` with no
@@ -149,7 +149,7 @@ could see is deleted; what the household shares stays and still names their row,
 ## Erasing a person is a plan built from the list
 
 `app/ashley/people/erase.py` erases what was a removed person's alone once they can no longer be put back, and
-`app/ashley/people/erase_job.py` is the job that runs it. **Nothing starts the job yet**, so nobody is erased.
+`app/ashley/people/erase_job.py` is the job that runs it, started by `ashley.wiring.leased` and by nothing else.
 
 - **The steps come from `REFERENCES`.** A row deleted or emptied whoever could see it needs only its entry there; any other
   outcome is carried by a step written by hand. A reference no step carries stops the plan, so a new column cannot be
@@ -209,8 +209,8 @@ could see is deleted; what the household shares stays and still names their row,
 
 An admin removes a person of their own household (`DELETE /api/people/{id}`), which sets `people.removed_at`, and may put
 them back (`POST /api/people/{id}/restore`) for `removed_keep_days` (`app/ashley/signin/signin.json`, 30), by the
-database's clock. The People panel in Settings offers both to an admin. Nothing is erased when the period ends, so the
-panel promises no erasure.
+database's clock. The People panel in Settings offers both to an admin. Once the period ends, what
+was theirs alone is erased for good ("Erasing a person is a plan built from the list").
 
 - **Only a person does it, through the web route.** `Removal` is its own service, as `Admins` is, and a boundary test keeps
   her tools and channels from importing it. Another household's person is 404.

@@ -3,7 +3,7 @@
 
 import asyncio
 import logging
-from collections.abc import Coroutine
+from collections.abc import Coroutine, Sequence
 from functools import partial
 from typing import Any
 
@@ -56,7 +56,7 @@ from .referee.active_site import ActiveSite
 from .referee.etcd_gateway import EtcdTls
 from .referee.etcd_lease import EtcdLease
 from .referee.hold import EtcdHold
-from .referee.lease import Lease
+from .referee.lease import Body, Lease
 from .referee.patroni_etcd import EtcdPatroni
 from .referee.postgres_lease import PostgresLease
 from .senses import deposit_sense
@@ -100,11 +100,12 @@ def _catalogue_refresh() -> Coroutine[Any, Any, None]:
     return services.get(Lease).run(catalogue_refresh.NAME, body)
 
 
-def singletons(settings: Settings) -> list[Coroutine[Any, Any, None]]:
+def singletons(settings: Settings, more: Sequence[tuple[str, Body]] = ()) -> list[Coroutine[Any, Any, None]]:
     """Each singleton running under the wired `Lease` until cancelled, for the app to start after `wire`: fail-back
     when `etcd_url` is set and `failback` is on (it drives Patroni through etcd), and with or without etcd the memory write job, sealing every stored value again under the current connections key when `connections_key_opens` is set, resuming
     turns whose runner stopped, taking up Home Assistant's wakes, watching each provider's failed share of chat calls, fetching the model catalogue, reading Sure for deposits an armed reminder waits on, proposing links on idle benches (`channels.link_sweep`), running the bench jobs she handed to workers, polling the Claude Code sessions she handed work to, checking the watches she keeps, comparing the object store's copies on each site and sweeping the bytes nothing names, each site's warm look pod when `look_warm_url` is set, Proton Bridge's pod when `mail_bridge_image` is set, the satellite connections when `voice_clip_base_url` is set, the
-    Discord session on the token in force (`ashley.channels.discord.following`), and web push once the deployment's secrets are settled, when her VAPID identity is (`push_config.identity`)."""
+    Discord session on the token in force (`ashley.channels.discord.following`), and web push once the deployment's secrets are settled, when her VAPID identity is (`push_config.identity`).
+    `more` is further singletons, each its lease's name and its body; the app gives those of `ashley.wiring.leased`."""
     register_detections(services.get(Database))
     running: list[Coroutine[Any, Any, None]] = []
     if settings.etcd_url and settings.failback == "off":
@@ -146,6 +147,7 @@ def singletons(settings: Settings) -> list[Coroutine[Any, Any, None]]:
         running.append(_satellites(settings))
     running.append(_discord(settings.discord_bot_token))
     running.append(_push(settings.vapid_subject))
+    running.extend(services.get(Lease).run(name, body) for name, body in more)
     return running
 
 

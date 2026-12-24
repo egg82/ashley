@@ -1,6 +1,6 @@
 import gc
 import itertools
-from collections.abc import Coroutine, Generator
+from collections.abc import Coroutine, Generator, Sequence
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -13,6 +13,7 @@ from ashley import main, services
 from ashley.channels import cut
 from ashley.connections.kinds import ConnectionKinds
 from ashley.ledger.ledger import Ledger
+from ashley.referee.lease import Body
 from ashley.settings import Settings
 from ashley.sure.ledger import SureLedger
 from ashley.wiring import CONNECTION_KINDS
@@ -123,7 +124,7 @@ def sweep() -> None:
 def no_background_work(monkeypatch: pytest.MonkeyPatch) -> None:
     """An app a test starts (`create_app`) runs no singletons: without etcd they run under Postgres advisory locks, and
     would work on the very rows the test checks. A test of the singletons calls `wiring_singletons.singletons` itself."""
-    def none(settings: Settings) -> list[Coroutine[Any, Any, None]]:
+    def none(settings: Settings, more: Sequence[tuple[str, Body]] = ()) -> list[Coroutine[Any, Any, None]]:
         return []
 
     monkeypatch.setattr(main, "wiring_singletons", SimpleNamespace(singletons=none))

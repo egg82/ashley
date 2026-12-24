@@ -1,5 +1,5 @@
 """The erasure's plan (`ashley.people.erase_steps`): every reference to a person that is not kept has a step, a new one
-with none stops it, and nothing starts the erasure yet."""
+with none stops it, and only the wiring can start the erasure."""
 
 import ast
 
@@ -11,6 +11,7 @@ from ashley.people.references import REFERENCES, Reference
 from source_tree import imported
 
 ERASE, STEPS, JOB = "ashley.people.erase", "ashley.people.erase_steps", "ashley.people.erase_job"
+WIRING = "ashley.wiring"
 
 
 def importers(imports: dict[str, set[str]], module: str) -> set[str]:
@@ -42,11 +43,11 @@ def test_a_reference_a_plain_statement_cannot_settle_stops_the_plan(new: Referen
     assert raised.value.columns == ((new.table, new.column),)
 
 
-def test_only_the_job_imports_the_erasure_and_nothing_imports_the_job(package_imports: dict[str, set[str]]) -> None:
-    """So nothing can start it. The change that wires the job takes this off."""
-    assert importers(package_imports, STEPS) == {ERASE}, "the gate must see the imports there are"
+def test_only_the_job_imports_the_erasure_and_only_the_wiring_imports_the_job(package_imports: dict[str, set[str]]) -> None:
+    """So nothing starts it but the wiring, which starts it under its lease (`test_people_erase_wired`)."""
+    assert importers(package_imports, STEPS) == {ERASE}
     assert importers(package_imports, ERASE) == {JOB}
-    assert importers(package_imports, JOB) == set()
+    assert importers(package_imports, JOB) == {WIRING}
     planted = {"ashley.wiring_planted": "from .people import erase_job\n",
                "ashley.tools.planted": "from ..people.erase_job import run\n"}
     assert importers({m: imported(ast.parse(src), m) for m, src in planted.items()}, JOB) == set(planted)

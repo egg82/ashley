@@ -1,5 +1,5 @@
 """Erases what was a removed person's alone once they can no longer be put back (`decisions.md`, "Erasing a person is a
-plan built from the list"). `erase_job` is what runs it, and **nothing starts that yet**."""
+plan built from the list"). `erase_job` is what runs it."""
 
 import logging
 import time

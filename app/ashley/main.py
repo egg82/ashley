@@ -37,7 +37,7 @@ def create_app(settings: settings_module.Settings | None = None, database: Datab
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         database = services.get(Database)
         await database.open()
-        running = [asyncio.create_task(job) for job in (*wiring.warmups(settings), *wiring_singletons.singletons(settings))]
+        running = [asyncio.create_task(job) for job in (*wiring.warmups(settings), *wiring_singletons.singletons(settings, wiring.leased()))]
         try:
             yield
         finally:
