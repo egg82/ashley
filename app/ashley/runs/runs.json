@@ -29,7 +29,7 @@
       "input_bytes": 16777216
     },
     "circuit": {
-      "script_timeout_s": 60,
+      "script_timeout_s": 120,
       "pod_deadline_s": 240,
       "cpu": "1",
       "cpu_request": "500m",
