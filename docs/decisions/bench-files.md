@@ -359,7 +359,15 @@ Files, photographs and 3D on a bench: the object store, uploads, looks and model
       16 files at most. The 3D board has no part bodies: KiCad's image ships no part models.
     - **It fits the run's limits**: the ESP32 board took 15 s of CPU and 645 MiB at its peak in a container held to 1 CPU
       and 1 GiB. The design rules check loads every footprint library the tables name and was killed at 1 GiB with the
-      stock ones, so for a board the tables are cut to the libraries used. Not measured under gVisor.
+      stock ones, so for a board the tables are cut to the libraries used.
+    - **Under gVisor the cost is system calls and start-up**: a run of a four-part board took 62 s, 7.8 s outside it at
+      the same 1 CPU. Three things were most of the difference. KiCad's rules checks grew and shrank their threads' heaps
+      a page at a time (`MALLOC_TOP_PAD_` keeps the memory); SKiDL's import loaded matplotlib for a `plot` no run calls
+      (it loads when called); the schematic generator ran a rules check of its own and only logged the result (the
+      readout's check reads the same file at every severity). With `kicad-cli version` asked once, the same board takes
+      31 s and a 20-part one 48 s, down from 74 s. The image also lists its fonts once, which only a new image can show.
+      No check or severity changed. Not done: running `kicad-cli` jobs side by side, since the time is CPU on one CPU
+      and two rules checks do not fit the memory.
     - Left out: a copper pour, parts on the back, any other outline, and a placer that knows what a decoupling capacitor
       is for. She places what matters.
 - **Measurements are structured data, each with its source** (kind `facts`, format `facts`,
