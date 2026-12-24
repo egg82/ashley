@@ -25,7 +25,8 @@ export function CameraFeed({ card }: { card: Card }) {
   const picture = shown?.feed.picture ?? null;
   const src = card.pictureSrc();
   const cause = shown ? causeLine(shown.feed.raised_by, shown.feed.raised_at, (when) => when.toLocaleTimeString(locale(), { hour: hour(), minute: '2-digit' })) : null;
-  const why = [picture && STILL[picture], cause].filter(Boolean).join(' · ');
+  // the cause's time is when it was put up, which beside a recording would read as when it was recorded
+  const why = picture === 'recorded' ? STILL.recorded : [picture && STILL[picture], cause].filter(Boolean).join(' · ');
   // one connection per feed shown (a phase change is not a new feed); a card moved to another slot is a new video element
   useEffect(() => (title && video.current ? card.open(video.current).close : undefined), [title, slot, picture]);
   if (!shown) return null;
