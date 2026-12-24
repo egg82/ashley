@@ -3,7 +3,7 @@ five routes for each, by the token the page opened its live feed under (`GET /ap
 
 - `GET ?screen=` reads the feed this screen shows (`ScreenFeedRead`), or none (also with no `screen`, which names no
   screen). A still picture in place of video is read only with `pictures=true`, which a page that draws them sends.
-- `GET /picture?screen=` is that still picture, a JPEG.
+- `GET /picture/{screen}` is that still picture, a JPEG.
 - `POST /dismiss` takes it off this screen: the page's swipe.
 - `POST /offer` relays the page's WebRTC offer to the camera through her, and streams the camera's session, answer and
   candidates back as Server-Sent Events (`FeedSignal`). The media goes from the camera to the page; her connection to the
@@ -103,7 +103,7 @@ def routes(prefix: str, owner_of: Owned, owner: str) -> APIRouter:
             "raised_by": showing.cause, "raised_at": showing.at, "picture": showing.picture,
             **{"ice_servers": [], "data_channel": None, **showing.config}}))
 
-    @router.get("/picture", operation_id=f"{owner}_feed_picture", response_class=Response, responses=_PICTURE_ERRORS)
+    @router.get("/picture/{screen}", operation_id=f"{owner}_feed_picture", response_class=Response, responses=_PICTURE_ERRORS)
     async def picture(who: Annotated[Owner, Depends(owner_of)], screen: UUID) -> Response:
         """200 the still picture this screen shows, `image/jpeg`; 401 `unauthorized`; 404 `not_found`; 422 FastAPI's
         validation error; 503 `unavailable`."""
