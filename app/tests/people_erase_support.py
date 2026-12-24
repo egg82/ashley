@@ -96,6 +96,7 @@ def _acts(seeds: Seeds, household: int, person: int, other: int, said: Row) -> N
     seeds.put("proposals", person, **on, turn_id=said["id"], made_by=person, topic="house", payload="{}")
     seeds.put("proposals", other, **on, turn_id=said["id"], made_by=other, topic="house", payload=json.dumps({"person": person}))
     seeds.put("outside_actions", person, **act, person_id=person)
+    seeds.put("outside_actions", **act, person_id=person, visibility="shared")
     seeds.put("outside_actions", other, **act, person_id=other, undo_kind="k", undo_ref="r", undone_at="2026-01-01T00:00Z",
               undone_by=person, undone_how="undone")
     seeds.put("kept_quiet", person, **on, person_id=person, why="said_none", at="2026-01-01T00:00Z")

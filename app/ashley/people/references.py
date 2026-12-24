@@ -14,7 +14,7 @@ Outcome = Literal["delete", "clear", "keep", "by_audience"]
 """`delete`: the row is erased. `clear`: the row stays and the reference is emptied. `keep`: the row stays because the
 household shares it, and still names the person's row. `by_audience`: it depends on who could see the row, by `rule`."""
 
-Rule = Literal["turn_heard", "fact_owner", "fact_about", "bench_owner", "wake_maker"]
+Rule = Literal["turn_heard", "fact_owner", "fact_about", "bench_owner", "wake_maker", "action_seen"]
 """What decides a `by_audience` reference:
 
 - `turn_heard`: a turn heard `private` is deleted; one anyone else could hear stays.
@@ -23,7 +23,9 @@ Rule = Literal["turn_heard", "fact_owner", "fact_about", "bench_owner", "wake_ma
 - `fact_about`: a fact about them stays when another person owns it, and is deleted otherwise.
 - `bench_owner`: what is on a bench they own is deleted with it; on the household's bench, which has no owner, it
   stays.
-- `wake_maker`: a wake for them goes unless another person set it, who still sees it listed."""
+- `wake_maker`: a wake for them goes unless another person set it, who still sees it listed.
+- `action_seen`: a `private` record of what she did for them is deleted; a `shared` one is on the household's board, so it
+  stays."""
 
 
 @dataclass(frozen=True)
@@ -75,7 +77,7 @@ REFERENCES: tuple[Reference, ...] = (
     Reference("bench_commands", "person_id", "key", "by_audience", "bench_owner"),
     Reference("automation_shadows", "person_id", "bigint", "by_audience", "bench_owner"),
     Reference("proposals", "made_by", "bigint", "delete"),
-    Reference("outside_actions", "person_id", "bigint", "delete"),
+    Reference("outside_actions", "person_id", "bigint", "by_audience", "action_seen"),
     Reference("kept_quiet", "person_id", "bigint", "delete"),
     Reference("outside_actions", "undone_by", "bigint", "keep"),
     Reference("connection_settings", "updated_by", "bigint", "keep"),
