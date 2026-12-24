@@ -5,11 +5,15 @@ household and one of another household beside them, each with the same rows."""
 
 import asyncio
 import json
+from datetime import UTC, datetime
 
 import psycopg
 import pytest
 from ashley import logs
 from ashley.db.database import Database
+from ashley.memory.model import Asker
+from ashley.memory.postgres import PostgresMemory
+from ashley.memory.recall_policy import RecallPolicy
 from ashley.people.erase import Erased, Erasure
 from ashley.people import erase_steps
 from ashley.people.erase_steps import NAMED, Step
@@ -19,7 +23,7 @@ from ashley.people.references import REFERENCES, Reference
 from contract.conversations_support import blocked_backend, events, holding, scalar
 from contract.conversations_support import db_url as db_url, migrated_template as migrated_template
 from people_erase_bench_support import OF_BENCH
-from people_erase_home_support import Home, erased, over, unmarked
+from people_erase_home_support import Home, erased, over, removed, unmarked
 from people_erase_home_support import home as home
 from people_erase_rows_support import Tables, after, dump, put_back
 from people_erase_support import Failing, Failure, opened
@@ -64,6 +68,46 @@ def test_exactly_what_was_theirs_goes_and_every_other_row_is_untouched(home: Hom
     assert begun(home.url, home.ben) and erased(home.url, home.ben)
     assert once(home.url, lambda r: r.restore(home.people.first, home.ben, home.people.ana)) == "expired"
     assert unmarked(home.url, home.ben) == after(home.before, home.marks)
+
+
+@pytest.mark.parametrize("ben_first", [True, False])
+def test_what_one_erased_person_owned_about_another_goes_when_both_are_erased(home: Home, ben_first: bool) -> None:
+    cy = home.people.cy
+    removed(home.url, cy, f"{KEEP_DAYS} days")
+    first, second = (home.ben, cy) if ben_first else (cy, home.ben)
+    between = [("discreet", second), ("members", second), ("shared", second)]
+
+    def of(owner: int) -> list[tuple[str, int]]:
+        """The facts `owner` holds about the other, by who may hear them."""
+        found = [json.loads(row) for row in dump(home.url)["facts"]]
+        return sorted({(f["visibility"], f["about_id"]) for f in found
+                       if f["owner_id"] == owner and f["about_id"] not in (None, owner)})
+    for person in (first, second):
+        over(home.url, lambda database: Erasure(database, KEEP_DAYS).erase(person))
+        if person == first:
+            assert of(first) == between and of(second) != []
+    assert of(first) == of(second) == []
+    seeded = after(home.before, home.marks + home.cys)["facts"]
+    assert dump(home.url)["facts"] == [f for f in seeded if json.loads(f)["about_id"] not in (first, second)]
+
+
+def heard(home: Home) -> dict[tuple[int | None, bool], dict[int, bool]]:
+    """What each of the household still there, and a voice nobody knows, is given of its facts, and whether unasked."""
+    async def read(database: Database) -> dict[tuple[int | None, bool], dict[int, bool]]:
+        memory = PostgresMemory(database, RecallPolicy(1000, 0))
+        return {(who, alone): {r.fact.id: r.may_volunteer for r in await memory.recall(
+            Asker(home.people.first, who, alone, datetime.now(UTC)), "x")}
+            for who in (None, home.people.ana, home.people.cy) for alone in (True, False)}
+    return over(home.url, read)
+
+
+def test_what_stays_of_their_facts_is_heard_by_nobody_new(home: Home) -> None:
+    before = heard(home)
+    erase(home)
+    stayed = heard(home)
+    left = {json.loads(row)["id"] for row in dump(home.url)["facts"]}
+    assert before[home.people.cy, True] and before[None, True] != before[home.people.ana, True]
+    assert stayed == {who: {i: unasked for i, unasked in facts.items() if i in left} for who, facts in before.items()}
 
 
 def test_rows_taken_one_at_a_time_end_the_same(home: Home) -> None:

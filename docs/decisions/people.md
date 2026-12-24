@@ -166,8 +166,12 @@ could see is deleted; what the household shares stays and still names their row,
   stays loses its link to a turn that goes: a fact its source, an answer its question. A code run on a bench that is not
   theirs is cut loose from the turn, not deleted, because the bench shows it to whoever uses it.
 - **Which facts go is said once** (`postgres_removal_reads.OWN_FACT`), and the panel's count reads the same condition. It
-  takes their `discreet` facts, and a shared fact about them that nobody else owns, though others can hear those. A fact is
-  judged by itself, never by the chain it is in.
+  takes their private facts, their `discreet` facts about themselves or about nobody, and a shared fact about them that
+  nobody else owns, though others can hear some of those. A fact is judged by itself, never by the chain it is in.
+- **A `discreet` fact of theirs about someone else stays on that person's page**, with the erased owner's name on it. Nobody
+  hears it who could not before.
+- **Someone erased owns nothing**, so a fact an erased person owned about another goes when that other is erased too,
+  whichever of them was erased first.
 - **A shared or `members` fact of theirs keeps its owner, so their name stays on it.** Everyone else handles it as a
   household fact: `nobody_left` (`app/ashley/db/removed.py`) is the one condition, which the memory page's read asks.
 - **A conversation's row stays**, without their chat: facts cite it.

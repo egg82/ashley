@@ -123,7 +123,8 @@ def test_chats_and_projects_of_theirs_are_counted(home: Deployment, client: Test
 
 
 @pytest.mark.parametrize(("about", "owner", "visibility", "counted"), [
-    (None, "ben", "private", 1), ("cy", "ben", "discreet", 1), (None, "ben", "shared", 0), ("cy", "ben", "shared", 0),
+    (None, "ben", "private", 1), ("cy", "ben", "discreet", 0), (None, "ben", "discreet", 1), ("ben", "ben", "discreet", 1),
+    ("cy", "ben", "private", 1), (None, "ben", "shared", 0), ("cy", "ben", "shared", 0),
     ("ben", None, "shared", 1), ("ben", "ben", "shared", 1), ("ben", "cy", "discreet", 0), (None, "cy", "private", 0),
     (None, None, "members", 0)])
 def test_a_fact_is_counted_when_the_erasure_would_take_it(

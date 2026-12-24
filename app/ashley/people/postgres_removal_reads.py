@@ -4,6 +4,7 @@
 from typing import LiteralString
 
 from ..db.database import Database
+from ..db.removed import nobody_left
 from .postgres import translated
 from .removal_reads import Footprint, Gone, RemovalReads
 
@@ -17,10 +18,13 @@ OWN_WAKE: LiteralString = "person_id = %(person)s AND (made_by IS NULL OR made_b
 """A wake for the person that nobody else set: the erasure deletes these, and a footprint counts the reminders of them.
 One another person set is listed to its maker, so it stays."""
 
-OWN_FACT: LiteralString = """(owner_id = %(person)s AND visibility IN ('private', 'discreet')
-     OR about_id = %(person)s AND (owner_id IS NULL OR owner_id = %(person)s))"""
+OWN_FACT: LiteralString = f"""(owner_id = %(person)s AND (visibility = 'private'
+         OR CASE WHEN about_id IS NULL THEN visibility = 'discreet' ELSE {nobody_left("about_id")} END)
+     OR about_id = %(person)s AND (owner_id = %(person)s OR {nobody_left("owner_id")}))"""
 """A fact the erasure deletes and a footprint counts. The one place that says so. Others can hear some of these: a `discreet`
-one if they ask, and a `shared` or `members` one about the person that nobody else owns."""
+one if they ask, and a `shared` or `members` one about the person that nobody else owns. A `discreet` one of theirs about
+someone else stays, that person's to see. Someone erased owns nothing, so whichever of a fact's owner and the person it is
+about is erased last, it goes with them."""
 
 _FOOTPRINT: LiteralString = f"""
 SELECT
