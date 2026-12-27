@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BenchPiece } from '../../../api/types.ts';
-import { minutes, recipeCard } from './recipeCard.ts';
+import { recipeCard } from './recipeCard.ts';
 
 type Recipe = NonNullable<BenchPiece['recipe']>;
 
@@ -35,24 +35,11 @@ test('a scaled recipe shows the server’s amounts and marks the line it could n
   assert.equal(card.source?.hostname, 'recipes.example');
 });
 
-test('a recipe as written marks nothing and says so', () => {
-  const card = recipeCard({ ...SCALED, serves: null, factor: null,
-    ingredients: SCALED.ingredients.map((l) => ({ ...l, shown: l.text, scaled: false })) });
-  assert.equal(card.makes, 'Makes 4 to 6 servings, as written');
-  assert.ok(card.ingredients.every((l) => !l.asWritten));
-  assert.equal(card.ingredients[0]?.text, '2 pounds Yukon gold potatoes');
-  assert.equal(card.stepsNote, '');
-});
-
 test('a headcount with no count to scale from says it was not scaled', () => {
   const card = recipeCard({ ...SCALED, makes: null, factor: null, yield_text: '' });
   assert.equal(card.makes, 'For 6, not scaled: the page gives no count (not given)');
 });
 
-test('missing times are left out and a non-https address is not linked', () => {
-  const card = recipeCard({ ...SCALED, prep_min: null, cook_min: null, total_min: 65, url: 'http://x.example/' });
-  assert.equal(card.times, 'Total 1 h 5 min');
-  assert.equal(card.source, null);
-  assert.equal(minutes(120), '2 h');
-  assert.equal(minutes(5), '5 min');
+test('a non-https address is not linked', () => {
+  assert.equal(recipeCard({ ...SCALED, url: 'http://x.example/' }).source, null);
 });

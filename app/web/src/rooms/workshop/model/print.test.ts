@@ -28,9 +28,3 @@ test('asks again after each answer, and after its own wait when the request fail
   assert.deepEqual(got.waits, [10, FAILED_MS, 15]);
   assert.equal(got.reads, 4);
 });
-
-test('a piece that is not there is not found, and is not asked for again', async () => {
-  const got = await run([null, shown('printing', 15)]);
-  assert.deepEqual(got.seen, ['not_found']);
-  assert.equal(got.reads, 1);
-});

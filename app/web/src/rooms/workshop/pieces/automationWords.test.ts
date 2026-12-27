@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { automationWords, type Line, triggerLine } from './automationWords.ts';
+import { automationWords, type Line } from './automationWords.ts';
 
 const says = (lines: Line[]): unknown[] => lines.map((l) => (l.sub ? [l.says, says(l.sub)] : l.says));
 
@@ -40,18 +40,13 @@ test('nested steps are said under the step that holds them', () => {
     { choose: [{ conditions: [{ condition: 'state', entity_id: 'person.ben', state: 'home' }], sequence: [on] }], default: [{ delay: '00:01:00' }] },
     { if: [{ or: ['{{ x }}'] }], then: [on] },
     { repeat: { count: 3, sequence: [on] } },
+    { choose: [{ conditions: [{ or: ['{{ x }}', { condition: 'state', entity_id: 'person.ben', state: 'home' }] }], sequence: [on] }] },
   ] });
   assert.deepEqual(says(got.actions), [
     ['Choose one', [['When ben is home', ['Turn on hall']], ['Otherwise', ['Wait 1 minute']]]],
     ['If', [['Any of these', ['This template is true: {{ x }}']], ['Then', ['Turn on hall']]]],
     ['Repeat 3 times', ['Turn on hall']],
-  ]);
-});
-
-test('an option keeps the conditions inside its groups', () => {
-  const got = automationWords({ actions: [{ choose: [{ conditions: [{ or: ['{{ x }}', { condition: 'state', entity_id: 'person.ben', state: 'home' }] }], sequence: [{ stop: 'done' }] }] }] });
-  assert.deepEqual(says(got.actions), [
-    ['Choose one', [['When', [['Any of these', ['This template is true: {{ x }}', 'Ben is home']], ['Then', ['Stop: done']]]]]],
+    ['Choose one', [['When', [['Any of these', ['This template is true: {{ x }}', 'Ben is home']], ['Then', ['Turn on hall']]]]]],
   ]);
 });
 
@@ -64,22 +59,11 @@ test('what kind of thing is switched is said unless every target names it', () =
   assert.deepEqual(says(got.actions), ['Light: turn off all', 'Light: turn off hall and area attic', 'Turn off hall and attic']);
 });
 
-test('a step turned off by a template says so', () => {
-  const got = automationWords({ actions: [{ stop: 'done', enabled: '{{ x }}' }, { stop: 'done', enabled: true }] });
-  assert.deepEqual(says(got.actions), ['Stop: done, enabled {{ x }}', 'Stop: done']);
-});
-
 test('a key no sentence covers, a step turned off and an unknown kind are still said', () => {
   const got = automationWords({
     triggers: [{ trigger: 'mqtt', topic: 'bench/door' }],
-    actions: [{ action: 'switch.turn_off', entity_id: 'switch.fan', response_variable: 'r', enabled: false }, { wait_for_trigger: [], timeout: 30 }, { mystery: 4 }],
+    actions: [{ action: 'switch.turn_off', entity_id: 'switch.fan', response_variable: 'r', enabled: false }, { wait_for_trigger: [], timeout: 30 }, { mystery: 4 }, { stop: 'done', enabled: '{{ x }}' }],
   });
   assert.deepEqual(says(got.triggers), ['A mqtt trigger, topic bench/door']);
-  assert.deepEqual(says(got.actions), ['Turn off fan, response variable r (turned off)', ['Wait for, timeout 30', []], 'A step, mystery 4']);
-});
-
-test('the tile line is the first trigger, and nothing for a body with none', () => {
-  assert.equal(triggerLine(JSON.stringify({ triggers: [{ trigger: 'sun', event: 'sunset' }, { trigger: 'time', at: '07:00' }] })), 'At sunset, or 1 more');
-  assert.equal(triggerLine('{}'), null);
-  assert.equal(triggerLine('not json'), null);
+  assert.deepEqual(says(got.actions), ['Turn off fan, response variable r (turned off)', ['Wait for, timeout 30', []], 'A step, mystery 4', 'Stop: done, enabled {{ x }}']);
 });

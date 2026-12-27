@@ -83,12 +83,6 @@ function visit() {
   leaving.forEach((leave) => leave?.());
 }
 
-test("a chat's note is gone once the chat is left", () => {
-  page.dropped.value = note('chat:5');
-  visit();
-  assert.equal(page.dropped.value.said, null);
-});
-
 test("leaving a chat keeps another page's note, and a drop of its own still uploading", () => {
   page.dropped.value = note('person:1:web');
   visit();

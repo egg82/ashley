@@ -12,7 +12,7 @@ const stubs: Record<string, string> = {
   '../api/speech': `export const getSpokenLimits = async () => ({ max_ms: 30000 });`,
   './voice': `export const primeVoice = () => globalThis.calls.push('prime'); export const stopVoice = () => globalThis.calls.push('stop');`,
   './record': `export class MicRefused extends Error {}
-    export const record = async () => { globalThis.calls.push('mic'); return { stop: async () => new Blob([]), cancel() {} }; };`,
+    export const record = async () => { globalThis.calls.push('mic'); return { stop: async () => new Blob([]), cancel: () => globalThis.calls.push('closed') }; };`,
 };
 const built = await build({
   entryPoints: [fileURLToPath(new URL('./talk.ts', import.meta.url))], bundle: true, write: false, format: 'esm',
@@ -53,4 +53,17 @@ test('a press while it is already listening or opening does not stop her voice a
   talking.start();
   assert.deepEqual(calls, ['stop', 'prime']);
   talking.cancel();
+});
+
+test('cancelling closes the microphone, whether it was open or still opening', async () => {
+  for (const opened of [true, false]) {
+    await settle();
+    calls.length = 0;
+    const talking = talk(async () => ({ text: 'x' }), () => assert.fail('nothing is sent'), () => {});
+    talking.start();
+    if (opened) await settle();
+    talking.cancel();
+    await settle();
+    assert.deepEqual(calls, ['stop', 'prime', 'mic', 'closed'], opened ? 'open' : 'still opening');
+  }
 });

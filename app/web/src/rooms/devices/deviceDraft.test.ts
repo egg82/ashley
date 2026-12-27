@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { blank, ready, requestOf } from './deviceDraft.ts';
-
-test('a device needs a name and a room', () => {
-  assert.equal(ready(blank('kitchen')), false);
-  assert.equal(ready({ ...blank('  '), name: 'Hall' }), false);
-  assert.equal(ready({ ...blank('kitchen'), name: 'Hall' }), true);
-});
+import { blank, requestOf } from './deviceDraft.ts';
 
 test('a spoken device opens commands and takes no controls, whatever the box says', () => {
   const asked = requestOf({ ...blank(' kitchen '), name: ' Speaker ', medium: 'spoken', controls: true });

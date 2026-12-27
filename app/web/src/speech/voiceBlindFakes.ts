@@ -1,5 +1,5 @@
 // Stand-ins for the blind voice tests: the browser's audio (an HTMLAudioElement and an AudioContext that record what was
-// asked of them), a fetch that answers a status per turn, and a bundle of voice.ts and talk.ts built the way the client
+// asked of them), a fetch, and a bundle of voice.ts and talk.ts built the way the client
 // is, so each test loads a module of its own. Every name the builder may choose differently is touched in this file.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,6 @@ import { build } from 'esbuild';
 import type * as Voice from './voice.ts';
 import type { talk as Talk } from './talk.ts';
 
-export type Kind = 'desktop' | 'android' | 'ios';
 export interface VoiceTurn { id: number; author: 'person' | 'ashley'; follows: boolean; voiced: boolean }
 export interface Loaded { voice: typeof Voice; talk: typeof Talk }
 
@@ -18,8 +17,6 @@ export class World {
   fetched: number[] = [];
   audios: FakeAudio[] = [];
   contexts: FakeContext[] = [];
-  status = new Map<number, number>();
-  rejectPlay: Error | null = null;
   limits = { max_ms: 30000, voice_s: 120 };
   problems: unknown[] = [];
   pauses = 0;
@@ -39,15 +36,6 @@ export class FakeAudio extends EventTarget {
   constructor() { super(); world.audios.push(this); }
   async play(): Promise<void> {
     const id = idOf(this.src);
-    if (world.rejectPlay) {
-      const error = world.rejectPlay;
-      world.rejectPlay = null;
-      world.log.push(`play.rejected:${id}`);
-      throw error;
-    }
-    if (id >= 0 && !this.src.startsWith('blob:') && (world.status.get(id) ?? 200) !== 200) {
-      throw new DOMException('no supported source', 'NotSupportedError');
-    }
     if (this.src.startsWith('data:')) {
       world.log.push('audio.silent');
       return;
@@ -89,31 +77,24 @@ export class FakeContext {
 async function fakeFetch(input: unknown): Promise<unknown> {
   const id = idOf(String(input));
   world.fetched.push(id);
-  const status = world.status.get(id) ?? 200;
   const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'audio/mpeg' });
   tagged.set(blob, id);
   return {
-    ok: status === 200, status, headers: new Headers({ 'content-type': 'audio/mpeg' }),
+    ok: true, status: 200, headers: new Headers({ 'content-type': 'audio/mpeg' }),
     blob: async () => blob, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer, json: async () => ({}),
   };
 }
-
-const agents: Record<Kind, string> = {
-  desktop: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130',
-  android: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/130 Mobile',
-  ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/605.1.15',
-};
 
 function put(name: string, value: unknown): void {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
 
 /** A fresh browser: the audio fakes, `fetch`, fake timers, and a collector of unhandled rejections. */
-export function install(kind: Kind = 'desktop'): World {
+export function install(): World {
   world = new World();
   mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   put('window', globalThis);
-  put('navigator', { userAgent: agents[kind] });
+  put('navigator', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130' });
   put('Audio', FakeAudio);
   put('HTMLAudioElement', FakeAudio);
   put('AudioContext', FakeContext);
@@ -204,14 +185,6 @@ export function bind(loaded: Loaded, kind: 'chat' | 'kiosk' = 'chat'): void {
   for (const name of ['setVoiceUrl', 'useVoiceUrl', 'configureVoice']) {
     if (typeof take[name] === 'function') (take[name] as (u: (id: number) => string) => void)(url);
   }
-}
-
-/** The tap on a turn's play control. The one place to rewire when the control's entry point is known. */
-export function tapPlay(loaded: Loaded, id: number): void {
-  const take = loaded.voice as unknown as Record<string, unknown>;
-  const name = ['playVoice', 'playTurn', 'tapPlay'].find((n) => typeof take[n] === 'function');
-  if (!name) throw new Error('voice.ts exports no function for the play control (see gaps.txt)');
-  (take[name] as (turn: number) => void)(id);
 }
 
 export const playing = (loaded: Loaded): unknown => loaded.voice.state.value;

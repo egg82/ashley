@@ -21,16 +21,12 @@ async function run(answers: (CameraShown | null | Error)[], playing = false) {
   return { seen, waits, reads };
 }
 
-test('asks again after each answer, and after its own wait when the request failed', async () => {
+test('asks again after each answer, and after its own wait when the request failed; a piece that is not there is gone', async () => {
   const got = await run([shown('still', 10), new Error('offline'), shown('live', 15)]);
   assert.deepEqual(got.seen, ['still', 'unreachable', 'live']);
   assert.deepEqual(got.waits, [10, FAILED_MS, 15]);
-});
-
-test('a piece that is not there is gone, and is not asked for again', async () => {
-  const got = await run([null, shown('live', 15)]);
-  assert.deepEqual(got.seen, ['gone']);
-  assert.equal(got.reads, 1);
+  const none = await run([null, shown('live', 15)]);
+  assert.deepEqual([none.seen, none.reads], [['gone'], 1]);
 });
 
 test('while a feed plays a failed request changes nothing, and an answer from the server still does', async () => {

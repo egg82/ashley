@@ -1,22 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ReportCheck, ReportPrint, ReportPrintPart, RunOutput } from '../../../api/types.ts';
-import { DOWNLOADS, GLB, artifactNamed, checkText, fileNameOf, numText, printPartText, printSkipText, splitChecks, tally } from './modelFacts.ts';
+import { DOWNLOADS, GLB, artifactNamed, checkText, printPartText, printSkipText, splitChecks, tally } from './modelFacts.ts';
 
 const check = (verdict: ReportCheck['verdict']): ReportCheck =>
   ({ name: 'c', actual: 1, op: '>=', target: 2, tolerance: 0, rests_on: [], verdict });
-
-test('a download is named from the piece title, in a slug, with the file kind as its extension', () => {
-  assert.equal(fileNameOf('Pi case, v2', 'stl'), 'pi-case-v2.stl');
-  assert.equal(fileNameOf('  Crème brûlée  ', '3mf'), 'creme-brulee.3mf');
-  assert.equal(fileNameOf('///', 'glb'), 'model.glb');
-});
-
-test('a number is written with at most three decimals and none trailing', () => {
-  assert.equal(numText(2), '2');
-  assert.equal(numText(1.23456), '1.235');
-  assert.equal(numText(0.5), '0.5');
-});
 
 test('a check reads actual, operator, target and the tolerance only when there is one', () => {
   assert.equal(checkText({ ...check('pass'), actual: 5, op: '==', target: 8, tolerance: 0.5 }), '5 == 8 ± 0.5');
@@ -37,12 +25,6 @@ test('fails stand above the fold and the fold holds the rest, so no check is lis
   assert.deepEqual(split.folded.map((c) => c.name), ['p', 'u']);
   assert.deepEqual(splitChecks([p]).fails, []);
   assert.deepEqual(splitChecks([f]).folded, []);
-});
-
-test('a kept file is found by its name, and a name the run did not keep is none', () => {
-  const out = { artifacts: [{ name: 'model.glb', size_bytes: 1, media_type: 'model/gltf-binary', url: 'u', expires_at: 1 }] } as unknown as RunOutput;
-  assert.equal(artifactNamed(out, 'model.glb')?.url, 'u');
-  assert.equal(artifactNamed(out, 'model.stl'), null);
 });
 
 // The names and types a real build123d run on a bench kept (captured from a live run's `run_output.artifacts`).

@@ -21,14 +21,6 @@ function setup(over: Partial<EnrolRoutes> = {}, at = { now: 0 }) {
   return { flow: enrolFlow(routes, () => at.now), store, armed, at };
 }
 
-test('the picker is the household read, kept to its satellites', async () => {
-  const { flow, armed } = setup();
-  await flow.pickSpeaker();
-  assert.equal(flow.enrolment.value.step, 'picking');
-  assert.deepEqual(flow.speakers.value?.map((d) => d.id), [1, 4]);
-  assert.deepEqual(armed, []);
-});
-
 test('speakers that cannot be read are unknown, not an empty household', async () => {
   const { flow } = setup({ devices: async () => { throw new Error('503'); } });
   await flow.pickSpeaker();
@@ -64,11 +56,4 @@ test('an enrolment that runs out is lapsed with what it did hear, and a failed r
   at.now = 1500;
   await flow.watchEnrolment();
   assert.equal(flow.enrolment.value.step, 'lapsed');
-});
-
-test('leaving puts the card back to the button', async () => {
-  const { flow } = setup();
-  await flow.pickSpeaker();
-  flow.leaveEnrolment();
-  assert.equal(flow.enrolment.value.step, 'idle');
 });

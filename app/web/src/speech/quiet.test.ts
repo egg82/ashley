@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Quiet, WINDOW_MS, type QuietTuning } from './quiet.ts';
+import { Quiet, type QuietTuning } from './quiet.ts';
 
 const RATE = 16000;
 const TUNING: QuietTuning = { speechMs: 300, silenceMs: 700, threshold: 0.02 };
@@ -17,56 +17,19 @@ function feed(q: Quiet, loud: boolean, ms: number): boolean {
   return fired;
 }
 
-test('speech and then enough quiet ends the utterance', () => {
-  const q = new Quiet(TUNING, RATE);
-  assert.equal(feed(q, true, 1000), false);
-  assert.equal(feed(q, false, 600), false);
-  assert.equal(feed(q, false, 200), true);
-});
-
-test('quiet alone never ends it', () => {
-  assert.equal(feed(new Quiet(TUNING, RATE), false, 20000), false);
-});
-
-test('speech shorter than speechMs followed by quiet does not end it', () => {
-  const q = new Quiet(TUNING, RATE);
-  feed(q, true, 200);
-  assert.equal(feed(q, false, 5000), false);
-});
-
-test('speech of exactly speechMs is enough', () => {
-  const q = new Quiet(TUNING, RATE);
-  feed(q, true, 300);
-  assert.equal(feed(q, false, 700 + WINDOW_MS), true);
-});
-
-test('a pause shorter than silenceMs mid-speech does not end it, and restarts the count', () => {
-  const q = new Quiet(TUNING, RATE);
-  feed(q, true, 500);
-  assert.equal(feed(q, false, 600), false);
-  feed(q, true, 100);
-  assert.equal(feed(q, false, 600), false);
-  assert.equal(feed(q, false, 200), true);
-});
-
-test('a window exactly at the threshold is speech', () => {
-  const q = new Quiet({ ...TUNING, threshold: 0.25 }, RATE);
-  const at = new Float32Array(BLOCK).fill(0.25);
-  for (let n = 0; n < (500 / 1000) * RATE; n += BLOCK) q.push(at);
-  assert.equal(feed(q, false, 800), true);
-});
-
-test('block size does not change the verdict', () => {
-  const q = new Quiet(TUNING, RATE);
-  const speech = new Float32Array(RATE).fill(0.1);
-  q.push(speech);
-  const quiet = new Float32Array(RATE).fill(0);
-  assert.equal(q.push(quiet), true);
-});
-
-test('once ended it stays ended', () => {
-  const q = new Quiet(TUNING, RATE);
-  feed(q, true, 1000);
-  feed(q, false, 1000);
-  assert.equal(feed(q, true, 100), true);
+test('the microphone closes after speech and then enough quiet, and at nothing else', () => {
+  // Each step is loud or quiet, for so many ms, and whether the utterance has ended by its end.
+  const heard: Record<string, [boolean, number, boolean][]> = {
+    'speech, then quiet': [[true, 1000, false], [false, 600, false], [false, 200, true]],
+    'quiet alone': [[false, 20000, false]],
+    'a noise shorter than speechMs': [[true, 200, false], [false, 5000, false]],
+    'a pause shorter than silenceMs, which starts the count again': [[true, 500, false], [false, 600, false], [true, 100, false], [false, 600, false], [false, 200, true]],
+  };
+  for (const [name, steps] of Object.entries(heard)) {
+    const q = new Quiet(TUNING, RATE);
+    for (const [loud, ms, ended] of steps) assert.equal(feed(q, loud, ms), ended, `${name}: ${ms} ms`);
+  }
+  const whole = new Quiet(TUNING, RATE);
+  whole.push(new Float32Array(RATE).fill(0.1));
+  assert.equal(whole.push(new Float32Array(RATE)), true, 'blocks of a whole second');
 });

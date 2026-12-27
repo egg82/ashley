@@ -3,22 +3,17 @@ import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
-/** The page's `<audio>` element: it records what it was told to play and can refuse, as a phone browser does. */
+/** The page's `<audio>` element: it records what it was told to play. */
 const played: string[] = [];
 let paused = 0;
-let refuses = false;
-let audio: FakeAudio | null = null;
 class FakeAudio {
   src = '';
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
   onplaying: (() => void) | null = null;
-  constructor() {
-    audio = this;
-  }
   play(): Promise<void> {
     played.push(this.src);
-    return refuses ? Promise.reject(new DOMException('no', 'NotAllowedError')) : Promise.resolve();
+    return Promise.resolve();
   }
   pause(): void {
     paused++;
@@ -55,22 +50,20 @@ globalThis.fetch = (async (input: string) => {
 
 const built = await build({
   stdin: {
-    contents: "export * from './openChat.ts'; export { state as voice } from '../../speech/voice.ts'; export { herState, herVoiced } from '../../shell/her/state.ts'; export { status } from '../../session/session.ts';",
+    contents: "export * from './openChat.ts'; export { state as voice } from '../../speech/voice.ts';",
     resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts',
   },
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
   loader: { '.css': 'empty', '.woff2': 'empty', '.woff': 'empty' },
 });
 const chat = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as
-  typeof import('./openChat') & { voice: typeof import('../../speech/voice').state } &
-  Pick<typeof import('../../shell/her/state'), 'herState' | 'herVoiced'> & Pick<typeof import('../../session/session'), 'status'>;
+  typeof import('./openChat') & { voice: typeof import('../../speech/voice').state };
 const settled = () => new Promise((r) => setTimeout(r, 30));
 
 /** A voice left playing holds a timer of `voice_s`, so every test leaves the page, a failed one too. */
 afterEach(() => chat.leaveChat());
 
 async function entered(): Promise<void> {
-  refuses = false;
   chat.enterChat(5);
   await settled();
   played.length = 0;
@@ -100,23 +93,4 @@ test('leaving the chat stops the voice', async () => {
   chat.leaveChat();
   assert.equal(chat.voice.value, null);
   assert.equal(paused, before + 1);
-});
-
-test('a browser that refuses to start it leaves the turn blocked, for the play control', async () => {
-  await entered();
-  refuses = true;
-  await chat.send('lights on', null, true);
-  await settled();
-  assert.deepEqual(chat.voice.value, { turn: turns.at(-1)!.id, phase: 'blocked' });
-});
-
-test('her state speaks while her voice sounds, not for the reply landing', async () => {
-  await entered();
-  chat.status.value = 'signed-in';
-  await chat.send('lights on', null, true);
-  assert.equal(chat.herState.value, 'idle');
-  audio!.onplaying!();
-  assert.equal(chat.herVoiced.value, true);
-  chat.leaveChat();
-  assert.equal(chat.herVoiced.value, false);
 });

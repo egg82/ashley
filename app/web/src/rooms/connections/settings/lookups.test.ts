@@ -7,20 +7,17 @@ const ID = 'script.where';
 
 function starts(): Stored[] {
   const out: Stored[] = [];
-  for (const reads of [[], [ID]]) for (const service of [[], [ID]]) out.push({ reads: [...reads, 'script.other'], service: [...service] });
+  for (const reads of [[], [ID]]) for (const service of [[], [ID]]) out.push({ reads: [...reads, 'script.other'], service: [...service, 'script.other', 'weather.get_forecasts'] });
   return out;
 }
 
-test('every choice, from every stored state, reads back as itself', () => {
-  for (const start of starts()) for (const to of ALL) {
-    assert.equal(choiceOf(ID, withChoice(ID, to, start, false), false), to, `${JSON.stringify(start)} -> ${to}`);
-  }
-});
-
-test('a trusted answer is never stored without the look-up that makes it count', () => {
+test('every choice, from every stored state, reads back as itself, stores no trust without its look-up and leaves the other ids', () => {
   for (const start of starts()) for (const to of ALL) {
     const got = withChoice(ID, to, start, false);
-    assert.ok(!got.service.includes(ID) || got.reads.includes(ID), `${JSON.stringify(start)} -> ${to}`);
+    const which = `${JSON.stringify(start)} -> ${to}`;
+    assert.equal(choiceOf(ID, got, false), to, which);
+    assert.ok(!got.service.includes(ID) || got.reads.includes(ID), which);
+    assert.ok(got.reads.includes('script.other') && got.service.includes('script.other') && got.service.includes('weather.get_forecasts'), which);
   }
 });
 
@@ -29,14 +26,6 @@ test('the choice is stored as: nothing, the look-up, or the look-up and the trus
   assert.deepEqual(withChoice(ID, 'changes', { reads: [ID], service: [ID] }, false), none);
   assert.deepEqual(withChoice(ID, 'finds_out', none, false), { reads: [ID], service: [] });
   assert.deepEqual(withChoice(ID, 'finds_out_trusted', none, false), { reads: [ID], service: [ID] });
-});
-
-test('a choice leaves every other id where it was', () => {
-  const start: Stored = { reads: ['script.a', ID], service: ['script.a', 'weather.get_forecasts'] };
-  for (const to of ALL) {
-    const got = withChoice(ID, to, start, false);
-    assert.ok(got.reads.includes('script.a') && got.service.includes('script.a') && got.service.includes('weather.get_forecasts'));
-  }
 });
 
 test('a stored trust with no look-up beside it does nothing, so it reads as makes changes', () => {

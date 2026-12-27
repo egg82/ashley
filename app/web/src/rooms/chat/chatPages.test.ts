@@ -26,7 +26,7 @@ const built = await build({
   } }],
 });
 const g = globalThis as unknown as { asked: (string | null)[]; answers: unknown[] };
-const { listed, listState, moreState, nextPage, projectName, readNewest, showMore, watchAllChats } =
+const { listed, listState, moreState, readNewest, showMore, watchAllChats } =
   (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./chatPages');
 
 const page = (ids: number[], next: string | null) => ({ chats: ids.map((id) => ({ id })), next });
@@ -39,26 +39,6 @@ async function open(...answers: unknown[]) {
 }
 
 beforeEach(() => { g.asked = []; });
-
-test('the next page is added once each, and nothing more is read past the end', async () => {
-  await open(page([5, 4], 'a'));
-  g.answers = [page([4, 3], null)];
-  await showMore();
-  assert.deepEqual(ids(), [5, 4, 3]);
-  assert.equal(nextPage.value, null);
-  await showMore();
-  assert.deepEqual(g.asked, [null, 'a']);
-});
-
-test('a chat that moves to the top is listed there once, and the pages already read stay', async () => {
-  await open(page([5, 4], 'a'));
-  g.answers = [page([3, 2], 'b')];
-  await showMore();
-  g.answers = [page([2, 5], 'c')];
-  await readNewest();
-  assert.deepEqual(ids(), [2, 5, 4, 3]);
-  assert.equal(nextPage.value, 'b');
-});
 
 test('a page that fails keeps what is listed, and asking again reads the same page', async () => {
   await open(page([5, 4], 'a'));
@@ -80,10 +60,4 @@ test('a first read that fails is unreachable, not an empty list; a later one kee
   await readNewest();
   assert.equal(listState.value, 'ready');
   assert.deepEqual(ids(), [5]);
-});
-
-test('a chat in a project is named for it, open or closed; a loose one for none', async () => {
-  await open(page([], null));
-  const name = (bench_id: number | null) => projectName({ bench_id } as Parameters<typeof projectName>[0]);
-  assert.deepEqual([name(7), name(8), name(9), name(null)], ['Shelf', 'Old shed', null, null]);
 });

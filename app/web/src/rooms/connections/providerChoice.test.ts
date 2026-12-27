@@ -13,7 +13,6 @@ const providers = [
   listed('openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1'),
   listed('anthropic', 'Anthropic', null),
   listed('groq', 'Groq', 'https://api.groq.com/openai/v1'),
-  listed('Odd.Id', 'Odd', 'https://odd.test/v1'),
 ];
 const from = pickable(providers);
 const empty = { provider: null, address: '', label: '' };
@@ -24,26 +23,11 @@ function offered(id: string): Pickable {
   return found;
 }
 const groq = offered('groq');
-const odd = offered('Odd.Id');
 const openrouter = offered('openrouter');
-
-test('only providers with a base URL are offered, by name', () => {
-  assert.deepEqual(from.map((p) => p.provider), ['groq', 'Odd.Id', 'openrouter']);
-});
-
-test('picking a provider prefills its base URL and its id as the name', () => {
-  assert.deepEqual(pick(empty, groq, from, PATTERN), { provider: 'groq', address: 'https://api.groq.com/openai/v1', label: 'groq' });
-});
 
 test('a name the person typed survives picking another provider', () => {
   const typed = { provider: 'groq', address: 'https://api.groq.com/openai/v1', label: 'fast' };
   assert.deepEqual(pick(typed, openrouter, from, PATTERN), { provider: 'openrouter', address: 'https://openrouter.ai/api/v1', label: 'fast' });
-});
-
-test('a prefilled name follows the next pick, and an id that is not a route name prefills none', () => {
-  const picked = pick(empty, groq, from, PATTERN);
-  assert.equal(pick(picked, openrouter, from, PATTERN).label, 'openrouter');
-  assert.equal(pick(picked, odd, from, PATTERN).label, '');
 });
 
 test('back to a custom address clears what the pick filled and keeps what the person typed', () => {

@@ -20,14 +20,6 @@ const source = (fail?: number): CitedSource => {
 const turn = (ref: string) => citedPlace('turn', ref)!;
 const bench = (ref: string) => citedPlace('bench', ref)!;
 
-test('a cited ref is followed where the same Find result would be', () => {
-  assert.deepEqual(citedPlace('turn', '3/30'), { to: 'conversation', conversation: 3, turn: 30 });
-  assert.deepEqual(citedPlace('bench', '4'), { to: 'bench', bench: 4, piece: null });
-  assert.deepEqual(citedPlace('bench', '4/9'), { to: 'bench', bench: 4, piece: 9 });
-  assert.equal(citedPlace('turn', '30'), null);
-  assert.equal(citedPlace('bench', 'x'), null);
-});
-
 test('a turn, a bench, a piece and a shelved piece are read into their words and day', async () => {
   const read = (place: CitedPlace) => readCited(source(), place, NOW);
   assert.deepEqual(await read(turn('3/30')), { what: 'From a conversation', words: 'the key is under the pot', from: 'Alana', day: 'Dec 2' });

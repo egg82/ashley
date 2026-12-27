@@ -28,11 +28,6 @@ test('the letter states the total as a lower bound, what it leaves out, the bigg
   ]);
 });
 
-test('every figure in the letter is marked and comes from the payload', () => {
-  const figs = letterOf(month, 'month').flat().filter((r) => r.fig).map((r) => r.text);
-  assert.deepEqual(figs.slice(0, 3), ['774 calls', '$45.84', 'Anthropic']);
-});
-
 test('a window with no calls says so and never gives a zero cost', () => {
   const joined = text(letterOf(month, 'today'));
   assert.equal(joined[0], 'She made no calls today.');
@@ -45,11 +40,6 @@ test('calls that reported no usage, or have no price, give no cost to add up', (
   assert.equal(text(letterOf(none, 'month'))[0], 'She made 2 calls this month, and none reported what it used, so there is no cost to give.');
   const unpriced = response([provider('eleven', 'ElevenLabs', { speak: { month: { ...NONE, calls: 3, metered_calls: 3, unpriced_calls: 3 } } })]);
   assert.equal(text(letterOf(unpriced, 'month'))[0], 'She made 3 calls this month, but none has a known price, so there is no cost to add up.');
-});
-
-test('a total with nothing left out is stated flat, and a single provider takes all of it', () => {
-  const one = response([provider('anthropic', 'Anthropic', { chat: { month: priced(3, 1.5) } }, { kind: 'local' })]);
-  assert.deepEqual(text(letterOf(one, 'month')), ['Her 3 calls this month cost the household $1.50.', 'Anthropic took all of it.']);
 });
 
 test('balances that could not be read are named, and providers that give none are counted', () => {

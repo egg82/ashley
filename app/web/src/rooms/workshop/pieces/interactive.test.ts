@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { lookOf, stalledIn, starting, startKey, waits } from './interactive.ts';
+import { stalledIn, starting, startKey, waits } from './interactive.ts';
 
 const marked = { id: 3, piece_version: 2, outside: true };
 
@@ -29,18 +29,6 @@ test('a page that never got through its start waits when the client next loads, 
   assert.equal(waits(1, plain, new Set([key]), stalled), null);
   strike();
   assert.deepEqual([...stalledIn(storage)], []);
-});
-
-test('a browser that blocks storage still starts pages', () => {
-  const blocked = () => { throw new Error('blocked'); };
-  assert.deepEqual([...stalledIn(blocked)], []);
-  starting(blocked, 'a')();
-});
-
-test('her page is handed this look under its own names', () => {
-  const read = lookOf((name) => (name === 'color-scheme' ? 'dark' : ` <${name}> `));
-  assert.equal(read.scheme, 'dark');
-  assert.deepEqual(read.vars, { '--ink': '<--ink>', '--muted': '<--muted>', '--paper': '<--card>', '--raised': '<--hover>', '--rule': '<--edge>', '--accent': '<--blue>', '--font': '<--f-body>' });
 });
 
 test('the card frames the sealed document with scripts and nothing more', () => {

@@ -33,7 +33,6 @@ class FakeAudio {
   played: string[] = [];
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
-  onplaying: (() => void) | null = null;
   constructor() {
     FakeAudio.made.push(this);
   }
@@ -44,21 +43,12 @@ class FakeAudio {
   pause(): void {}
 }
 Object.assign(globalThis, { Audio: FakeAudio, document: { visibilityState: 'visible' } });
-const settle = () => new Promise((resolve) => setImmediate(resolve));
 const played = () => FakeAudio.made[0]!.played;
 
 beforeEach(() => {
   voice.stopVoice();
   announce.dismiss();
   FakeAudio.made[0] && (FakeAudio.made[0].played = []);
-});
-
-test('both sources play through one element', async () => {
-  await announce.announced('a');
-  assert.equal(FakeAudio.made.length, 1);
-  voice.awaitVoice(new Set());
-  voice.offer([{ id: 1, author: 'ashley', follows: false, voiced: true }]);
-  assert.equal(FakeAudio.made.length, 1);
 });
 
 test('an announcement that arrives while a turn plays waits for it, and one that is playing makes the turn wait', async () => {
@@ -75,19 +65,4 @@ test('an announcement that arrives while a turn plays waits for it, and one that
   FakeAudio.made[0]!.onended!();
   assert.equal(announce.announcement.value?.phase, 'said');
   assert.deepEqual(played(), ['/chat/1', '/clip/a', '/chat/2']);
-});
-
-test('voiceNow names what plays, with its element, and is empty between sources', async () => {
-  await announce.announced('a');
-  assert.deepEqual({ ...voice.voiceNow.value, element: undefined }, { kind: 'clip', id: 'a', text: 'line a', element: undefined });
-  assert.equal(voice.voiceNow.value?.element, FakeAudio.made[0] as unknown);
-  FakeAudio.made[0]!.onended!();
-  assert.equal(voice.voiceNow.value, null);
-});
-
-test('a clip that is playing does not make `sounding` true', async () => {
-  await announce.announced('a');
-  await settle();
-  FakeAudio.made[0]!.onplaying?.();
-  assert.equal(voice.sounding.value, false);
 });

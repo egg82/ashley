@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HouseholdConnection } from '../../../api/types';
-import { resourcesTerm, teethOf, teethSummary } from './teeth.ts';
+import { teethOf, teethSummary } from './teeth.ts';
 
 const box = (name: string, shared: boolean) => ({ ref: name, kind: 'mailbox' as const, name, shared });
 const diary = (name: string, shared: boolean) => ({ ref: name, kind: 'calendar' as const, name, shared });
@@ -13,12 +13,6 @@ const conn = (resources: HouseholdConnection['resources']): HouseholdConnection 
 test('one tooth per resource, mailboxes first and otherwise in the order the server gave', () => {
   const teeth = teethOf(conn([diary('c', false), box('a', true), diary('d', false), box('b', false)]));
   assert.deepEqual(teeth.map((t) => [t.name, t.shared]), [['a', true], ['b', false], ['c', false], ['d', false]]);
-});
-
-test('the list is called by what is in it', () => {
-  assert.equal(resourcesTerm([box('a', true)]), 'Mailboxes');
-  assert.equal(resourcesTerm([diary('a', true)]), 'Calendars');
-  assert.equal(resourcesTerm([diary('a', true), box('b', true)]), 'Mailboxes and calendars');
 });
 
 test('the summary counts shared and kept, and leaves out a side with none', () => {

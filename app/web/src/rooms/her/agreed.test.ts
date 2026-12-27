@@ -15,17 +15,19 @@ const agreed: WireAgreed = {
   ],
 };
 
-test('beside an Agree, each outcome some call had is one line of its summaries, in a fixed order', () => {
+test('what came of each held call is said as it was, and an interrupted run names no call', () => {
   assert.deepEqual(agreedLines(agreed), [
     `${copy.done}: Turn on the hall lamp, Label a message: Bills`,
     `${copy.failed}: Open the garage door`,
     `${copy.notRun}: Move a message`,
   ]);
-  assert.deepEqual(agreedLines({ interrupted: false, carried: [{ summary: 'Open the garage door', status: 'failed' }] }),
-    [`${copy.failed}: Open the garage door`]);
-});
-
-test('an interrupted run is its own line and names no call', () => {
+  const carried = (...statuses: ('ran' | 'failed' | 'declined')[]) => ({ interrupted: false, carried: statuses.map((status, i) => ({ summary: `Thing ${i}`, status })) });
+  assert.deepEqual(agreedLines(carried('declined')), [`${copy.dropped}: Thing 0`]);
+  for (const [came, said] of [
+    [carried('declined', 'declined'), copy.dropped], [carried('ran'), copy.done], [carried('failed'), copy.failed],
+    [carried('ran', 'failed'), `${copy.done}: Thing 0 \u00b7 ${copy.failed}: Thing 1`],
+    [{ interrupted: true, carried: [] }, copy.interrupted],
+  ] as [WireAgreed, string][]) assert.equal(outcomeLine(came), said);
   assert.deepEqual(agreedLines({ interrupted: true, carried: [] }), [copy.interrupted]);
 });
 
@@ -37,14 +39,4 @@ test("the person's agreeing turn carries its outcome to the line it shows, and e
   assert.deepEqual(storedLine(turn).agreed, agreed);
   assert.equal(storedLine({ ...turn, agreed: null }).agreed, undefined);
   assert.equal(storedLine({ ...turn, agreed: undefined }).agreed, undefined);
-});
-
-test('a no reads as dropped, and a row says one word unless the calls came to different things', () => {
-  const carried = (...statuses: ('ran' | 'failed' | 'declined')[]) => ({ interrupted: false, carried: statuses.map((status, i) => ({ summary: `Thing ${i}`, status })) });
-  assert.deepEqual(agreedLines(carried('declined')), ['Dropped: Thing 0']);
-  assert.equal(outcomeLine(carried('declined', 'declined')), 'Dropped');
-  assert.equal(outcomeLine(carried('ran')), 'Done');
-  assert.equal(outcomeLine(carried('failed')), "Didn't work");
-  assert.equal(outcomeLine(carried('ran', 'failed')), "Done: Thing 0 \u00b7 Didn't work: Thing 1");
-  assert.equal(outcomeLine({ interrupted: true, carried: [] }), copy.interrupted);
 });

@@ -15,40 +15,22 @@ const conn = (over: Partial<HouseholdConnection>): HouseholdConnection => ({
   can_take_back: false, can_change: true, description: '', ...over,
 });
 
-test('ages read in the unit that fits, singular at one', () => {
-  assert.equal(ageText(ago(14 * MIN), NOW), '14 minutes ago');
-  assert.equal(ageText(ago(HOUR), NOW), '1 hour ago');
-  assert.equal(ageText(ago(26 * HOUR), NOW), '1 day ago');
-  assert.equal(ageText(ago(9 * DAY), NOW), '9 days ago');
-  assert.equal(ageText(ago(5_000), NOW), 'just now');
-  assert.equal(ageShort(ago(14 * MIN), NOW), '14 min ago');
-  assert.equal(ageShort(ago(2 * HOUR), NOW), '2 h ago');
-  assert.equal(ageShort(ago(11 * DAY), NOW), '11 d ago');
+test('how long ago it answered is in the unit that fits, and falls in the band of that age', () => {
+  for (const [ms, long, short, band] of [
+    [5_000, 'just now', 'now', 'today'], [14 * MIN, '14 minutes ago', '14 min ago', 'today'], [HOUR, '1 hour ago', '1 h ago', 'today'],
+    [26 * HOUR, '1 day ago', '1 d ago', 'week'], [6 * DAY, '6 days ago', '6 d ago', 'week'], [9 * DAY, '9 days ago', '9 d ago', 'older'],
+  ] as const) {
+    assert.deepEqual([ageText(ago(ms), NOW), ageShort(ago(ms), NOW), bandOf(ago(ms), NOW)], [long, short, band]);
+  }
 });
 
-test('the bands split at a day and a week', () => {
-  assert.equal(bandOf(ago(23 * HOUR), NOW), 'today');
-  assert.equal(bandOf(ago(25 * HOUR), NOW), 'week');
-  assert.equal(bandOf(ago(6 * DAY), NOW), 'week');
-  assert.equal(bandOf(ago(8 * DAY), NOW), 'older');
-});
-
-test('a connection that has answered since it was added says when', () => {
-  const m = metaOf(conn({}), NOW, day);
-  assert.equal(m.answeredSince, true);
-  assert.equal(m.answered, 'answered 14 minutes ago');
-  assert.match(m.added, /^added by Sam, /);
-  assert.deepEqual(m.holder, { personal: false, text: 'household' });
-});
-
-test('checked only when added says so, and one nobody added was carried over from her setup', () => {
+test('a connection says when it last answered, whether it has since it was added, who added it and who holds it', () => {
+  const since = metaOf(conn({}), NOW, day);
+  assert.deepEqual([since.answeredSince, since.answered, since.holder], [true, 'answered 14 minutes ago', { personal: false, text: 'household' }]);
+  assert.match(since.added, /^added by Sam, /);
   const when = ago(2 * DAY);
-  const m = metaOf(conn({ added_at: when, checked_at: when, added_by: null }), NOW, day);
-  assert.equal(m.answeredSince, false);
-  assert.equal(m.answered, 'answered once, 2 days ago');
-  assert.match(m.added, /^carried over from her setup, /);
-});
-
-test('a personal connection names its holder', () => {
+  const once = metaOf(conn({ added_at: when, checked_at: when, added_by: null }), NOW, day);
+  assert.deepEqual([once.answeredSince, once.answered], [false, 'answered once, 2 days ago']);
+  assert.match(once.added, /^carried over from her setup, /);
   assert.deepEqual(metaOf(conn({ personal: true }), NOW, day).holder, { personal: true, text: 'Sam alone' });
 });

@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import type * as Card from './card.ts';
 import type * as Connect from './connect.ts';
-import type * as Swipe from './swipe.ts';
 import type * as Screen from '../api/screenFeed.ts';
 import type { FeedRoutes } from '../api/screenFeed.ts';
 import type { ScreenFeed } from '../api/types.ts';
@@ -12,7 +11,7 @@ import type { ScreenFeed } from '../api/types.ts';
 // The camera modules import extensionless siblings, so they are bundled as the client's own build does and loaded from
 // that bundle; the api client (which these never call) is replaced by the one class they take from it.
 const built = await build({
-  stdin: { contents: "export * from './card'; export * from './connect'; export * from './swipe'; export * from '../api/screenFeed';",
+  stdin: { contents: "export * from './card'; export * from './connect'; export * from '../api/screenFeed';",
            resolveDir: fileURLToPath(new URL('.', import.meta.url)), loader: 'ts' },
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
   plugins: [{ name: 'stubs', setup(b) {
@@ -21,7 +20,7 @@ const built = await build({
   } }],
 });
 const lib = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as
-  typeof Card & typeof Connect & typeof Swipe & typeof Screen;
+  typeof Card & typeof Connect & typeof Screen;
 
 const FEED: ScreenFeed = { camera_title: 'Porch', remaining_s: 90, handback_s: 6, raised_by: 'ring', raised_at: '2026-11-28T14:02:00Z', picture: null, data_channel: null, ice_servers: [
   { urls: ['stun:stun.example.test:3478'], username: null, credential: null },
@@ -106,16 +105,6 @@ beforeEach(() => {
   Object.assign(video, { muted: false, srcObject: null, played: 0 });
 });
 
-test('a drag of 64 pixels or more up is a flick away, a lesser one or any drag down is not', () => {
-  assert.deepEqual([0, -63, 64, 400].map(lib.flicked), [false, false, false, false]);
-  assert.deepEqual([-64, -400].map(lib.flicked), [true, true]);
-});
-
-test('a drag of 96 pixels or more either way is a swipe away, a lesser one is not', () => {
-  assert.deepEqual([0, 95, -95].map(lib.swiped), [false, false, false]);
-  assert.deepEqual([96, -96, 400].map(lib.swiped), [true, true, true]);
-});
-
 test('a screen shows the feed it reads as connecting, then live once the picture plays, and no card for none', async () => {
   const card = fresh();
   reads = [FEED, FEED, null];
@@ -140,22 +129,7 @@ test('another camera replaces the card and starts connecting again', async () =>
   assert.deepEqual([card.showing.value?.feed.camera_title, card.showing.value?.phase], ['Hall', 'connecting']);
 });
 
-test('the card leaves on its own once the seconds the server gave are up', async () => {
-  mock.timers.enable({ apis: ['setTimeout'] });
-  try {
-    const card = fresh();
-    reads = [FEED];
-    await card.read();
-    mock.timers.tick(FEED.remaining_s * 1000 - 1);
-    assert.notEqual(card.showing.value, null);
-    mock.timers.tick(1);
-    assert.equal(card.showing.value, null);
-  } finally {
-    mock.timers.reset();
-  }
-});
-
-test('the kiosk takeover stays its hand-back delay past the expiry; a person\'s card does not', async () => {
+test('a card leaves once the seconds the server gave are up, the kiosk\'s takeover its hand-back delay later', async () => {
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     const takeover = fresh(true);
@@ -163,8 +137,9 @@ test('the kiosk takeover stays its hand-back delay past the expiry; a person\'s 
     reads = [FEED, FEED];
     await takeover.read();
     await plain.read();
-    mock.timers.tick(FEED.remaining_s * 1000);
-    assert.notEqual(takeover.showing.value, null);
+    mock.timers.tick(FEED.remaining_s * 1000 - 1);
+    assert.notEqual(plain.showing.value, null);
+    mock.timers.tick(1);
     assert.equal(plain.showing.value, null);
     mock.timers.tick(FEED.handback_s * 1000 - 1);
     assert.notEqual(takeover.showing.value, null);

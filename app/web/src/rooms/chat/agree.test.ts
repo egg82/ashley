@@ -69,10 +69,11 @@ const tapIn = (node: unknown, label: string) => buttonsIn(node).find((b) => [b.p
 
 /** Each tap answers a proposal of its own, since an answered one draws no buttons. */
 let next = 10;
-for (const [name, draw] of [
+const SCREENS = [
   ['the chat', () => page.ChatRoom()],
   ["the chat's bench view", () => page.BenchCaption({ mark: null })],
-] as const) {
+] as const;
+for (const [name, draw] of SCREENS) {
   for (const [label, route] of [['Agree', 'agree'], ['No thanks', 'decline']] as const) {
     test(`${label} on ${name} posts its own route and reads that chat back, not her own conversation`, async (t) => {
       waits = next++;
@@ -91,26 +92,29 @@ for (const [name, draw] of [
       assert.ok(!calls.includes('GET /api/chat/conversation'), calls.join());
     });
   }
+}
 
-  for (const [status, code, words, left] of [
-    [409, 'gone', /Nothing is waiting/, 0],
-    [409, 'expired', /too long ago/, 0],
-    [409, 'not_yours', /wasn't asked of you/, 0],
-    [503, 'unavailable', /didn't go through/, 2],
-  ] as const) {
-    test(`a tap on ${name} refused ${code} says so where the buttons were`, async (t) => {
+test('a tap that was refused says so where the buttons were, which stay only when it can be tried again', async (t) => {
+  t.after(() => { waits = 4; refuse = null; page.leaveChat(); });
+  for (const [name, draw] of SCREENS) {
+    for (const [status, code, words, left] of [
+      [409, 'gone', /Nothing is waiting/, 0],
+      [409, 'expired', /too long ago/, 0],
+      [409, 'not_yours', /wasn't asked of you/, 0],
+      [503, 'unavailable', /didn't go through/, 2],
+    ] as const) {
       waits = next++;
       refuse = { status, code };
       page.enterChat(5);
-      t.after(() => { waits = 4; refuse = null; page.leaveChat(); });
       await settled();
       (tapIn(draw(), 'Agree')!.props.onClick as () => void)();
       await settled();
-      assert.match(drawn(draw()), words);
-      assert.equal(buttonsIn(draw()).filter((b) => ['Agree', 'No thanks'].some((l) => [b.props.children].flat().includes(l))).length, left);
-    });
+      assert.match(drawn(draw()), words, `${code} on ${name}`);
+      assert.equal(buttonsIn(draw()).filter((b) => ['Agree', 'No thanks'].some((l) => [b.props.children].flat().includes(l))).length, left, `${code} on ${name}`);
+      page.leaveChat();
+    }
   }
-}
+});
 
 test("her names are on the buttons under the held card, and never on buttons with no card above them", async (t) => {
   t.after(() => { waits = 4; after = []; page.leaveChat(); });
