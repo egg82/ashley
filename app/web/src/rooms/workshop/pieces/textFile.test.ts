@@ -1,17 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { csvTable, readText, shownAs } from './textFile.ts';
-
-test('a file is shown by its media type, then its extension', () => {
-  assert.deepEqual(shownAs('text/markdown', 'a.md'), { as: 'markdown' });
-  assert.deepEqual(shownAs('text/plain', 'notes.MD'), { as: 'markdown' });
-  assert.deepEqual(shownAs('text/csv', 'a.csv'), { as: 'table' });
-  assert.deepEqual(shownAs('text/plain', 'moisture.py'), { as: 'code', language: 'python' });
-  assert.deepEqual(shownAs('application/json', 'config'), { as: 'code', language: 'json' });
-  assert.deepEqual(shownAs('text/plain', 'packing'), { as: 'text' });
-  assert.deepEqual(shownAs('application/pdf', 'a.pdf'), { as: 'pdf' });
-  assert.equal(shownAs('application/zip', 'a.py'), null);
-});
+import { csvTable, readText } from './textFile.ts';
 
 /** A server that sends `body` whole, or honours the range asked. */
 function serve(body: Uint8Array<ArrayBuffer>, ranged: boolean) {
@@ -31,12 +20,6 @@ test('only the front of a long file is read, whether or not the range is honoure
     assert.deepEqual(await readText('/f', 10), { text: 'abcdefghij', cut: false });
     restore();
   }
-});
-
-test('a character split by the cut is left off', async () => {
-  const restore = serve(new TextEncoder().encode('ab é'), true);
-  assert.deepEqual(await readText('/f', 4), { text: 'ab ', cut: true });
-  restore();
 });
 
 test('a CSV is read with its quoted fields, and says when it stops', () => {

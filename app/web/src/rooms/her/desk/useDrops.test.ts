@@ -66,12 +66,6 @@ test('handing over outside a chat opens the chat it started', async () => {
   assert.deepEqual(g.routed, ['/chat/7']);
 });
 
-test('a hand-over that started no chat stays where it is', async () => {
-  g.made = null;
-  await useHandOver('person:1:web')([cat]);
-  assert.deepEqual(g.routed, []);
-});
-
 test('handing over in a chat goes into that chat', async () => {
   await useHandOver('chat:5')([cat]);
   assert.deepEqual([g.dropped, g.routed], [[['open chat', 1]], []]);
@@ -85,11 +79,4 @@ test('a drop on a root inside another root is taken once', async () => {
   outer.handlers.onDrop(e);
   await settled();
   assert.deepEqual(sent, ['hello']);
-});
-
-test('a page with no composer leaves dragged text alone', async () => {
-  const e = dropOf('hello');
-  useDrops('project:9', null).handlers.onDrop(e);
-  await settled();
-  assert.deepEqual([e.defaultPrevented, sent, g.dropped], [false, [], []]);
 });

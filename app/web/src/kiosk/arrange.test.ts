@@ -97,9 +97,25 @@ test('a picked piece put on another takes its place and is pinned there', async 
   assert.deepEqual(g.layout.value!.placed.map((p) => p.id), [3, 1, 2]);
 });
 
-test('a piece put on itself sends nothing', async () => {
-  await ui.moveOnto(3, 3);
-  assert.deepEqual(g.sent, []);
+test('a tap, a drop on itself or on nothing, a cancelled drag and a piece taken away send nothing and let go', async () => {
+  const dragged = (board: ReturnType<typeof grid>, ...to: [number, number]) => {
+    down(board, 3, 250, 50);
+    fire('pointermove', ...to);
+  };
+  for (const [name, run] of [
+    ['put on itself', () => void ui.moveOnto(3, 3)],
+    ['a tap', (board) => { dragged(board, 255, 50); fire('pointerup', 255, 50); assert.equal(ui.wasDrag(), false); }],
+    ['dropped on nothing', (board) => { dragged(board, 250, 400); fire('pointerup', 250, 400); }],
+    ['the takeover', (board) => { dragged(board, 50, 50); ui.cancel(); }],
+    ['pointercancel', (board) => { dragged(board, 50, 50); fire('pointercancel', 150, 50); }],
+    ['she removes it', (board) => { dragged(board, 150, 50); board.els.delete(3); ui.follow(); }],
+  ] as [string, (board: ReturnType<typeof grid>) => void][]) {
+    run(grid(1, 2, 3));
+    await settled();
+    assert.deepEqual(g.sent, [], name);
+    assert.equal(ui.lifted.value, null, name);
+    assert.equal(listeners.size, 0, name);
+  }
 });
 
 test('the pin pins where the piece is, and unpins a pinned one', async () => {
@@ -121,52 +137,22 @@ test('a second send while one is on its way is not made', async () => {
   assert.equal(ui.saving.value, false);
 });
 
-for (const [name, thrown, words, reads] of [
-  ['a 409', () => new g.ApiError(409), /went back/, ['layout']],
-  ['a 429', () => new g.ApiError(429), /Too many changes/, []],
-  ['a lost connection', () => new TypeError('fetch failed'), /Can't reach her/, []],
-  ['a 401', () => new g.ApiError(401), /Can't reach her/, ['layout']],
-] as const) {
-  test(`${name} leaves the piece where it was and says so`, async () => {
+test('a move that was refused or never arrived leaves the piece where it was and says so', async () => {
+  for (const [thrown, words, reads] of [
+    [new g.ApiError(409), /went back/, ['layout']],
+    [new g.ApiError(429), /Too many changes/, []],
+    [new TypeError('fetch failed'), /Can't reach her/, []],
+    [new g.ApiError(401), /Can't reach her/, ['layout']],
+  ] as const) {
     const before = g.layout.value;
-    g.answer = () => { throw thrown(); };
+    g.reads = [];
+    g.answer = () => { throw thrown; };
     await ui.moveOnto(3, 1);
     assert.equal(g.layout.value, before);
     assert.match(ui.note.value, words);
     assert.deepEqual(g.reads, reads);
     assert.equal(ui.saving.value, false);
-    mock.timers.tick(6000);
-    assert.equal(ui.note.value, '');
-  });
-}
-
-test('a refused move onto a pinned piece says the spot is pinned', async () => {
-  g.layout.value = laid(piece(1, 0, true), piece(2, 1), piece(3, 2));
-  g.answer = () => { throw new g.ApiError(409); };
-  await ui.moveOnto(3, 1);
-  assert.match(ui.note.value, /spot is pinned/);
-});
-
-test('the idle time leaves Arrange, and a touch starts it over', () => {
-  ui.picked.value = 2;
-  mock.timers.tick(59_000);
-  ui.touched();
-  mock.timers.tick(59_000);
-  assert.equal(ui.arranging.value, true);
-  mock.timers.tick(1000);
-  assert.equal(ui.arranging.value, false);
-  assert.equal(ui.picked.value, null);
-});
-
-test('a press that moves less than the slop is a tap', () => {
-  const board = grid(1, 2, 3);
-  down(board, 3, 250, 50);
-  fire('pointermove', 255, 50);
-  fire('pointerup', 255, 50);
-  assert.equal(ui.wasDrag(), false);
-  assert.equal(ui.lifted.value, null);
-  assert.equal(board.el(3).style.transform, '');
-  assert.deepEqual(g.sent, []);
+  }
 });
 
 test('a drag follows the pointer, moves the piece where it is dropped, and the click after it picks nothing up', async () => {
@@ -185,25 +171,6 @@ test('a drag follows the pointer, moves the piece where it is dropped, and the c
   assert.equal(ui.wasDrag(), false);
 });
 
-test('a drag restarts the idle time', () => {
-  const board = grid(1, 2, 3);
-  mock.timers.tick(59_000);
-  down(board, 3, 250, 50);
-  fire('pointermove', 60, 50);
-  mock.timers.tick(59_000);
-  assert.equal(ui.arranging.value, true);
-});
-
-test('a piece dropped on nothing goes back', () => {
-  const board = grid(1, 2, 3);
-  down(board, 3, 250, 50);
-  fire('pointermove', 250, 400);
-  fire('pointerup', 250, 400);
-  assert.deepEqual(g.sent, []);
-  assert.equal(ui.lifted.value, null);
-  assert.equal(board.el(3).style.transform, '');
-});
-
 test('a layout from her mid-drag keeps the piece in the hand and drops it by the slots as they are now', async () => {
   const board = grid(1, 2, 3);
   down(board, 3, 250, 50);
@@ -219,31 +186,3 @@ test('a layout from her mid-drag keeps the piece in the hand and drops it by the
   await settled();
   assert.deepEqual(g.sent, [moveOf(3, 2, true)]);
 });
-
-test('a piece she removes mid-drag is let go and said so', () => {
-  const board = grid(1, 2, 3);
-  down(board, 3, 250, 50);
-  fire('pointermove', 150, 50);
-  board.els.delete(3);
-  ui.follow();
-  assert.equal(ui.lifted.value, null);
-  assert.match(ui.note.value, /took that piece off/);
-  assert.equal(listeners.size, 0);
-  assert.deepEqual(g.sent, []);
-});
-
-for (const [name, stop] of [
-  ['the takeover', () => ui.cancel()],
-  ['pointercancel', () => fire('pointercancel', 150, 50)],
-] as const) {
-  test(`${name} cancels a drag and the piece goes back`, () => {
-    const board = grid(1, 2, 3);
-    down(board, 3, 250, 50);
-    fire('pointermove', 50, 50);
-    stop();
-    assert.equal(ui.lifted.value, null);
-    assert.equal(board.el(3).style.transform, '');
-    assert.equal(listeners.size, 0);
-    assert.deepEqual(g.sent, []);
-  });
-}

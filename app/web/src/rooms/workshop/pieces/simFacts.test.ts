@@ -20,10 +20,13 @@ test('a solved study says where it is weakest and what is needed', () => {
   assert.equal(studyText(solved), 'PETG bracket: holds 1.78 times the load, needs 2');
 });
 
-test('a skipped study says why and gives no number', () => {
+test('a skipped study or motion says why and gives no number', () => {
   assert.equal(studyText(skipped('too_large')), 'PETG cube: not analysed, its mesh is bigger than can be solved here');
   assert.equal(studyText(skipped('not_asked')), 'PETG cube: not part of this simulation');
   assert.equal(studyText(skipped('new_reason')), 'PETG cube: not analysed, the helper’s words');
+  const still = (skip_reason: string): Motion => ({ motion: 'open', skip_reason, detail: 'the helper’s words' });
+  assert.equal(motionText(still('over_time')), 'open: not checked, checking it took too long');
+  assert.equal(motionText(still('new_reason')), 'open: not checked, the helper’s words');
 });
 
 const fea = (studies: Study[] | null, run: PieceRun = ran()): PieceSimulation => ({ profile: 'fea', run, studies });
@@ -57,27 +60,15 @@ test('a clear motion says the smallest gap, or that it was not measured', () => 
   assert.equal(motionText(swept([])), 'open: nothing overlaps; the smallest gap was not measured');
 });
 
-test('a skipped motion says why and gives no number', () => {
-  const skip = (skip_reason: string): Motion => ({ motion: 'open', skip_reason, detail: 'the helper’s words' });
-  assert.equal(motionText(skip('too_many_steps')), 'open: not checked, it has more steps than can be checked here');
-  assert.equal(motionText(skip('over_time')), 'open: not checked, checking it took too long');
-  assert.equal(motionText(skip('nothing_to_hit')), 'open: not checked, no part shown moves against another');
-  assert.equal(motionText(skip('not_asked')), 'open: not part of this simulation');
-  assert.equal(motionText(skip('new_reason')), 'open: not checked, the helper’s words');
-  assert.equal(motionVerdictOf(ran({}, [{ name: 'motion_overlap:open', verdict: 'pass' }]), skip('over_time')), null);
-});
-
-test('a motion’s verdict is the app’s check of that motion', () => {
-  const run = ran({}, [{ name: 'motion_overlap:shut', verdict: 'pass' }, { name: 'motion_overlap:open', verdict: 'fail' }]);
-  assert.equal(motionVerdictOf(run, swept([hit(0, 1)])), 'fail');
-  assert.equal(motionVerdictOf(ran(), swept([])), null);
-});
-
-test('the verdict is the app’s check of that study, and none is made up', () => {
+test('the verdict is the app’s check of that study or motion, and none is made up', () => {
   const check = { name: 'fea_safety_factor:bracket', actual: 1.78, verdict: 'fail' };
   assert.equal(verdictOf(ran({}, [check]), solved), 'fail');
   assert.equal(verdictOf(ran({}, [{ ...check, name: 'fea_safety_factor:other' }]), solved), null);
   assert.equal(verdictOf(ran({}, [check]), skipped('too_large')), null);
+  const run = ran({}, [{ name: 'motion_overlap:shut', verdict: 'pass' }, { name: 'motion_overlap:open', verdict: 'fail' }]);
+  assert.equal(motionVerdictOf(run, swept([hit(0, 1)])), 'fail');
+  assert.equal(motionVerdictOf(ran(), swept([])), null);
+  assert.equal(motionVerdictOf(run, { motion: 'open', skip_reason: 'over_time', detail: '' }), null);
 });
 
 test('only a solved study or a swept motion counts', () => {

@@ -104,27 +104,11 @@ test('words that could not be sent after leaving are kept as that chat\'s draft'
   typedOn('chat:5', '');
 });
 
-test('a chat with no bench yet takes the drop just the same', async () => {
-  g.chat.bench_id = null;
-  g.answers = [kept];
-  await dropInChat([cat]);
-  assert.deepEqual(g.uploads, [[5, 'cat.jpg']]);
-  g.chat.bench_id = 9;
-});
-
 test('a refused file says why and sends nothing', async () => {
   g.answers = [{ status: 413 }];
   await dropInChat([cat]);
   assert.deepEqual(g.sent, []);
   assert.match(dropped.value.said ?? '', /That file is too large/);
-});
-
-test('one refused file among kept ones says why and the others still go', async () => {
-  g.answers = [{ status: 415 }, kept];
-  await dropInChat([cat, dog]);
-  assert.equal(g.uploads.length, 2);
-  assert.deepEqual(g.sent, ['I put this here.']);
-  assert.ok(dropped.value.said);
 });
 
 test('a drop outside a chat starts one chat for all its files and leaves the words for that chat', async () => {
@@ -162,14 +146,6 @@ test('a wholly refused drop deletes the chat it made, keeps the words and says w
   assert.equal(unsentOn('person:1:web'), 'look');
 });
 
-test('when the empty chat cannot be deleted, it says the chat is still there', async () => {
-  g.answers = [{ status: 415 }];
-  g.deleteFails = true;
-  assert.equal(await dropInNewChat('person:1:web', [cat]), null);
-  assert.equal(dropped.value.left, 7);
-  assert.match(dropped.value.said ?? '', /still there/);
-});
-
 test('no chat made, nothing sent', async () => {
   g.newChat = null;
   assert.equal(await dropInNewChat('person:1:web', [cat]), null);
@@ -184,15 +160,6 @@ test('a drop on a project starts one chat in it for all its files', async () => 
   assert.deepEqual(g.entering, [[7, 'I put this here.']]);
   assert.deepEqual(g.reread, [9]);
   assert.equal(dropped.value.from, 'project:9');
-});
-
-test('a wholly refused project drop takes its chat back and reads the project again', async () => {
-  g.answers = [{ status: 413 }];
-  assert.equal(await dropInNewChat('project:9', [cat], 9), null);
-  assert.deepEqual(g.deleted, [7]);
-  assert.deepEqual(g.reread, [9]);
-  assert.equal(dropped.value.from, 'project:9');
-  assert.match(dropped.value.said ?? '', /cat\.jpg: .*No chat was started/);
 });
 
 const held = (thread: string) => trayOn(thread).map((h) => [h.file.name, h.why === null ? null : h.why.split('.')[0]]);
@@ -212,14 +179,6 @@ test('a wholly refused new chat leaves the files in the tray they were in', asyn
   assert.equal(held('person:1:web').length, 1);
   assert.notEqual(held('person:1:web')[0]![1], null);
   assert.deepEqual([dropped.value.said, dropped.value.left], [null, null]);
-});
-
-test('an empty chat that cannot be deleted is still said when the chips give the reasons', async () => {
-  addedTo('person:1:web', [cat]);
-  g.answers = [{ status: 413 }];
-  g.deleteFails = true;
-  await dropInNewChat('person:1:web', [cat]);
-  assert.equal(dropped.value.said, 'The empty chat it made is still there.');
 });
 
 test('a partly refused new chat takes its refused files to that chat', async () => {

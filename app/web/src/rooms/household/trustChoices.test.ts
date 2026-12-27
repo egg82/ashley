@@ -29,15 +29,12 @@ test('a row that asks first says why it cannot be taken off, and one that can be
   assert.match(lockedLine({ ...rows[1]!, can_loosen: false })!, /admin, or the person who added/);
 });
 
-test('a row is locked with its reason, set by you when it differs from how it shipped, and as shipped otherwise', () => {
+test('a row says whose choice it is: as shipped, set by you, or nobody\'s when it is locked', () => {
   assert.deepEqual(rowState(rows[0]!), { value: 'act', locked: null, source: 'as shipped' });
   assert.deepEqual(rowState(rows[1]!), { value: 'offer', locked: null, source: 'you set this' });
   const money = rowState(rows[2]!);
   assert.equal(money.source, null);
   assert.match(money.locked!, /always asks/);
-});
-
-test('a kind that ships asking first is as shipped while it asks, and set by you once it just does it', () => {
   const mail = { kind: 'messages', label: 'Send email', value: 'offer' as const, locked: null, can_loosen: true, shipped: 'offer' as const };
   assert.equal(rowState(mail).source, 'as shipped');
   assert.equal(rowState({ ...mail, value: 'act' }).source, 'you set this');

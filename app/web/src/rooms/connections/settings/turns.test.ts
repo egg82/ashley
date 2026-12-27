@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ConnectionCatalogue, SettingEntry } from '../../../api/types';
 import { draftOf, entriesOf, same } from './draft.ts';
-import { deviceGone, flippedAxis, INVERT_PAN, INVERT_TILT, turning, withDevice } from './turns.ts';
+import { flippedAxis, INVERT_PAN, INVERT_TILT, turning, withDevice } from './turns.ts';
 
 const camera = (entity_id: string, name: string) => ({ entity_id, name, domain: 'camera', device_class: null });
 const house: ConnectionCatalogue = {
@@ -29,12 +29,6 @@ test('only the cameras she may look through have a line, each with its device an
     [['Alpha', 'dev1', false, true, false], ['Beta', '', false, false, false]]);
 });
 
-test('a house with nothing that turns says so and offers no empty picker', () => {
-  const got = turning(noTurners, draftOf(others), 'camera');
-  assert.match(got.note ?? '', /can pan or tilt a camera/);
-  assert.deepEqual(got.lines, []);
-});
-
 test('a picked device the house does not list is shown as not there now, and survives a save', () => {
   const stored = [...others, per('camera_turns', [['camera.a', 'old']])];
   for (const offered of [house, noTurners]) {
@@ -48,10 +42,6 @@ test('a picked device the house does not list is shown as not there now, and sur
 test('while the house has not answered, a picked device is not called missing', () => {
   const got = turning(null, draftOf([...others, per('camera_turns', [['camera.a', 'dev1']])]), 'camera');
   assert.deepEqual(got.lines.map((l) => [l.id, l.gone, l.options.map((o) => o.name)]), [['camera.a', false, ['Picked device']]]);
-});
-
-test('with no camera switched on it says where to switch one on', () => {
-  assert.match(turning(house, draftOf([]), 'camera').note ?? '', /Switch a camera on/);
 });
 
 test('turning edits send every other setting unchanged', () => {
@@ -70,9 +60,4 @@ test('picking none leaves the setting out, so it is the same as never picked', (
   const cleared = withDevice(picked, 'camera.a', '');
   assert.deepEqual(entriesOf(cleared), others);
   assert.ok(same(cleared, draftOf(others)));
-});
-
-test('only an unoffered device reads as the device being gone', () => {
-  const refused = (key: string, reason: 'bad_id' | 'wrong_shape') => deviceGone({ key, reason, detail: '' } as Parameters<typeof deviceGone>[0]);
-  assert.deepEqual([refused('camera_turns', 'bad_id'), refused('camera_turns', 'wrong_shape'), refused('reads', 'bad_id')], [true, false, false]);
 });

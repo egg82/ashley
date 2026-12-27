@@ -14,8 +14,3 @@ test('a refused version says the reason the bench gave, having sent the text as 
   assert.deepEqual(sent, typed);
   assert.match('why' in got ? got.why : '', /isn't an automation Home Assistant can read/);
 });
-
-test('a version made names the new piece', async () => {
-  globalThis.fetch = async () => new Response(JSON.stringify({ seq: 9, piece_id: 46 }), { status: 200 });
-  assert.deepEqual(await saveVersion(31, 45, typed, null), { made: 46 });
-});

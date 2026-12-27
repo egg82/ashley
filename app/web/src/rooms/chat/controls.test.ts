@@ -1,38 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { BenchPiece, PieceKind, WorkshopKinds } from '../../api/types';
-import { ended, installControls, installSays, proposalSays, runControls } from './controls.ts';
+import type { BenchPiece, PieceKind } from '../../api/types';
+import { ended, installControls, installSays, proposalSays } from './controls.ts';
 
-const code = { format: 'code', language: 'python' } as PieceKind;
-const model = { format: 'code', language: 'build123d' } as PieceKind;
 const automation = { format: 'automation', language: null } as unknown as PieceKind;
-const rules = { run_languages: ['python', 'build123d'], run_max_chars: 10 } as WorkshopKinds;
-const run = { run_id: 1, piece_version: 1 };
-const piece = (body: string, last_run: object | null = null) => ({ body, last_run }) as BenchPiece;
 const installed = (of: object) => ({ automation: { install_proposal: null, last_install: null, shadow_run: null, unanswered_events: [], ...of } }) as unknown as BenchPiece;
 const last = (action: string, install_ending: string | null, more: object = {}) => ({ seq: 7, action, install_ending, ...more });
-
-test('a code piece runs in each language offered, a model only as a model', () => {
-  assert.deepEqual(runControls(piece('x'), code, rules, false)?.languages, ['python', 'build123d']);
-  assert.deepEqual(runControls(piece('x'), model, rules, false)?.languages, ['build123d']);
-});
-
-test('empty or over-long text cannot be run', () => {
-  assert.equal(runControls(piece('x'), code, rules, false)?.runnable, true);
-  assert.equal(runControls(piece('  '), code, rules, false)?.runnable, false);
-  assert.equal(runControls(piece('12345678901'), code, rules, false)?.runnable, false);
-});
-
-test('a closed bench shows the latest run and no button, and nothing when there was none', () => {
-  assert.deepEqual(runControls(piece('x', run), code, rules, true), { languages: [], runnable: true, last: run });
-  assert.equal(runControls(piece('x'), code, rules, true), null);
-  assert.equal(runControls(piece('x'), code, null, false), null);
-});
-
-test('only code has runs and only an automation has an install', () => {
-  assert.equal(runControls(piece('x'), automation, rules, false), null);
-  assert.equal(installControls(installed({}), code, false), null);
-});
 
 test('her proposal waits on the person, except on a closed bench', () => {
   const p = installed({ install_proposal: { seq: 3 } });

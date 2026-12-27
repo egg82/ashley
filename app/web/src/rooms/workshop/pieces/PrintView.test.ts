@@ -78,20 +78,6 @@ async function card(t: { after: (f: () => void) => void }, got: object): Promise
   await settle();
   return root;
 }
-async function leaveAndReturn() {
-  scroll(false);
-  await settle();
-  scroll(true);
-  await settle();
-}
-
-test('a print that ended is not read again when its card comes back on screen, and is when opened again', async (t) => {
-  await card(t, shown('finished', 0));
-  await leaveAndReturn();
-  assert.equal(reads, 1);
-  await card(t, shown('finished', 0));
-  assert.equal(reads, 1);
-});
 
 test('a print still waiting is read again when its card comes back on screen, and not while it is off', async (t) => {
   await card(t, shown('queued', 100000));

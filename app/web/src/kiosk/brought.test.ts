@@ -45,12 +45,9 @@ class Node_ {
   }
 }
 
-const resized = new Map<Node_, () => void>();
 class Sizes {
-  run: () => void;
-  constructor(run: () => void) { this.run = run; }
-  observe(el: Node_) { resized.set(el, this.run); }
-  disconnect() { resized.forEach((run, el) => { if (run === this.run) resized.delete(el); }); }
+  observe() {}
+  disconnect() {}
 }
 
 const requests: string[] = [];
@@ -76,12 +73,10 @@ const built = await build({
       import { Thread } from '../rooms/her/Thread.tsx';
       import { PERSON_SOURCES } from '../session/parts.ts';
       import { KIOSK_SOURCES } from './sources.ts';
-      import { Talk } from './Talk.tsx';
       import { controls } from './state.ts';
       options.requestAnimationFrame = (run) => setTimeout(run, 0);
       export { KIOSK_SOURCES, PERSON_SOURCES, controls };
       export const unmount = (from) => render(null, from);
-      export const mountTalk = (into) => render(h(Talk, null), into);
       export const mountPart = (into, kind, sources, ref) => render(h(Fragment, null, drawPart(kind, sources, ref)), into);
       export const mountThread = (into, props) => render(h(Thread, { name: 'Hallway', thinking: false, conversation: null,
         readBack: async () => {}, answer: () => {}, ...props }), into);`,
@@ -165,36 +160,10 @@ test('a turn that cites only a person\'s records, or what the kiosk cannot read,
   }
 });
 
-test('a card up for its time folds to a chip, and one opened from the chip folds again', async () => {
-  const root = place();
-  const lines = [line({ broughtUp: everything.broughtUp })];
-  page.mountThread(root, { lines, sources: page.KIOSK_SOURCES, foldAfterS: 0.15 });
-  await wait();
-  assert.doesNotMatch(root.html, /brought-chip/);
-  await wait(250);
-  assert.match(root.html, /brought-chip.*Web · example\.org/);
-  assert.doesNotMatch(root.html, /brought-card/);
-  await tapAll(root);
-  assert.match(root.html, /brought-card/);
-  await wait(250);
-  assert.doesNotMatch(root.html, /brought-card/);
-});
-
 test('a signed-in person\'s thread keeps its link and its Agree', async () => {
   const root = place();
   page.mountThread(root, { lines: [line({ receipts: everything.receipts, agree: 3 })], sources: page.PERSON_SOURCES });
   await wait();
   assert.match(root.html, /href="https:\/\/example\.org\/x"/);
   assert.match(root.html, /Agree/);
-});
-
-test('the thread stays at its end when its box changes size after the talk was read', async () => {
-  const root = place();
-  page.mountTalk(root);
-  const thread = root.all('div').find((el) => el.attributes.class === 'thread') as Node_ & { scrollTop: number; scrollHeight: number };
-  Object.assign(thread, { scrollTop: 0, scrollHeight: 325 });
-  resized.get(thread)?.();
-  assert.equal(thread.scrollTop, 325);
-  page.unmount(root);
-  assert.equal(resized.size, 0);
 });

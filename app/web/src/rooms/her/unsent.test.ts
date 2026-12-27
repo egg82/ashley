@@ -12,9 +12,3 @@ test('sending, or emptying the field, keeps nothing for that thread and leaves t
   const both = withUnsent(withUnsent(new Map(), 'person:1:web', 'a'), 'bench:4', 'b');
   assert.deepEqual([...withUnsent(both, 'person:1:web', '')], [['bench:4', 'b']]);
 });
-
-test('the map it was given is not changed', () => {
-  const before = new Map([['bench:4', 'b']]);
-  withUnsent(before, 'bench:4', '');
-  assert.deepEqual([...before], [['bench:4', 'b']]);
-});

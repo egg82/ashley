@@ -2,16 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { handledAnyway } from './careful.ts';
 
-test('locks, alarms, garage doors and outlets are handled with care without being listed', () => {
-  for (const thing of [
-    { domain: 'lock', device_class: null }, { domain: 'alarm_control_panel', device_class: null },
-    { domain: 'cover', device_class: 'garage' }, { domain: 'switch', device_class: 'outlet' }, { domain: 'script', device_class: null },
-  ]) assert.ok(handledAnyway(thing), JSON.stringify(thing));
-});
-
-test('lights, fans, plain switches and blinds are changed freely, so listing them matters', () => {
-  for (const thing of [
-    { domain: 'light', device_class: null }, { domain: 'fan', device_class: null }, { domain: 'switch', device_class: null },
-    { domain: 'switch', device_class: 'switch' }, { domain: 'cover', device_class: 'blind' }, { domain: 'cover', device_class: null },
-  ]) assert.ok(!handledAnyway(thing), JSON.stringify(thing));
+test('only what she handles with care unlisted says so, so a person lists the rest', () => {
+  for (const [domain, device_class, already] of [
+    ['lock', null, true], ['alarm_control_panel', null, true], ['cover', 'garage', true], ['switch', 'outlet', true], ['script', null, true],
+    ['light', null, false], ['fan', null, false], ['switch', null, false], ['switch', 'switch', false], ['cover', 'blind', false], ['cover', null, false],
+  ] as const) assert.equal(handledAnyway({ domain, device_class }), already, `${domain} ${device_class}`);
 });

@@ -55,14 +55,3 @@ export interface FaceData {
 }
 
 export const FACE = data as FaceData;
-
-/** Every closed-list value with no row in `d`, as `table.value`. */
-export function missingRows(d: FaceData): string[] {
-  const lists: [string, readonly string[], object][] = [
-    ['moods', MOODS, d.moods],
-    ['visemes', FACE_VISEMES, d.visemes],
-    ['rests', REST_POSES, d.rests],
-    ['gestures', GESTURES, d.gestures],
-  ];
-  return lists.flatMap(([table, values, rows]) => values.filter((v) => !(v in rows)).map((v) => `${table}.${v}`));
-}

@@ -12,17 +12,9 @@ test('an empty field is no budget, a figure above 0 is one, and anything else is
   for (const bad of ['0', '-3', 'lots', 'Infinity', '1e999']) assert.deepEqual(entryOf(bad), { kind: 'bad' }, bad);
 });
 
-test('the field starts from the stored budget, or empty when there is none', () => {
-  assert.equal(draftOf(set), '40');
-  assert.equal(draftOf(unset), '');
-});
-
-test('there is something to save only when the field holds a different figure or clears a stored one', () => {
-  assert.equal(changed(set, '40'), false);
-  assert.equal(changed(set, '40.00'), false);
-  assert.equal(changed(set, '45'), true);
-  assert.equal(changed(set, ''), true);
-  assert.equal(changed(unset, ''), false);
-  assert.equal(changed(unset, '10'), true);
-  assert.equal(changed(unset, '-1'), false);
+test('the field starts as what is stored, and there is something to save only when it holds a different figure or clears one', () => {
+  assert.deepEqual([draftOf(set), draftOf(unset)], ['40', '']);
+  for (const [p, text, save] of [
+    [set, '40', false], [set, '40.00', false], [set, '45', true], [set, '', true], [unset, '', false], [unset, '10', true], [unset, '-1', false],
+  ] as const) assert.equal(changed(p, text), save, `${p.label} ${text}`);
 });

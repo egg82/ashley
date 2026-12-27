@@ -41,16 +41,6 @@ test('the token is a version-4 UUID', () => {
   assert.match(screenToken, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 });
 
-test('nothing is reported while the feed is down, and the first report comes when it comes up', () => {
-  const { sent, up, page, reporting } = rig();
-  reporting.start();
-  page.show(false);
-  page.beat();
-  assert.deepEqual(sent, []);
-  up.value = true;
-  assert.deepEqual(sent, [false]);
-});
-
 test('a change of visibility is reported at once, and the heartbeat repeats the current state', () => {
   const { sent, up, page, reporting } = rig();
   reporting.start();

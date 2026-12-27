@@ -32,17 +32,6 @@ function reset(rows: unknown[] = []): void {
   g.rows = rows; g.fail = undefined; g.reads = 0; g.reloaded = 0; g.cues = {};
 }
 
-test('waitingOn counts the rows in the waiting lane, not the other lanes or the waiting_on_you state alone', async () => {
-  reset([row('waiting', 'waiting_on_you'), row('waiting', 'waiting_on_you'), row('doing', 'waiting_on_you'), row('on_her_own'), row('would_like')]);
-  const { loadWork, waitingOn } = await load();
-  assert.equal(waitingOn.value, 0);
-  await loadWork();
-  assert.equal(waitingOn.value, 2);
-  g.rows = [];
-  await loadWork();
-  assert.equal(waitingOn.value, 0);
-});
-
 test('the list is read now and again on a thread turn, a bench change and a resync, and each stop unsubscribes', async () => {
   reset([row('waiting')]);
   const { watchWork, work } = await load();

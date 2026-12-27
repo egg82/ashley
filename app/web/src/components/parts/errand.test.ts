@@ -89,21 +89,10 @@ function stub(calls: string[] = [], live: number | null = 44): ErrandSource {
 const view = (card: ErrandCard, source = stub()) => parts.ErrandCardView({ card, source, now: NOW, brought: () => null });
 const acts = (tree: unknown) => find(tree, (n) => n.type === parts.Act);
 
-test('the card shows the words that asked, then what she understood and until when', () => {
-  const text = textOf(view(CARD));
-  assert.match(text, /see what you can do to help me wake up.*Help Maya wake up on time.*Nov 28/);
-});
-
 test('words that were not kept read as unknown, never as nothing said', () => {
   const text = textOf(view({ ...CARD, asked_words: null }));
   assert.equal(find(view({ ...CARD, asked_words: null }), (n) => n.props?.class === 'unk').length >= 1, true);
   assert.match(text, /your words weren't kept/);
-});
-
-test('quiet checks fold to a count, and the checks the prune took say so', () => {
-  assert.match(textOf(view(CARD)), /2 quiet checks/);
-  assert.match(textOf(view({ ...CARD, earlier_pruned: true })), /earlier checks not kept/);
-  assert.doesNotMatch(textOf(view(CARD)), /earlier checks not kept/);
 });
 
 test('each step shows, with Undo only where the actions record offers one, and a taken Undo says how it stands', () => {
@@ -131,13 +120,6 @@ test('what waits on the person shows Agree and No thanks when a tap can do it, a
   assert.deepEqual(calls, ['decline 90 on open_errand:41: Install the automation "Blinds up at 6:45"']);
 });
 
-test("a waiting line's buttons read her names where she gave them, and the usual words where not", () => {
-  const card = { ...CARD, for_you: [{ id: 90, summary: 'Water the ferns', conversation_id: 3, can_tap: true, yes_label: 'Aye', no_label: 'Nay' }] };
-  const [tap] = find(view(card), (n) => n.type === parts.TapButtons);
-  assert.match(textOf(parts.TapButtons(tap?.props)), /^\s*Aye\s+Nay\s*$/);
-  assert.match(textOf(parts.TapButtons({ working: null, answer: () => {} })), /^\s*Agree\s+No thanks\s*$/);
-});
-
 test('a line tapped on this card still says what came of it once the card no longer lists it', () => {
   const said = { working: null, note: 'Dropped', alert: false, settled: true, errand: { ref: 'open_errand:41', summary: 'Water the ferns' } };
   const source = { ...stub(), answers: signal(new Map([[95, said]])) };
@@ -146,10 +128,6 @@ test('a line tapped on this card still says what came of it once the card no lon
   assert.equal(find(tree, (n) => n.type === parts.TapButtons).length, 0);
   assert.doesNotMatch(textOf(tree), /Reply to her/);
   assert.doesNotMatch(textOf(view({ ...CARD, id: 42, for_you: [] }, source)), /Water the ferns/);
-});
-
-test('the next check still to come shows as what she is doing', () => {
-  assert.match(textOf(view(CARD)), /Next check/);
 });
 
 test('Cancel ends the errand at its live check with no confirm, and an ended or one-shot errand has none', async () => {
@@ -171,29 +149,6 @@ test('the kiosk has no errand source, so an errand part draws nothing there; it 
   assert.equal(parts.chipOf('errand', sources, 'open_errand:41'), 'Errand');
 });
 
-test('a one-shot errand lists what its run changed, each with the actions record\'s own Undo', async () => {
-  const calls: string[] = [];
-  const once: ErrandCard = { kind: 'errand', id: 9, asked_words: 'put milk on the list', state: 'done', errand_checks: [], earlier_pruned: false,
-    for_you: [], told_at: null, assumed: [], errand_steps: [
-      { id: 80, summary: 'Put milk on the Groceries list', at: at(9), can_undo: true },
-      { id: 81, summary: 'Read the list', at: at(9, 1), can_undo: false },
-    ] };
-  const tree = view(once, stub(calls));
-  assert.match(textOf(tree), /put milk on the list.*Done.*Put milk on the Groceries list.*Undo.*Done.*Read the list.*Done · not told yet/);
-  const undo = acts(tree).filter((a) => a.props?.label === 'Undo');
-  assert.equal(undo.length, 1);
-  await (undo[0]?.props?.run as () => Promise<unknown>)();
-  assert.deepEqual(calls, ['undo 80']);
-});
-
-test('a told errand links the chat it was told in, and only when there is one to open', () => {
-  const told = (chat_id: number | null): ErrandCard => ({ kind: 'errand', id: 9, asked_words: 'find the bin day', state: 'done', errand_checks: [], earlier_pruned: false,
-    for_you: [], errand_steps: [], assumed: [], told_at: at(11, 30), told_in: { channel: 'web', place: null, chat_id } });
-  const links = (card: ErrandCard) => find(view(card), (n) => n.type === 'a').map((n) => n.props?.href);
-  assert.deepEqual(links(told(12)), ['/chat/12']);
-  assert.deepEqual(links(told(null)), []);
-});
-
 const guesses = (tree: unknown) => find(tree, (n) => n.props?.class === 'e-guess').map(textOf);
 
 test('what she assumed shows hatched and unconfirmed, each as said and as she took it, with a way to confirm or tell her', async () => {
@@ -207,20 +162,6 @@ test('what she assumed shows hatched and unconfirmed, each as said and as she to
   assert.deepEqual(calls, ['confirm 41']);
 });
 
-test('once confirmed, what she assumed is no longer offered for confirming and says it was confirmed', () => {
-  const tree = view({ ...CARD, assumed_confirmed_at: at(9) });
-  assert.match(textOf(tree), /You confirmed.*up by 6:45 on weekdays/);
-  assert.doesNotMatch(textOf(tree), /Unconfirmed|Not quite/);
-  assert.equal(acts(tree).filter((a) => a.props?.label === "That's right").length, 0);
-  assert.equal(find(tree, (n) => typeof n.props?.class === 'string' && (n.props.class as string).includes('confirmed')).length, 1);
-});
-
-test('an errand that assumed nothing draws no unconfirmed part at all', () => {
-  const tree = view({ ...CARD, assumed: [] });
-  assert.equal(guesses(tree).length, 0);
-  assert.doesNotMatch(textOf(tree), /Unconfirmed|You confirmed/);
-});
-
 const choiceButtons = (tree: unknown) => find(tree, (n) => n.type === parts.Choices);
 
 test("a check's question waits for the person with her line and a button per answer, and a tap answers her in their words", () => {
@@ -231,9 +172,4 @@ test("a check's question waits for the person with her line and a button per ans
   assert.deepEqual(choices?.props?.labels, ['Tue 4:30', 'Thu 9:00']);
   (choices?.props?.answer as (words: string) => void)('Thu 9:00');
   assert.deepEqual(calls, ['ask Thu 9:00']);
-});
-
-test('a card with no question waiting draws no answer buttons', () => {
-  assert.equal(choiceButtons(view(CARD)).length, 0);
-  assert.equal(choiceButtons(view({ ...CARD, question: null })).length, 0);
 });

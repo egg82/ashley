@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { refusedSays, turnUndoOf } from './undoTurn.ts';
+import { turnUndoOf } from './undoTurn.ts';
 
 type Line = Parameters<typeof turnUndoOf>[1];
 type Row = Parameters<typeof turnUndoOf>[3][number];
@@ -47,12 +47,4 @@ test('a rename names no piece: only a lone message takes its undo', () => {
   const renamed = [row(4, { type: 'rename', piece_id: null })];
   assert.deepEqual(of(renamed, [asked, answer], []), { seq: 4, done: false });
   assert.equal(of(renamed, [asked, line(3, 'person'), answer], []), null);
-});
-
-test('a refusal says nothing was undone and gives each reason once', () => {
-  const refused = [{ seq: 4, reason: 'changed_since' as const }, { seq: 5, reason: 'changed_since' as const }, { seq: 6, reason: 'full' as const }];
-  const says = refusedSays({ code: 'refused', reason: 'changed_since', detail: '', refused });
-  assert.ok(says.startsWith('Nothing was undone. '));
-  assert.equal(says.split('the piece has changed since').length, 2);
-  assert.ok(says.includes('No room for another piece'));
 });

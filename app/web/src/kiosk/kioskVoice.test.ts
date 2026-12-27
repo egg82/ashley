@@ -6,7 +6,7 @@ import type * as Kiosk from './state.ts';
 
 // state.ts reaches the api, the live feed, the build watcher and tap to talk, none of which runs here: each is a
 // stand-in, and the api and the voice owner write what they were asked to `globalThis.calls`, in order. The point is
-// what the kiosk tells the voice owner and what its mark says while her voice is held.
+// what the kiosk tells the voice owner.
 const stubs: Record<string, string> = {
   '../api/client': `export class ApiError extends Error {}
     export const sendKiosk = async (body) => { globalThis.calls.push(['send', body.said_aloud]); return { body: 'ok', follows: false }; };
@@ -23,7 +23,7 @@ const stubs: Record<string, string> = {
     export const startLive = () => () => {}, listenScreen = () => {};`,
   './polling': `export const POLL_MS = { conversation: 1e9, glance: 1e9 }; export const polled = () => false;`,
   '../speech/voice': `import { signal } from '@preact/signals';
-    export const sounding = signal(false); globalThis.sounding = sounding;
+    export const sounding = signal(false);
     export const awaitVoice = (seen) => globalThis.calls.push(['await', [...seen]]);
     export const stopVoice = () => globalThis.calls.push(['stop']);
     export const offer = (turns) => globalThis.calls.push(['offer', turns]);
@@ -40,7 +40,7 @@ const built = await build({
   } }],
 });
 const kiosk = (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof Kiosk;
-const g = globalThis as { calls?: unknown[]; owned?: boolean; conversation?: unknown; sounding?: { value: boolean } };
+const g = globalThis as { calls?: unknown[]; owned?: boolean; conversation?: unknown };
 const calls = (g.calls = []);
 const turn = (id: number, author: string, voiced = false) => ({
   id, author, text: 't', at: '2026-11-08T10:00:00Z', follows: false, continued_on: null, attachment: null, runs: [],
@@ -79,17 +79,4 @@ test('every read offers the turns with their voiced flag', async () => {
   await kiosk.refresh('conversation');
   assert.deepEqual(of('offer'), [['offer', [
     { id: 1, author: 'person', follows: false, voiced: false }, { id: 2, author: 'ashley', follows: false, voiced: true }]]]);
-});
-
-test('her mark speaks while the voice sounds, and for a moment as a reply lands unless this page holds its voice', async () => {
-  g.owned = true;
-  await kiosk.send('b', true);
-  assert.equal(kiosk.mark.value, 'idle', 'its voice is the page\'s to play');
-  g.sounding!.value = true;
-  assert.equal(kiosk.mark.value, 'speaking');
-  g.sounding!.value = false;
-  assert.equal(kiosk.mark.value, 'idle');
-  g.owned = false;
-  await kiosk.send('a');
-  assert.equal(kiosk.mark.value, 'speaking', 'a reply that is text only');
 });

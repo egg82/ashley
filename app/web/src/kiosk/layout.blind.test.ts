@@ -21,98 +21,34 @@ function layout(pieces: unknown, extra: Record<string, unknown> = {}): unknown {
   return { laid_out: true, seq: 5, placed: pieces, ...extra };
 }
 
-function piecesOf(got: unknown): Piece[] {
-  assert.ok(typeof got === 'object' && got !== null, 'a layout is an object');
-  const pieces: unknown = (got as { placed?: unknown }).placed;
-  assert.ok(Array.isArray(pieces), 'a layout holds its pieces');
-  return pieces as Piece[];
-}
-
-function ids(got: unknown): number[] {
-  return piecesOf(got)
-    .map((p) => p.id)
-    .sort((a, b) => a - b);
-}
-
-test('a well-formed laid-out layout is returned with every piece', () => {
-  const got = validLayout(layout(SEED));
-  assert.notEqual(got, null);
-  assert.deepEqual(ids(got), [1, 2, 3, 4]);
-  for (const want of SEED) {
-    assert.deepEqual(
-      piecesOf(got).find((p) => p.id === want.id),
-      want,
-    );
-  }
-});
-
-test('a layout of the conversation alone, or of any sizes, is well formed', () => {
-  assert.deepEqual(ids(validLayout(layout([{ ...CONVERSATION, order: 0 }]))), [4]);
+test('a well-formed layout is returned with every piece, in order, whatever order they came in', () => {
+  const got = validLayout(layout([CONVERSATION, CLOCK, CONTROLS, HOME]));
+  assert.equal(got?.seq, 5);
+  assert.deepEqual(got?.placed, SEED);
+  assert.deepEqual(validLayout(layout([{ ...CONVERSATION, order: 0 }]))?.placed.map((p) => p.id), [4]);
   for (const size of ['small', 'medium', 'large', 'full']) {
     assert.notEqual(validLayout(layout(SEED.map((p) => ({ ...p, size })))), null, size);
   }
 });
 
-test('the pieces may arrive in any order so long as their orders are 0 to n-1', () => {
-  const shuffled = [CONVERSATION, CLOCK, CONTROLS, HOME];
-  assert.deepEqual(ids(validLayout(layout(shuffled))), [1, 2, 3, 4]);
-});
-
-test('a layout that is not laid out is null, whatever else it says', () => {
-  assert.equal(validLayout({ laid_out: false, seq: 0, placed: SEED }), null);
-  assert.equal(validLayout({ laid_out: false, seq: 0, placed: [] }), null);
-  assert.equal(validLayout({ seq: 5, placed: SEED }), null);
-  assert.equal(validLayout({ laid_out: 'true', seq: 5, placed: SEED }), null);
-  assert.equal(validLayout({ laid_out: 1, seq: 5, placed: SEED }), null);
-});
-
-test('a gap, a duplicate or an offset in the orders is null', () => {
-  assert.equal(validLayout(layout([CLOCK, HOME, { ...CONTROLS, order: 3 }, { ...CONVERSATION, order: 4 }])), null);
-  assert.equal(validLayout(layout([CLOCK, { ...HOME, order: 0 }, CONTROLS, { ...CONVERSATION, order: 2 }])), null);
-  assert.equal(validLayout(layout([CLOCK, HOME, CONTROLS, { ...CONVERSATION, order: 2 }])), null);
-  assert.equal(validLayout(layout(SEED.map((p) => ({ ...p, order: p.order + 1 })))), null);
-  assert.equal(validLayout(layout(SEED.map((p) => ({ ...p, order: p.order - 1 })))), null);
-  assert.equal(validLayout(layout([CLOCK, HOME, CONTROLS, { ...CONVERSATION, order: 1.5 }])), null);
-  assert.equal(validLayout(layout([CLOCK, HOME, CONTROLS, { ...CONVERSATION, order: '3' }])), null);
-});
-
-test('a duplicate id is null', () => {
-  assert.equal(validLayout(layout([CLOCK, HOME, { ...CONTROLS, id: 1 }, CONVERSATION])), null);
-  assert.equal(validLayout(layout([CLOCK, HOME, CONTROLS, { ...CONVERSATION, id: 3 }])), null);
-});
-
-test('a kind outside the four is null', () => {
-  for (const kind of ['note', 'site', 'document', 'Clock', '', 'conversations']) {
-    assert.equal(validLayout(layout([CLOCK, HOME, { ...CONTROLS, kind }, CONVERSATION])), null, kind);
-  }
-});
-
-test('a size outside the size classes is null', () => {
-  for (const size of ['huge', 'Small', '', 'half', 3]) {
-    assert.equal(validLayout(layout([{ ...CLOCK, size }, HOME, CONTROLS, CONVERSATION])), null, String(size));
-  }
-});
-
-test('a layout with no conversation piece is null', () => {
-  assert.equal(validLayout(layout([CLOCK, HOME, CONTROLS])), null);
-  assert.equal(validLayout(layout([])), null);
-  assert.equal(validLayout(layout([CLOCK])), null);
-});
-
-test('a piece missing a field, or that is not an object, is null', () => {
-  for (const field of ['id', 'kind', 'order', 'size'] as const) {
-    const { [field]: _gone, ...rest } = CLOCK;
-    assert.equal(validLayout(layout([rest, HOME, CONTROLS, CONVERSATION])), null, field);
-  }
-  assert.equal(validLayout(layout([null, HOME, CONTROLS, CONVERSATION])), null);
-  assert.equal(validLayout(layout(['clock', HOME, CONTROLS, CONVERSATION])), null);
-});
-
-test('anything that is not an object, or whose pieces are not a list, is null', () => {
-  for (const raw of [null, undefined, 5, 'layout', true, [], SEED, () => SEED]) {
-    assert.equal(validLayout(raw), null, String(raw));
-  }
-  for (const pieces of [undefined, null, 'x', 4, { 0: CLOCK }]) {
-    assert.equal(validLayout(layout(pieces)), null, String(pieces));
-  }
+test('one defect anywhere rejects the whole layout, so a half-drawn one never reads as working', () => {
+  const swap = (at: number, change: object) => layout(SEED.map((p, i) => (i === at ? { ...p, ...change } : p)));
+  const orders = (...order: unknown[]) => layout(SEED.map((p, i) => ({ ...p, order: order[i] })));
+  const without = (field: string) => layout(SEED.map((p, i) => (i === 0 ? Object.fromEntries(Object.entries(p).filter(([k]) => k !== field)) : p)));
+  const defects: [string, unknown][] = [
+    ['not laid out', layout(SEED, { laid_out: false })], ['no laid_out', layout(SEED, { laid_out: undefined })],
+    ['laid_out as text', layout(SEED, { laid_out: 'true' })], ['laid_out as a number', layout(SEED, { laid_out: 1 })],
+    ['a seq as text', layout(SEED, { seq: '7' })], ['a seq that is not whole', layout(SEED, { seq: 7.5 })],
+    ['a gap', orders(0, 1, 3, 4)], ['a repeat', orders(0, 1, 2, 2)], ['from one', orders(1, 2, 3, 4)], ['from minus one', orders(-1, 0, 1, 2)],
+    ['an order that is not whole', orders(0, 1, 2, 1.5)], ['an order as text', orders(0, 1, 2, '3')],
+    ['an id twice', swap(2, { id: 1 })], ['an id as text', swap(2, { id: '3' })],
+    ...['note', 'person', 'fact', 'errand', 'turn', 'bench', 'Clock', ''].map((kind): [string, unknown] => [`kind ${kind}`, swap(2, { kind })]),
+    ...['huge', 'Small', '', 3].map((size): [string, unknown] => [`size ${size}`, swap(0, { size })]),
+    ['no conversation', layout([CLOCK, HOME, CONTROLS])], ['no pieces', layout([])],
+    ...['id', 'kind', 'order', 'size'].map((field): [string, unknown] => [`no ${field}`, without(field)]),
+    ['a null piece', layout([null, HOME, CONTROLS, CONVERSATION])], ['a piece as text', layout(['clock', HOME, CONTROLS, CONVERSATION])],
+    ...[undefined, null, 'x', 4, { 0: CLOCK }].map((pieces): [string, unknown] => [`pieces ${pieces}`, layout(pieces)]),
+    ...[null, undefined, 5, 'layout', true, [], SEED].map((raw): [string, unknown] => [`raw ${raw}`, raw]),
+  ];
+  for (const [name, raw] of defects) assert.equal(validLayout(raw), null, name);
 });

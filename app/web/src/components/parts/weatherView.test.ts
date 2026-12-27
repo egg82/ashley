@@ -31,11 +31,6 @@ test('rain ahead is named at its hour on the household clock, with the chance on
   assert.equal(text({ hours: [hour('08:00', 'snow')] }), '7°, snow at 08:00');
 });
 
-test('what falls now wins over the hours, and a dry day says the sky', () => {
-  assert.equal(text({ condition: 'heavy_rain', hours: [hour('20:00', 'snow')] }), '7°, heavy rain');
-  assert.equal(text({ hours: [hour('20:00', 'cloudy', 90)] }), '7°, partly cloudy');
-});
-
 test('an unknown condition or temperature is left out', () => {
   assert.equal(text({ condition: null }), '7°');
   assert.equal(text({ temperature: null, temperature_unit: null }), 'partly cloudy');

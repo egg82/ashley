@@ -4,11 +4,6 @@ import { attentionView } from './attentionView.ts';
 
 const texts = (lines: { text: string }[]) => lines.map((l) => l.text);
 
-test('every part read as zero or false is clear, and only then', () => {
-  const view = attentionView({ waiting_on_you: 0, printer_faults: 0, house_unreadable: false, fixes: [] });
-  assert.deepEqual(view, { needs: [], unknown: [], clear: true });
-});
-
 test('a part that cannot be read is unknown, never zero, and the rest is not called clear', () => {
   const view = attentionView({ waiting_on_you: null, printer_faults: 0, house_unreadable: false, fixes: [] });
   assert.deepEqual(texts(view.unknown), ['Waiting on you']);

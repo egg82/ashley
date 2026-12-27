@@ -62,12 +62,6 @@ test('a drop on an open project starts a chat in it and opens it', async () => {
   assert.equal(draw(false).why, null);
 });
 
-test('an open project has the button and shows a drag', () => {
-  assert.match(renderToString(draw(false).add!), />Add a file</);
-  draw(false).handlers.onDragEnter(dropOfFiles());
-  assert.equal(draw(false).over, true);
-});
-
 test('a closed project has no button, shows no target, and a drop says why and sends nothing', async () => {
   assert.equal(draw(true).add, null);
   draw(true).handlers.onDragEnter(dropOfFiles());

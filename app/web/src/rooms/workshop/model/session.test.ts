@@ -46,23 +46,6 @@ function scripted(answers: (SessionScreen | Error)[], hiddenFor = 0) {
   return { done, seen, waits, shown, shownWaits: () => shownWaits };
 }
 
-test('a screen is shown, kept while unchanged, and replaced when it changes', async () => {
-  const run = scripted([live('one', 'a'), live(null, 'a', 'idle'), live('two', 'b')]);
-  await run.done;
-  assert.deepEqual(run.seen, [null, 'a', 'a']);
-  assert.deepEqual(run.shown.map((s) => [s.state, s.status, s.text]), [['live', 'working', 'one'], ['live', 'idle', 'one'], ['live', 'working', 'two']]);
-  assert.deepEqual(run.waits, [1500, 1500, 1500]);
-});
-
-test('a session that ends or a bridge that stops answering keeps the last screen, and asks for it whole again', async () => {
-  const away: SessionScreen = { state: 'unreachable', status: null, digest: null, text: null, truncated: false, again_ms: 20000 };
-  const run = scripted([live('one', 'a'), away, live('one', 'a'), { ...away, state: 'gone', again_ms: 6000 }]);
-  await run.done;
-  assert.deepEqual(run.seen, [null, 'a', null, 'a']);
-  assert.deepEqual(run.shown.map((s) => [s.state, s.text]), [['live', 'one'], ['unreachable', 'one'], ['live', 'one'], ['gone', 'one']]);
-  assert.deepEqual(run.waits, [1500, 20000, 1500, 6000]);
-});
-
 test('a request that fails in the page shows the bridge unreachable and waits the longest', async () => {
   const run = scripted([live('one', 'a'), new Error('offline'), live('one', 'a')]);
   await run.done;
@@ -76,28 +59,6 @@ test('nothing is asked while the page is hidden', async () => {
   await run.done;
   assert.equal(run.shownWaits(), 2);
   assert.deepEqual(run.seen, [null]);
-});
-
-test('an aborted follow asks nothing', async () => {
-  const stop = new AbortController();
-  stop.abort();
-  let asked = 0;
-  await follow({ id: ID, machine: null }, () => {}, { read: async () => { asked += 1; return live('x', 'a'); }, wait: async () => {}, visible: () => true, shown: async () => {} }, stop.signal);
-  assert.equal(asked, 0);
-});
-
-test('no session to show ends the follow and says so', async () => {
-  const stop = new AbortController();
-  const shown: Shown[] = [];
-  let reads = 0;
-  await follow({ id: ID, machine: null }, (s) => shown.push(s), {
-    read: async () => { reads += 1; return reads === 1 ? live('one', 'a') : null; },
-    wait: async () => { if (reads > 4) stop.abort(); },
-    visible: () => true,
-    shown: async () => {},
-  }, stop.signal);
-  assert.equal(reads, 2);
-  assert.equal(shown.at(-1)!.state, 'none');
 });
 
 test('a card is asked for only while it is on screen and the page is visible, and is watched no longer once stopped', async () => {

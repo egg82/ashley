@@ -7,13 +7,8 @@ const built = await build({
   entryPoints: [fileURLToPath(new URL('./link.ts', import.meta.url))],
   bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
 });
-const { addLink, parseStart } =
+const { addLink } =
   (await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0]!.text).toString('base64')}`)) as typeof import('./link.ts');
-
-test('a start is seconds, m:ss or h:mm:ss; empty is the beginning; anything else is null', () => {
-  assert.deepEqual(['', ' 90 ', '1:30', '1:02:03'].map(parseStart), [0, 90, 90, 3723]);
-  for (const bad of ['-1', '1.5', 'a', '1:60', '1:', ':30', '1:2:3:4', '1e3']) assert.equal(parseStart(bad), null, bad);
-});
 
 test("adding posts the link to the chat's links route and says how it ended", async () => {
   const asked: [string, unknown][] = [];

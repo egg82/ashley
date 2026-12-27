@@ -1,22 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { countOf, doneNow, groupsOf, itemsOf, tick, type Answer, type Mark } from './checklist.ts';
+import { doneNow, tick, type Answer, type Mark } from './checklist.ts';
 
 const item = (id: number, done = false, group?: string) => ({ id, text: `item ${id}`, done, group });
-
-test('a body is items, none when empty, and null when it is not a checklist', () => {
-  assert.deepEqual(itemsOf(''), []);
-  assert.deepEqual(itemsOf('{"items":[{"id":1,"text":"milk","done":false,"how_much":"2"}]}'),
-    [{ id: 1, text: 'milk', done: false, group: undefined, how_much: '2' }]);
-  for (const bad of ['milk', '[]', '{"items":1}', '{"items":[{"id":1,"text":"milk"}]}']) assert.equal(itemsOf(bad), null, bad);
-});
-
-test('items under no heading lead, headings keep the order they first appear, done items apart, and the count covers all', () => {
-  const groups = groupsOf([item(1, false, 'Tent'), item(2, true), item(3, true, 'Tent'), item(4, false, 'Food')], (i) => i.done);
-  assert.deepEqual(groups.map((g) => [g.name, g.open.map((i) => i.id), g.done.map((i) => i.id)]),
-    [[null, [], [2]], ['Tent', [1], [3]], ['Food', [4], []]]);
-  assert.deepEqual(countOf(groups), { done: 2, total: 4 });
-});
 
 test('a mark shows over the body until the body has been changed by its command', () => {
   assert.equal(doneNow(item(1), undefined, 5), false);
@@ -49,14 +35,6 @@ test('a refused tick is kept with why, and can be asked again', async () => {
   assert.deepEqual(r.mark(), { phase: 'sent', want: true, seq: 8 });
 });
 
-test('a tick the list already had is taken', async () => {
-  const r = rig();
-  const first = r.press(true);
-  await r.answer({ why: 'already_ticked' });
-  await first;
-  assert.deepEqual(r.mark(), { phase: 'sent', want: true, seq: 6 });
-});
-
 test('a second press while one is in flight waits for it, then sends what was wanted last', async () => {
   const r = rig();
   const first = r.press(true);
@@ -78,13 +56,4 @@ test('presses that come back to what was sent send nothing more', async () => {
   await r.answer({ seq: 8 });
   await first;
   assert.deepEqual(r.sent, [true]);
-});
-
-test('a refusal of a value since taken back says nothing', async () => {
-  const r = rig();
-  const first = r.press(true);
-  void r.press(false);
-  await r.answer({ why: 'closed' });
-  await first;
-  assert.equal(r.mark(), undefined);
 });

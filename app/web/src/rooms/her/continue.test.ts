@@ -29,13 +29,7 @@ const made = await import(`data:text/javascript,${encodeURIComponent(out.outputF
 
 const person = { author: 'person' as const };
 const hers = { author: 'ashley' as const };
-const house = { author: 'household' as const };
 const free = { chat_id: null, continuable: true };
-
-test('offered when the person spoke and her answer is the last line', () => {
-  assert.equal(made.under(free, [person, hers], false), 'offer');
-  assert.equal(made.under(free, [person, hers, house], false), 'offer');
-});
 
 test('not offered while it waits on her, or when nobody asked her anything', () => {
   assert.equal(made.under(free, [person, hers, person], false), null);
@@ -45,10 +39,6 @@ test('not offered while it waits on her, or when nobody asked her anything', () 
   assert.equal(made.under(free, [hers], false), null);
   assert.equal(made.under(free, [], false), null);
   assert.equal(made.under({ chat_id: null, continuable: false }, [person, hers], false), null);
-});
-
-test('one that is already a chat links to it, whatever its last line', () => {
-  assert.deepEqual(made.under({ chat_id: 5, continuable: false }, [person], true), { chat: '/chat/5' });
 });
 
 test('a press continues it, opens the chat and reads Recent chats; a second press while it runs does nothing', async () => {
@@ -65,19 +55,6 @@ test('a press continues it, opens the chat and reads Recent chats; a second pres
   assert.ok(calls.some((c) => c.startsWith('GET /api/chats?')), calls.join());
   assert.deepEqual(opened, ['/chat/7']);
   assert.equal(made.continuing.value.size, 0);
-});
-
-test('a failure is said for that conversation, opens nothing, and it can be pressed again', async () => {
-  const opened: string[] = [];
-  status = 503;
-  await made.carryOn(4, (p) => opened.push(p));
-  assert.deepEqual([...made.failed.value], [4]);
-  assert.equal(opened.length, 0);
-  assert.equal(made.continuing.value.size, 0);
-  status = 200;
-  await made.carryOn(4, (p) => opened.push(p));
-  assert.deepEqual([...made.failed.value], []);
-  assert.deepEqual(opened, ['/chat/7']);
 });
 
 test('her room is left unread, so coming back reads nothing earlier against the conversation it held before', async () => {

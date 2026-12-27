@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { estimateLeft, figureText, gapShort, leftOut, leftOutText, spanOf, usdOf } from './certainty.ts';
+import { estimateLeft, figureText, gapShort, leftOutText, spanOf, usdOf } from './certainty.ts';
 import { NONE, priced } from './fixtures.ts';
 import { sumTotals } from './totals.ts';
 
@@ -9,21 +9,14 @@ test('a span with no calls, no reported usage, no price, some missing, or none m
   assert.deepEqual(spanOf({ ...NONE, calls: 3 }), { kind: 'noUsage', noUsage: 3 });
   assert.deepEqual(spanOf({ ...NONE, calls: 3, metered_calls: 2, unpriced_calls: 2 }), { kind: 'unpriced', unpriced: 2, noUsage: 1 });
   assert.deepEqual(spanOf(priced(3, 0.5, { metered_calls: 2, unpriced_calls: 1 })), { kind: 'partial', usd: 0.5, unpriced: 1, noUsage: 1 });
+  assert.equal(spanOf(priced(4, 2, { metered_calls: 3 })).kind, 'partial', 'every metered call priced, one not metered');
   assert.deepEqual(spanOf(priced(3, 0.5)), { kind: 'measured', usd: 0.5 });
-});
-
-test('calls that reported no usage make a cost a lower bound even when every metered call was priced', () => {
-  assert.equal(spanOf(priced(4, 2, { metered_calls: 3 })).kind, 'partial');
-});
-
-test('a priced cost of zero is a measured amount, never an absence', () => {
-  const s = spanOf(priced(1, 0));
-  assert.deepEqual(s, { kind: 'measured', usd: 0 });
-  assert.equal(figureText(s), '$0.00');
+  assert.deepEqual(spanOf(priced(1, 0)), { kind: 'measured', usd: 0 }, 'a priced zero is an amount');
 });
 
 test('a figure is written as the amount, the amount with a plus, or the reason there is none', () => {
   assert.equal(figureText({ kind: 'idle' }), '—');
+  assert.equal(figureText({ kind: 'measured', usd: 0 }), '$0.00');
   assert.equal(figureText({ kind: 'measured', usd: 44.81477 }), '$44.81');
   assert.equal(figureText({ kind: 'partial', usd: 0.0091, unpriced: 0, noUsage: 1 }), '$0.0091+');
   assert.equal(figureText({ kind: 'unpriced', unpriced: 8, noUsage: 0 }), 'unpriced');
@@ -38,17 +31,12 @@ test('only a measured or partial span states a cost', () => {
   assert.equal(usdOf({ kind: 'idle' }), null);
 });
 
-test('what a figure leaves out is counted and worded', () => {
-  assert.deepEqual(leftOut({ kind: 'measured', usd: 1 }), { unpriced: 0, noUsage: 0 });
-  assert.equal(leftOutText({ kind: 'measured', usd: 1 }), '');
-  assert.equal(leftOutText({ kind: 'partial', usd: 1, unpriced: 1, noUsage: 54 }), '1 call with no known price and 54 calls that reported no usage');
-  assert.equal(leftOutText({ kind: 'noUsage', noUsage: 2 }), '2 calls that reported no usage');
-});
-
-test('the short note under a figure counts only what it leaves out', () => {
-  assert.equal(gapShort({ kind: 'measured', usd: 1 }), '');
-  assert.equal(gapShort({ kind: 'partial', usd: 1, unpriced: 8, noUsage: 4 }), '8 unpriced · 4 no usage');
-  assert.equal(gapShort({ kind: 'noUsage', noUsage: 2 }), '2 no usage');
+test('what a figure leaves out is counted, in the hint and in the short note', () => {
+  const said = (s: Parameters<typeof leftOutText>[0]) => [leftOutText(s), gapShort(s)];
+  assert.deepEqual(said({ kind: 'measured', usd: 1 }), ['', '']);
+  assert.deepEqual(said({ kind: 'partial', usd: 1, unpriced: 1, noUsage: 54 }),
+    ['1 call with no known price and 54 calls that reported no usage', '1 unpriced · 54 no usage']);
+  assert.deepEqual(said({ kind: 'noUsage', noUsage: 2 }), ['2 calls that reported no usage', '2 no usage']);
 });
 
 test('summing spans keeps unknown unknown', () => {

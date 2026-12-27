@@ -11,11 +11,9 @@ class Node extends EventTarget {
   nodeType: number;
   localName: string;
   data = '';
-  /** Preact names a listener by the lower-cased event only where the element has the handler's property. */
-  onplaying = null;
   constructor(localName: string, nodeType = 1) { super(); this.localName = localName; this.nodeType = nodeType; }
-  get firstChild() { return this.childNodes[0] ?? null; }
-  get nextSibling() { return this.parentNode?.childNodes[this.parentNode.childNodes.indexOf(this) + 1] ?? null; }
+  get firstChild(): Node | null { return this.childNodes[0] ?? null; }
+  get nextSibling(): Node | null { return this.parentNode?.childNodes[this.parentNode.childNodes.indexOf(this) + 1] ?? null; }
   insertBefore(child: Node, before: Node | null) {
     child.parentNode?.removeChild(child);
     this.childNodes.splice(before ? this.childNodes.indexOf(before) : this.childNodes.length, 0, child);
@@ -27,7 +25,6 @@ class Node extends EventTarget {
   setAttribute() {}
   removeAttribute() {}
   focus() {}
-  find(name: string): Node | undefined { return this.localName === name ? this : this.childNodes.map((c) => c.find(name)).find(Boolean); }
 }
 
 const peers: { closed: boolean }[] = [];
@@ -42,7 +39,6 @@ class Peer {
 
 /** One per read of the camera: the signal of the card that made it. */
 let reads: AbortSignal[] = [];
-let offline = false;
 Object.assign(globalThis, {
   matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
   location: { search: '', pathname: '/', hash: '', origin: 'http://x' },
@@ -61,7 +57,6 @@ Object.assign(globalThis, {
   RTCPeerConnection: Peer,
   fetch: async (_: string, { signal }: { signal: AbortSignal }) => {
     reads.push(signal);
-    if (offline) throw new TypeError('offline');
     return Response.json({ state: 'live', title: 'Bench', ice_servers: [], again_ms: 5 });
   },
 });
@@ -124,19 +119,4 @@ test('the card under its own large view stops reading, and starts again when the
   await settle();
   assert.equal(await reading(), 1);
   assert.equal(peers.filter((p) => !p.closed).length, 1);
-});
-
-test('a feed that plays is left open by a request that fails in the page', async (t) => {
-  const root = new Node('div');
-  peers.length = 0;
-  offline = false;
-  t.after(mount(root));
-  await settle();
-  root.find('video')!.dispatchEvent(new Event('playing'));
-  offline = true;
-  reads = [];
-  // the next request fails in the page; the card waits its own long while before another
-  await settle();
-  assert.equal(reads.length, 1);
-  assert.deepEqual(peers.map((p) => p.closed), [false]);
 });

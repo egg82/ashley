@@ -63,24 +63,19 @@ test('a preview that answers after it was closed does not reopen it', async () =
   assert.equal(asking.value, null);
 });
 
-for (const [status, code, text] of [
-  [409, 'yourself', "You can't remove yourself."],
-  [403, 'admin_only', 'Only an admin can do that.'],
-  [404, 'not_found', 'That person is not in this household any more.'],
-  [503, 'unavailable', "That didn't go through. Check the list and try again."],
-] as const) {
-  test(`a removal refused as ${code} is said in words and the list is read again`, async () => {
+test('a refused removal or put-back says why by their row, and the list is read again', async () => {
+  for (const [run, status, code, text] of [
+    [remove, 409, 'yourself', "You can't remove yourself."],
+    [remove, 403, 'admin_only', 'Only an admin can do that.'],
+    [remove, 404, 'not_found', 'That person is not in this household any more.'],
+    [remove, 503, 'unavailable', "That didn't go through. Check the list and try again."],
+    [putBack, 409, 'expired', "It's too late to put them back."],
+  ] as const) {
+    rereads = 0;
     answers(status, { code });
-    await remove(theo.id, reread);
-    assert.deepEqual(refused.value, { id: 2, text });
-    assert.deepEqual([rereads, working.value], [1, false]);
-  });
-}
-
-test('a put-back past its time says it is too late', async () => {
-  answers(409, { code: 'expired' });
-  await putBack(theo.id, reread);
-  assert.deepEqual(refused.value, { id: 2, text: "It's too late to put them back." });
+    await run(theo.id, reread);
+    assert.deepEqual([refused.value, rereads, working.value], [{ id: 2, text }, 1, false], code);
+  }
 });
 
 test('a second press while one change is on sends nothing', async () => {
