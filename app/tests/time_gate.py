@@ -12,7 +12,8 @@ under xdist which test reaches it first is chance, so charging the first user wo
 test's charge leaves out the shared fixtures set up or torn down inside its phases. The CI job's timeout bounds the
 total, shared fixtures included, and is all that bounds a shared fixture torn down after the session's last test.
 
-Never raise a ceiling or hold a test to let one change through: speed it up or split it. HELD and HELD_SHARED
+Never raise a ceiling or hold a test to let one change through. Ask first whether to keep it (`docs/engineering.md`, "Scope and
+test budget"), then make it faster; a split passes the ceiling and costs the same. HELD and HELD_SHARED
 (`time_gate_held.py`) list what is excused today and may only shrink. TEST_CEILING_S raises the ceiling for a
 deliberately slow scheduled run.
 
@@ -118,7 +119,8 @@ def pytest_runtest_makereport(
     if over:
         report.outcome = "failed"
         report.longrepr = (f"{'; '.join(over)}: over the per-test ceiling of {CEILING_S}s or the shared-fixture "
-                           f"ceiling of {SHARED_CEILING_S}s (tests/time_gate.py). Speed it up or split it")
+                           f"ceiling of {SHARED_CEILING_S}s (tests/time_gate.py). Delete it if nothing would break unnoticed "
+                           "without it, else make it faster; splitting it saves nothing")
     return report
 
 
