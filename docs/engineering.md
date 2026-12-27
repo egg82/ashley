@@ -6,7 +6,9 @@ How the code is built and shipped. Design rules live in `decisions/`, indexed by
 ## Deploy
 
 Kubernetes manifests live in the cluster repo (the deployment's Kubernetes manifests, kept outside this repo),
-reconciled by Flux: `kustomization/ashley-*/` are the shared bases and `<site>/ashley/` are per-site overlays. Both
+reconciled by Flux: `kustomization/ashley-*/` are the shared bases and `<site>/ashley/` are per-site overlays. A change
+to them is made there, in a worktree off a fresh `origin/main` and by that repo's own rules, in the shared base so that both
+sites get it. Both
 clusters run the same bases; an overlay differs only in what names the site (member name, LB IPs). The etcd she fails
 over by is shared with other apps: `kustomization/etcd/` there, whose README covers its witness and certificates.
 
