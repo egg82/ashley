@@ -106,6 +106,14 @@ and lists every run that passed only on a rerun after a test failed, keeping one
 figure, a unit test in milliseconds and 0.05 s at most (PaperMC's whole CI, compile included, runs about 7,500 tests in
 under 7 minutes), never against this suite's own past.
 
+**A test is kept only where its break would be silent or could not be undone.** Any other check of a change is run, seen to
+fail without the change, and thrown away. A fixed bug gets no test of its own: one test covers the whole rule, or there is
+none. When a rule changes on purpose its tests go with it. A test is removed for a reason its pull request names (its break
+would be seen and can be undone, its rule changed, another named test covers it, or it has only gone red on intended changes),
+never by a score, and there is no target number. Never removed: what guards saved data, migrations, secrets, permissions and
+taint, accounts, money, leases and failover, household names, and the structural gates. On trial since 2026-12-26; the count
+that would end it is on the issue "Fewer tests: keep those whose break would be silent or could not be undone".
+
 **Test depth follows risk.** Logic that fails silently or loses data (the conversation and in-flight stores,
 migrations, leases and failover, permissions and taint, money, parsers of outside text) gets behaviour-level tests,
 written blind where it is a contract, and one suite per contract: the writer adds no duplicate of the blind suite.
@@ -118,7 +126,7 @@ timed by name against its own ceiling, since under xdist which test reaches it f
 today is `tests/time_gate_held.py`, which may only shrink. A test that passes over the ceiling runs once more straight away
 and fails only if it is over again, since a runner slowing a whole shard at once is not the code. Each shard's log ends
 with the gate's margin, every test over half the ceiling by the gate's own measure and every test that passed only when
-timed again; a test there is one to speed up before it fails a run. Time never
+timed again; a test there is one to delete or speed up before it fails a run, never to split. Time never
 comes from the wall in a test: a timeout, lease
 or retry takes an injected value (the lease runs on `tests/virtual_time.py`'s jumping loop against `tests/etcd_fake.py`), and a dependency that is down fails at once (`contract_support.down_database` is the
 real pool over a closed port with 0.1 s timeouts). Each shard runs two xdist workers on its four vCPUs, leaving the
@@ -187,8 +195,8 @@ alone, never her rules.
 - **A pull request's title, scope and description follow the `pr-description` skill's baseline**: one change a
   reviewer can hold in their head, a stand-alone body (what changes, Why, How, Verified, and the conditional sections
   only when they apply), and nothing only the author can resolve.
-- **A refactor goes in byte-identical first**; a fix found on the way is its own commit, with its own test.
-- **Tests come from a different agent than the code**, written blind from the interface and its contract.
+- **A refactor goes in byte-identical first**; a fix found on the way is its own commit, whose text says how it was seen to fail.
+- **The tests that are kept come from a different agent than the code**, written blind from the interface and its contract.
 - **A pull request that touches her tools, persona or routes reports `python -m ashley.evals house` before and after** (`--json` to diff the two); it measures and never gates, and no write reaches the house.
 
 ## Rules from day one
