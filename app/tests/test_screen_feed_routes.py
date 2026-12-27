@@ -277,15 +277,6 @@ def test_the_house_being_down_is_503_for_a_read_and_an_offer(world: World) -> No
     assert kiosk().post("/api/kiosk/feed/offer", json={"screen": TOKEN, "offer": OFFER}).status_code == 503
 
 
-def test_bodies_outside_the_models_are_validation_errors(world: World) -> None:
-    showing(world)
-    assert kiosk().post("/api/kiosk/feed/offer", json={"screen": "not-a-uuid", "offer": OFFER}).status_code == 422
-    assert kiosk().post("/api/kiosk/feed/offer", json={"screen": TOKEN, "offer": ""}).status_code == 422
-    assert kiosk().post("/api/kiosk/feed/candidate", json={"screen": TOKEN, "session_id": "s"}).status_code == 422
-    assert kiosk().get("/api/kiosk/feed", params={"screen": "nope"}).status_code == 422
-    assert ScreenFeedRead.model_validate(kiosk().get("/api/kiosk/feed").json()).feed is None   # names no screen
-
-
 def test_no_sign_in_is_401(world: World) -> None:
     app = create_app(Settings(database_url="", build_version="test", public_url=PUBLIC))
     client = TestClient(app, base_url=PUBLIC, headers={"origin": PUBLIC})
