@@ -28,4 +28,7 @@ Rules that must hold even if nothing else was read:
 - **Behaviour keys on fields, never on words in natural-language text.** Model output carries structured fields.
 - **Logs carry ids and counts, never conversation content, people's data or secrets.**
 - **Nothing household-specific in shipped code or data.** Entity ids, scripts, device and room names, pet names and hosts go in a connection's settings or the household's own data, edited by a person in the room; a new household starts with them empty. Settings that decide taint or judging are written only by a person through the web route, never by her tools.
+- **Commit a test only where its break would be silent or could not be undone.** Run any other check, see it fail without
+  the change, then delete it; a fixed bug gets no test of its own. What is never removed: `docs/engineering.md`, "Scope and
+  test budget".
 - **Never commit key material.** Certificates and keys live in the deployment's secret store.
